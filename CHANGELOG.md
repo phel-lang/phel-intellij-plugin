@@ -10,6 +10,15 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+### Changed
+
+- Registry refreshed to **Phel 1.0.0-rc3**. Documentation links now point at the 1.0.0-rc3 sources. `assert` takes
+  one or two arguments, so **Wrong number of args** reports a call with three or more, and `http/request-from-globals`
+  accepts an optional options map. `declare` is documented as taking any number of names, and `if-not`, `if-let`,
+  `if-some` and `defexception` list their two arities. Hover picks up the `json` namespace's notes on keyword and
+  symbol namespaces and on `JsonException`, and `defexception`, `defstruct` and `definterface` link to the Phel guide.
+- The build runs on Gradle **9.9.3**.
+
 ## [1.6.1] - 2026-10-30
 
 ### Changed
