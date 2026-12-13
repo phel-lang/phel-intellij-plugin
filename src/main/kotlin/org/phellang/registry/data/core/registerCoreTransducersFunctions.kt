@@ -23,7 +23,7 @@ Takes a reducing function <code>f</code> of 2 args and returns a fn suitable for
 """,
             example = "(transduce (filter even?) (completing conj) [] [1 2 3 4]) ; =&gt; [2 4]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L107",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L108",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Returns <code>x</code> if it is already reduced, otherwise wraps it in <code>red
 """,
             example = "(reduced? (ensure-reduced 1)) ; =&gt; true\n(unreduced (ensure-reduced (reduced 1))) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L41",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L42",
                 docs = "",
             ),
         ),
@@ -61,7 +61,7 @@ Returns a transducer that ends the transduction at the first input for which <co
 """,
             example = "(transduce (halt-when neg?) conj [] [1 2 -1 3]) ; =&gt; -1\n(transduce (halt-when neg? (fn [r x] [r x])) conj [] [1 -1 2]) ; =&gt; [[1] -1]\n(into [] (halt-when neg?) [1 2]) ; =&gt; [1 2]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L142",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L143",
                 docs = "",
             ),
         ),
@@ -80,7 +80,7 @@ Reduces collection to a single value by repeatedly applying function to accumula
 """,
             example = "(reduce + [1 2 3 4]) ; =&gt; 10",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L55",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L56",
                 docs = "",
             ),
         ),
@@ -99,7 +99,7 @@ Reduces an associative collection by applying <code>f</code> to the accumulator,
 """,
             example = "(reduce-kv (fn [m k v] (assoc m v k)) {} {:a 1 :b 2}) ; =&gt; {1 :a, 2 :b}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L91",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L92",
                 docs = "",
             ),
         ),
@@ -118,7 +118,7 @@ Wraps <code>x</code> in a Reduced, signaling early termination from reduce/trans
 """,
             example = "(reduce (fn [acc x] (if (= x 3) (reduced acc) (+ acc x))) 0 [1 2 3 4]) ; =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L18",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L19",
                 docs = "",
             ),
         ),
@@ -137,7 +137,7 @@ Returns true if <code>x</code> is a Reduced value.
 """,
             example = "(reduced? (reduced 1)) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L25",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L26",
                 docs = "",
             ),
         ),
@@ -160,7 +160,7 @@ Reduce with a transformation of <code>f</code> (xf). If init is not supplied,<br
 """,
             example = "(transduce (map inc) + [1 2 3]) ; =&gt; 9",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L118",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L119",
                 docs = "",
             ),
         ),
@@ -179,7 +179,7 @@ If <code>x</code> is Reduced, returns the unwrapped value; otherwise returns <co
 """,
             example = "(unreduced (reduced 1)) ; =&gt; 1\n(unreduced 1) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L32",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L33",
                 docs = "",
             ),
         ),
@@ -198,7 +198,7 @@ Creates a volatile mutable reference with initial value <code>val</code>. Use fo
 """,
             example = "(let [v (volatile! 0)] (vreset! v 5) @v) ; =&gt; 5",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L160",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L161",
                 docs = "",
             ),
         ),
@@ -217,7 +217,7 @@ Returns true if <code>x</code> is a Volatile.
 """,
             example = "(volatile? (volatile! 0)) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L181",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L182",
                 docs = "",
             ),
         ),
@@ -236,7 +236,7 @@ Sets the value of volatile <code>vol</code> to <code>val</code>. Returns <code>v
 """,
             example = "(let [v (volatile! 0)] (vreset! v 9)) ; =&gt; 9",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L167",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L168",
                 docs = "",
             ),
         ),
@@ -255,7 +255,7 @@ Applies <code>f</code> to the current value of volatile <code>vol</code> plus <c
 """,
             example = "(let [v (volatile! 10)] (vswap! v + 5)) ; =&gt; 15",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/transducers.phel#L174",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/transducers.phel#L175",
                 docs = "",
             ),
         ),
