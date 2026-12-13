@@ -10,6 +10,28 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-13
+
+### Changed
+
+- Registry refreshed to **Phel 1.0.0-rc3**. Documentation links now point at the 1.0.0-rc3 sources. `assert` takes
+  one or two arguments, so **Wrong number of args** reports a call with three or more, and `http/request-from-globals`
+  accepts an optional options map. `declare` is documented as taking any number of names, and `if-not`, `if-let`,
+  `if-some` and `defexception` list their two arities. Hover picks up the `json` namespace's notes on keyword and
+  symbol namespaces and on `JsonException`, and `defexception`, `defstruct` and `definterface` link to the Phel guide.
+- The build runs on Gradle **9.9.3**.
+
+### Removed
+
+- `phel.http_client` is no longer taken for `phel.http-client`, which is how Phel declares it. Requiring the
+  underscore spelling is reported as a namespace that does not exist.
+
+### Fixed
+
+- Completion for `phel.http-client` writes its functions as `http-client/get`, or under the require's `:as` alias,
+  and accepting one requires `phel.http-client`. It wrote `http_client/get` even under an alias, and required
+  `phel.http_client`.
+
 ## [1.6.1] - 2026-10-30
 
 ### Changed

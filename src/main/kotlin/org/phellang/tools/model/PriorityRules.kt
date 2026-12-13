@@ -241,7 +241,7 @@ object PriorityRules {
         "core" to PhelCompletionPriority.CORE_FUNCTIONS,
         "html" to PhelCompletionPriority.HTML_FUNCTIONS,
         "http" to PhelCompletionPriority.HTTP_FUNCTIONS,
-        "http_client" to PhelCompletionPriority.HTTP_CLIENT_FUNCTIONS,
+        "http-client" to PhelCompletionPriority.HTTP_CLIENT_FUNCTIONS,
         "json" to PhelCompletionPriority.JSON_FUNCTIONS,
         "mock" to PhelCompletionPriority.MOCK_FUNCTIONS,
         "php" to PhelCompletionPriority.PHP_INTEROP,

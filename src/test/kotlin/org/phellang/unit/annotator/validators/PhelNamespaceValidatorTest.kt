@@ -27,7 +27,6 @@ class PhelNamespaceValidatorTest {
                 "html" to "phel.html",
                 "http" to "phel.http",
                 "http-client" to "phel.http-client",
-                "http_client" to "phel.http_client",
                 "json" to "phel.json",
                 "match" to "phel.match",
                 "mock" to "phel.mock",

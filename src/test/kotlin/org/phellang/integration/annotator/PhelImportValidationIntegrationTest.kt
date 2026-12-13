@@ -82,6 +82,19 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("expected a missing-namespace warning, got: $warnings", warnings.any { it.contains("does not exist") })
     }
 
+    fun testTheHyphenatedHttpClientNamespaceIsKnown() {
+        val warnings = warningsFor("(ns app.m\n  (:require phel.http-client :as hc))\n\n(defn f [] (hc/get \"https://example.com\"))\n")
+
+        assertFalse("phel.http-client is a stdlib namespace, got: $warnings", warnings.any { it.contains("does not exist") })
+    }
+
+    /** Phel declares `(ns phel.http-client)`; nothing declares the underscore spelling. */
+    fun testTheUnderscoreSpellingOfHttpClientIsReportedAsUnknown() {
+        val warnings = warningsFor("(ns app.m\n  (:require phel.http_client))\n\n(defn f [] 1)\n")
+
+        assertTrue("expected a missing-namespace warning, got: $warnings", warnings.any { it.contains("does not exist") })
+    }
+
     /** Every warning/weak-warning message the annotator produces for [text]. */
     private fun warningsFor(text: String): List<String> {
         myFixture.enableInspections(PhelUnusedImportInspection())
