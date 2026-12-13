@@ -55,7 +55,6 @@ enum class Namespace {
             "html" to HTML,
             "http" to HTTP,
             "http-client" to HTTP_CLIENT,
-            "http_client" to HTTP_CLIENT,
             "json" to JSON,
             "mock" to MOCK,
             "reflect" to REFLECT,

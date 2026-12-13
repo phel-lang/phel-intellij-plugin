@@ -29,7 +29,6 @@ object PhelProjectNamespaceFinder {
         "html" to "phel.html",
         "http" to "phel.http",
         "http-client" to "phel.http-client",
-        "http_client" to "phel.http_client",
         "json" to "phel.json",
         "match" to "phel.match",
         "mock" to "phel.mock",
@@ -101,15 +100,13 @@ object PhelProjectNamespaceFinder {
     /**
      * The name the registry files [namespace]'s functions under, or null for a namespace that is no
      * stdlib one: its full name without `phel.`, so `string` for `phel.string` and `schema.coercer`
-     * for `phel.schema.coercer`, whose functions are `schema.coercer/coerce` and the like. The registry
-     * keeps the hyphen, as `api.json` does since Phel 1.0.0-rc3: `phel.http-client`'s functions are
-     * `http-client/get`, and the underscore spelling `phel.http_client` is filed there too.
+     * for `phel.schema.coercer`, whose functions are `schema.coercer/coerce` and the like. A hyphen
+     * stays, as in `api.json` since Phel 1.0.0-rc3: `phel.http-client`'s functions are `http-client/get`.
      */
     fun registryNamespaceOf(namespace: String): String? =
         PhelNamespaceUtils.normalizeNamespace(namespace)
             .takeIf { it in STANDARD_LIBRARY_NAMESPACES }
             ?.removePrefix(STANDARD_LIBRARY_PREFIX)
-            ?.replace('_', '-')
 
     fun getStandardLibraryFullNamespace(shortName: String): String? {
         return STANDARD_LIBRARY_SHORT_TO_FULL[shortName.lowercase()]

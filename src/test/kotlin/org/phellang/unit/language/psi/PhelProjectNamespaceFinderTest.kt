@@ -52,9 +52,12 @@ class PhelProjectNamespaceFinderTest {
             assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel\\http-client"))
         }
 
+        /** Phel declares `(ns phel.http-client)`; nothing declares `phel.http_client`. */
         @Test
-        fun `the underscore spelling of a hyphenated stdlib namespace is filed under the hyphenated one`() {
-            assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel.http_client"))
+        fun `the underscore spelling of a hyphenated stdlib namespace is no stdlib namespace`() {
+            assertNull(PhelProjectNamespaceFinder.registryNamespaceOf("phel.http_client"))
+            assertFalse(PhelProjectNamespaceFinder.isStandardLibrary("phel.http_client"))
+            assertNull(PhelProjectNamespaceFinder.getStandardLibraryFullNamespace("http_client"))
         }
 
         @Test
@@ -101,7 +104,6 @@ class PhelProjectNamespaceFinderTest {
                 "phel.html",
                 "phel.http",
                 "phel.http-client",
-                "phel.http_client",
                 "phel.json",
                 "phel.match",
                 "phel.mock",
@@ -145,7 +147,7 @@ class PhelProjectNamespaceFinderTest {
             val requireable = Namespace.entries - Namespace.PHP_INTEROP - Namespace.PHP_NATIVE
 
             val missing = requireable.filter { ns ->
-                // SCHEMA_COERCER -> schema.coercer, HTTP_CLIENT -> http-client or http_client
+                // SCHEMA_COERCER -> schema.coercer, HTTP_CLIENT -> http-client
                 val stem = ns.name.lowercase()
                 val candidates = setOf(stem, stem.replace('_', '.'), stem.replace('_', '-'))
                 candidates.none { "phel.$it" in PhelProjectNamespaceFinder.STANDARD_LIBRARY_NAMESPACES }

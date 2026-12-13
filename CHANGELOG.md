@@ -25,6 +25,11 @@ refreshed, since completion, hover and arity checking are all driven by it.
   and accepting one requires `phel.http-client`. It wrote `http_client/get` even under an alias, and required
   `phel.http_client`.
 
+### Removed
+
+- `phel.http_client` is no longer taken for `phel.http-client`, which is how Phel declares it. Requiring the
+  underscore spelling is reported as a namespace that does not exist.
+
 ## [1.6.1] - 2026-10-30
 
 ### Changed
