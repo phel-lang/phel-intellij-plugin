@@ -37,6 +37,34 @@ class PhelProjectNamespaceFinderTest {
     }
 
     @Nested
+    inner class RegistryNamespaceOf {
+
+        @Test
+        fun `a stdlib namespace is filed under its name without phel`() {
+            assertEquals("string", PhelProjectNamespaceFinder.registryNamespaceOf("phel.string"))
+            assertEquals("schema.coercer", PhelProjectNamespaceFinder.registryNamespaceOf("phel.schema.coercer"))
+        }
+
+        /** `api.json` spells it `http-client` since Phel 1.0.0-rc3, as every require does. */
+        @Test
+        fun `a hyphenated stdlib namespace keeps its hyphen`() {
+            assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel.http-client"))
+            assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel\\http-client"))
+        }
+
+        @Test
+        fun `the underscore spelling of a hyphenated stdlib namespace is filed under the hyphenated one`() {
+            assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel.http_client"))
+        }
+
+        @Test
+        fun `a project namespace has no registry name`() {
+            assertNull(PhelProjectNamespaceFinder.registryNamespaceOf("app.http-client"))
+            assertNull(PhelProjectNamespaceFinder.registryNamespaceOf("http-client"))
+        }
+    }
+
+    @Nested
     inner class IsStandardLibrary {
 
         @Test

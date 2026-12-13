@@ -13,8 +13,8 @@ object PhelSpecialForms {
      * that introduce local names: `(let [x 1] ...)`, `(loop [...] ...)`, etc.
      *
      * `if-some` and `when-some` belong here for the same reason `if-let` and `when-let` do — their
-     * registry signatures are identical (`(if-some bindings then & [else])`), and they bind on
-     * non-nil rather than on truthy. They were missing, so their bindings were invisible to every
+     * registry signatures are identical (`(if-some bindings then else)`, `else` optional), and they
+     * bind on non-nil rather than on truthy. They were missing, so their bindings were invisible to every
      * consumer of this set at once: unresolved on go-to-definition, absent from local completion,
      * never reported as unused or shadowed, and unrecognised as locals by the parameter hints.
      *

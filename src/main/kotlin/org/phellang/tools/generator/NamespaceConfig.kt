@@ -18,7 +18,7 @@ object NamespaceConfig {
         "edn" to NamespaceInfo("registerEdnFunctions", "registerEdnFunctions.kt"),
         "html" to NamespaceInfo("registerHtmlFunctions", "registerHtmlFunctions.kt"),
         "http" to NamespaceInfo("registerHttpFunctions", "registerHttpFunctions.kt"),
-        "http_client" to NamespaceInfo("registerHttpClientFunctions", "registerHttpClientFunctions.kt"),
+        "http-client" to NamespaceInfo("registerHttpClientFunctions", "registerHttpClientFunctions.kt"),
         "json" to NamespaceInfo("registerJsonFunctions", "registerJsonFunctions.kt"),
         "match" to NamespaceInfo("registerMatchFunctions", "registerMatchFunctions.kt"),
         "mock" to NamespaceInfo("registerMockFunctions", "registerMockFunctions.kt"),

@@ -19,6 +19,12 @@ refreshed, since completion, hover and arity checking are all driven by it.
   symbol namespaces and on `JsonException`, and `defexception`, `defstruct` and `definterface` link to the Phel guide.
 - The build runs on Gradle **9.9.3**.
 
+### Fixed
+
+- Completion for `phel.http-client` writes its functions as `http-client/get`, or under the require's `:as` alias,
+  and accepting one requires `phel.http-client`. It wrote `http_client/get` even under an alias, and required
+  `phel.http_client`.
+
 ## [1.6.1] - 2026-10-30
 
 ### Changed
