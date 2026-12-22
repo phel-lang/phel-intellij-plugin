@@ -1,6 +1,5 @@
 package org.phellang.annotator.validators
 
-import org.phellang.registry.Namespace
 import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelProjectNamespaceFinder
@@ -20,15 +19,12 @@ object PhelReferSymbolValidator {
         val referContext = PhelReferUtils.getReferContext(symbol) ?: return emptyList()
 
         val namespace = referContext.namespace
-        val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(namespace)
 
         if (PhelReferUtils.isDuplicateInReferVector(symbol)) {
             return listOf(PhelValidationProblem("'$symbolName' is already referred"))
         }
 
-        // The registry is keyed by short name, so only a stdlib namespace may use it: a project's
-        // `app.string` refers its own names, not `phel.string`'s.
-        if (PhelProjectNamespaceFinder.isStandardLibrary(namespace) && existsInStandardLibrary(shortNamespace, symbolName)) {
+        if (existsInStandardLibrary(namespace, symbolName)) {
             return emptyList() // Valid
         }
 
@@ -44,11 +40,11 @@ object PhelReferSymbolValidator {
         return PhelReferUtils.isInsideReferVector(symbol)
     }
 
-    private fun existsInStandardLibrary(shortNamespace: String, symbolName: String): Boolean {
-        val namespace = Namespace.fromShortName(shortNamespace) ?: return false
-        val functions = PhelFunctionRegistry.getFunctions(namespace)
+    /** A project's `app.string` refers its own names, not `phel.string`'s, so it has no registry namespace. */
+    private fun existsInStandardLibrary(namespace: String, symbolName: String): Boolean {
+        val registryNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(namespace) ?: return false
 
-        return functions.any { function ->
+        return PhelFunctionRegistry.getFunctionsIn(registryNamespace).any { function ->
             val functionName = function.name.substringAfter("/")
             functionName == symbolName
         }

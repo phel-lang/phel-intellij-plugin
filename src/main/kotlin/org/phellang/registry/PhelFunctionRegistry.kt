@@ -119,6 +119,15 @@ object PhelFunctionRegistry {
         return functions[namespace] ?: emptyList()
     }
 
+    private val functionsByRegistryNamespace: Map<String, List<PhelFunction>> by lazy {
+        flattenedFunctions.groupBy { it.namespace }
+    }
+
+    /** The functions filed under [registryNamespace] as `api.json` names it: `string`, `schema.coercer`. */
+    fun getFunctionsIn(registryNamespace: String): List<PhelFunction> {
+        return functionsByRegistryNamespace[registryNamespace].orEmpty()
+    }
+
     fun getFunctions(priority: PhelCompletionPriority): List<PhelFunction> {
         return flattenedFunctions.filter { it.completion.priority == priority }
     }

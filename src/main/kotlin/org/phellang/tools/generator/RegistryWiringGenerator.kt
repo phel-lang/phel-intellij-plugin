@@ -6,7 +6,7 @@ import java.io.File
  * Regenerates the hand-maintained wiring in [Namespace.kt] and [PhelFunctionRegistry.kt] so that adding a
  * namespace to [NamespaceConfig] is enough — no manual edits, no compile-time bootstrap deadlock.
  *
- * Only the marked regions are rewritten; everything else (the curated alias map, registry helper logic) is
+ * Only the marked regions are rewritten; everything else (the native PHP entries, registry helper logic) is
  * left untouched. [NamespaceConfig] is the single source of truth.
  */
 class RegistryWiringGenerator(private val dataDirectory: File) {
