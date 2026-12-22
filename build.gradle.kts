@@ -1,6 +1,6 @@
 import org.jetbrains.changelog.Changelog
-import org.jetbrains.grammarkit.tasks.GenerateLexerTask
-import org.jetbrains.grammarkit.tasks.GenerateParserTask
+import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
+import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
 
 group = "org.phellang"
 version = "1.7.0"
@@ -9,7 +9,7 @@ plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.5.0"
     id("org.jetbrains.intellij.platform") version "2.20.1"
-    id("org.jetbrains.grammarkit") version "2023.3.0.4"
+    id("org.jetbrains.intellij.platform.grammarkit") version "2.20.1"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
     id("org.jetbrains.changelog") version "2.5.0"
 }
@@ -142,7 +142,8 @@ kover {
 
 val generatePhelLexer = tasks.register<GenerateLexerTask>("generatePhelLexer") {
     sourceFile.set(file("src/main/kotlin/org/phellang/language/Phel.flex"))
-    targetOutputDir.set(file("src/main/gen/org/phellang/language/"))
+    targetRootOutputDir.set(file("src/main/gen"))
+    pathToClass.set("org/phellang/language/PhelLexer.java")
     purgeOldFiles.set(true)
 }
 
@@ -163,13 +164,6 @@ val generatePhelParser = tasks.register<GenerateParserTask>("generatePhelParser"
         "-Djava.awt.headless=true"
     )
 }
-
-// generatePhelLexer's purgeOldFiles recursively clears src/main/gen/org/phellang/language/, the
-// parent of the parser's psi/ and parser/ output. With no order between the two generators, a
-// parser-then-lexer schedule (which the configuration cache and parallel execution are free to
-// pick) lets the lexer's purge delete the PSI classes the parser just wrote, after which
-// compileKotlin cannot resolve them. Pin the lexer to run first so its purge precedes the parser.
-generatePhelParser.configure { mustRunAfter(generatePhelLexer) }
 
 // Task to update PhelFunctionRegistry from the official Phel API
 val updatePhelRegistry = tasks.register<JavaExec>("updatePhelRegistry") {
