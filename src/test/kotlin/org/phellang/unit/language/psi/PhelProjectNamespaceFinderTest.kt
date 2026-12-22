@@ -37,6 +37,37 @@ class PhelProjectNamespaceFinderTest {
     }
 
     @Nested
+    inner class RegistryNamespaceOf {
+
+        @Test
+        fun `a stdlib namespace is filed under its name without phel`() {
+            assertEquals("string", PhelProjectNamespaceFinder.registryNamespaceOf("phel.string"))
+            assertEquals("schema.coercer", PhelProjectNamespaceFinder.registryNamespaceOf("phel.schema.coercer"))
+        }
+
+        /** `api.json` spells it `http-client` since Phel 1.0.0-rc3, as every require does. */
+        @Test
+        fun `a hyphenated stdlib namespace keeps its hyphen`() {
+            assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel.http-client"))
+            assertEquals("http-client", PhelProjectNamespaceFinder.registryNamespaceOf("phel\\http-client"))
+        }
+
+        /** Phel declares `(ns phel.http-client)`; nothing declares `phel.http_client`. */
+        @Test
+        fun `the underscore spelling of a hyphenated stdlib namespace is no stdlib namespace`() {
+            assertNull(PhelProjectNamespaceFinder.registryNamespaceOf("phel.http_client"))
+            assertFalse(PhelProjectNamespaceFinder.isStandardLibrary("phel.http_client"))
+            assertNull(PhelProjectNamespaceFinder.getStandardLibraryFullNamespace("http_client"))
+        }
+
+        @Test
+        fun `a project namespace has no registry name`() {
+            assertNull(PhelProjectNamespaceFinder.registryNamespaceOf("app.http-client"))
+            assertNull(PhelProjectNamespaceFinder.registryNamespaceOf("http-client"))
+        }
+    }
+
+    @Nested
     inner class IsStandardLibrary {
 
         @Test
@@ -73,7 +104,6 @@ class PhelProjectNamespaceFinderTest {
                 "phel.html",
                 "phel.http",
                 "phel.http-client",
-                "phel.http_client",
                 "phel.json",
                 "phel.match",
                 "phel.mock",
@@ -117,7 +147,7 @@ class PhelProjectNamespaceFinderTest {
             val requireable = Namespace.entries - Namespace.PHP_INTEROP - Namespace.PHP_NATIVE
 
             val missing = requireable.filter { ns ->
-                // SCHEMA_COERCER -> schema.coercer, HTTP_CLIENT -> http-client or http_client
+                // SCHEMA_COERCER -> schema.coercer, HTTP_CLIENT -> http-client
                 val stem = ns.name.lowercase()
                 val candidates = setOf(stem, stem.replace('_', '.'), stem.replace('_', '-'))
                 candidates.none { "phel.$it" in PhelProjectNamespaceFinder.STANDARD_LIBRARY_NAMESPACES }

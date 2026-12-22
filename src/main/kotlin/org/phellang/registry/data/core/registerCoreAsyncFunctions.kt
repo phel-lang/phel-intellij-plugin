@@ -23,7 +23,7 @@ Converts a Phel function to a PHP Closure. Many PHP libraries (AMPHP, ReactPHP) 
 """,
             example = "(-&gt;closure (fn [x] (* x 2)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L19",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L19",
                 docs = "",
             ),
         ),
@@ -45,7 +45,7 @@ Captures the caller's dynamic bindings and reinstalls them inside<br />
 """,
             example = "(async (do-something))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L25",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L25",
                 docs = "",
             ),
         ),
@@ -64,7 +64,7 @@ Blocks the current fiber until the Future resolves and returns its value. Accept
 """,
             example = "(await (async (+ 1 2)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L46",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L46",
                 docs = "",
             ),
         ),
@@ -83,7 +83,7 @@ Awaits all Futures in the given collection. Returns a vector of results in the s
 """,
             example = "(await-all [(async 1) (async 2)])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L53",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L53",
                 docs = "",
             ),
         ),
@@ -102,7 +102,7 @@ Awaits the first Future to resolve. Returns its value. Accepts a mix of raw <cod
 """,
             example = "(await-any [(async 1) (async 2)])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L67",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L67",
                 docs = "",
             ),
         ),
@@ -121,7 +121,7 @@ Delivers <code>value</code> to <code>p</code> if it is still unrealized. Returns
 """,
             example = "(deliver (promise) 7)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L145",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L145",
                 docs = "",
             ),
         ),
@@ -145,7 +145,7 @@ Captures the caller's dynamic bindings and reinstalls them inside<br />
 """,
             example = "(future-call (fn [] 42))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L152",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L152",
                 docs = "",
             ),
         ),
@@ -164,7 +164,7 @@ Signals the future's internal cancellation token, causing any pending or subsequ
 """,
             example = "(future-cancel (future (expensive-call)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L103",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L103",
                 docs = "",
             ),
         ),
@@ -183,7 +183,7 @@ Returns <code>true</code> if <code>future-cancel</code> was called on <code>f</c
 """,
             example = "(future-cancelled? f)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L110",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L110",
                 docs = "",
             ),
         ),
@@ -203,7 +203,7 @@ Dispatches on type: for a <code>Phel.Fiber.Domain.Future</code> (fiber-backed) i
 """,
             example = "(future-done? f)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L117",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L117",
                 docs = "",
             ),
         ),
@@ -226,7 +226,7 @@ Runs <code>body</code> in a new fiber via the cooperative scheduler. Returns a<b
 """,
             example = "@(future-fiber (+ 1 2))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L168",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L168",
                 docs = "",
             ),
         ),
@@ -245,7 +245,7 @@ Returns true if <code>x</code> is a fiber-future (from <code>future-call</code>/
 """,
             example = "(future? (future-call (fn [] 1))) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L179",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L179",
                 docs = "",
             ),
         ),
@@ -264,7 +264,7 @@ Calls each of the no-argument fns <code>fns</code> concurrently via fibers and r
 """,
             example = "(pcalls (fn [] 1) (fn [] 2)) ; =&gt; (1 2)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L89",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L89",
                 docs = "",
             ),
         ),
@@ -285,7 +285,7 @@ PHP fibers are cooperative on a single thread, so <code>pmap</code> overlaps IO-
 """,
             example = "(pmap inc [1 2 3]) ; =&gt; [2 3 4]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L75",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L75",
                 docs = "",
             ),
         ),
@@ -305,7 +305,7 @@ Once delivered the value is frozen; subsequent <code>deliver</code> calls are no
 """,
             example = "(let [p (promise)] (deliver p 42) @p) ; =&gt; 42",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L136",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L136",
                 docs = "",
             ),
         ),
@@ -324,7 +324,7 @@ Evaluates each expression in <code>exprs</code> concurrently via fibers and retu
 """,
             example = "(pvalues (+ 1 2) (* 2 3)) ; =&gt; (3 6)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/async.phel#L96",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/async.phel#L96",
                 docs = "",
             ),
         ),
