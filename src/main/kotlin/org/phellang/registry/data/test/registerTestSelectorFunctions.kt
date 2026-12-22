@@ -23,7 +23,7 @@ Returns <code>true</code> when <code>options</code> contains at least one non-em
 """,
             example = "(has-selectors? {:include [:integration]})",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L210",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L211",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Returns <code>true</code> when <code>meta</code> carries <code>tag</code> (a key
 """,
             example = "(has-tag? {:integration true} :integration)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L55",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L56",
                 docs = "",
             ),
         ),
@@ -61,7 +61,7 @@ Returns <code>true</code> when the test described by <code>meta</code> and <code
 """,
             example = "(keep-test? {:include [:integration]} \"my.ns\" {:integration true :test-name \"t\"})",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L193",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L194",
                 docs = "",
             ),
         ),
@@ -80,7 +80,7 @@ Returns <code>true</code> when any tag in <code>excludes</code> is truthy on <co
 """,
             example = "(matches-exclude? [:slow] {:slow true})",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L79",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L80",
                 docs = "",
             ),
         ),
@@ -99,7 +99,7 @@ Returns <code>true</code> when <code>patterns</code> is empty (no restriction) o
 """,
             example = "(matches-filter? [\"add-\"] \"test-add-one\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L181",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L182",
                 docs = "",
             ),
         ),
@@ -118,7 +118,7 @@ Returns <code>true</code> when <code>includes</code> is empty (no restriction) o
 """,
             example = "(matches-include? [:integration] {:integration true})",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L71",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L72",
                 docs = "",
             ),
         ),
@@ -137,7 +137,7 @@ Returns <code>true</code> when <code>patterns</code> is empty (no restriction) o
 """,
             example = "(matches-ns? [\"phel.http.*\"] \"phel.http.client\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L148",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L149",
                 docs = "",
             ),
         ),
@@ -147,16 +147,16 @@ Returns <code>true</code> when <code>patterns</code> is empty (no restriction) o
         name = "test.selector/name-matches?",
         signature = "(name-matches? pattern test-name)",
         completion = CompletionInfo(
-            tailText = "Returns true when pattern (a PCRE /",
+            tailText = "Returns true when pattern (a slash-delimited PCRE pattern or a plain substring) matches test-name",
             priority = PhelCompletionPriority.PREDICATE_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
             summary = """
-Returns <code>true</code> when <code>pattern</code> (a PCRE <code>/.../</code> string or a plain substring) matches <code>test-name</code>.
+Returns <code>true</code> when <code>pattern</code> (a slash-delimited PCRE pattern or a plain substring) matches <code>test-name</code>.
 """,
             example = "(name-matches? \"add-\" \"test-add-one\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L172",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L173",
                 docs = "",
             ),
         ),
@@ -178,7 +178,7 @@ Returns <code>true</code> when <code>ns-name</code> matches the glob <code>patte
 """,
             example = "(ns-matches? \"phel.http.*\" \"phel\\\\http\\\\client\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/selector.phel#L135",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/selector.phel#L136",
                 docs = "",
             ),
         ),

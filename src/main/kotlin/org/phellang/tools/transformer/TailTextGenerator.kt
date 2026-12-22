@@ -9,6 +9,9 @@ object TailTextGenerator {
     private const val MAX_LENGTH = 100
     private const val TRUNCATED_LENGTH = 97
 
+    /** Not the dots of `phel.test.gen`, `-128..127`, `i.e.` or `[k1 v1 ...]`, nor the end of `set!`, `empty?` or `??`. */
+    private val SENTENCE_END = Regex("(?<![\\s.]|\\.[a-z])\\.(?=\\s|$)|[!?](?=\\s\\p{Lu}|$)")
+
     fun generate(description: String): String {
         val cleaned = cleanMarkdown(description)
         val firstSentence = extractFirstSentence(cleaned)
@@ -25,7 +28,7 @@ object TailTextGenerator {
     }
 
     private fun extractFirstSentence(text: String): String {
-        return text.split(Regex("[.!?]")).firstOrNull()?.trim() ?: text
+        return text.split(SENTENCE_END, limit = 2).first().trim()
     }
 
     private fun truncateIfNeeded(text: String): String {

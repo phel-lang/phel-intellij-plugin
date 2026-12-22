@@ -23,7 +23,7 @@ Observer for every reporter event of a run, called after the configured reporter
 """,
             example = "(binding [*event-hook* (fn [event] (when (= :end-test (:type event)) (println (:test-name event))))]\n  (run-tests {} 'my-app.test))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L119",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L121",
                 docs = "",
             ),
         ),
@@ -40,7 +40,7 @@ Observer for every reporter event of a run, called after the configured reporter
             summary = "Stack of testing context strings, most recent first.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L22",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L24",
                 docs = "",
             ),
         ),
@@ -59,7 +59,7 @@ Appends <code>reporter-fn</code> to the active reporter set. Returns the updated
 """,
             example = "(add-reporter! tap-reporter)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L53",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L55",
                 docs = "",
             ),
         ),
@@ -83,7 +83,7 @@ Checks multiple assertions with a template expression.<br />
 """,
             example = "(are [x y] (= x y)\n  2 (+ 1 1)\n  4 (* 2 2))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L518",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L521",
                 docs = "",
             ),
         ),
@@ -107,7 +107,7 @@ Extend it with <code>(defmethod phel.test/assert-expr 'my-form [message form] ..
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L390",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L392",
                 docs = "",
             ),
         ),
@@ -126,7 +126,7 @@ Dispatch table for the <code>assert-expr</code> multimethod: a map of dispatch v
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L390",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L392",
                 docs = "",
             ),
         ),
@@ -145,7 +145,7 @@ Preference table for the <code>assert-expr</code> multimethod, resolving ambigui
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L390",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L392",
                 docs = "",
             ),
         ),
@@ -162,7 +162,7 @@ Preference table for the <code>assert-expr</code> multimethod, resolving ambigui
             summary = "Removes every registered reporter. Returns an empty vector.",
             example = "(clear-reporters!)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L60",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L62",
                 docs = "",
             ),
         ),
@@ -182,7 +182,7 @@ Metadata attached to <code>test-name</code> is forwarded to the defined function
 """,
             example = "(deftest test-add)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L474",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L477",
                 docs = "",
             ),
         ),
@@ -201,7 +201,7 @@ Add file and line information to a test result and call report. If you are writi
 """,
             example = "(do-report {:state :pass :type :any :message \"ok\"})",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L228",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L230",
                 docs = "",
             ),
         ),
@@ -222,7 +222,7 @@ Whether the current (or last) <code>run-tests</code> call was narrowed to <code>
 """,
             example = "(focused-run?) ; =&gt; false",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1503",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1549",
                 docs = "",
             ),
         ),
@@ -241,7 +241,7 @@ Returns the names (<code>ns/test-name</code>) of tests that failed or errored in
 """,
             example = "(get-failed-tests) ; =&gt; [\"my-app/foo-test\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1858",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1904",
                 docs = "",
             ),
         ),
@@ -258,7 +258,7 @@ Returns the names (<code>ns/test-name</code>) of tests that failed or errored in
             summary = "Returns the currently registered reporter functions as a vector.",
             example = "(get-reporters)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L67",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L69",
                 docs = "",
             ),
         ),
@@ -277,7 +277,7 @@ Returns the current test statistics as a hash-map with :failed and :counts keys.
 """,
             example = "(get-stats) ; =&gt; {:failed [], :skipped [], :counts {:failed 0, :error 0, :pass 0, :skipped 0, :total 0}}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1846",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1892",
                 docs = "",
             ),
         ),
@@ -294,7 +294,7 @@ Returns the current test statistics as a hash-map with :failed and :counts keys.
             summary = "Asserts that an expression is true.",
             example = "(is (= 4 (+ 2 2)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L462",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L465",
                 docs = "",
             ),
         ),
@@ -313,7 +313,7 @@ Assertion form for <code>is</code>: passes when <code>body</code> prints exactly
 """,
             example = "(is (output? \"hi\" (print \"hi\")))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L437",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L439",
                 docs = "",
             ),
         ),
@@ -332,7 +332,7 @@ Registers a custom reporter function under <code>name</code> (keyword or keyword
 """,
             example = "(register-reporter! :my-reporter (fn [event] ...))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1326",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1372",
                 docs = "",
             ),
         ),
@@ -358,7 +358,7 @@ Records a test-framework event and dispatches it to the active<br />
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L167",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L169",
                 docs = "",
             ),
         ),
@@ -377,7 +377,7 @@ Dispatch table for the <code>report</code> multimethod: a map of dispatch value 
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L167",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L169",
                 docs = "",
             ),
         ),
@@ -396,7 +396,7 @@ Preference table for the <code>report</code> multimethod, resolving ambiguity be
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L167",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L169",
                 docs = "",
             ),
         ),
@@ -415,7 +415,7 @@ Resets the test statistics to their initial state. Call this before running a ne
 """,
             example = "(reset-stats)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1833",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1879",
                 docs = "",
             ),
         ),
@@ -434,7 +434,7 @@ Returns the reporter function registered for <code>name</code> (keyword or strin
 """,
             example = "(resolve-reporter :junit-xml)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1317",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1363",
                 docs = "",
             ),
         ),
@@ -451,7 +451,7 @@ Returns the reporter function registered for <code>name</code> (keyword or strin
             summary = "Restores test statistics from a previously saved state.",
             example = "(restore-stats saved)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1852",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1898",
                 docs = "",
             ),
         ),
@@ -476,9 +476,9 @@ Recognized option keys include <code>:filter</code>, <code>:filters</code>, <cod
   per namespace), and <code>:output-to-stderr</code> (what the tests print goes to<br />
   stderr, so only the reporters write to stdout).
 """,
-            example = "(run-tests {} 'my-app\\test)",
+            example = "(run-tests {} 'my-app.test)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1796",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1842",
                 docs = "",
             ),
         ),
@@ -497,7 +497,7 @@ Configures the output path the JUnit reporter writes to. When <code>nil</code>, 
 """,
             example = "(set-junit-output! \"build/junit.xml\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1183",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1229",
                 docs = "",
             ),
         ),
@@ -516,7 +516,7 @@ Replaces the active reporter set with <code>reporters</code> (a sequence of sing
 """,
             example = "(set-reporters! [my-reporter-fn])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L46",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L48",
                 docs = "",
             ),
         ),
@@ -540,7 +540,7 @@ Stops the current test here and reports it as skipped with <code>reason</code>;<
 """,
             example = "(deftest needs-redis (when-not (redis-up?) (skip! \"no redis\")) (is ...))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1581",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1627",
                 docs = "",
             ),
         ),
@@ -557,7 +557,7 @@ Stops the current test here and reports it as skipped with <code>reason</code>;<
             summary = "Checks if all tests passed.",
             example = "(successful?) # =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1839",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1885",
                 docs = "",
             ),
         ),
@@ -576,7 +576,7 @@ Adds a testing context string. Used inside deftest to describe a group of assert
 """,
             example = "(deftest test-math\n  (testing \"addition\"\n    (is (= 2 (+ 1 1)))))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L491",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L494",
                 docs = "",
             ),
         ),
@@ -595,7 +595,7 @@ Assertion form for <code>is</code>: passes when <code>body</code> throws an inst
 """,
             example = "(is (thrown-with-msg? InvalidArgumentException #\"bad\" (throw (new InvalidArgumentException \"bad input\"))))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L431",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L433",
                 docs = "",
             ),
         ),
@@ -614,7 +614,7 @@ Assertion form for <code>is</code>: passes when <code>body</code> throws an inst
 """,
             example = "(is (thrown? InvalidArgumentException (throw (new InvalidArgumentException \"bad\"))))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L425",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L427",
                 docs = "",
             ),
         ),
@@ -639,7 +639,7 @@ Calling <code>use-fixtures</code> with no fixture functions removes all fixtures
 """,
             example = "(use-fixtures :once (fn [t] (setup) (t) (teardown)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1384",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1430",
                 docs = "",
             ),
         ),
@@ -658,7 +658,7 @@ Installs <code>reporters</code> as the only active reporter set while <code>body
 """,
             example = "(let [events (atom [])]\n  (with-isolated-reporters [(fn [event] (swap! events conj (:type event)))]\n    (report {:type :pass :state :pass}))\n  (deref events)) ; =&gt; [:pass]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1886",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1932",
                 docs = "",
             ),
         ),
@@ -677,7 +677,7 @@ Runs <code>body</code> against a freshly reset statistics accumulator and return
 """,
             example = "(:counts (with-isolated-stats (with-output-buffer (is (= 1 2))))) ; =&gt; {:failed 1, :error 0, :pass 0, :skipped 0, :total 1}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test.phel#L1874",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test.phel#L1920",
                 docs = "",
             ),
         ),

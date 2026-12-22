@@ -23,7 +23,7 @@ Rose tree whose root is <code>args</code> and children shrink each positional ar
 """,
             example = "(args-&gt;rose [10])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/shrink.phel#L105",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/shrink.phel#L107",
                 docs = "",
             ),
         ),
@@ -44,7 +44,7 @@ Walks rose tree <code>tree</code> depth-first, greedily descending into any<br /
 """,
             example = "(shrink pred (value-&gt;rose failing-value))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/shrink.phel#L86",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/shrink.phel#L88",
                 docs = "",
             ),
         ),
@@ -65,7 +65,7 @@ Shrinks a failing args vector using <code>property</code>. Returns<br />
 """,
             example = "(shrink-args property [10])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/shrink.phel#L113",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/shrink.phel#L115",
                 docs = "",
             ),
         ),
@@ -80,11 +80,11 @@ Shrinks a failing args vector using <code>property</code>. Returns<br />
         ),
         documentation = DocumentationInfo(
             summary = """
-Builds a rose tree for <code>v</code> using the built-in shrink strategy that matches its runtime type. Integers shrink toward zero; strings, vectors, lists, hash-maps and sets shrink by element removal plus recursive element shrinks; everything else is a leaf.
+Builds a rose tree for <code>v</code> using the built-in shrink strategy that matches its runtime type. Integers shrink toward zero; strings, vectors, lists and other seqs, hash-maps and sets shrink by element removal plus recursive element shrinks; everything else is a leaf. A seq must be finite: it is read in full.
 """,
             example = "(value-&gt;rose 10)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/test/shrink.phel#L50",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/test/shrink.phel#L52",
                 docs = "",
             ),
         ),

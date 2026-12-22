@@ -23,7 +23,7 @@ Generates a new unique symbol. With <code>prefix</code>, the name is <code>prefi
 """,
             example = "(gensym \"tmp\") ; =&gt; tmp1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/strings.phel#L85",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/strings.phel#L85",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Creates a string by concatenating values together. If no arguments are provided 
 """,
             example = "(str \"a\" \"b\" \"c\") ; =&gt; \"abc\"\n(str 1 2 3) ; =&gt; \"123\"\n(str 1 nil true) ; =&gt; \"1true\"\n(str) ; =&gt; \"\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/strings.phel#L110",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/strings.phel#L114",
                 docs = "",
             ),
         ),
@@ -61,7 +61,7 @@ Returns the substring of <code>s</code> from <code>start</code> (inclusive) to <
 """,
             example = "(subs \"hello world\" 6) ; =&gt; \"world\"\n(subs \"hello world\" 0 5) ; =&gt; \"hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/strings.phel#L161",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/strings.phel#L165",
                 docs = "",
             ),
         ),
@@ -82,7 +82,7 @@ Throws <code>InvalidArgumentException</code> for any other input (including func
 """,
             example = "(symbol \"foo\") ; =&gt; foo\n(symbol :abc) ; =&gt; abc\n(symbol nil \"foo\") ; =&gt; foo\n(symbol #'phel.core/+) ; =&gt; phel.core/+",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/strings.phel#L46",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/strings.phel#L46",
                 docs = "",
             ),
         ),

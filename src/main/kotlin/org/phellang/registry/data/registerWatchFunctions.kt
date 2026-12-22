@@ -21,9 +21,9 @@ internal fun registerWatchFunctions(): List<PhelFunction> = listOf(
             summary = """
 Removes every hook registered for <code>namespace</code>.
 """,
-            example = "(clear-on-reload \"my-app\\core\")",
+            example = "(clear-on-reload \"my-app.core\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/watch.phel#L15",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/watch.phel#L15",
                 docs = "",
             ),
         ),
@@ -40,9 +40,9 @@ Removes every hook registered for <code>namespace</code>.
             summary = """
 Registers a zero-arg function to run every time <code>namespace</code> is reloaded by the watcher. Replaces any previously registered hook with the same <code>name</code>.
 """,
-            example = "(register-on-reload \"my-app\\core\" :refresh (fn [] (println \"reloaded\")))",
+            example = "(register-on-reload \"my-app.core\" :refresh (fn [] (println \"reloaded\")))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/watch.phel#L6",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/watch.phel#L6",
                 docs = "",
             ),
         ),
@@ -59,9 +59,9 @@ Registers a zero-arg function to run every time <code>namespace</code> is reload
             summary = """
 Executes every hook registered for <code>namespace</code>. Returns the number of hooks that fired.
 """,
-            example = "(run-on-reload-hooks \"my-app\\core\")",
+            example = "(run-on-reload-hooks \"my-app.core\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/watch.phel#L21",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/watch.phel#L21",
                 docs = "",
             ),
         ),
@@ -80,7 +80,7 @@ Starts the file watcher on the given vector of paths. Blocks until the watcher i
 """,
             example = "(watch! [\"src/\" \"tests/\"])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/watch.phel#L32",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/watch.phel#L32",
                 docs = "",
             ),
         ),

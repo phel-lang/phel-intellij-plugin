@@ -28,7 +28,7 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
     fun testAReferredStandardLibraryFunctionShowsItsDocumentation() {
         val doc = hoverAtLast("(ns my\\app\n  (:require phel.string :refer [join]))\n(defn f [] (join \",\" [1 2]))\n", "join")
 
-        assertTrue("expected string/join's summary, got: $doc", doc.contains("Returns a string of all elements in coll"))
+        assertTrue("expected string/join's summary, got: $doc", doc.contains("Joins the elements of coll"))
     }
 
     /** A project namespace that shares a stdlib short name (`xhover.string`) is not `phel.string`. */
@@ -41,6 +41,6 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
         val doc = hoverAtLast("(ns my\\app\n  (:require xhover.string :refer [join]))\n(defn f [] (join 1 2))\n", "join")
 
         assertTrue("expected the project docstring, got: $doc", doc.contains("Project join."))
-        assertFalse("not phel.string's docs: $doc", doc.contains("Returns a string of all elements in coll"))
+        assertFalse("not phel.string's docs: $doc", doc.contains("Joins the elements of coll"))
     }
 }

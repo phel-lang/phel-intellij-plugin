@@ -52,7 +52,7 @@ Deprecated. Reaches a static member; write <code>(Foo/method arg)</code> or <cod
         name = "php/aget",
         signature = "(php/aget arr index)",
         completion = CompletionInfo(
-            tailText = "Equivalent to PHP's arr[index]",
+            tailText = "Equivalent to PHP's arr[index] ?? null",
             priority = PhelCompletionPriority.SPECIAL_FORMS,
         ),
         documentation = DocumentationInfo(
@@ -71,7 +71,7 @@ Equivalent to PHP's <code>arr[index] ?? null</code>.
         name = "php/aget-in",
         signature = "(php/aget-in arr ks)",
         completion = CompletionInfo(
-            tailText = "Equivalent to PHP's arr[k1][k2][k",
+            tailText = "Equivalent to PHP's arr[k1][k2][k...] ?? null",
             priority = PhelCompletionPriority.SPECIAL_FORMS,
         ),
         documentation = DocumentationInfo(
@@ -107,7 +107,7 @@ Equivalent to PHP's <code>arr[k1][k2][k...] ?? null</code>.
         name = "php/apush-in",
         signature = "(php/apush-in arr ks value)",
         completion = CompletionInfo(
-            tailText = "Equivalent to PHP's arr[k1][k2][k",
+            tailText = "Equivalent to PHP's arr[k1][k2][k...][] = value",
             priority = PhelCompletionPriority.SPECIAL_FORMS,
         ),
         documentation = DocumentationInfo(
@@ -145,7 +145,7 @@ Equivalent to PHP's <code>arr[index] = value</code>.
         name = "php/aset-in",
         signature = "(php/aset-in arr ks value)",
         completion = CompletionInfo(
-            tailText = "Equivalent to PHP's arr[k1][k2][k",
+            tailText = "Equivalent to PHP's arr[k1][k2][k...] = value",
             priority = PhelCompletionPriority.SPECIAL_FORMS,
         ),
         documentation = DocumentationInfo(
@@ -183,7 +183,7 @@ Equivalent to PHP's <code>unset(arr[index])</code>.
         name = "php/aunset-in",
         signature = "(php/aunset-in arr ks)",
         completion = CompletionInfo(
-            tailText = "Equivalent to PHP's unset(arr[k1][k2][k",
+            tailText = "Equivalent to PHP's unset(arr[k1][k2][k...])",
             priority = PhelCompletionPriority.SPECIAL_FORMS,
         ),
         documentation = DocumentationInfo(

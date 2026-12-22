@@ -23,7 +23,7 @@ Decodes a JSON string to a Phel value. Throws <code>JsonException</code> when th
 """,
             example = "(decode \"{\\\"name\\\":\\\"Alice\\\"}\") ; =&gt; {:name \"Alice\"}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/json.phel#L117",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/json.phel#L117",
                 docs = "",
             ),
         ),
@@ -40,7 +40,7 @@ Decodes a JSON string to a Phel value. Throws <code>JsonException</code> when th
             summary = "Converts a JSON value to Phel format.",
             example = "(decode-value [1 2 3]) ; =&gt; [1 2 3]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/json.phel#L100",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/json.phel#L100",
                 docs = "",
             ),
         ),
@@ -59,7 +59,7 @@ Encodes a Phel value to a JSON string, preserving keyword and symbol namespaces.
 """,
             example = "(encode {:name \"Alice\"}) ; =&gt; \"{\\\"name\\\":\\\"Alice\\\"}\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/json.phel#L67",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/json.phel#L67",
                 docs = "",
             ),
         ),
@@ -78,7 +78,7 @@ Converts a Phel value to JSON-compatible format. Keywords and symbols keep their
 """,
             example = "(encode-value :name) ; =&gt; \"name\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/json.phel#L44",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/json.phel#L44",
                 docs = "",
             ),
         ),
@@ -95,7 +95,7 @@ Converts a Phel value to JSON-compatible format. Keywords and symbols keep their
             summary = "Checks if a value can be used as a JSON key.",
             example = "(valid-key? :name) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/json.phel#L4",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/json.phel#L4",
                 docs = "",
             ),
         ),

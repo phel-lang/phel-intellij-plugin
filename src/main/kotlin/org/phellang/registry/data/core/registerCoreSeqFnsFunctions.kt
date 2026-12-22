@@ -24,7 +24,7 @@ Creates intermediate maps if they don't exist.
 """,
             example = "(assoc-in {:a {:b 1}} [:a :c] 2) ; =&gt; {:a {:b 1, :c 2}}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L456",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L467",
                 docs = "",
             ),
         ),
@@ -43,7 +43,7 @@ Returns a Phel map of the public properties of PHP object <code>obj</code>, with
 """,
             example = "(bean (hydrate \"My\\\\Dto\" {:id 1})) ; =&gt; {:id 1}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1133",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1148",
                 docs = "",
             ),
         ),
@@ -53,7 +53,7 @@ Returns a Phel map of the public properties of PHP object <code>obj</code>, with
         name = "bounded-count",
         signature = "(bounded-count n coll)",
         completion = CompletionInfo(
-            tailText = "Returns the number of items in coll, but counts at most n when coll is not counted",
+            tailText = "Returns the number of items in coll, but counts at most n when coll is not counted?",
             priority = PhelCompletionPriority.CORE_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
@@ -62,7 +62,7 @@ Returns the number of items in <code>coll</code>, but counts at most <code>n</co
 """,
             example = "(bounded-count 3 [1 2 3 4 5]) ; =&gt; 5\n(bounded-count 3 (map inc (range 100))) ; =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L887",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L897",
                 docs = "",
             ),
         ),
@@ -82,7 +82,7 @@ Returns all but the last item in <code>coll</code>. Returns <code>nil</code> whe
 """,
             example = "(butlast [1 2 3 4]) ; =&gt; (1 2 3)\n(butlast [0]) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L585",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L601",
                 docs = "",
             ),
         ),
@@ -99,7 +99,7 @@ Returns all but the last item in <code>coll</code>. Returns <code>nil</code> whe
             summary = "A transducer that concatenates the contents of each input into the reduction.",
             example = "(transduce cat conj [] [[1 2] [3 4]]) ; =&gt; [1 2 3 4]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1470",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1484",
                 docs = "",
             ),
         ),
@@ -118,7 +118,7 @@ Takes a list of functions and returns a function that is the composition of thos
 """,
             example = "((comp inc (fn [x] (* x 2))) 3) ; =&gt; 7",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L97",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L98",
                 docs = "",
             ),
         ),
@@ -137,7 +137,7 @@ Returns a lazy sequence with specified values removed from <code>coll</code>. If
 """,
             example = "(compact [1 nil 2 nil 3]) ; =&gt; (1 2 3)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1867",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1874",
                 docs = "",
             ),
         ),
@@ -154,7 +154,7 @@ Returns a lazy sequence with specified values removed from <code>coll</code>. If
             summary = "Concatenates multiple collections into a lazy sequence.",
             example = "(concat [1 2] [3 4]) ; =&gt; (1 2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1431",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1447",
                 docs = "",
             ),
         ),
@@ -173,7 +173,7 @@ Returns true if the value is present in the given collection, otherwise returns 
 """,
             example = "(contains-value? {:a 1 :b 2} 2) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1154",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1169",
                 docs = "",
             ),
         ),
@@ -192,7 +192,7 @@ Returns an infinite lazy sequence that cycles through the elements of collection
 """,
             example = "(take 7 (cycle [1 2 3])) ; =&gt; (1 2 3 1 2 3 1)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1421",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1437",
                 docs = "",
             ),
         ),
@@ -211,7 +211,7 @@ Returns a lazy sequence with consecutive duplicate values removed in <code>coll<
 """,
             example = "(dedupe [1 1 2 2 2 3 1 1]) ; =&gt; (1 2 3 1)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1824",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1831",
                 docs = "",
             ),
         ),
@@ -230,7 +230,7 @@ Returns a new set that does not contain the given key(s). Works on hash-sets and
 """,
             example = "(disj #{1 2 3} 2) ; =&gt; #{1 3}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L320",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L331",
                 docs = "",
             ),
         ),
@@ -247,7 +247,7 @@ Returns a new set that does not contain the given key(s). Works on hash-sets and
             summary = "Dissociates a value from a nested data structure at the given path.",
             example = "(dissoc-in {:a {:b 1 :c 2}} [:a :b]) ; =&gt; {:a {:c 2}}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L519",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L530",
                 docs = "",
             ),
         ),
@@ -266,7 +266,7 @@ Returns a lazy sequence with duplicated values removed in <code>coll</code>. For
 """,
             example = "(distinct [1 2 1 3 2 4 3]) ; =&gt; (1 2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L851",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L861",
                 docs = "",
             ),
         ),
@@ -285,7 +285,7 @@ Returns true if no two of the arguments are <code>=</code>. Requires at least on
 """,
             example = "(distinct? 1 2 3) ; =&gt; true\n(distinct? 1 2 1) ; =&gt; false",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L879",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L889",
                 docs = "",
             ),
         ),
@@ -295,14 +295,16 @@ Returns true if no two of the arguments are <code>=</code>. Requires at least on
         name = "doall",
         signature = "(doall coll)",
         completion = CompletionInfo(
-            tailText = "Forces realization of a lazy sequence and returns it as a vector",
+            tailText = "Forces realization of a lazy sequence and returns it as a vector, keeping its metadata",
             priority = PhelCompletionPriority.COLLECTION_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
-            summary = "Forces realization of a lazy sequence and returns it as a vector.",
+            summary = """
+Forces realization of a lazy sequence and returns it as a vector, keeping its metadata.
+""",
             example = "(doall (map println [1 2 3])) ; =&gt; [nil nil nil]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1592",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1599",
                 docs = "",
             ),
         ),
@@ -319,7 +321,7 @@ Returns true if no two of the arguments are <code>=</code>. Requires at least on
             summary = "Forces realization of a lazy sequence for side effects, returns nil.",
             example = "(dorun (map println [1 2 3])) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1600",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1607",
                 docs = "",
             ),
         ),
@@ -338,7 +340,7 @@ Drops the first <code>n</code> elements of <code>coll</code>. Returns a lazy seq
 """,
             example = "(drop 2 [1 2 3 4 5]) ; =&gt; (3 4 5)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L539",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L553",
                 docs = "",
             ),
         ),
@@ -357,7 +359,7 @@ Drops the last <code>n</code> elements of <code>coll</code>. <code>n</code> defa
 """,
             example = "(drop-last [1 2 3 4 5]) ; =&gt; (1 2 3 4)\n(drop-last 2 [1 2 3 4 5]) ; =&gt; (1 2 3)\n(drop-last 5 nil) ; =&gt; ()",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L562",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L576",
                 docs = "",
             ),
         ),
@@ -376,7 +378,7 @@ Drops all elements at the front of <code>coll</code> where <code>(pred x)</code>
 """,
             example = "(drop-while #(&lt; % 5) [1 2 3 4 5 6 3 2 1]) ; =&gt; (5 6 3 2 1)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L594",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L610",
                 docs = "",
             ),
         ),
@@ -398,7 +400,7 @@ Returns a reducible/iterable applying transducers to <code>coll</code>. The last
 """,
             example = "(reduce + (eduction (map inc) (filter odd?) [1 2 3 4])) ; =&gt; 8",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1852",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1859",
                 docs = "",
             ),
         ),
@@ -417,7 +419,7 @@ Returns a lazy sequence of elements where predicate returns true. When called wi
 """,
             example = "(filter even? [1 2 3 4 5 6]) ; =&gt; (2 4 6)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L700",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L712",
                 docs = "",
             ),
         ),
@@ -436,7 +438,7 @@ Returns a vector of the items in <code>coll</code> for which <code>(pred item)</
 """,
             example = "(filterv even? [1 2 3 4 5 6]) ; =&gt; [2 4 6]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L745",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L757",
                 docs = "",
             ),
         ),
@@ -455,7 +457,7 @@ When called with a collection first, returns <code>[key value]</code> when <code
 """,
             example = "(find {:a 1} :a) ; =&gt; [:a 1]\n(find #(&gt; % 5) [1 2 3 6 7 8]) ; =&gt; 6",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L818",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L828",
                 docs = "",
             ),
         ),
@@ -474,7 +476,7 @@ Returns the index of the first item in <code>coll</code> where <code>(pred item)
 """,
             example = "(find-index #(&gt; % 5) [1 2 3 6 7 8]) ; =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L839",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L849",
                 docs = "",
             ),
         ),
@@ -494,7 +496,7 @@ Works with vectors, lists, sets, and strings. For hash-maps and structs, it coun
 """,
             example = "(frequencies [:a :b :a :c :b :a]) ; =&gt; {:a 3, :b 2, :c 1}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L930",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L945",
                 docs = "",
             ),
         ),
@@ -514,7 +516,7 @@ Returns <code>opt</code> (default nil) when a key is missing mid-traversal. When
 """,
             example = "(get-in {:a {:b {:c 42}}} [:a :b :c]) ; =&gt; 42",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L427",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L438",
                 docs = "",
             ),
         ),
@@ -533,7 +535,7 @@ Returns a map of the elements of coll keyed by the result of <code>f</code> on e
 """,
             example = "(group-by count [\"a\" \"bb\" \"c\" \"ddd\" \"ee\"]) ; =&gt; {1 [\"a\" \"c\"], 2 [\"bb\" \"ee\"], 3 [\"ddd\"]}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1624",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1631",
                 docs = "",
             ),
         ),
@@ -552,7 +554,7 @@ Creates an instance of PHP class <code>class-name</code> (a class-string) withou
 """,
             example = "(hydrate \"My\\\\Dto\" {:id 1 :name \"x\"})",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1143",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1158",
                 docs = "",
             ),
         ),
@@ -571,7 +573,7 @@ Returns a lazy sequence of the first item in each <code>colls</code>, then the s
 """,
             example = "(interleave [1 2 3] [:a :b :c]) ; =&gt; (1 :a 2 :b 3 :c)\n(interleave [1 2 3] [:a :b]) ; =&gt; (1 :a 2 :b)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1554",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1565",
                 docs = "",
             ),
         ),
@@ -590,7 +592,7 @@ Returns elements separated by a separator. Returns a lazy sequence. When called 
 """,
             example = "(interpose 0 [1 2 3]) ; =&gt; (1 0 2 0 3)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1503",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1518",
                 docs = "",
             ),
         ),
@@ -598,7 +600,7 @@ Returns elements separated by a separator. Returns a lazy sequence. When called 
     PhelFunction(
         namespace = "core",
         name = "into",
-        signature = "(into to)\n(into to from)\n(into to xf from)",
+        signature = "(into)\n(into to)\n(into to from)\n(into to xf from)",
         completion = CompletionInfo(
             tailText = "Returns to with all elements of from added",
             priority = PhelCompletionPriority.COLLECTION_FUNCTIONS,
@@ -610,7 +612,7 @@ When <code>from</code> is associative, it is treated as a sequence of key-value 
 """,
             example = "(into [] '(1 2 3)) ; =&gt; [1 2 3]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L163",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L164",
                 docs = "",
             ),
         ),
@@ -630,7 +632,7 @@ If map has duplicated values, some keys will be ignored.
 """,
             example = "(invert {:a 1 :b 2 :c 3}) ; =&gt; {1 :a, 2 :b, 3 :c}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1744",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1751",
                 docs = "",
             ),
         ),
@@ -647,7 +649,7 @@ If map has duplicated values, some keys will be ignored.
             summary = "Returns an infinite lazy sequence of x, (f x), (f (f x)), and so on.",
             example = "(take 5 (iterate inc 0)) ; =&gt; (0 1 2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1376",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1396",
                 docs = "",
             ),
         ),
@@ -657,7 +659,7 @@ If map has duplicated values, some keys will be ignored.
         name = "iterator-seq",
         signature = "(iterator-seq traversable)",
         completion = CompletionInfo(
-            tailText = "Returns a lazy sequence over a PHP Traversable (Iterator, Generator, IteratorAggregate,",
+            tailText = "Returns a lazy sequence over a PHP Traversable (Iterator, Generator, IteratorAggregate, ...), pul...",
             priority = PhelCompletionPriority.CORE_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
@@ -666,7 +668,7 @@ Returns a lazy sequence over a PHP <code>Traversable</code> (Iterator, Generator
 """,
             example = "(take 3 (iterator-seq (new ArrayIterator (php-indexed-array 1 2 3 4 5)))) ; =&gt; (1 2 3)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1408",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1424",
                 docs = "",
             ),
         ),
@@ -685,7 +687,7 @@ Returns a lazy sequence of non-nil results of applying function to elements. Whe
 """,
             example = "(keep #(when (even? %) (* % %)) [1 2 3 4 5]) ; =&gt; (4 16)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L770",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L782",
                 docs = "",
             ),
         ),
@@ -704,7 +706,7 @@ Returns a lazy sequence of non-nil results of <code>(pred i x)</code>. When call
 """,
             example = "(keep-indexed #(when (even? %1) %2) [\"a\" \"b\" \"c\" \"d\"]) ; =&gt; (\"a\" \"c\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L787",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L798",
                 docs = "",
             ),
         ),
@@ -725,7 +727,7 @@ Returns the key of a map entry. Accepts a typed<br />
 """,
             example = "(key (first (pairs {:a 1}))) ; =&gt; :a",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L969",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L984",
                 docs = "",
             ),
         ),
@@ -744,7 +746,7 @@ Returns a sequence of all keys in a map, or <code>nil</code> when the map is <co
 """,
             example = "(keys {:a 1 :b 2}) ; =&gt; [:a :b]\n(keys nil) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L948",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L963",
                 docs = "",
             ),
         ),
@@ -754,7 +756,7 @@ Returns a sequence of all keys in a map, or <code>nil</code> when the map is <co
         name = "kvs",
         signature = "(kvs coll)",
         completion = CompletionInfo(
-            tailText = "Returns a vector of key-value pairs like [k1 v1 k2 v2 k3 v3",
+            tailText = "Returns a vector of key-value pairs like [k1 v1 k2 v2 k3 v3 ...]",
             priority = PhelCompletionPriority.COLLECTION_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
@@ -763,7 +765,7 @@ Returns a vector of key-value pairs like <code>[k1 v1 k2 v2 k3 v3 ...]</code>.
 """,
             example = "(kvs {:a 1 :b 2}) ; =&gt; [:a 1 :b 2]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1046",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1061",
                 docs = "",
             ),
         ),
@@ -782,7 +784,7 @@ Returns the last element of <code>coll</code> or nil if <code>coll</code> is emp
 """,
             example = "(last [1 2 3]) ; =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L570",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L584",
                 docs = "",
             ),
         ),
@@ -792,14 +794,16 @@ Returns the last element of <code>coll</code> or nil if <code>coll</code> is emp
         name = "lazy-cat",
         signature = "(lazy-cat & colls)",
         completion = CompletionInfo(
-            tailText = "Concatenates collections into a lazy sequence (expands to concat)",
+            tailText = "Concatenates collections into a lazy sequence",
             priority = PhelCompletionPriority.MACROS,
         ),
         documentation = DocumentationInfo(
-            summary = "Concatenates collections into a lazy sequence (expands to concat).",
+            summary = """
+Concatenates collections into a lazy sequence. Each argument is wrapped in <code>lazy-seq</code>, so it is evaluated when the sequence first reads it, once, not at the call. That lets a sequence refer to itself: <code>(def fib (lazy-cat [0 1] (map + fib (rest fib))))</code>. Unlike Clojure, an argument that threw is not run again: the sequence throws on every later read.
+""",
             example = "(lazy-cat [1 2] [3 4]) ; =&gt; (1 2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1370",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1389",
                 docs = "",
             ),
         ),
@@ -816,7 +820,7 @@ Returns the last element of <code>coll</code> or nil if <code>coll</code> is emp
             summary = "Creates a lazy sequence that evaluates the body only when accessed.",
             example = "(lazy-seq (cons 1 (lazy-seq nil))) ; =&gt; (1)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1361",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1380",
                 docs = "",
             ),
         ),
@@ -835,7 +839,7 @@ Returns a seq of the arguments before the last one, followed by the elements of 
 """,
             example = "(list* 1 2 [3 4]) ; =&gt; (1 2 3 4)\n(list* []) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1459",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1473",
                 docs = "",
             ),
         ),
@@ -860,7 +864,7 @@ When given a single collection, applies the function to each element.<br />
 """,
             example = "(map inc [1 2 3]) ; =&gt; (2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L60",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L62",
                 docs = "",
             ),
         ),
@@ -879,7 +883,7 @@ Returns a typed <code>Phel\Lang\Collections\Map\MapEntry</code> for <code>k</cod
 """,
             example = "(map-entry :a 1) ; =&gt; [:a 1]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L962",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L977",
                 docs = "",
             ),
         ),
@@ -899,7 +903,7 @@ Applies <code>f</code> to each element in <code>xs</code>. <code>f</code> is a t
 """,
             example = "(map-indexed vector [:a :b :c]) ; =&gt; ([0 :a] [1 :b] [2 :c])\n(into [] (map-indexed vector) [:a :b]) ; =&gt; [[0 :a] [1 :b]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1534",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1547",
                 docs = "",
             ),
         ),
@@ -923,7 +927,7 @@ With a single collection behaves like <code>(apply concat (map f coll))</code>. 
 """,
             example = "(mapcat reverse [[1 2] [3 4]]) ; =&gt; (2 1 4 3)\n(mapcat list [:a :b :c] [1 2 3]) ; =&gt; (:a 1 :b 2 :c 3)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1478",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1492",
                 docs = "",
             ),
         ),
@@ -942,7 +946,7 @@ Returns a vector consisting of the result of applying <code>f</code> to the set 
 """,
             example = "(mapv inc [1 2 3]) ; =&gt; [2 3 4]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L724",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L736",
                 docs = "",
             ),
         ),
@@ -963,7 +967,7 @@ An associative PHP array merges by key and keeps its type; an indexed one is app
 """,
             example = "(merge {:a 1 :b 2} {:b 3 :c 4}) ; =&gt; {:a 1, :b 3, :c 4}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1688",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1695",
                 docs = "",
             ),
         ),
@@ -980,7 +984,7 @@ An associative PHP array merges by key and keeps its type; an indexed one is app
             summary = "Gets the pairs of an associative data structure.",
             example = "(pairs {:a 1 :b 2}) ; =&gt; [[:a 1] [:b 2]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1038",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1053",
                 docs = "",
             ),
         ),
@@ -1000,7 +1004,7 @@ With one collection argument, returns consecutive non-overlapping chunks and dro
 """,
             example = "(partition 3 [1 2 3 4 5 6 7]) ; =&gt; ([1 2 3] [4 5 6])\n(partition 2 1 [1 2 3]) ; =&gt; ([1 2] [2 3])\n(partition 3 3 [:x] [1 2 3 4]) ; =&gt; ([1 2 3] [4 :x])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1889",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1896",
                 docs = "",
             ),
         ),
@@ -1019,7 +1023,7 @@ Partitions collection into chunks of size <code>n</code>, including any incomple
 """,
             example = "(partition-all 3 [1 2 3 4 5 6 7]) ; =&gt; ([1 2 3] [4 5 6] [7])\n(partition-all 3 2 [0 1 2 3 4]) ; =&gt; ([0 1 2] [2 3 4] [4])\n(into [] (partition-all 2) [1 2 3]) ; =&gt; [[1 2] [3]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1929",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1934",
                 docs = "",
             ),
         ),
@@ -1038,7 +1042,7 @@ Returns a lazy sequence of partitions. Applies <code>f</code> to each value in <
 """,
             example = "(partition-by #(&lt; % 3) [1 2 3 4 5 1 2]) ; =&gt; ([1 2] [3 4 5] [1 2])\n(into [] (partition-by odd?) [1 3 2 4 5]) ; =&gt; [[1 3] [2 4] [5]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1792",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1799",
                 docs = "",
             ),
         ),
@@ -1057,7 +1061,7 @@ Like <code>partition</code>, but always returns each chunk as a vector. Lazy, so
 """,
             example = "(partitionv 2 [1 2 3 4 5]) ; =&gt; ([1 2] [3 4])\n(partitionv 2 1 [1 2 3]) ; =&gt; ([1 2] [2 3])\n(partitionv 3 3 [:x] [1 2 3 4]) ; =&gt; ([1 2 3] [4 :x])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1965",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1968",
                 docs = "",
             ),
         ),
@@ -1076,7 +1080,7 @@ Like <code>partition-all</code>, but always returns each chunk as a vector, incl
 """,
             example = "(partitionv-all 2 [1 2 3]) ; =&gt; ([1 2] [3])\n(partitionv-all 3 2 [0 1 2 3 4]) ; =&gt; ([0 1 2] [2 3 4] [4])\n(into [] (partitionv-all 2) [1 2 3]) ; =&gt; [[1 2] [3]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1975",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1978",
                 docs = "",
             ),
         ),
@@ -1093,7 +1097,7 @@ Like <code>partition-all</code>, but always returns each chunk as a vector, incl
             summary = "Recursively converts a Phel data structure to a PHP array.",
             example = "(phel-&gt;php {:a [1 2 3] :b {:c 4}}) ; =&gt; &lt;PHP-Array [\"a\":&lt;PHP-Array [1, 2, 3]&gt;, \"b\":&lt;PHP-Array [\"c\":4]&gt;]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1078",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1093",
                 docs = "",
             ),
         ),
@@ -1113,7 +1117,7 @@ Indexed PHP arrays become vectors, associative PHP arrays become maps.
 """,
             example = "(php-&gt;phel (php-associative-array \"a\" 1 \"b\" 2)) ; =&gt; {\"a\" 1, \"b\" 2}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1110",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1125",
                 docs = "",
             ),
         ),
@@ -1130,7 +1134,7 @@ Indexed PHP arrays become vectors, associative PHP arrays become maps.
             summary = "Converts a PHP Array to a Phel map.",
             example = "(php-array-to-map (php-associative-array \"a\" 1 \"b\" 2)) ; =&gt; {\"a\" 1, \"b\" 2}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1058",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1073",
                 docs = "",
             ),
         ),
@@ -1149,7 +1153,7 @@ Returns true if a lazy sequence, delay, promise, or future has been realized, fa
 """,
             example = "(realized? (lazy-seq (cons 1 nil))) ; =&gt; false",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1610",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1617",
                 docs = "",
             ),
         ),
@@ -1168,7 +1172,7 @@ Returns a lazy sequence of the intermediate values of the reduction (as per redu
 """,
             example = "(reductions + [1 2 3 4]) ; =&gt; (1 3 6 10)\n(reductions + 0 [1 2 3 4]) ; =&gt; (0 1 3 6 10)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1383",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1403",
                 docs = "",
             ),
         ),
@@ -1187,7 +1191,7 @@ Returns a lazy sequence of elements where predicate returns false. Opposite of f
 """,
             example = "(remove even? [1 2 3 4 5 6]) ; =&gt; (1 3 5)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L761",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L773",
                 docs = "",
             ),
         ),
@@ -1206,7 +1210,7 @@ Returns the map with keys renamed according to kmap. Keys not present in kmap ar
 """,
             example = "(rename-keys {:a 1 :b 2 :c 3} {:a :x :b :y}) ; =&gt; {:x 1, :y 2, :c 3}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1732",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1739",
                 docs = "",
             ),
         ),
@@ -1226,7 +1230,7 @@ With one argument returns an infinite lazy sequence of x.
 """,
             example = "(repeat 3 :a) ; =&gt; [:a :a :a]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1332",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1350",
                 docs = "",
             ),
         ),
@@ -1246,7 +1250,7 @@ With one argument returns an infinite lazy sequence of calls to f.
 """,
             example = "(repeatedly 3 rand) ; =&gt; (0.234 0.892 0.456) (random values)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1343",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1361",
                 docs = "",
             ),
         ),
@@ -1265,7 +1269,7 @@ Replaces each element of <code>coll</code> that is a key in <code>smap</code> wi
 """,
             example = "(replace {1 :a} [1 2 1]) ; =&gt; [:a 2 :a]\n(replace [:zero :one] '(0 1 2)) ; =&gt; (:zero :one 2)\n(into [] (replace {1 :a}) [1 2]) ; =&gt; [:a 2]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L827",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L837",
                 docs = "",
             ),
         ),
@@ -1282,7 +1286,7 @@ Replaces each element of <code>coll</code> that is a key in <code>smap</code> wi
             summary = "Reverses the order of the elements in the given sequence.",
             example = "(reverse [1 2 3 4]) ; =&gt; [4 3 2 1]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L900",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L915",
                 docs = "",
             ),
         ),
@@ -1301,7 +1305,7 @@ Returns true if <code>coll</code> can be reverse-iterated in constant time. Curr
 """,
             example = "(reversible? [1 2 3]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L911",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L926",
                 docs = "",
             ),
         ),
@@ -1320,7 +1324,7 @@ Returns, in constant time, a sequence of the items in <code>rev</code> in revers
 """,
             example = "(rseq [1 2 3]) ; =&gt; (3 2 1)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L919",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L934",
                 docs = "",
             ),
         ),
@@ -1339,7 +1343,7 @@ Like <code>subseq</code>, but returns the matching entries in descending order. 
 """,
             example = "(rsubseq (sorted-map 1 :a 2 :b 3 :c) &lt;= 2) ; =&gt; ([2 :b] [1 :a])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1022",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1037",
                 docs = "",
             ),
         ),
@@ -1358,7 +1362,7 @@ Returns a new map including key value pairs from <code>m</code> selected with ke
 """,
             example = "(select-keys {:a 1 :b 2 :c 3} [:a :c]) ; =&gt; {:a 1, :c 3}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1699",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1706",
                 docs = "",
             ),
         ),
@@ -1377,7 +1381,7 @@ Applies transducer <code>xform</code> to <code>coll</code>, returning a vector o
 """,
             example = "(sequence (comp (filter even?) (map inc)) [1 2 3 4 5]) ; =&gt; [3 5]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1845",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1852",
                 docs = "",
             ),
         ),
@@ -1396,7 +1400,7 @@ Coerces a collection to a set. Returns a set containing the distinct elements of
 """,
             example = "(set [1 2 3 2 1]) ; =&gt; #{1 2 3}\n(set {:a 1 :b 2}) ; =&gt; #{[:a 1] [:b 2]}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L386",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L397",
                 docs = "",
             ),
         ),
@@ -1413,7 +1417,7 @@ Coerces a collection to a set. Returns a set containing the distinct elements of
             summary = "Returns a random permutation of coll.",
             example = "(shuffle [1 2 3 4 5]) ; =&gt; [2 3 5 1 4]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1324",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1342",
                 docs = "",
             ),
         ),
@@ -1432,7 +1436,7 @@ Extracts a slice of <code>coll</code> starting at <code>offset</code> with optio
 """,
             example = "(slice [1 2 3 4 5] 1 3) ; =&gt; [2 3 4]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L330",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L341",
                 docs = "",
             ),
         ),
@@ -1449,7 +1453,7 @@ Extracts a slice of <code>coll</code> starting at <code>offset</code> with optio
             summary = "Returns a sorted vector. If no comparator is supplied compare is used.",
             example = "(sort [3 1 4 1 5 9 2 6]) ; =&gt; [1 1 2 3 4 5 6 9]\n(sort (fn [a b] (compare b a)) [1 2 3]) ; =&gt; [3 2 1]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1300",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1318",
                 docs = "",
             ),
         ),
@@ -1469,7 +1473,7 @@ If no comparator is supplied compare is used.
 """,
             example = "(sort-by count [\"aaa\" \"c\" \"bb\"]) ; =&gt; [\"c\" \"bb\" \"aaa\"]\n(sort-by count compare [\"aaa\" \"c\" \"bb\"]) ; =&gt; [\"c\" \"bb\" \"aaa\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1311",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1329",
                 docs = "",
             ),
         ),
@@ -1488,7 +1492,7 @@ Returns a vector of <code>[(take n coll) (drop n coll)]</code>.
 """,
             example = "(split-at 2 [1 2 3 4 5]) ; =&gt; [(1 2) (3 4 5)]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1759",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1766",
                 docs = "",
             ),
         ),
@@ -1507,7 +1511,7 @@ Returns a vector of <code>[(take-while pred coll) (drop-while pred coll)]</code>
 """,
             example = "(split-with #(&lt; % 4) [1 2 3 4 5 6]) ; =&gt; [(1 2 3) (4 5 6)]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1773",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1780",
                 docs = "",
             ),
         ),
@@ -1526,7 +1530,7 @@ Returns a vector <code>[(vec (take n coll)) (vec (drop n coll))]</code>. Like <c
 """,
             example = "(splitv-at 2 [1 2 3 4 5]) ; =&gt; [[1 2] [3 4 5]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1766",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1773",
                 docs = "",
             ),
         ),
@@ -1545,7 +1549,7 @@ Returns a lazy sequence of the entries of the sorted collection <code>sc</code> 
 """,
             example = "(subseq (sorted-map 1 :a 2 :b 3 :c) &gt;= 2) ; =&gt; ([2 :b] [3 :c])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1006",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1021",
                 docs = "",
             ),
         ),
@@ -1564,7 +1568,7 @@ Returns a persistent vector of the items in <code>v</code> from <code>start</cod
 """,
             example = "(subvec [1 2 3 4 5] 1 3) ; =&gt; [2 3]\n(subvec [1 2 3 4 5] 2) ; =&gt; [3 4 5]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L360",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L371",
                 docs = "",
             ),
         ),
@@ -1583,7 +1587,7 @@ Takes the first <code>n</code> elements of <code>coll</code>. When called with n
 """,
             example = "(take 2 [1 2 3 4]) ; =&gt; (1 2)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L613",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L628",
                 docs = "",
             ),
         ),
@@ -1598,11 +1602,11 @@ Takes the first <code>n</code> elements of <code>coll</code>. When called with n
         ),
         documentation = DocumentationInfo(
             summary = """
-Takes the last <code>n</code> elements of <code>coll</code>.
+Takes the last <code>n</code> elements of <code>coll</code>. Returns nil when there are none.
 """,
             example = "(take-last 3 [1 2 3 4 5]) ; =&gt; [3 4 5]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L649",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L662",
                 docs = "",
             ),
         ),
@@ -1621,7 +1625,7 @@ Returns every nth item in <code>coll</code>. Returns a lazy sequence. When calle
 """,
             example = "(take-nth 2 [0 1 2 3 4 5 6 7 8]) ; =&gt; (0 2 4 6 8)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L678",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L690",
                 docs = "",
             ),
         ),
@@ -1640,7 +1644,7 @@ Takes all elements at the front of <code>coll</code> where <code>(pred x)</code>
 """,
             example = "(take-while #(&lt; % 5) [1 2 3 4 5 6 3 2 1]) ; =&gt; (1 2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L662",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L675",
                 docs = "",
             ),
         ),
@@ -1659,7 +1663,7 @@ Updates a value in a datastructure by applying <code>f</code> to the current val
 """,
             example = "(update {:count 5} :count inc) ; =&gt; {:count 6}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L472",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L483",
                 docs = "",
             ),
         ),
@@ -1678,7 +1682,7 @@ Updates a value in a nested data structure by applying <code>f</code> to the val
 """,
             example = "(update-in {:a {:b 5}} [:a :b] inc) ; =&gt; {:a {:b 6}}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L497",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L508",
                 docs = "",
             ),
         ),
@@ -1699,7 +1703,7 @@ Returns the value of a map entry. Accepts a typed<br />
 """,
             example = "(val (first (pairs {:a 1}))) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L980",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L995",
                 docs = "",
             ),
         ),
@@ -1718,7 +1722,7 @@ Returns a sequence of all values in a map, or <code>nil</code> when the map is <
 """,
             example = "(vals {:a 1 :b 2}) ; =&gt; [1 2]\n(vals nil) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L955",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L970",
                 docs = "",
             ),
         ),
@@ -1737,7 +1741,7 @@ Coerces a collection to a vector. For hash-maps and structs, entries are returne
 """,
             example = "(vec {:a 1 :b 2}) ; =&gt; [[:a 1] [:b 2]]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L400",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L411",
                 docs = "",
             ),
         ),
@@ -1754,7 +1758,7 @@ Coerces a collection to a vector. For hash-maps and structs, entries are returne
             summary = "Creates a map from two sequential data structures. Returns a new map.",
             example = "(zipcoll [:a :b :c] [1 2 3]) ; =&gt; {:a 1, :b 2, :c 3}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1670",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1677",
                 docs = "",
             ),
         ),
@@ -1774,7 +1778,7 @@ Stops when the shorter of <code>keys</code> or <code>vals</code> is exhausted. W
 """,
             example = "(zipmap [:a :b :c] [1 2 3]) ; =&gt; {:a 1, :b 2, :c 3}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/seq-fns.phel#L1651",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/seq-fns.phel#L1658",
                 docs = "",
             ),
         ),

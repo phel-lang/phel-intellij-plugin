@@ -21,7 +21,7 @@ internal fun registerCoreBooleansFunctions(): List<PhelFunction> = listOf(
             summary = "Checks if each argument is strictly less than the following argument.",
             example = "(&lt; 1 2 3 4) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L278",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L270",
                 docs = "",
             ),
         ),
@@ -40,7 +40,7 @@ Checks if each argument is less than or equal to the following argument. Returns
 """,
             example = "(&lt;= 1 1 2) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L300",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L292",
                 docs = "",
             ),
         ),
@@ -59,7 +59,7 @@ Alias for the spaceship PHP operator in ascending order. Returns an int. Dispatc
 """,
             example = "(&lt;=&gt; 1 2) ; =&gt; -1\n(&lt;=&gt; 2 2) ; =&gt; 0",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L368",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L360",
                 docs = "",
             ),
         ),
@@ -76,7 +76,7 @@ Alias for the spaceship PHP operator in ascending order. Returns an int. Dispatc
             summary = "Checks if all values are equal (value equality, not identity).",
             example = "(= [1 2 3] [1 2 3]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L123",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L115",
                 docs = "",
             ),
         ),
@@ -98,7 +98,7 @@ Numeric equality comparison. Returns true if all arguments have the same<br />
 """,
             example = "(== 1 1.0) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L170",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L162",
                 docs = "",
             ),
         ),
@@ -115,7 +115,7 @@ Numeric equality comparison. Returns true if all arguments have the same<br />
             summary = "Checks if each argument is strictly greater than the following argument.",
             example = "(&gt; 4 3 2 1) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L323",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L315",
                 docs = "",
             ),
         ),
@@ -134,7 +134,7 @@ Checks if each argument is greater than or equal to the following argument. Retu
 """,
             example = "(&gt;= 3 3 2) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L345",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L337",
                 docs = "",
             ),
         ),
@@ -151,7 +151,7 @@ Checks if each argument is greater than or equal to the following argument. Retu
             summary = "Alias for the spaceship PHP operator in descending order. Returns an int.",
             example = "(&gt;=&lt; 1 2) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L377",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L369",
                 docs = "",
             ),
         ),
@@ -170,7 +170,7 @@ Returns true if predicate is true for every element in collection, false otherwi
 """,
             example = "(all? even? [2 4 6 8]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L388",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L380",
                 docs = "",
             ),
         ),
@@ -189,7 +189,7 @@ Evaluates expressions left to right, returning the first falsy value or the last
 """,
             example = "(and true 1 \"hello\") ; =&gt; \"hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L55",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L47",
                 docs = "",
             ),
         ),
@@ -208,7 +208,7 @@ Returns a comparator built from <code>pred</code>, a two-argument predicate such
 """,
             example = "((comparator &lt;) 1 2) ; =&gt; -1\n(sort (comparator &gt;) [1 3 2]) ; =&gt; [3 2 1]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L640",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L541",
                 docs = "",
             ),
         ),
@@ -227,15 +227,22 @@ Compares <code>x</code> and <code>y</code>, returning a negative<br />
   integer, zero, or a positive integer when <code>x</code> is less than, equal to, or<br />
   greater than <code>y</code>.<br /><br />
 <code>nil</code> is less than every non-nil value and equal to itself. Numbers are<br />
-  compared across the numeric tower (int, float, <code>Ratio</code>, <code>BigInt</code>,<br />
-  <code>BigDecimal</code>). Vectors, lists and seqs compare element-wise, so a shorter<br />
-  prefix sorts first. Equal maps or sets compare 0. Throws<br />
-  <code>InvalidArgumentException</code> for unequal maps or sets, and when <code>x</code> and <code>y</code><br />
-  come from mutually incomparable categories (e.g. <code>(compare 1 [])</code>).
+  compared by exact value across the numeric tower (int, float, <code>Ratio</code>,<br />
+  <code>BigInt</code>, <code>BigDecimal</code>), so a float never rounds the other side, and NaN<br />
+  equals itself and sorts after every other number. Strings compare by bytes,<br />
+  never as numbers, so <code>(compare "10" "9")</code> is -1, and so do the names and<br />
+  namespaces of keywords and symbols. UUIDs compare by their string, and two<br />
+  <code>DateTimeInterface</code> values by time. Vectors, lists and seqs compare<br />
+  element-wise, so a shorter prefix sorts first. Equal maps, sets, PHP arrays<br />
+  or other values (atoms, fns, PHP objects) compare 0. Throws<br />
+  <code>InvalidArgumentException</code> when they are not equal, and when <code>x</code> and <code>y</code><br />
+  come from mutually incomparable categories (e.g. <code>(compare 1 [])</code>). Sorted<br />
+  maps and sets order their keys the same way, except that a vector, list or<br />
+  seq key sorts after a key of any other kind.
 """,
             example = "(compare 1 2) ; =&gt; -1\n(compare :a :a) ; =&gt; 0",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L615",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L518",
                 docs = "",
             ),
         ),
@@ -252,7 +259,7 @@ Compares <code>x</code> and <code>y</code>, returning a negative<br />
             summary = "Returns true if key is present in collection (checks keys/indices, not values).",
             example = "(contains? [10 20 30] 1) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L504",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L496",
                 docs = "",
             ),
         ),
@@ -271,7 +278,7 @@ Returns true if predicate is true for every element in collection, false otherwi
 """,
             example = "(every? even? [2 4 6 8]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L412",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L404",
                 docs = "",
             ),
         ),
@@ -288,7 +295,7 @@ Returns true if predicate is true for every element in collection, false otherwi
             summary = "Checks if value is exactly false (not just falsy).",
             example = "(false? nil) ; =&gt; false",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L492",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L484",
                 docs = "",
             ),
         ),
@@ -307,7 +314,7 @@ Returns the hash code of <code>x</code> as an int. Values that are <code>=</code
 """,
             example = "(hash nil) ; =&gt; 0\n(= (hash [1 2]) (hash '(1 2))) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L147",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L139",
                 docs = "",
             ),
         ),
@@ -326,7 +333,7 @@ Checks if all values are identical. Same as <code>a === b</code> in PHP.
 """,
             example = "(identical? :a :a) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L100",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L92",
                 docs = "",
             ),
         ),
@@ -352,7 +359,7 @@ Arity-2 builds a namespaced keyword from the namespace and name parts (taken<br 
 """,
             example = "(keyword \"name\") ; =&gt; :name\n(keyword :abc) ; =&gt; :abc\n(keyword \"ns/name\") ; =&gt; :ns/name\n(keyword \"ns\" \"name\") ; =&gt; :ns/name",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L66",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L58",
                 docs = "",
             ),
         ),
@@ -369,7 +376,7 @@ Arity-2 builds a namespaced keyword from the namespace and name parts (taken<br 
             summary = "Returns true if value is nil, false otherwise.",
             example = "(nil? (get {:a 1} :b)) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L498",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L490",
                 docs = "",
             ),
         ),
@@ -386,7 +393,7 @@ Arity-2 builds a namespaced keyword from the namespace and name parts (taken<br 
             summary = "Returns true if value is falsy (nil or false), false otherwise.",
             example = "(not nil) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L195",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L187",
                 docs = "",
             ),
         ),
@@ -405,7 +412,7 @@ Returns true if <code>(pred x)</code> is logical false for every <code>x</code> 
 """,
             example = "(not-any? even? [1 3 5]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L448",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L440",
                 docs = "",
             ),
         ),
@@ -424,7 +431,7 @@ Returns false if <code>(pred x)</code> is logical true for every <code>x</code> 
 """,
             example = "(not-every? even? [2 3 4]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L419",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L411",
                 docs = "",
             ),
         ),
@@ -443,7 +450,7 @@ Checks if all values are unequal. Same as <code>a != b</code> in PHP.
 """,
             example = "(not= 1 2) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L201",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L193",
                 docs = "",
             ),
         ),
@@ -462,7 +469,7 @@ Evaluates expressions left to right, returning the first truthy value or the las
 """,
             example = "(or false nil 42 100) ; =&gt; 42",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L44",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L36",
                 docs = "",
             ),
         ),
@@ -481,7 +488,7 @@ Returns the first truthy value of applying predicate to elements, or nil if none
 """,
             example = "(some #(when (&gt; % 10) %) [5 15 8]) ; =&gt; 15",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L455",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L447",
                 docs = "",
             ),
         ),
@@ -500,7 +507,7 @@ With 1 arg, returns true if <code>x</code> is not nil (Clojure semantics). With 
 """,
             example = "(some? 1) ; =&gt; true\n(some? even? [1 3 5 6 7]) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L429",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L421",
                 docs = "",
             ),
         ),
@@ -517,7 +524,7 @@ With 1 arg, returns true if <code>x</code> is not nil (Clojure semantics). With 
             summary = "Checks if value is exactly true (not just truthy).",
             example = "(true? 1) ; =&gt; false",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L479",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L471",
                 docs = "",
             ),
         ),
@@ -536,7 +543,7 @@ Checks if <code>x</code> is truthy. Same as <code>x == true</code> in PHP.
 """,
             example = "(truthy? 0) ; =&gt; true\n(truthy? nil) ; =&gt; false",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/booleans.phel#L485",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/booleans.phel#L477",
                 docs = "",
             ),
         ),

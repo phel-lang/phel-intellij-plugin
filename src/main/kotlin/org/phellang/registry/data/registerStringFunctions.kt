@@ -23,7 +23,7 @@ True if s is nil, empty, or contains only whitespace. Non-breaking separators (<
 """,
             example = "(blank? \"   \") ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L214",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L495",
                 docs = "",
             ),
         ),
@@ -40,7 +40,7 @@ True if s is nil, empty, or contains only whitespace. Non-breaking separators (<
             summary = "Converts first character to upper-case and all other characters to lower-case.",
             example = "(capitalize \"hELLO wORLD\") ; =&gt; \"Hello world\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L160",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L441",
                 docs = "",
             ),
         ),
@@ -60,7 +60,7 @@ This is a convenience function for converting strings to character sequences. Pr
 """,
             example = "(chars \"hello\") ; =&gt; [\"h\" \"e\" \"l\" \"l\" \"o\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L68",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L101",
                 docs = "",
             ),
         ),
@@ -79,7 +79,7 @@ True if s contains substr. Synonym for <code>includes?</code>.
 """,
             example = "(contains? \"hello world\" \"lo wo\") ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L263",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L544",
                 docs = "",
             ),
         ),
@@ -96,7 +96,7 @@ True if s contains substr. Synonym for <code>includes?</code>.
             summary = "True if s ends with substr.",
             example = "(ends-with? \"hello world\" \"world\") ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L246",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L527",
                 docs = "",
             ),
         ),
@@ -113,7 +113,7 @@ True if s contains substr. Synonym for <code>includes?</code>.
             summary = "Returns a new string with each character escaped according to cmap.",
             example = "(escape \"hello\" {\"h\" \"H\" \"o\" \"O\"}) ; =&gt; \"HellO\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L281",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L562",
                 docs = "",
             ),
         ),
@@ -130,7 +130,7 @@ True if s contains substr. Synonym for <code>includes?</code>.
             summary = "True if s includes substr.",
             example = "(includes? \"hello world\" \"world\") ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L254",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L535",
                 docs = "",
             ),
         ),
@@ -149,7 +149,7 @@ Returns the index of the first occurrence of value in s, or nil if not found. Th
 """,
             example = "(index-of \"hello world\" \"world\") ; =&gt; 6",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L309",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L590",
                 docs = "",
             ),
         ),
@@ -159,14 +159,16 @@ Returns the index of the first occurrence of value in s, or nil if not found. Th
         name = "string/join",
         signature = "(join coll)\n(join separator coll)",
         completion = CompletionInfo(
-            tailText = "Returns a string of all elements in coll, separated by an optional separator",
+            tailText = "Joins the elements of coll with an optional separator",
             priority = PhelCompletionPriority.STRING_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
-            summary = "Returns a string of all elements in coll, separated by an optional separator.",
+            summary = """
+Joins the elements of coll with an optional separator. Booleans print as true and false, and nil contributes an empty string.
+""",
             example = "(join \", \" [\"apple\" \"banana\" \"cherry\"]) ; =&gt; \"apple, banana, cherry\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L78",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L111",
                 docs = "",
             ),
         ),
@@ -181,11 +183,11 @@ Returns the index of the first occurrence of value in s, or nil if not found. Th
         ),
         documentation = DocumentationInfo(
             summary = """
-Returns the index of the last occurrence of value in s, or nil if not found. The optional from-index sets the upper bound for the match; a negative from-index counts back from the end of s.
+Returns the index of the last occurrence of value in s, or nil if not found. The optional from-index sets the last allowed starting index; a negative from-index counts back from the end of s.
 """,
             example = "(last-index-of \"hello world world\" \"world\") ; =&gt; 12",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L335",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L610",
                 docs = "",
             ),
         ),
@@ -202,7 +204,7 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
             summary = "Converts string to all lower-case.",
             example = "(lower-case \"HELLO World\") ; =&gt; \"hello world\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L170",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L451",
                 docs = "",
             ),
         ),
@@ -212,14 +214,14 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
         name = "string/pad-both",
         signature = "(pad-both s len)\n(pad-both s len pad-str)",
         completion = CompletionInfo(
-            tailText = "Returns a string padded on both sides to length len",
+            tailText = "Returns a string padded on both sides to length len, counted in characters",
             priority = PhelCompletionPriority.STRING_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
-            summary = "Returns a string padded on both sides to length len.",
+            summary = "Returns a string padded on both sides to length len, counted in characters.",
             example = "(pad-both \"hello\" 11) ; =&gt; \"   hello   \"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L389",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L656",
                 docs = "",
             ),
         ),
@@ -229,14 +231,14 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
         name = "string/pad-left",
         signature = "(pad-left s len)\n(pad-left s len pad-str)",
         completion = CompletionInfo(
-            tailText = "Returns a string padded on the left side to length len",
+            tailText = "Returns a string padded on the left side to length len, counted in characters",
             priority = PhelCompletionPriority.STRING_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
-            summary = "Returns a string padded on the left side to length len.",
+            summary = "Returns a string padded on the left side to length len, counted in characters.",
             example = "(pad-left \"hello\" 10) ; =&gt; \"     hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L377",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L644",
                 docs = "",
             ),
         ),
@@ -246,14 +248,14 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
         name = "string/pad-right",
         signature = "(pad-right s len)\n(pad-right s len pad-str)",
         completion = CompletionInfo(
-            tailText = "Returns a string padded on the right side to length len",
+            tailText = "Returns a string padded on the right side to length len, counted in characters",
             priority = PhelCompletionPriority.STRING_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
-            summary = "Returns a string padded on the right side to length len.",
+            summary = "Returns a string padded on the right side to length len, counted in characters.",
             example = "(pad-right \"hello\" 10) ; =&gt; \"hello     \"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L383",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L650",
                 docs = "",
             ),
         ),
@@ -270,7 +272,7 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
             summary = "Escapes special characters in a replacement string for literal use.",
             example = "(re-quote-replacement \"\$1.00\") ; =&gt; \"\\\$1.00\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L274",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L555",
                 docs = "",
             ),
         ),
@@ -287,7 +289,7 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
             summary = "Returns a string containing n copies of s.",
             example = "(repeat \"ha\" 3) ; =&gt; \"hahaha\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L106",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L143",
                 docs = "",
             ),
         ),
@@ -303,11 +305,15 @@ Returns the index of the last occurrence of value in s, or nil if not found. The
         documentation = DocumentationInfo(
             summary = """
 Replaces all instances of match with replacement in s. Plain string matches<br />
-  are literal; use a regex literal for regular-expression matching.
+  are literal. Use a regex literal or a slash-delimited string such as <code>"/a/"</code> or<br />
+  <code>"/a/u"</code> for a regular-expression match. A function<br />
+  replacement receives each match and its groups as arguments. A map, set,<br />
+  keyword or other callable value is called with each match, or with the vector<br />
+  of the match and its groups, as in Clojure.
 """,
             example = "(replace \"hello world\" \"world\" \"there\") ; =&gt; \"hello there\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L122",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L385",
                 docs = "",
             ),
         ),
@@ -323,11 +329,15 @@ Replaces all instances of match with replacement in s. Plain string matches<br /
         documentation = DocumentationInfo(
             summary = """
 Replaces the first instance of match with replacement in s. Plain string<br />
-  matches are literal; use a regex literal for regular-expression matching.
+  matches are literal. Use a regex literal or a slash-delimited string such as <code>"/a/"</code> or<br />
+  <code>"/a/u"</code> for a regular-expression match. A function<br />
+  replacement receives the match and its groups as arguments. A map, set,<br />
+  keyword or other callable value is called with the match, or with the vector<br />
+  of the match and its groups, as in Clojure.
 """,
             example = "(replace-first \"hello world world\" \"world\" \"there\") ; =&gt; \"hello there world\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L135",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L407",
                 docs = "",
             ),
         ),
@@ -344,7 +354,7 @@ Replaces the first instance of match with replacement in s. Plain string<br />
             summary = "Returns s with its characters reversed.",
             example = "(reverse \"hello\") ; =&gt; \"olleh\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L95",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L132",
                 docs = "",
             ),
         ),
@@ -358,10 +368,12 @@ Replaces the first instance of match with replacement in s. Plain string<br />
             priority = PhelCompletionPriority.STRING_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
-            summary = "Splits string on a regular expression, returning a vector of parts.",
+            summary = """
+Splits string on a regular expression, returning a vector of parts. Without a <code>limit</code>, or with 0, trailing empty strings are dropped. A positive <code>limit</code> returns at most that many parts, and a negative one keeps trailing empty strings.
+""",
             example = "(split \"hello world foo bar\" #\"\\s+\") ; =&gt; [\"hello\" \"world\" \"foo\" \"bar\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L44",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L84",
                 docs = "",
             ),
         ),
@@ -378,7 +390,7 @@ Replaces the first instance of match with replacement in s. Plain string<br />
             summary = "Splits s on \\n or \\r\\n. Trailing empty lines are not returned.",
             example = "(split-lines \"hello\\nworld\\ntest\") ; =&gt; [\"hello\" \"world\" \"test\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L365",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L632",
                 docs = "",
             ),
         ),
@@ -395,7 +407,7 @@ Replaces the first instance of match with replacement in s. Plain string<br />
             summary = "True if s starts with substr.",
             example = "(starts-with? \"hello world\" \"hello\") ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L238",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L519",
                 docs = "",
             ),
         ),
@@ -414,7 +426,7 @@ Returns the substring of s from start (inclusive) to end (exclusive). Like core 
 """,
             example = "(subs \"hello world\" 0 5) ; =&gt; \"hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L84",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L121",
                 docs = "",
             ),
         ),
@@ -431,7 +443,7 @@ Returns the substring of s from start (inclusive) to end (exclusive). Like core 
             summary = "Removes whitespace from both ends of string.",
             example = "(trim \"  hello  \") ; =&gt; \"hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L184",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L465",
                 docs = "",
             ),
         ),
@@ -448,7 +460,7 @@ Returns the substring of s from start (inclusive) to end (exclusive). Like core 
             summary = "Removes all trailing newline or return characters from string.",
             example = "(trim-newline \"hello\\n\\n\") ; =&gt; \"hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L148",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L429",
                 docs = "",
             ),
         ),
@@ -465,7 +477,7 @@ Returns the substring of s from start (inclusive) to end (exclusive). Like core 
             summary = "Removes whitespace from the left side of string.",
             example = "(triml \"  hello  \") ; =&gt; \"hello  \"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L191",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L472",
                 docs = "",
             ),
         ),
@@ -482,7 +494,7 @@ Returns the substring of s from start (inclusive) to end (exclusive). Like core 
             summary = "Removes whitespace from the right side of string.",
             example = "(trimr \"  hello  \") ; =&gt; \"  hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L198",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L479",
                 docs = "",
             ),
         ),
@@ -499,7 +511,7 @@ Returns the substring of s from start (inclusive) to end (exclusive). Like core 
             summary = "Converts string to all upper-case.",
             example = "(upper-case \"hello World\") ; =&gt; \"HELLO WORLD\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/string.phel#L177",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/string.phel#L458",
                 docs = "",
             ),
         ),

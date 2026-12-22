@@ -30,7 +30,7 @@ Metadata attached to <code>bench-name</code> is forwarded to the defined functio
 """,
             example = "(defbench bench-sum {:revs 10000}\n  (reduce + 0 (range 100)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/bench.phel#L30",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/bench.phel#L31",
                 docs = "",
             ),
         ),
@@ -52,12 +52,11 @@ the benchmark name), <code>:store</code> (path to write the results to as a base
 <code>:ref</code> (path to a stored baseline to compare against), and <code>:tolerance</code> (a<br />
 percentage; when set, a benchmark slower than its baseline by more than this<br />
 makes the run unsuccessful).<br /><br />
-Returns true when the run is within tolerance, which is always the case when no<br />
-tolerance is set.
+Returns true when any requested baseline was saved and the run is within tolerance.
 """,
             example = "(run-benchmarks {:revs 100} 'my-app.bench)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/bench.phel#L285",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/bench.phel#L286",
                 docs = "",
             ),
         ),

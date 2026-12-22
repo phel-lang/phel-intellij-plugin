@@ -23,7 +23,7 @@ Returns a shallow copy of a PHP array. The returned array is a distinct value â€
 """,
             example = "(aclone (object-array 3)) ; =&gt; &lt;PHP-Array [nil, nil, nil]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L100",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L100",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Returns the value at <code>index</code> in a PHP array. With multiple indices, a
 """,
             example = "(aget (php-indexed-array 10 20 30) 1) ; =&gt; 20",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L200",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L239",
                 docs = "",
             ),
         ),
@@ -63,7 +63,7 @@ Returns the number of elements in a PHP array. Matches Clojure's<br />
 """,
             example = "(alength (int-array 3)) ; =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L107",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L107",
                 docs = "",
             ),
         ),
@@ -87,7 +87,64 @@ Sets the value at <code>index</code> in a PHP array to <code>val</code>. Returns
 """,
             example = "(let [a (php-indexed-array 1 2 3)] (aset a 0 42) (aget a 0)) ; =&gt; 42",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L214",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L305",
+                docs = "",
+            ),
+        ),
+    ),
+    PhelFunction(
+        namespace = "core",
+        name = "boolean-array",
+        signature = "(boolean-array size-or-seq)\n(boolean-array size init-val-or-seq)",
+        completion = CompletionInfo(
+            tailText = "Creates a PHP array of booleans",
+            priority = PhelCompletionPriority.CORE_FUNCTIONS,
+        ),
+        documentation = DocumentationInfo(
+            summary = """
+Creates a PHP array of booleans. Accepts the same arities as <code>int-array</code>; fills with <code>false</code>, and coerces each element with Phel truthiness, so only <code>nil</code> and <code>false</code> become <code>false</code>.
+""",
+            example = "(boolean-array 3) ; =&gt; &lt;PHP-Array [false, false, false]&gt;\n(boolean-array [nil 1]) ; =&gt; &lt;PHP-Array [false, true]&gt;\n(boolean-array 2 true) ; =&gt; &lt;PHP-Array [true, true]&gt;",
+            links = DocumentationLinks(
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L208",
+                docs = "",
+            ),
+        ),
+    ),
+    PhelFunction(
+        namespace = "core",
+        name = "byte-array",
+        signature = "(byte-array size-or-seq)\n(byte-array size init-val-or-seq)",
+        completion = CompletionInfo(
+            tailText = "Creates a PHP array of bytes (integers, as PHP has no byte type)",
+            priority = PhelCompletionPriority.CORE_FUNCTIONS,
+        ),
+        documentation = DocumentationInfo(
+            summary = """
+Creates a PHP array of bytes (integers, as PHP has no byte type). Accepts the same arities and semantics as <code>int-array</code>.
+""",
+            example = "(byte-array 3) ; =&gt; &lt;PHP-Array [0, 0, 0]&gt;\n(byte-array [1 2]) ; =&gt; &lt;PHP-Array [1, 2]&gt;",
+            links = DocumentationLinks(
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L215",
+                docs = "",
+            ),
+        ),
+    ),
+    PhelFunction(
+        namespace = "core",
+        name = "char-array",
+        signature = "(char-array size-or-seq)\n(char-array size init-val-or-seq)",
+        completion = CompletionInfo(
+            tailText = "Creates a PHP array of characters, which Phel represents as one-character strings",
+            priority = PhelCompletionPriority.CORE_FUNCTIONS,
+        ),
+        documentation = DocumentationInfo(
+            summary = """
+Creates a PHP array of characters, which Phel represents as one-character strings. Accepts the same arities as <code>int-array</code>; fills with the NUL character, and turns integer elements into the character with that code point.
+""",
+            example = "(char-array 2) ; =&gt; &lt;PHP-Array [\"\\x00\", \"\\x00\"]&gt;\n(char-array [97 \\b]) ; =&gt; &lt;PHP-Array [\"a\", \"b\"]&gt;\n(char-array 2 \\x) ; =&gt; &lt;PHP-Array [\"x\", \"x\"]&gt;",
+            links = DocumentationLinks(
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L232",
                 docs = "",
             ),
         ),
@@ -106,7 +163,7 @@ Creates a PHP array of doubles (same as float-array in PHP). Accepts the same ar
 """,
             example = "(double-array 3) ; =&gt; &lt;PHP-Array [0.0, 0.0, 0.0]&gt;\n(double-array 4 1.5) ; =&gt; &lt;PHP-Array [1.5, 1.5, 1.5, 1.5]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L186",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L192",
                 docs = "",
             ),
         ),
@@ -125,7 +182,7 @@ Creates a PHP array of floats. Accepts the same arities as <code>int-array</code
 """,
             example = "(float-array 3) ; =&gt; &lt;PHP-Array [0.0, 0.0, 0.0]&gt;\n(float-array 4 1.5) ; =&gt; &lt;PHP-Array [1.5, 1.5, 1.5, 1.5]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L179",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L185",
                 docs = "",
             ),
         ),
@@ -135,7 +192,7 @@ Creates a PHP array of floats. Accepts the same arities as <code>int-array</code
         name = "int-array",
         signature = "(int-array size-or-seq)\n(int-array size init-val-or-seq)",
         completion = CompletionInfo(
-            tailText = "Creates a PHP array of integers, matching Clojure's clojure",
+            tailText = "Creates a PHP array of integers, matching Clojure's clojure.core/int-array",
             priority = PhelCompletionPriority.CORE_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
@@ -151,7 +208,7 @@ PHP has no typed arrays, so the result is a plain PHP array.
 """,
             example = "(int-array 3) ; =&gt; &lt;PHP-Array [0, 0, 0]&gt;\n(int-array [1.5 2.7]) ; =&gt; &lt;PHP-Array [1, 2]&gt;\n(int-array 4 7) ; =&gt; &lt;PHP-Array [7, 7, 7, 7]&gt;\n(int-array 5 [10 20]) ; =&gt; &lt;PHP-Array [10, 20, 0, 0, 0]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L156",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L162",
                 docs = "",
             ),
         ),
@@ -176,7 +233,7 @@ Returns a PHP array containing the elements of <code>aseq</code>. Accepts any<br
 """,
             example = "(into-array [1 2 3]) ; =&gt; &lt;PHP-Array [1, 2, 3]&gt;\n(into-array :Object [:a :b]) ; =&gt; &lt;PHP-Array [:a, :b]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L79",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L79",
                 docs = "",
             ),
         ),
@@ -195,7 +252,7 @@ Creates a PHP array of longs (same as int-array in PHP). Accepts the same aritie
 """,
             example = "(long-array 3) ; =&gt; &lt;PHP-Array [0, 0, 0]&gt;\n(long-array 4 7) ; =&gt; &lt;PHP-Array [7, 7, 7, 7]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L172",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L178",
                 docs = "",
             ),
         ),
@@ -218,7 +275,7 @@ Creates a PHP array of the given size initialized to <code>nil</code>, or a PHP<
 """,
             example = "(object-array 3) ; =&gt; &lt;PHP-Array [nil, nil, nil]&gt;\n(object-array [1 2 3]) ; =&gt; &lt;PHP-Array [1, 2, 3]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L59",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L59",
                 docs = "",
             ),
         ),
@@ -239,7 +296,7 @@ Arguments:<br />
 """,
             example = "(php-associative-array \"name\" \"Alice\" \"age\" 30) ; =&gt; &lt;PHP-Array [\"name\":\"Alice\", \"age\":30]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L26",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L26",
                 docs = "",
             ),
         ),
@@ -256,7 +313,7 @@ Arguments:<br />
             summary = "Creates a PHP indexed array from the given values.",
             example = "(php-indexed-array 1 2 3) ; =&gt; &lt;PHP-Array [1, 2, 3]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L19",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L19",
                 docs = "",
             ),
         ),
@@ -275,7 +332,7 @@ Creates a PHP array of shorts (16-bit integers). Accepts the same arities and se
 """,
             example = "(short-array 3) ; =&gt; &lt;PHP-Array [0, 0, 0]&gt;\n(short-array 4 7) ; =&gt; &lt;PHP-Array [7, 7, 7, 7]&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/arrays.phel#L193",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/arrays.phel#L199",
                 docs = "",
             ),
         ),
