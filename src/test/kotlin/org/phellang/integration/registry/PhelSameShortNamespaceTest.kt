@@ -365,7 +365,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
 
         val doc = hover(file, "s/join")
         assertTrue(doc, doc.contains("App join."))
-        assertFalse(doc, doc.contains("Returns a string of all elements in coll"))
+        assertFalse(doc, doc.contains("Joins the elements of coll"))
     }
 
     fun testHoverInsideAProjectReferVectorShowsItsOwnDocsNotTheStdlibs() {
@@ -373,7 +373,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
 
         val doc = hover(file, "join")
         assertTrue(doc, doc.contains("App join."))
-        assertFalse(doc, doc.contains("Returns a string of all elements in coll"))
+        assertFalse(doc, doc.contains("Joins the elements of coll"))
     }
 
     /** Another file of `lib.util` calling its own namespace's `helper`. */

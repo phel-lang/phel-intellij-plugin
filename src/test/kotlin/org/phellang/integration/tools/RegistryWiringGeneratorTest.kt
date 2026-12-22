@@ -32,11 +32,7 @@ class RegistryWiringGeneratorTest {
                 // region GENERATED — updatePhelRegistry; do not edit by hand
                 PLACEHOLDER,
                 // endregion GENERATED — updatePhelRegistry
-                ;
-
-                companion object {
-                    private val ALIASES = emptyMap<String, Namespace>()
-                }
+                PHP_NATIVE,
             }
             """.trimIndent()
         )

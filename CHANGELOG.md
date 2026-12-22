@@ -15,11 +15,23 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - The plugin now needs an IDE on **2025.3** or later. IDEs on 2024.3, 2025.1 and 2025.2 keep working with 1.7.0, but get
   no newer versions: Kotlin 2.5 can no longer build for the Kotlin library those IDEs ship.
 - The build runs on Kotlin **2.5.0** and Gradle **9.9.4**, and compiles against IntelliJ IDEA 2025.3.6.4.
+- Registry refreshed to **Phel 1.0.0**. Documentation links now point at the 1.0.0 sources. New in `core`:
+  `boolean-array`, `byte-array`, `char-array`, `ns-name`, `qualified-ident?` and `the-ns`. `into` can be called without
+  arguments, and `edn/read-string` takes its options map first.
 
 ### Removed
 
 - The last two deprecated platform API usages the Marketplace reported: the `SafeDeleteProcessorDelegate.findConflicts`
   override and `DaemonCodeAnalyzer.restart(PsiFile)`. Behaviour is unchanged (#338).
+
+### Fixed
+
+- `router/Router`, the interface a custom router implements, is offered by completion and documented on hover, and
+  using it is no longer reported as "Cannot resolve function 'Router'" (#350).
+- `:refer` knows the names of every standard library namespace. In 20 of them, `phel.walk`, `phel.router` and
+  `phel.schema` among them, a valid name was reported as "Cannot resolve" and completion offered none.
+- The summary next to a completion no longer stops inside a name or a range: `byte` now reads "in the range -128..127"
+  instead of "in the range -128", and `set-var` no longer ends at the `!` of `set!`.
 
 ## [1.7.0] - 2026-12-13
 

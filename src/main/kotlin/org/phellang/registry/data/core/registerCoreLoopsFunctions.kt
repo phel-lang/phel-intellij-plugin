@@ -23,7 +23,7 @@ Evaluates body <code>n</code> times with <code>binding</code> bound to integers 
 """,
             example = "(dotimes [i 5] (println i))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/loops.phel#L18",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/loops.phel#L18",
                 docs = "",
             ),
         ),
@@ -38,11 +38,11 @@ Evaluates body <code>n</code> times with <code>binding</code> bound to integers 
         ),
         documentation = DocumentationInfo(
             summary = """
-Calls <code>(f x)</code> for each element in <code>coll</code> for side effects. Returns nil.
+Calls <code>(f x)</code> for each element in <code>coll</code> for side effects. Stops early when <code>f</code> returns a <code>reduced</code> value. Returns nil.
 """,
             example = "(run! println [1 2 3])",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/loops.phel#L10",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/loops.phel#L10",
                 docs = "",
             ),
         ),
@@ -61,7 +61,7 @@ Repeatedly evaluates <code>body</code> (for side effects) as long as <code>test<
 """,
             example = "(while (pos? @counter) (swap! counter dec))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/loops.phel#L29",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/loops.phel#L29",
                 docs = "",
             ),
         ),

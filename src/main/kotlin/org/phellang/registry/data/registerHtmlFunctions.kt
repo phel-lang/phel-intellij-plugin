@@ -24,7 +24,7 @@ Returns an HTML doctype declaration for the given type. Supports <code>:html4</c
 """,
             example = "(doctype :html5) ; =&gt; (phel.html.raw_string \"&lt;!DOCTYPE html&gt;\\n\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/html.phel#L312",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/html.phel#L370",
                 docs = "",
             ),
         ),
@@ -41,7 +41,7 @@ Returns an HTML doctype declaration for the given type. Supports <code>:html4</c
             summary = "Escapes HTML special characters to prevent XSS.",
             example = "(escape-html \"&lt;div&gt;\") ; =&gt; \"&amp;lt;div&amp;gt;\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/html.phel#L24",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/html.phel#L24",
                 docs = "",
             ),
         ),
@@ -61,11 +61,16 @@ Compiles nested Phel vectors to HTML strings at compile-time. A vector<br />
   and may include CSS-style id and class shorthand such as<br />
   <code>:div#app.main.selected</code>. The optional <code>attrs</code> is a map, and children are<br />
   strings, keywords, raw strings, or nested vectors. Special list forms <code>for</code>,<br />
-  <code>if</code>, <code>when</code>, and <code>when-not</code> are supported for dynamic content.
+  <code>if</code>, <code>when</code>, and <code>when-not</code> are supported for dynamic content.<br /><br />
+Strings are escaped, but a vector is markup wherever it appears, including<br />
+  in a value computed at runtime. Convert untrusted data, such as a decoded<br />
+  JSON array, to strings before it reaches <code>html</code>. An invalid tag or attribute<br />
+  name is a compile error in a literal form and throws<br />
+  <code>InvalidArgumentException</code> when computed at runtime.
 """,
             example = "(html [:div \"Hello\"]) ; =&gt; \"&lt;div&gt;Hello&lt;/div&gt;\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/html.phel#L291",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/html.phel#L343",
                 docs = "",
             ),
         ),
@@ -82,7 +87,7 @@ Compiles nested Phel vectors to HTML strings at compile-time. A vector<br />
             summary = "Creates a new raw-string struct.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/html.phel#L4",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/html.phel#L4",
                 docs = "",
             ),
         ),
@@ -101,7 +106,7 @@ Checks if <code>x</code> is an instance of the raw-string struct.
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/html.phel#L4",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/html.phel#L4",
                 docs = "",
             ),
         ),

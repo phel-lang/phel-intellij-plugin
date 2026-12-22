@@ -23,7 +23,7 @@ Associates one or more key-value pairs with a collection. Additional key-value p
 """,
             example = "(assoc {:a 1} :b 2) ; =&gt; {:a 1, :b 2}\n(assoc {:a 1} :b 2 :c 3) ; =&gt; {:a 1, :b 2, :c 3}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L343",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L385",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Returns <code>ds</code> without the given keys. With no keys returns <code>ds</c
 """,
             example = "(dissoc {:a 1 :b 2} :b) ; =&gt; {:a 1}\n(dissoc {:a 1 :b 2 :c 3} :a :c) ; =&gt; {:b 2}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L393",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L435",
                 docs = "",
             ),
         ),
@@ -59,7 +59,7 @@ Returns <code>ds</code> without the given keys. With no keys returns <code>ds</c
             summary = "Gets the value at key in a collection. Returns default if not found.",
             example = "(get {:a 1} :a) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L86",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L109",
                 docs = "",
             ),
         ),
@@ -81,7 +81,7 @@ Returns the value at <code>index</code> in <code>coll</code>. Throws an<br />
 """,
             example = "(nth [1 2 3] 1) ; =&gt; 2\n(nth [1 2 3] 5 :default) ; =&gt; :default",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L197",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L233",
                 docs = "",
             ),
         ),
@@ -100,7 +100,7 @@ Returns the nth next of <code>coll</code>, <code>(seq coll)</code> when <code>n<
 """,
             example = "(nthnext [1 2 3 4 5] 2) ; =&gt; (3 4 5)\n(nthnext [1 2] 5) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L268",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L306",
                 docs = "",
             ),
         ),
@@ -119,7 +119,7 @@ Returns the nth rest of <code>coll</code>, <code>coll</code> when <code>n</code>
 """,
             example = "(nthrest [1 2 3 4 5] 2) ; =&gt; [3 4 5]\n(nthrest [1 2] 5) ; =&gt; ()\n(nthrest nil 0) ; =&gt; nil\n(nthrest nil 3) ; =&gt; ()",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L255",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L293",
                 docs = "",
             ),
         ),
@@ -129,16 +129,16 @@ Returns the nth rest of <code>coll</code>, <code>coll</code> when <code>n</code>
         name = "peek",
         signature = "(peek coll)",
         completion = CompletionInfo(
-            tailText = "Returns the head of a vector / PHP array (the last element) or the head of a list / lazy sequence...",
+            tailText = "Returns the head of a vector / PHP array (the last element) or the head of a list / seq / lazy se...",
             priority = PhelCompletionPriority.COLLECTION_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
             summary = """
-Returns the head of a vector / PHP array (the last element) or the head of a list / lazy sequence / queue (the first element). Returns nil if <code>coll</code> is empty or nil.
+Returns the head of a vector / PHP array (the last element) or the head of a list / seq / lazy sequence / queue (the first element). A seq view such as <code>(seq [1 2])</code> gives its first element. Returns nil if <code>coll</code> is empty or nil.
 """,
             example = "(peek [1 2 3]) ; =&gt; 3\n(peek '(:a :b :c)) ; =&gt; :a",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L27",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L30",
                 docs = "",
             ),
         ),
@@ -149,13 +149,13 @@ Returns the head of a vector / PHP array (the last element) or the head of a lis
         signature = "(pop coll)",
         completion = CompletionInfo(
             tailText = "Removes the last element of a collection",
-            priority = PhelCompletionPriority.MACROS,
+            priority = PhelCompletionPriority.COLLECTION_FUNCTIONS,
         ),
         documentation = DocumentationInfo(
             summary = "Removes the last element of a collection. Returns nil for nil.",
             example = "(pop [1 2 3]) ; =&gt; [1 2]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/sequences.phel#L59",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/sequences.phel#L83",
                 docs = "",
             ),
         ),

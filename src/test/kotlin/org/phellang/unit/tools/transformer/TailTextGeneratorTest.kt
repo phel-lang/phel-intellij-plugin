@@ -39,6 +39,17 @@ class TailTextGeneratorTest {
             val result = TailTextGenerator.generate(input)
             assertEquals("No sentence ending here", result)
         }
+
+        @Test
+        fun `should not end the sentence inside a name, a range or an abbreviation`() {
+            assertEquals("Returns a phel.test.gen generator", TailTextGenerator.generate("Returns a `phel.test.gen` generator. More."))
+            assertEquals("In the range -128..127", TailTextGenerator.generate("In the range -128..127. More."))
+            assertEquals("A subset, i.e. every element of it", TailTextGenerator.generate("A subset, i.e. every element of it. More."))
+            assertEquals("Pairs like [k1 v1 ...] in order", TailTextGenerator.generate("Pairs like [k1 v1 ...] in order. More."))
+            assertEquals("Alias for bigdec?", TailTextGenerator.generate("Alias for `bigdec?`. More."))
+            assertEquals("Updated with set! and swap!", TailTextGenerator.generate("Updated with `set!` and `swap!`. More."))
+            assertEquals("Same as arr[index] ?? null", TailTextGenerator.generate("Same as `arr[index] ?? null`. More."))
+        }
     }
 
     @Nested

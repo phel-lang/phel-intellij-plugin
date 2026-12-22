@@ -3,7 +3,6 @@ package org.phellang.completion.infrastructure
 import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.completion.PrioritizedLookupElement
 import com.intellij.codeInsight.lookup.LookupElementBuilder
-import org.phellang.registry.Namespace
 import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.infrastructure.PhelIcons
@@ -27,14 +26,10 @@ object PhelReferCompletionHelper {
         file: PhelFile?,
         alreadyReferred: Set<String> = emptySet()
     ) {
-        val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(namespaceText)
-
-        // The registry is keyed by short name, so only a stdlib namespace may use it: a project's
-        // `app.string` offers its own names, not `phel.string`'s.
-        val namespace = Namespace.fromShortName(shortNamespace)
-            ?.takeIf { PhelProjectNamespaceFinder.isStandardLibrary(namespaceText) }
-        if (namespace != null) {
-            addStandardLibraryCompletions(result, namespace, shortNamespace, alreadyReferred)
+        // Null for a project's `app.string`, which offers its own names, not `phel.string`'s.
+        val registryNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(namespaceText)
+        if (registryNamespace != null) {
+            addStandardLibraryCompletions(result, registryNamespace, alreadyReferred)
         }
 
         if (file != null) {
@@ -44,11 +39,10 @@ object PhelReferCompletionHelper {
 
     private fun addStandardLibraryCompletions(
         result: CompletionResultSet,
-        namespace: Namespace,
-        shortNamespace: String,
+        registryNamespace: String,
         alreadyReferred: Set<String>
     ) {
-        val functions = PhelFunctionRegistry.getFunctions(namespace)
+        val functions = PhelFunctionRegistry.getFunctionsIn(registryNamespace)
 
         for (function in functions) {
             // Extract just the function name (e.g., "test/deftest" -> "deftest")

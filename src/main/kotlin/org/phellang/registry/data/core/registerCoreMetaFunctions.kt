@@ -23,7 +23,7 @@ Gets the metadata attached to a value. For a quoted symbol (<code>(meta 'foo)</c
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/meta.phel#L25",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/meta.phel#L25",
                 docs = "",
             ),
         ),
@@ -40,7 +40,7 @@ Gets the metadata attached to a value. For a quoted symbol (<code>(meta 'foo)</c
             summary = "Returns an object with (apply f (meta obj) args) as its new metadata.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/meta.phel#L80",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/meta.phel#L80",
                 docs = "",
             ),
         ),
@@ -59,7 +59,7 @@ Returns <code>obj</code> with the given metadata <code>meta</code> attached.
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/meta.phel#L74",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/meta.phel#L74",
                 docs = "",
             ),
         ),

@@ -23,7 +23,7 @@ Threads the expr through the forms. Inserts <code>x</code> as the second item in
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L500",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L533",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Threads the expr through the forms. Inserts <code>x</code> as the last item in t
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L513",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L546",
                 docs = "",
             ),
         ),
@@ -61,7 +61,7 @@ Binds <code>name</code> to <code>expr</code>, evaluates the first form in the le
 """,
             example = "(as-&gt; 1 x (+ x 2) (* x 3)) ; =&gt; 9",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L578",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L611",
                 docs = "",
             ),
         ),
@@ -87,7 +87,7 @@ Throws at runtime if any var in the bindings vector is not<br />
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L660",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L693",
                 docs = "",
             ),
         ),
@@ -106,7 +106,7 @@ Takes an expression and a set of test/form pairs. Threads <code>expr</code> (via
 """,
             example = "(cond-&gt; 1 true inc false (* 42) true (* 3)) ; =&gt; 6",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L601",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L634",
                 docs = "",
             ),
         ),
@@ -125,7 +125,7 @@ Takes an expression and a set of test/form pairs. Threads <code>expr</code> (via
 """,
             example = "(cond-&gt;&gt; [1 2 3] true (map inc) false (filter odd?)) ; =&gt; (2 3 4)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L617",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L650",
                 docs = "",
             ),
         ),
@@ -142,7 +142,7 @@ Takes an expression and a set of test/form pairs. Threads <code>expr</code> (via
             summary = "Returns a lazy sequence of rows from a CSV file.",
             example = "(take 10 (csv-seq \"data.csv\")) ; =&gt; [[\"col1\" \"col2\"] [\"val1\" \"val2\"] ...]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L443",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L478",
                 docs = "",
             ),
         ),
@@ -161,7 +161,7 @@ Prints <code>[file:line] form => value</code> to the standard error stream and r
 """,
             example = "(defn area [w h] (* (dbg w) h))\n(area 3 4) ; stderr: [src/main.phel:12] w =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L314",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L347",
                 docs = "",
             ),
         ),
@@ -180,7 +180,7 @@ Writes <code>message</code> to the standard error stream. Output primitive behin
 """,
             example = "(dbg-write \"debug line\\n\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L295",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L328",
                 docs = "",
             ),
         ),
@@ -199,7 +199,7 @@ Evaluates x then calls all of the methods and functions with the value of x supp
 """,
             example = "(deref (doto (atom 0) (reset! 5))) ; =&gt; 5",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L587",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L620",
                 docs = "",
             ),
         ),
@@ -216,7 +216,7 @@ Evaluates x then calls all of the methods and functions with the value of x supp
             summary = "Returns a lazy sequence of all files and directories in a directory tree.",
             example = "(filter #(php/str_ends_with % \".phel\") (file-seq \"src/\")) ; =&gt; [\"src/file1.phel\" \"src/file2.phel\" ...]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L417",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L456",
                 docs = "",
             ),
         ),
@@ -235,7 +235,7 @@ Returns a formatted string. See PHP's <a href="https://www.php.net/manual/en/fun
 """,
             example = "(format \"%d-%s\" 1 \"a\") ; =&gt; \"1-a\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L280",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L313",
                 docs = "",
             ),
         ),
@@ -252,7 +252,7 @@ Returns a formatted string. See PHP's <a href="https://www.php.net/manual/en/fun
             summary = "Returns a lazy sequence of lines from a file.",
             example = "(take 10 (line-seq \"large-file.txt\")) ; =&gt; [\"line1\" \"line2\" ...]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L405",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L444",
                 docs = "",
             ),
         ),
@@ -271,7 +271,7 @@ Same as <code>print</code>, but prints each value readably (strings quoted). Ret
 """,
             example = "(pr \"a\" 1) ; prints \"a\" 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L193",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L226",
                 docs = "",
             ),
         ),
@@ -290,7 +290,7 @@ Same as <code>print-str</code>, but prints each value readably: strings are quot
 """,
             example = "(pr-str \"a\" 1) ; =&gt; \"\\\"a\\\" 1\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L166",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L199",
                 docs = "",
             ),
         ),
@@ -307,7 +307,7 @@ Same as <code>print-str</code>, but prints each value readably: strings are quot
             summary = "Prints the given values to the default output stream. Returns nil.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L173",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L206",
                 docs = "",
             ),
         ),
@@ -326,7 +326,7 @@ Same as print. But instead of writing it to an output stream, the resulting stri
 """,
             example = "(print-str \"a\" 1) ; =&gt; \"a 1\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L159",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L192",
                 docs = "",
             ),
         ),
@@ -345,7 +345,7 @@ Output a formatted string. See PHP's <a href="https://www.php.net/manual/en/func
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L288",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L321",
                 docs = "",
             ),
         ),
@@ -362,7 +362,7 @@ Output a formatted string. See PHP's <a href="https://www.php.net/manual/en/func
             summary = "Same as print followed by a newline.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L179",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L212",
                 docs = "",
             ),
         ),
@@ -381,7 +381,7 @@ Same as <code>println</code>, but instead of writing to an output stream the res
 """,
             example = "(println-str \"a\" \"b\") ; =&gt; \"a b\\n\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L186",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L219",
                 docs = "",
             ),
         ),
@@ -400,7 +400,7 @@ Same as <code>pr</code> followed by a newline. Returns nil.
 """,
             example = "(prn \"a\" 1) ; prints \"a\" 1 and a newline",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L201",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L234",
                 docs = "",
             ),
         ),
@@ -419,7 +419,7 @@ Same as <code>prn</code>, but instead of writing to an output stream the resulti
 """,
             example = "(prn-str \"a\" 1) ; =&gt; \"\\\"a\\\" 1\\n\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L210",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L243",
                 docs = "",
             ),
         ),
@@ -438,7 +438,7 @@ Returns the first match of pattern in string, or nil if no match. If the pattern
 """,
             example = "(re-find #\"\\d+\" \"abc123def\") ; =&gt; \"123\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L54",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L85",
                 docs = "",
             ),
         ),
@@ -457,7 +457,7 @@ Returns the match, if any, of string to pattern. If the pattern has groups, retu
 """,
             example = "(re-matches #\"(\\d+)-(\\d+)\" \"12-34\") ; =&gt; [\"12-34\" \"12\" \"34\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L96",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L128",
                 docs = "",
             ),
         ),
@@ -472,11 +472,19 @@ Returns the match, if any, of string to pattern. If the pattern has groups, retu
         ),
         documentation = DocumentationInfo(
             summary = """
-Returns a PCRE pattern string from <code>s</code>. If <code>s</code> is already delimited, returns it as-is. Otherwise wraps in <code>/</code> delimiters.
+Returns a PCRE pattern string from <code>s</code>. A string already wrapped in matching<br />
+  non-alphanumeric delimiters, such as <code>"/a/"</code> or <code>"#a#"</code>, is returned unchanged.<br />
+  So is a UTF-8 regex literal such as <code>"/a/u"</code>. <code>phel.string/replace</code> treats<br />
+  <code>"#a#"</code> and <code>"/a/b/"</code> as literal text.<br /><br />
+For a pattern body, this function escapes inner slashes and adds <code>/</code> delimiters<br />
+  and the PCRE <code>u</code> flag. For example, <code>(re-pattern "a/b")</code> matches <code>a/b</code>.<br />
+  A lone trailing backslash would escape the closing delimiter, so the function<br />
+  throws <code>InvalidArgumentException</code>. PCRE reports other invalid bodies when the<br />
+  pattern is used. <code>""</code> and <code>"//"</code> give the empty regex <code>"/(?:)/u"</code>.
 """,
-            example = "(re-pattern \"\\\\d+\") ; =&gt; \"/\\\\d+/\"",
+            example = "(re-pattern \"\\\\d+\") ; =&gt; \"/\\\\d+/u\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L29",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L30",
                 docs = "",
             ),
         ),
@@ -493,7 +501,7 @@ Returns a PCRE pattern string from <code>s</code>. If <code>s</code> is already 
             summary = "Returns a sequence of successive matches of pattern in string.",
             example = "(re-seq #\"\\d+\" \"a1b2c3\") ; =&gt; [\"1\" \"2\" \"3\"]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L42",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L72",
                 docs = "",
             ),
         ),
@@ -510,7 +518,7 @@ Returns a PCRE pattern string from <code>s</code>. If <code>s</code> is already 
             summary = "Returns a lazy sequence of byte chunks from a file.",
             example = "(take 5 (read-file-lazy \"large-file.bin\" 1024)) ; =&gt; [\"chunk1\" \"chunk2\" ...]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L429",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L466",
                 docs = "",
             ),
         ),
@@ -527,7 +535,7 @@ Returns a PCRE pattern string from <code>s</code>. If <code>s</code> is already 
             summary = "Reads an entire file, URL or stream into a string.",
             example = "(slurp \"file.txt\") ; =&gt; \"file contents\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L365",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L398",
                 docs = "",
             ),
         ),
@@ -546,7 +554,7 @@ Threads <code>x</code> through the forms like <code>-></code> but stops when a f
 """,
             example = "(some-&gt; {:a 1} :a inc) ; =&gt; 2",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L526",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L559",
                 docs = "",
             ),
         ),
@@ -565,7 +573,7 @@ Threads <code>x</code> through the forms like <code>->></code> but stops when a 
 """,
             example = "(some-&gt;&gt; 5 (+ 3) (* 2)) ; =&gt; 16",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L552",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L585",
                 docs = "",
             ),
         ),
@@ -585,7 +593,7 @@ See PHP's <a href="https://www.php.net/manual/en/function.file-put-contents.php"
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L391",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L427",
                 docs = "",
             ),
         ),
@@ -604,7 +612,7 @@ Like <code>binding</code> but takes a map of <code>Var -> value</code> instead o
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L689",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L730",
                 docs = "",
             ),
         ),
@@ -626,7 +634,7 @@ Evaluates body with the names bound as in <code>let</code>, then closes every bo
 """,
             example = "(with-open [f (php/fopen \"data.txt\" \"r\")] (php/fgets f))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L473",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L506",
                 docs = "",
             ),
         ),
@@ -645,7 +653,7 @@ Evaluates <code>body</code> and returns everything it printed as a string. The b
 """,
             example = "(with-out-str (print \"a\") (print 1)) ; =&gt; \"a1\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L139",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L172",
                 docs = "",
             ),
         ),
@@ -665,7 +673,7 @@ A body that opens an output buffer without PHP's removable flag cannot be captur
 """,
             example = "(with-output-buffer (print \"hello\")) ; =&gt; \"hello\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L113",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L146",
                 docs = "",
             ),
         ),
@@ -691,7 +699,7 @@ Accepts any var, dynamic or not. The previous root values are<br />
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/io.phel#L675",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/core/io.phel#L708",
                 docs = "",
             ),
         ),

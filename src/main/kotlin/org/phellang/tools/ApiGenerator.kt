@@ -1,5 +1,6 @@
 package org.phellang.tools
 
+import org.phellang.tools.generator.ApiOmissions
 import org.phellang.tools.generator.KotlinCodeGenerator
 import org.phellang.tools.generator.RegistryWiringGenerator
 import org.phellang.tools.http.ApiFetcher
@@ -29,7 +30,7 @@ fun main() {
         println()
 
         val fetcher = ApiFetcher()
-        val apiFunctions = fetcher.fetchApiFunctions()
+        val apiFunctions = ApiOmissions.complete(fetcher.fetchApiFunctions())
 
         println()
         println("Functions by namespace:")

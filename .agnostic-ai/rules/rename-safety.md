@@ -9,7 +9,7 @@ The compiler and IDE rename follow only type-resolved Kotlin/Java references. Th
 - string literals (action IDs, completion keys, `@NonNls` constants, icon paths)
 - `plugin.xml` wiring (extension `id`, `implementationClass`, action `id`, language IDs)
 - grammar and lexer references: `Phel.bnf` rule names and `Phel.flex` `return PhelTypes.X` resolve against generated code in `src/main/gen/`
-- the registry (`register*Functions.kt`, `NamespaceConfig.kt`, `Namespace`, `ALIASES`)
+- the registry (`register*Functions.kt`, `NamespaceConfig.kt`, `Namespace`)
 
 ## 1. Inventory before editing
 

@@ -22,6 +22,6 @@ Sources are in `src/main/kotlin/org/phellang/` (layering in `.agnostic-ai/rules/
 - After editing `.flex`/`.bnf`, run `./gradlew generatePhelLexer generatePhelParser` (a hook does it for Claude).
 - Register every plugin feature in `src/main/resources/META-INF/plugin.xml`.
 - Completion matches `PhelTypes.SYM` (lexer token at the caret), not `PhelTypes.SYMBOL`; use `PlainPrefixMatcher` for `namespace/function`.
-- `NamespaceConfig.kt` is the registry's single source of truth: add one entry, run `./gradlew updatePhelRegistry`. Hand-edit only the curated `ALIASES` map.
+- `NamespaceConfig.kt` is the registry's single source of truth: add one entry, run `./gradlew updatePhelRegistry`.
 - Test Phel features against the official docs.
 - Commits and PRs follow `.agnostic-ai/rules/git-workflow.md`.
