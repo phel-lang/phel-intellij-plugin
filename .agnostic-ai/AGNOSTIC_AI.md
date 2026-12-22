@@ -15,7 +15,7 @@ IntelliJ IDEA plugin for the [Phel language](https://phel-lang.org/) (Lisp-inspi
 
 ## Layout
 
-Sources are in `src/main/kotlin/org/phellang/` (layering in `.agnostic-ai/rules/plugin-architecture.md`). `src/main/gen/` is the generated lexer/parser, committed; never edit by hand. Tests: `src/test/kotlin/org/phellang/unit/` (JUnit 5 + Mockito) and `integration/` (`BasePlatformTestCase`, light fixtures). Stack: Gradle Kotlin DSL, Grammar-Kit, Java 21, Kotlin 2.1, IDEA 2025.2 (compat 2024.3+, no upper bound).
+Sources are in `src/main/kotlin/org/phellang/` (layering in `.agnostic-ai/rules/plugin-architecture.md`). `src/main/gen/` is the generated lexer/parser, committed; never edit by hand. Tests: `src/test/kotlin/org/phellang/unit/` (JUnit 5 + Mockito) and `integration/` (`BasePlatformTestCase`, light fixtures). Stack: Gradle Kotlin DSL, Grammar-Kit, Java 21, Kotlin 2.5 (language and API level 2.2), IDEA 2025.3 (compat 2025.3+, no upper bound).
 
 ## Conventions
 

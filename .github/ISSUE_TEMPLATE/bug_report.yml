@@ -60,7 +60,7 @@ body:
     attributes:
       label: IDE version
       description: The IDE and version you are running.
-      placeholder: e.g. IntelliJ IDEA 2025.2, PhpStorm 2024.3
+      placeholder: e.g. IntelliJ IDEA 2026.2, PhpStorm 2025.3
     validations:
       required: true
   - type: input
