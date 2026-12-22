@@ -4,19 +4,19 @@ import org.jetbrains.grammarkit.tasks.GenerateParserTask
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginProjectConfigurationTask
 
 group = "org.phellang"
-version = "1.6.1"
+version = "1.7.0"
 
 plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.4.21"
-    id("org.jetbrains.intellij.platform") version "2.19.0"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
     id("org.jetbrains.grammarkit") version "2023.3.0.4"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
     id("org.jetbrains.changelog") version "2.5.0"
 }
 
 tasks.withType<Wrapper> {
-    gradleVersion = "9.8.2"
+    gradleVersion = "9.9.3"
 }
 
 repositories {
@@ -78,7 +78,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter-params:6.1.3")
     testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.3")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.mockito:mockito-core:5.24.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     // gson is used only by the build-time generator under org/phellang/tools/**, never by runtime
     // plugin code (ArchitectureBoundaryTest enforces this), so it is not a plugin `implementation`

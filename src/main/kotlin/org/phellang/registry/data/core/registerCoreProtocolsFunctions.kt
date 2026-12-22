@@ -23,7 +23,7 @@ Returns the set of all transitive ancestors of tag, or nil. When a hierarchy is 
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L322",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L324",
                 docs = "",
             ),
         ),
@@ -31,7 +31,7 @@ Returns the set of all transitive ancestors of tag, or nil. When a hierarchy is 
     PhelFunction(
         namespace = "core",
         name = "assert",
-        signature = "(assert expr & [message])",
+        signature = "(assert expr)\n(assert expr message)",
         completion = CompletionInfo(
             tailText = "Throws an exception if expr is falsy",
             priority = PhelCompletionPriority.MACROS,
@@ -42,7 +42,7 @@ Throws an exception if expr is falsy. Optional message string. Used for precondi
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1137",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1175",
                 docs = "",
             ),
         ),
@@ -59,7 +59,7 @@ Throws an exception if expr is falsy. Optional message string. Used for precondi
             summary = "Returns the compiled PHP code string for the given form.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1196",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1239",
                 docs = "",
             ),
         ),
@@ -78,8 +78,8 @@ An interface in Phel defines an abstract set of functions. It is directly mapped
 """,
             example = "(definterface name &amp; fns)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L27",
-                docs = "",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L27",
+                docs = "/documentation/language/interfaces/#define-and-implement-an-interface",
             ),
         ),
     ),
@@ -103,7 +103,7 @@ Registers a method implementation for a multimethod.<br /><br />
 """,
             example = "(defmethod area :circle [{:radius r}] (* 3.14159 r r))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L950",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L986",
                 docs = "",
             ),
         ),
@@ -134,7 +134,7 @@ If no method matches the dispatch value, the fallback method is used<br />
 """,
             example = "(defmulti area \"Area of shape.\" :shape :default :unknown)\n(defmethod area :unknown [_] 0)\n(area {:shape :blob}) ; =&gt; 0",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L835",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L871",
                 docs = "",
             ),
         ),
@@ -155,7 +155,7 @@ When x is an object with no implementation for its exact type, dispatch looks fo
 """,
             example = "(defprotocol Stringable (to-string [this]))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L507",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L509",
                 docs = "",
             ),
         ),
@@ -183,7 +183,7 @@ An optional tail of protocol/method forms is spliced into an <code>extend-type</
 """,
             example = "(defrecord Point [x y] Drawable (draw [this canvas] ...))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L772",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L804",
                 docs = "",
             ),
         ),
@@ -213,7 +213,7 @@ Deviation from Clojure: Phel's <code>deftype</code> shares the map-backed<br />
 """,
             example = "(deftype PointT [x y] Drawable (draw [this canvas] ...))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L802",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L836",
                 docs = "",
             ),
         ),
@@ -232,7 +232,7 @@ Establishes a parent/child relationship between child and parent keywords. With 
 """,
             example = "(derive ::square ::shape)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L259",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L261",
                 docs = "",
             ),
         ),
@@ -254,7 +254,7 @@ Returns the set of all descendants of tag, or nil.<br />
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L333",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L335",
                 docs = "",
             ),
         ),
@@ -271,7 +271,7 @@ Returns the set of all descendants of tag, or nil.<br />
             summary = "Evaluates a form and return the evaluated results.",
             example = "(eval '(+ 1 2)) ; =&gt; 3",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1180",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1223",
                 docs = "",
             ),
         ),
@@ -291,7 +291,7 @@ Equivalent to multiple <code>extend-type</code> calls.
 """,
             example = "(extend-protocol Describable\n  :string (describe [s] s)\n  :int (describe [n] (str n)))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L684",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L714",
                 docs = "",
             ),
         ),
@@ -326,7 +326,7 @@ Note: <code>:struct</code> and <code>:php/object</code> cannot be used as type-s
 """,
             example = "(extend-type :string Stringable (to-string [s] s))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L592",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L621",
                 docs = "",
             ),
         ),
@@ -345,7 +345,7 @@ Returns true if the given type-key has implementations for all methods of the pr
 """,
             example = "(extends? Stringable :string)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L668",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L698",
                 docs = "",
             ),
         ),
@@ -369,7 +369,7 @@ Finds the best matching method for dispatch-val using <code>hierarchy</code>, or
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L372",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L374",
                 docs = "",
             ),
         ),
@@ -386,7 +386,7 @@ Finds the best matching method for dispatch-val using <code>hierarchy</code>, or
             summary = "Return the namespace and name string of a string, keyword or symbol.",
             example = "(full-name :foo/bar) ; =&gt; \"foo/bar\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1162",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1205",
                 docs = "",
             ),
         ),
@@ -394,7 +394,7 @@ Finds the best matching method for dispatch-val using <code>hierarchy</code>, or
     PhelFunction(
         namespace = "core",
         name = "if-let",
-        signature = "(if-let bindings then & [else])",
+        signature = "(if-let bindings then)\n(if-let bindings then else)",
         completion = CompletionInfo(
             tailText = "If test is true, evaluates then with binding-form bound to the value of test, if not, yields else",
             priority = PhelCompletionPriority.MACROS,
@@ -405,7 +405,7 @@ If test is true, evaluates then with binding-form bound to the value of test, if
 """,
             example = "(if-let [x (get {:a 1} :a)] x :none) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1007",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1043",
                 docs = "",
             ),
         ),
@@ -413,7 +413,7 @@ If test is true, evaluates then with binding-form bound to the value of test, if
     PhelFunction(
         namespace = "core",
         name = "if-some",
-        signature = "(if-some bindings then & [else])",
+        signature = "(if-some bindings then)\n(if-some bindings then else)",
         completion = CompletionInfo(
             tailText = "Binds name to the value of test",
             priority = PhelCompletionPriority.MACROS,
@@ -424,7 +424,7 @@ Binds name to the value of test. If test is not nil, evaluates then with binding
 """,
             example = "(if-some [x false] :yes :no) ; =&gt; :yes",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1050",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1087",
                 docs = "",
             ),
         ),
@@ -443,7 +443,7 @@ Returns true if child equals parent, or child is a descendant of parent. When a 
 """,
             example = "(do (derive ::square ::shape) (isa? ::square ::shape)) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L249",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L251",
                 docs = "",
             ),
         ),
@@ -463,7 +463,7 @@ bindings is a vector of function specs: (letfn [(f [params] body) (g [params] bo
 """,
             example = "(letfn [(my-even? [n] (if (zero? n) true (my-odd? (dec n))))\n        (my-odd? [n] (if (zero? n) false (my-even? (dec n))))]\n  (my-even? 10))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1101",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1139",
                 docs = "",
             ),
         ),
@@ -482,7 +482,7 @@ Reads and evaluates every form in the string <code>s</code>, in order, and retur
 """,
             example = "(load-string \"(def x 2) (* x 3)\") ; =&gt; 6",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1188",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1231",
                 docs = "",
             ),
         ),
@@ -502,7 +502,7 @@ Returns a map with <code>:parents</code>, <code>:descendants</code>, and <code>:
 """,
             example = "(make-hierarchy) ; =&gt; {:parents {}, :descendants {}, :ancestors {}}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L57",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L59",
                 docs = "",
             ),
         ),
@@ -519,7 +519,7 @@ Returns a map with <code>:parents</code>, <code>:descendants</code>, and <code>:
             summary = "Returns the name string of a string, keyword or symbol.",
             example = "(name :foo) ; =&gt; \"foo\"\n(name 'bar) ; =&gt; \"bar\"",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1148",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1187",
                 docs = "",
             ),
         ),
@@ -536,7 +536,7 @@ Returns a map with <code>:parents</code>, <code>:descendants</code>, and <code>:
             summary = "Return the namespace string of a symbol or keyword. Nil if not present.",
             example = "(namespace :foo/bar) ; =&gt; \"foo\"\n(namespace :foo) ; =&gt; nil",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1155",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1198",
                 docs = "",
             ),
         ),
@@ -555,7 +555,7 @@ Returns the set of immediate parents of tag, or nil. When a hierarchy is provide
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L311",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L313",
                 docs = "",
             ),
         ),
@@ -578,7 +578,7 @@ Throws if the new preference would create a cycle, i.e. <code>y</code> is alread
 """,
             example = "(prefer-method draw :drawable :shape)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L967",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1003",
                 docs = "",
             ),
         ),
@@ -597,7 +597,7 @@ Returns the preference map for a multimethod (built by <code>prefer-method</code
 """,
             example = "(prefers draw)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L996",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1032",
                 docs = "",
             ),
         ),
@@ -616,7 +616,7 @@ Returns true if dispatch value <code>x</code> is preferred over <code>y</code> i
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L354",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L356",
                 docs = "",
             ),
         ),
@@ -638,7 +638,7 @@ Returns the implementation <code>dispatch-table</code> holds for the PHP class o
 """,
             example = "(= count (protocol-class-impl {\"Countable\" count} \"ArrayObject\")) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L478",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L480",
                 docs = "",
             ),
         ),
@@ -659,7 +659,7 @@ Returns the implementation protocol dispatch uses for x when<br />
 """,
             example = "(= identity (protocol-fallback-impl {:default identity} 1)) ; =&gt; true",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L496",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L498",
                 docs = "",
             ),
         ),
@@ -681,7 +681,7 @@ Optimized to avoid the full <code>type</code> cond chain: checks scalars first<b
 """,
             example = "(protocol-type-key \"hi\") ; =&gt; :string\n(protocol-type-key 42) ; =&gt; :int",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L417",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L419",
                 docs = "",
             ),
         ),
@@ -698,7 +698,7 @@ Optimized to avoid the full <code>type</code> cond chain: checks scalars first<b
             summary = "Reads the first phel expression from the string s.",
             example = "(read-string \"(+ 1 2)\") ; =&gt; (+ 1 2)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1169",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1212",
                 docs = "",
             ),
         ),
@@ -719,7 +719,7 @@ Records that <code>type-key</code> implements the protocol identified by both<br
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L130",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L132",
                 docs = "",
             ),
         ),
@@ -748,7 +748,7 @@ Syntax:<br />
 """,
             example = "(reify Speakable (speak [this] \"hello\"))",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L712",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L742",
                 docs = "",
             ),
         ),
@@ -767,7 +767,7 @@ Resolves the given symbol in the current environment and returns a resolved Symb
 """,
             example = "(resolve 'map) ; =&gt; phel.core/map",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1208",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1251",
                 docs = "",
             ),
         ),
@@ -786,7 +786,7 @@ Returns true if x's type implements all methods of the given protocol, directly 
 """,
             example = "(satisfies? Stringable \"hello\")",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L652",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L682",
                 docs = "",
             ),
         ),
@@ -803,7 +803,7 @@ Returns true if x's type implements all methods of the given protocol, directly 
             summary = "Evaluates expr and prints the time it took. Returns the value of expr.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1129",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1167",
                 docs = "",
             ),
         ),
@@ -822,7 +822,7 @@ Removes a parent/child relationship. With two arguments, mutates the global hier
 """,
             example = "(underive :square :shape)",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L286",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L288",
                 docs = "",
             ),
         ),
@@ -842,7 +842,7 @@ Binds name to the first element of coll. When the collection is non-empty<br />
 """,
             example = "(when-first [x [1 2 3]] x) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1079",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1117",
                 docs = "",
             ),
         ),
@@ -859,7 +859,7 @@ Binds name to the first element of coll. When the collection is non-empty<br />
             summary = "When test is true, evaluates body with binding-form bound to the value of test",
             example = "(when-let [x (get {:a 1} :a)] (* x 10)) ; =&gt; 10",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1029",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1066",
                 docs = "",
             ),
         ),
@@ -878,7 +878,7 @@ Binds name to the value of test. When test is not nil, evaluates body with bindi
 """,
             example = "(when-some [x 0] (inc x)) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/protocols.phel#L1072",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/protocols.phel#L1110",
                 docs = "",
             ),
         ),

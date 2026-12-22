@@ -23,7 +23,7 @@ Vector of user arguments passed to the script (excludes program name). Use <em>p
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L240",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L248",
                 docs = "",
             ),
         ),
@@ -42,7 +42,7 @@ Controls whether <code>assert</code> expands to a runtime check. When logical fa
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L23",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L23",
                 docs = "",
             ),
         ),
@@ -93,7 +93,7 @@ Controls whether <code>assert</code> expands to a runtime check. When logical fa
             summary = "The script path or namespace being executed.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L235",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L243",
                 docs = "",
             ),
         ),
@@ -131,7 +131,7 @@ Constructs a map from the given key/value pairs. If any keys are equal, later va
 """,
             example = "(array-map :a 1 :b 2) ; =&gt; {:a 1, :b 2}",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L91",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L91",
                 docs = "",
             ),
         ),
@@ -196,18 +196,18 @@ Returns a new collection with values added. Appends to vectors/sets, prepends to
     PhelFunction(
         namespace = "core",
         name = "declare",
-        signature = "(declare name)",
+        signature = "(declare & names)",
         completion = CompletionInfo(
-            tailText = "Declare a global symbol before it is defined",
+            tailText = "Declares global symbols before they are defined: (declare a b)",
             priority = PhelCompletionPriority.MACROS,
         ),
         documentation = DocumentationInfo(
             summary = """
-Declare a global symbol before it is defined. A symbol that already has a root value keeps it, so loading a namespace again does not unbind what it declares.
+Declares global symbols before they are defined: <code>(declare a b)</code>. A symbol that already has a root value keeps it, so loading a namespace again does not unbind what it declares.
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L222",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L222",
                 docs = "",
             ),
         ),
@@ -357,7 +357,7 @@ A lazily consumed source with no indexed access of its own (an <code>eduction</c
 """,
             example = "(first [1 2 3]) ; =&gt; 1",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L180",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L180",
                 docs = "",
             ),
         ),
@@ -543,7 +543,7 @@ Creates a new lexical context with variables defined in bindings and defines a r
             summary = "Returns the sequence after the first element, or nil if empty.",
             example = "(next [1 2 3]) ; =&gt; [2 3]",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L128",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L128",
                 docs = "",
             ),
         ),
@@ -581,7 +581,7 @@ Creates a persistent FIFO queue. With no arguments returns an empty queue; with 
 """,
             example = "(queue 1 2 3) ; =&gt; &lt;-(1 2 3)-&lt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core.phel#L64",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core.phel#L64",
                 docs = "",
             ),
         ),
