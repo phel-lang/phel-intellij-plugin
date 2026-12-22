@@ -29,9 +29,10 @@ import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
  * `php/aunset`, `php/oset`, `php/ref` and `php/callable` each reach a PHP capability Phel has no
  * other word for, so they are current, not superseded.
  *
- * Every replacement here reorders or re-nests the call's arguments, and a fix that mangles a working
- * call is worse than none. So only `php/->` has one, and only where [PhelPhpArrowRewrite] can tell
- * what the call means. Everywhere else the message names the replacement.
+ * A fix that mangles a working call is worse than none, and most replacements here re-nest the
+ * call's arguments. So the interop forms have one only where [PhelPhpInteropRewrite] can tell what the
+ * call means, and `set-var` has none: its replacement depends on what the call is for. Without a fix,
+ * the message names the replacement.
  *
  * Sources: phel-lang ADR 0018 and `docs/errors/analyzer.md`, and phel-lang #2859 / #2877 / #2888.
  */
@@ -48,7 +49,7 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
 
                 val removed = "[PHEL012] '$text' was removed as source in Phel 0.52"
-                val edits = if (text == PHP_ARROW) PhelPhpArrowRewrite.editsFor(symbol) else null
+                val edits = PhelPhpInteropRewrite.editsFor(symbol)
                 if (edits == null) {
                     holder.registerProblem(
                         symbol,
@@ -60,26 +61,26 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
                         symbol,
                         removed,
                         ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
-                        ReplacePhpArrowQuickFix(PhelPhpArrowRewrite.preview(symbol, edits)),
+                        RespellInteropQuickFix(PhelPhpInteropRewrite.preview(symbol, edits)),
                     )
                 }
             }
         }
     }
 
-    private class ReplacePhpArrowQuickFix(private val replacement: String) : LocalQuickFix {
+    private class RespellInteropQuickFix(private val replacement: String) : LocalQuickFix {
 
-        override fun getFamilyName(): String = "Replace 'php/->' with '.method' or '.-field'"
+        override fun getFamilyName(): String = "Replace removed interop form"
 
         override fun getName(): String =
             "Replace with '${StringUtil.shortenTextWithEllipsis(replacement.replace(WHITESPACE, " "), MAX_SHOWN, 0)}'"
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
-            val arrow = descriptor.psiElement as? PhelSymbol ?: return
-            val edits = PhelPhpArrowRewrite.editsFor(arrow) ?: return
+            val head = descriptor.psiElement as? PhelSymbol ?: return
+            val edits = PhelPhpInteropRewrite.editsFor(head) ?: return
             val documentManager = PsiDocumentManager.getInstance(project)
             // PsiDocumentManager.getDocument returns null for the copy of the file a preview is made on.
-            val document = arrow.containingFile.fileDocument
+            val document = head.containingFile.fileDocument
 
             documentManager.doPostponedOperationsAndUnblockDocument(document)
             for ((range, text) in edits.asReversed()) {
@@ -90,7 +91,6 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
     }
 
     private companion object {
-        const val PHP_ARROW = "php/->"
         const val MAX_SHOWN = 60
         val WHITESPACE = Regex("\\s+")
     }
