@@ -5,12 +5,12 @@ import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
 /**
- * The replacement offered on `php/->`, which Phel 0.52 removed as source.
+ * The replacement offered on `php/->`, `php/::` and `php/new`, which Phel 0.52 removed as source.
  *
- * It reorders the call, so what matters as much as the rewrites is where none is offered: a fix that
+ * Most reorder the call, so what matters as much as the rewrites is where none is offered: a fix that
  * mangles a working call is worse than none.
  */
-class PhelPhpArrowQuickFixTest : PhelIntegrationTestCase() {
+class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
@@ -57,6 +57,8 @@ class PhelPhpArrowQuickFixTest : PhelIntegrationTestCase() {
         assertRewritten("(-> (php/-> o (child)) (f))", "(-> (.child o) (f))")
         assertRewritten("(-> x (f (php/-> o (child))))", "(-> x (f (.child o)))")
         assertRewritten("(as-> d x (php/-> x (format \"Y\")))", "(as-> d x (.format x \"Y\"))")
+        assertRewritten("(cond-> 1 (php/-> o (valid)) inc)", "(cond-> 1 (.valid o) inc)")
+        assertRewritten("(cond->> 1 true inc (php/:: Foo BAR) dec)", "(cond->> 1 true inc Foo/BAR dec)")
     }
 
     fun testNoReplacementWhereItCouldBeWrong() {
@@ -64,6 +66,7 @@ class PhelPhpArrowQuickFixTest : PhelIntegrationTestCase() {
         assertNotOffered("(-> d (php/-> (setTime 1 2) (format \"Y\")))")
         assertNotOffered("(->> d (php/-> o (format)))")
         assertNotOffered("(cond-> d true (php/-> (format \"Y\")))")
+        assertNotOffered("(cond-> d a (f) b (php/-> (setTime 1 2) (format \"Y\")))")
         assertNotOffered("(defmacro call [x m] `(php/-> ~x (~m 1)))")
         assertNotOffered("(php/-> o \"name\")")
         assertNotOffered("(php/-> o ())")
@@ -109,6 +112,73 @@ class PhelPhpArrowQuickFixTest : PhelIntegrationTestCase() {
         assertRewritten("(php/oset (php/-> o child name) 1)", "(php/oset (.-name (.-child o)) 1)")
     }
 
+    fun testANewObject() {
+        assertRewritten("(php/new \\DateTime \"now\")", "(new \\DateTime \"now\")")
+        assertRewritten("(php/new cls)", "(new cls)")
+        assertRewritten("(->> \"boom\" (php/new \\Exception))", "(->> \"boom\" (new \\Exception))")
+        assertRewritten("(defmacro make [c & r] `(php/new ~c ~@r))", "(defmacro make [c & r] `(new ~c ~@r))")
+        assertNotOffered("'(php/new Foo)")
+        assertNotOffered("(apply php/new xs)")
+    }
+
+    fun testAStaticMethod() {
+        assertRewritten("(php/:: \\DateTime (createFromFormat \"Y\" y))", "(\\DateTime/createFromFormat \"Y\" y)")
+        assertRewritten("(php/:: Foo (make))", "(Foo/make)")
+        assertRewritten("(php/:: \\App\\Foo\n  (make 1\n        2))", "(\\App\\Foo/make 1\n        2)")
+        assertRewritten("(php/:: Foo ; the class\n  (make 1))", "(Foo/make ; the class\n  1)")
+        assertRewritten("(map #(php/:: Foo (make %)) xs)", "(map #(Foo/make %) xs)")
+    }
+
+    fun testAConstantOrStaticProperty() {
+        assertRewritten("(php/:: \\DateTimeInterface ATOM)", "\\DateTimeInterface/ATOM")
+        assertRewritten("(f [(php/:: Foo BAR)] 1)", "(f [Foo/BAR] 1)")
+        assertRewritten("(php/:: Foo ${'$'}slot)", "Foo/${'$'}slot")
+        assertRewritten("(set! (php/:: Foo slot) 1)", "(set! Foo/slot 1)")
+        assertRewritten("(defmacro bar [] `(php/:: Foo BAR))", "(defmacro bar [] `Foo/BAR)")
+        assertRewritten("(-> (php/:: Foo BAR) (count))", "(-> Foo/BAR (count))")
+    }
+
+    fun testAChainFromAStaticMember() {
+        assertRewritten("(php/:: Foo (make 1) (bar 2) name)", "(.-name (.bar (Foo/make 1) 2))")
+        assertRewritten("(php/:: Foo BAR (count))", "(.count Foo/BAR)")
+        assertRewritten("(php/:: Foo ${'$'}slot name)", "(.-name Foo/${'$'}slot)")
+    }
+
+    fun testNoStaticReplacementWhereItCouldBeWrong() {
+        assertNotOffered("(php/:: Foo)")
+        assertNotOffered("(php/:: cls (make))")
+        assertNotOffered("(php/:: stdClass class)")
+        assertNotOffered("(php/:: (f) (make))")
+        assertNotOffered("(php/:: Foo/BAR (make))")
+        assertNotOffered("(php/:: Foo (~m 1))")
+        assertNotOffered("(php/:: Foo (${'$'}slot))")
+        assertNotOffered("(php/:: Foo BAR ${'$'}slot)")
+        assertNotOffered("(-> Foo (php/:: (make 1)))")
+        assertNotOffered("(-> x (php/:: Foo (make 1)))")
+        assertNotOffered("(php/:: Foo (make 1)")
+        assertNotOffered("'(php/:: Foo BAR)")
+    }
+
+    /** `((php/:: Foo BAR) 1)` calls what the constant holds, `(Foo/BAR 1)` a static method. */
+    fun testAConstantIsNotOfferedWhereASymbolWouldReadDifferently() {
+        assertNotOffered("((php/:: Foo BAR) 1)")
+        assertNotOffered("(map #(php/:: Foo BAR) xs)")
+        assertNotOffered("(f(php/:: Foo BAR))")
+        assertNotOffered("(php/:: Foo ; the class\n  BAR)")
+        assertNotOffered("(#?(:phel (php/:: Foo BAR)) 1)")
+        assertRewritten("((php/:: Foo (make)) 1)", "((Foo/make) 1)")
+        assertRewritten("(#_ (php/:: Foo BAR))", "(#_ Foo/BAR)")
+    }
+
+    fun testFixAllRewritesEveryForm() {
+        configure("(php/-> (php/new \\DateTime) (format (php/:: \\DateTimeInterface ATOM)))\n(set-var x 1)")
+        val fixAll = myFixture.availableIntentions.single { it.text.startsWith("Fix all") }
+
+        myFixture.launchAction(fixAll)
+
+        assertEquals("(ns app.main)\n(.format (new \\DateTime) \\DateTimeInterface/ATOM)\n(set-var x 1)", myFixture.file.text)
+    }
+
     fun testFixAllRewritesNestedCalls() {
         configure("(php/-> (php/-> d (setTime 1 (php/-> o hour))) (format \"Y\"))\n(php/-> o name)")
         val fixAll = myFixture.availableIntentions.single { it.text.startsWith("Fix all") }
@@ -139,8 +209,8 @@ class PhelPhpArrowQuickFixTest : PhelIntegrationTestCase() {
     }
 
     private fun configure(source: String) {
-        myFixture.configureByText("arrow.phel", "(ns app.main)\n$source")
-        myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf("php/->") + 1)
+        myFixture.configureByText("superseded.phel", "(ns app.main)\n$source")
+        myFixture.editor.caretModel.moveToOffset(REMOVED_FORM.find(myFixture.file.text)!!.range.first + 1)
     }
 
     private fun replacement(): IntentionAction? =
@@ -160,4 +230,8 @@ class PhelPhpArrowQuickFixTest : PhelIntegrationTestCase() {
 
     private fun errors(): List<String> =
         myFixture.doHighlighting().mapNotNull { it.description }.filter { it.startsWith("[PHEL012]") }
+
+    private companion object {
+        val REMOVED_FORM = Regex("php/(->|::|new)")
+    }
 }

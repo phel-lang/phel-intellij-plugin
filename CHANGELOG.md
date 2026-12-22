@@ -12,9 +12,11 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Added
 
-- The error on a `php/->` call comes with a quick-fix that rewrites it: `(php/-> d (format "Y"))` becomes
-  `(.format d "Y")`, and a chain is nested from the inside. The bulb shows the result, and **Fix all** converts a whole
-  file. It is not offered where the plugin cannot tell what the call means, such as a member name computed by a macro.
+- The error on a `php/->`, `php/::` or `php/new` call comes with a quick-fix that rewrites it: `(php/-> d (format "Y"))`
+  becomes `(.format d "Y")`, `(php/:: Foo (make 1))` becomes `(Foo/make 1)`, `(php/:: Foo BAR)` becomes `Foo/BAR` and
+  `(php/new Foo 1)` becomes `(new Foo 1)`. A chain is nested from the inside. The bulb shows the result, and **Fix all**
+  converts a whole file. It is not offered where the plugin cannot tell what the call means, such as a member name
+  computed by a macro.
 
 ### Changed
 

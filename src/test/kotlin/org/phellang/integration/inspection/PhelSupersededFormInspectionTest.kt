@@ -30,7 +30,7 @@ class PhelSupersededFormInspectionTest : PhelIntegrationTestCase() {
     }
 
     fun testPhpNewIsFlaggedWithItsClojureSpelling() {
-        val warnings = inspect("(php/new Foo 1)")
+        val warnings = inspect("(apply php/new xs)")
         assertTrue("php/new should be flagged: $warnings", warnings.any { it.contains("'php/new'") })
         assertTrue("should name the replacement: $warnings", warnings.any { it.contains("(Foo. arg)") })
     }

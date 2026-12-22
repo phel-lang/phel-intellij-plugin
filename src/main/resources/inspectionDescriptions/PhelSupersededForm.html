@@ -23,9 +23,10 @@
     <code>php/ref</code> and <code>php/callable</code> each reach a PHP capability Phel has no other
     word for, so they are current and stay valid source.</p>
 
-<p>For <code>php/-&gt;</code> a quick-fix rewrites the call, chains included:
+<p>For the three interop forms a quick-fix rewrites the call, chains included:
     <code>(php/-&gt; obj (method arg) field)</code> becomes <code>(.-field (.method obj arg))</code>.
     It is not offered where the plugin cannot tell what the call means, such as a member name computed
-    by a macro. The other forms have no quick-fix.</p>
+    by a macro, or a <code>php/::</code> whose class is held by a variable. <code>set-var</code> has no
+    quick-fix, because its replacement depends on what the call is for.</p>
 </body>
 </html>
