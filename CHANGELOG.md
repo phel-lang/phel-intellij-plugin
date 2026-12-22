@@ -10,6 +10,12 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+### Added
+
+- The error on a `php/->` call comes with a quick-fix that rewrites it: `(php/-> d (format "Y"))` becomes
+  `(.format d "Y")`, and a chain is nested from the inside. The bulb shows the result, and **Fix all** converts a whole
+  file. It is not offered where the plugin cannot tell what the call means, such as a member name computed by a macro.
+
 ### Changed
 
 - The plugin now needs an IDE on **2025.3** or later. IDEs on 2024.3, 2025.1 and 2025.2 keep working with 1.7.0, but get
