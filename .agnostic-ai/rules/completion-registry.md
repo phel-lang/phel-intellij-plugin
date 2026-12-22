@@ -12,8 +12,10 @@ The registry (900+ functions) lives in `org.phellang.registry`, a leaf package: 
 
 ## Updating
 
-`./gradlew updatePhelRegistry` fetches api.json, regenerates `register*Functions.kt`, and syncs the `// region GENERATED` blocks of `Namespace.kt` and `PhelFunctionRegistry.kt` from `NamespaceConfig`. Generator: `tools/ApiGeneratorKt`; `KotlinCodeGenerator` writes per-namespace files; `RegistryWiringGenerator` rewrites only the GENERATED regions (curated `ALIASES` and helpers stay).
+`./gradlew updatePhelRegistry` fetches api.json, regenerates `register*Functions.kt`, and syncs the `// region GENERATED` blocks of `Namespace.kt` and `PhelFunctionRegistry.kt` from `NamespaceConfig`. Generator: `tools/ApiGeneratorKt`; `KotlinCodeGenerator` writes per-namespace files; `RegistryWiringGenerator` rewrites only the GENERATED regions (native PHP entries and helpers stay).
 
-Add a namespace: add ONE entry to `NamespaceConfig.kt` (`functionName`, `fileName`, optional `subfolder`) and run `updatePhelRegistry`. The enum name derives from `functionName` (`registerPhpInteropFunctions` -> `PHP_INTEROP`). `Namespace.ALIASES` is hand-curated.
+Add a namespace: add ONE entry to `NamespaceConfig.kt` (`functionName`, `fileName`, optional `subfolder`) and run `updatePhelRegistry`. The enum name derives from `functionName` (`registerPhpInteropFunctions` -> `PHP_INTEROP`).
+
+`api.json` lists runtime definitions only, so it leaves out interfaces (`definterface`). Add a public one to `tools/generator/ApiOmissions.kt`, never to a generated file, and drop it once `api.json` lists it: `updatePhelRegistry` prints a warning then.
 
 Completion order: parens `()`, templates (def/defn/let, with placeholders), ns-qualified (`str/split`), locals (let/params/loop), PHP interop.

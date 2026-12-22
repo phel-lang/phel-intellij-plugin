@@ -278,5 +278,24 @@ Routes are described as <code>[path data children*]</code> where <code>data</cod
                 docs = "",
             ),
         ),
+    ),
+    PhelFunction(
+        namespace = "router",
+        name = "router/Router",
+        signature = "",
+        completion = CompletionInfo(
+            tailText = "Interface every router implements: routes, match-by-path, match-by-name and generate",
+            priority = PhelCompletionPriority.CORE_FUNCTIONS,
+        ),
+        documentation = DocumentationInfo(
+            summary = """
+Interface every router implements: <code>routes</code>, <code>match-by-path</code>, <code>match-by-name</code> and <code>generate</code>.
+""",
+            example = null,
+            links = DocumentationLinks(
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/router.phel",
+                docs = "",
+            ),
+        ),
     )
 )
