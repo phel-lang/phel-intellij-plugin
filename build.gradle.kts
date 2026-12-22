@@ -15,7 +15,7 @@ plugins {
 }
 
 tasks.withType<Wrapper> {
-    gradleVersion = "9.9.3"
+    gradleVersion = "9.9.4"
 }
 
 repositories {
@@ -61,7 +61,7 @@ sourceSets {
 // Configure IntelliJ Platform Dependencies
 dependencies {
     intellijPlatform {
-        intellijIdea("2025.3.6")
+        intellijIdea("2025.3.6.4")
         bundledPlugin("com.intellij.java")
 
         pluginVerifier()
@@ -266,9 +266,9 @@ tasks {
             ides {
                 // IntelliJ IDEA ships as one distribution from 2025.3 on, which "IU" resolves to.
                 create("IU", "2025.3")
-                create("IU", "2025.3.6")
-                create("IU", "2026.2.4")
-                create("IU", "2026.3")
+                create("IU", "2025.3.6.4")
+                create("IU", "2026.2.7")
+                create("IU", "2026.3.2")
             }
         }
 
