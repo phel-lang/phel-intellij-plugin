@@ -21,7 +21,7 @@ internal fun registerCoreDefsFunctions(): List<PhelFunction> = listOf(
             summary = "Ignores the body of the comment.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L222",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L238",
                 docs = "",
             ),
         ),
@@ -40,7 +40,7 @@ Define a private value that will not be exported. Takes the same arguments as <c
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L137",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L146",
                 docs = "",
             ),
         ),
@@ -72,7 +72,7 @@ Defines a native PHP enum. Each case is named by a keyword followed by an<br />
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L196",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L210",
                 docs = "",
             ),
         ),
@@ -80,7 +80,7 @@ Defines a native PHP enum. Each case is named by a keyword followed by an<br />
     PhelFunction(
         namespace = "core",
         name = "defexception",
-        signature = "(defexception name & [parent])",
+        signature = "(defexception name)\n(defexception name parent)",
         completion = CompletionInfo(
             tailText = "Define a new exception",
             priority = PhelCompletionPriority.MACROS,
@@ -94,8 +94,8 @@ Define a new exception. Optionally pass a parent class to extend (defaults to<br
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L180",
-                docs = "",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L191",
+                docs = "/documentation/language/error-handling/#custom-exception-types-with-defexception",
             ),
         ),
     ),
@@ -111,7 +111,7 @@ Define a new exception. Optionally pass a parent class to extend (defaults to<br
             summary = "Define a macro.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L152",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L161",
                 docs = "",
             ),
         ),
@@ -128,7 +128,7 @@ Define a new exception. Optionally pass a parent class to extend (defaults to<br
             summary = "Define a private macro that will not be exported.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L162",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L171",
                 docs = "",
             ),
         ),
@@ -145,7 +145,7 @@ Define a new exception. Optionally pass a parent class to extend (defaults to<br
             summary = "Define a new global function.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L132",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L141",
                 docs = "",
             ),
         ),
@@ -162,7 +162,7 @@ Define a new exception. Optionally pass a parent class to extend (defaults to<br
             summary = "Define a private function that will not be exported.",
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L157",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L166",
                 docs = "",
             ),
         ),
@@ -181,8 +181,8 @@ A Struct is a special kind of Map. It only supports a predefined number of keys 
 """,
             example = null,
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L167",
-                docs = "",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L176",
+                docs = "/documentation/language/data-structures/#structs",
             ),
         ),
     ),
@@ -200,7 +200,7 @@ Returns a PHP array containing the elements of <code>coll</code>. Accepts any co
 """,
             example = "(to-array [1 2 3]) ; =&gt; &lt;PHP-Array [1, 2, 3]&gt;\n(to-array nil) ; =&gt; &lt;PHP-Array []&gt;",
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L23",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L23",
                 docs = "",
             ),
         ),
@@ -220,7 +220,7 @@ Deprecated alias of <code>to-array</code>.
             example = null,
             deprecation = DeprecationInfo(version = "0.51.0", replacement = "to-array"),
             links = DocumentationLinks(
-                github = "https://github.com/phel-lang/phel-lang/blob/v0.54.0/src/phel/core/defs.phel#L48",
+                github = "https://github.com/phel-lang/phel-lang/blob/v1.0.0-rc3/src/phel/core/defs.phel#L48",
                 docs = "",
             ),
         ),

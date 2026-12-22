@@ -174,9 +174,9 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
         assertEmpty(warnings(source))
     }
 
-    // :refer from a stdlib namespace whose registry name is not its last segment
+    // :refer from a hyphenated stdlib namespace
 
-    /** `phel.http-client`'s functions are filed as `http_client/...`; core's `get` takes two or three. */
+    /** `phel.http-client`'s `get` takes a URL and options; core's `get` takes two or three. */
     fun testANameReferredFromAHyphenatedStdlibNamespaceUsesItsArity() {
         val source = "(ns app.main\n  (:require phel.http-client :refer [get]))\n(get \"https://example.com\")\n"
 

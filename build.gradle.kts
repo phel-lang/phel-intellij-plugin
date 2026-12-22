@@ -4,7 +4,7 @@ import org.jetbrains.grammarkit.tasks.GenerateParserTask
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginProjectConfigurationTask
 
 group = "org.phellang"
-version = "1.6.1"
+version = "1.7.0"
 
 plugins {
     id("java")
@@ -16,7 +16,7 @@ plugins {
 }
 
 tasks.withType<Wrapper> {
-    gradleVersion = "9.8.2"
+    gradleVersion = "9.9.3"
 }
 
 repositories {

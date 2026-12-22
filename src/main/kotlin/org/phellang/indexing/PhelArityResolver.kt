@@ -113,7 +113,7 @@ object PhelArityResolver {
     }
 
     /**
-     * A stdlib function by its registry name: `string/join`, `test.gen/int`, `http_client/get`, or bare
+     * A stdlib function by its registry name: `string/join`, `test.gen/int`, `http-client/get`, or bare
      * for core. [namespace] is a full stdlib namespace, or a qualifier no require accounts for, taken as
      * the registry name it spells.
      */
