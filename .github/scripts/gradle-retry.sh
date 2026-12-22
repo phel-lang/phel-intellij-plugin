@@ -8,7 +8,7 @@
 #    bundled-plugin index. The zip filesystem backing those jars is sometimes closed while it is
 #    still reading, which surfaces as:
 #
-#      Unable to read descriptor [plugin.xml] from [.../ideaIC-<version>/plugins/java/lib/java-impl.jar]
+#      Unable to read descriptor [plugin.xml] from [.../<extracted IDE>/plugins/java/lib/java-impl.jar]
 #      java.nio.file.ClosedFileSystemException
 #      Following 1 plugins could not be created: plugins/java
 #
@@ -23,7 +23,7 @@
 #
 # 2. Transient network failures fetching the platform or Plugin Verifier IDEs, e.g.
 #
-#      Could not resolve idea:ideaIC:2024.3
+#      Could not resolve idea:idea:2025.3
 #      Read timed out / Connection reset / Premature end of Content-Length
 #
 #    These just need another attempt; no cache surgery. A genuinely wrong IDE coordinate still fails
@@ -36,7 +36,7 @@ MAX_ATTEMPTS="${GRADLE_RETRY_ATTEMPTS:-5}"
 # The bundled-plugin race — needs the half-extracted IDE dropped, not just a re-run.
 RACE_SIGNATURE='ClosedFileSystemException|Could not find bundled plugin with ID'
 # Transient dependency resolution / download failures — a plain re-run clears them.
-NETWORK_SIGNATURE='Could not resolve idea:ideaIC|Read timed out|Connection (reset|timed out)|Premature end of Content-Length|Could not (GET|HEAD|transfer)|Gateway Time-?out|(502|503|504) '
+NETWORK_SIGNATURE='Could not resolve idea:idea|Read timed out|Connection (reset|timed out)|Premature end of Content-Length|Could not (GET|HEAD|transfer)|Gateway Time-?out|(502|503|504) '
 
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT

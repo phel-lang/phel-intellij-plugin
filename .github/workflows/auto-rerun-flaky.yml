@@ -42,7 +42,7 @@ jobs:
           # Mirrors .github/scripts/gradle-retry.sh: the bundled-plugin race plus transient IDE
           # download/resolution failures. A fresh runner clears both; a real test/compile error
           # matches neither and is left to surface.
-          SIGNATURE: 'ClosedFileSystemException|Could not find bundled plugin with ID|Could not resolve idea:ideaIC|Read timed out|Premature end of Content-Length'
+          SIGNATURE: 'ClosedFileSystemException|Could not find bundled plugin with ID|Could not resolve idea:idea|Read timed out|Premature end of Content-Length'
         run: |
           set -euo pipefail
           echo "Build run $RUN_ID failed on attempt $ATTEMPT. Inspecting its logs for a transient signature."
