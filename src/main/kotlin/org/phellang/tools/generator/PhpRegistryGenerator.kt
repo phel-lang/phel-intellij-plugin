@@ -1,5 +1,6 @@
 package org.phellang.tools.generator
 
+import org.phellang.tools.model.PhpDeprecation
 import org.phellang.tools.model.PhpFunctionDoc
 import org.phellang.tools.transformer.StringEscaper
 import java.io.File
@@ -32,7 +33,8 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
                 val name = StringEscaper.toKotlinString("php/${doc.name}")
                 val signature = StringEscaper.toKotlinString(doc.signature)
                 val summary = StringEscaper.toKotlinString(StringEscaper.escapeHtml(doc.summary))
-                out.appendLine("    php($name, $signature, $summary),")
+                val deprecation = doc.deprecation?.let { ", ${renderDeprecation(it)}" }.orEmpty()
+                out.appendLine("    php($name, $signature, $summary$deprecation),")
             }
             out.appendLine(")")
             out.appendLine()
@@ -44,6 +46,12 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
 
         File(registryDirectory, "PhpNativeFunctions.kt").writeText(out.toString())
         println("Wrote PhpNativeFunctions.kt (${functions.size} functions, ${byExtension.size} extensions)")
+    }
+
+    private fun renderDeprecation(deprecation: PhpDeprecation): String {
+        val version = StringEscaper.toKotlinString("PHP ${deprecation.since}")
+        val advice = deprecation.advice?.let { ", advice = ${StringEscaper.toKotlinString(it)}" }.orEmpty()
+        return "DeprecationInfo($version$advice)"
     }
 
     private fun appendHeader(out: StringBuilder, count: Int, extensions: Set<String>, ref: String) {
@@ -66,13 +74,22 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
         out.appendLine("private fun phpDoc(function: String): String =")
         out.appendLine("    \"https://www.php.net/manual/en/function.\${function.replace('_', '-')}.php\"")
         out.appendLine()
-        out.appendLine("private fun php(name: String, signature: String, summary: String): PhelFunction = PhelFunction(")
+        out.appendLine("private fun php(")
+        out.appendLine("    name: String,")
+        out.appendLine("    signature: String,")
+        out.appendLine("    summary: String,")
+        out.appendLine("    deprecation: DeprecationInfo? = null,")
+        out.appendLine("): PhelFunction = PhelFunction(")
         out.appendLine("    namespace = \"php\",")
         out.appendLine("    name = name,")
         out.appendLine("    signature = signature,")
-        out.appendLine("    completion = CompletionInfo(tailText = summary, priority = PhelCompletionPriority.PHP_INTEROP),")
+        out.appendLine("    completion = CompletionInfo(")
+        out.appendLine("        tailText = summary,")
+        out.appendLine("        priority = if (deprecation == null) PhelCompletionPriority.PHP_INTEROP else PhelCompletionPriority.DEPRECATED_FUNCTIONS,")
+        out.appendLine("    ),")
         out.appendLine("    documentation = DocumentationInfo(")
         out.appendLine("        summary = summary,")
+        out.appendLine("        deprecation = deprecation,")
         out.appendLine("        links = DocumentationLinks(docs = phpDoc(name.removePrefix(\"php/\"))),")
         out.appendLine("    ),")
         out.appendLine(")")

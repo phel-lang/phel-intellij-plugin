@@ -47,6 +47,17 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         assertEquals(listOf("'to-php-array' is deprecated since 0.51.0. Use 'to-array' instead"), warnings)
     }
 
+    fun testDeprecatedPhpFunctionIsFlaggedWhenCalledAndWhenPassed() {
+        val expected = "'php/spl_object_hash' is deprecated since PHP 8.6, consider using spl_object_id() instead"
+        assertEquals(listOf(expected), inspect("(ns app\\m)\n(php/spl_object_hash x)\n"))
+        assertEquals(listOf(expected), inspect("(ns app\\m)\n(map php/spl_object_hash xs)\n"))
+    }
+
+    fun testOwnFunctionNamedLikeADeprecatedPhpFunctionIsNotFlagged() {
+        val warnings = inspect("(ns app\\m)\n(defn metaphone [s] s)\n(metaphone \"a\")\n(text/metaphone \"a\")\n")
+        assertTrue("only php/metaphone is deprecated, got $warnings", warnings.isEmpty())
+    }
+
     fun testLocallyBoundNameShadowingDeprecatedIsNotFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn f [put]\n  (put 1))\n")
         assertTrue("local param shadowing 'put' should not be flagged: $warnings", warnings.isEmpty())

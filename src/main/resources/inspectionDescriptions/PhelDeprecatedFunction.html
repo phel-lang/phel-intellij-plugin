@@ -1,6 +1,6 @@
 <html>
 <body>
-<p>Reports usage of deprecated Phel functions.</p>
+<p>Reports usage of deprecated Phel functions, and of PHP functions that PHP deprecated.</p>
 
 <p>When a Phel function has been deprecated, this inspection highlights its usage and suggests
 replacing it with the recommended alternative.</p>
@@ -8,6 +8,7 @@ replacing it with the recommended alternative.</p>
 <h3>Features:</h3>
 <ul>
     <li>Detects deprecated functions from the Phel standard library</li>
+    <li>Detects deprecated PHP functions, such as <code>php/strftime</code>, and shows PHP's advice on what to use</li>
     <li>Shows deprecation version and replacement suggestion in the warning message</li>
     <li>Provides a quick-fix to automatically replace deprecated functions</li>
     <li>Automatically adds required namespace imports when the replacement is from a different namespace</li>

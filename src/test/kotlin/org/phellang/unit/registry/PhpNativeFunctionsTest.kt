@@ -3,6 +3,7 @@ package org.phellang.unit.registry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.phellang.registry.Namespace
@@ -22,11 +23,12 @@ class PhpNativeFunctionsTest {
         .filterNot { it.name.startsWith("php/$") }
 
     @Test
-    fun `every entry is php-prefixed, PHP_INTEROP priority, with a php_net function link`() {
+    fun `every entry is php-prefixed, ranked by whether it is deprecated, with a php_net function link`() {
         assertTrue(functions.isNotEmpty(), "expected native PHP functions to be registered")
         functions.forEach { fn ->
             assertTrue(fn.name.startsWith("php/"), "expected a php/ name, got: ${fn.name}")
-            assertEquals(PhelCompletionPriority.PHP_INTEROP, fn.completion.priority, fn.name)
+            val priority = if (fn.isDeprecated) PhelCompletionPriority.DEPRECATED_FUNCTIONS else PhelCompletionPriority.PHP_INTEROP
+            assertEquals(priority, fn.completion.priority, fn.name)
             val docs = fn.documentation.links.docs
             assertTrue(
                 docs.startsWith("https://www.php.net/manual/en/function.") && docs.endsWith(".php"),
@@ -59,6 +61,38 @@ class PhpNativeFunctionsTest {
         }
         assertEquals("(php/mt_rand)\n(php/mt_rand min max)", PhelFunctionRegistry.getFunction("php/mt_rand")!!.signature)
         assertEquals("(php/random_int min max)", PhelFunctionRegistry.getFunction("php/random_int")!!.signature)
+    }
+
+    @Test
+    fun `functions PHP deprecated say since when and what to do`() {
+        val strftime = PhelFunctionRegistry.getFunction("php/strftime")!!.documentation.deprecation!!
+        assertEquals("PHP 8.1", strftime.displayVersion)
+        assertEquals("use IntlDateFormatter::format() instead", strftime.advice)
+        assertNull(strftime.displayReplacement, "another function's arguments differ, so there is no safe rename")
+
+        listOf("php/metaphone", "php/mb_ereg", "php/lcg_value").forEach { assertTrue(PhelFunctionRegistry.isDeprecated(it), it) }
+        listOf("php/strlen", "php/mb_strlen", "php/mb_str_split").forEach { assertFalse(PhelFunctionRegistry.isDeprecated(it), it) }
+    }
+
+    @Test
+    fun `advice holds no HTML, as the warning shows it as text and hover as HTML`() {
+        functions.mapNotNull { it.documentation.deprecation?.advice }.forEach { advice ->
+            assertTrue(advice.none { it in "<>&" }, advice)
+        }
+    }
+
+    @Test
+    fun `a Phel function with the name of a deprecated PHP function is not deprecated`() {
+        listOf("metaphone", "strftime", "app/metaphone", "text/mb_split").forEach {
+            assertFalse(PhelFunctionRegistry.isDeprecated(it), it)
+        }
+    }
+
+    @Test
+    fun `functions PHP 8 removed are not offered`() {
+        listOf("each", "create_function", "money_format", "hebrevc", "convert_cyr_string", "fgetss", "__autoload").forEach {
+            assertNull(PhelFunctionRegistry.getFunction("php/$it"), it)
+        }
     }
 
     @Test

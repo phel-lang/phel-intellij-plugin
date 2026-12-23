@@ -64,6 +64,16 @@ class DocumentationInfoRenderingTest {
     }
 
     @Test
+    fun `deprecation with advice renders it after the version`() {
+        val html = functionWithSignature(
+            "(php/curl_close handle)",
+            DeprecationInfo(version = "PHP 8.5", advice = "as it has no effect since PHP 8.0"),
+        ).toHtmlDocumentation()
+
+        assertTrue(html.contains("Deprecated since PHP 8.5</b>, as it has no effect since PHP 8.0.<br />"), html)
+    }
+
+    @Test
     fun `deprecation whose version carries a Use message renders the formatted replacement`() {
         val html = functionWithSignature(
             "(str-contains? s x)",

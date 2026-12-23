@@ -37,6 +37,17 @@ class DeprecationMessageBuilderTest {
         }
 
         @Test
+        fun `should build message with version and advice`() {
+            val deprecation = DeprecationInfo(version = "PHP 8.6", advice = "consider using spl_object_id() instead")
+
+            val message = DeprecationMessageBuilder.build("php/spl_object_hash", deprecation)
+
+            assertEquals(
+                "'php/spl_object_hash' is deprecated since PHP 8.6, consider using spl_object_id() instead", message
+            )
+        }
+
+        @Test
         fun `should build message with version only`() {
             val deprecation = DeprecationInfo(version = "1.0.0")
 
