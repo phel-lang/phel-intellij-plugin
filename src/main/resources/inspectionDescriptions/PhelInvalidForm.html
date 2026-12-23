@@ -24,6 +24,13 @@
     <tr><td><code>PHEL008</code></td><td>Something that cannot be bound: a qualified name, a constant, or more than
         one name after <code>&amp;</code></td>
         <td><code>(fn [&amp; a b] a)</code></td></tr>
+    <tr><td><code>PHEL004</code></td><td>A name the file defines twice, the functions of a protocol or a record included, or two
+        types whose names PHP cannot tell apart, such as <code>point</code> and <code>Point</code>. A
+        <code>declare</code> or <code>(def x)</code> may come first, and a second <code>defonce</code> changes nothing</td>
+        <td><code>(def x 1) (def x 2)</code></td></tr>
+    <tr><td><code>PHEL004</code></td><td>An alias of two namespaces or classes, or a name referred from two namespaces, in one
+        <code>ns</code> form</td>
+        <td><code>(:require phel.string :as s) (:require phel.html :as s)</code></td></tr>
     <tr><td><code>PHEL007</code></td><td>A definition in a namespace other than the current one</td>
         <td><code>(def other/x 1)</code></td></tr>
     <tr><td><code>PHEL005</code></td><td>A <code>case</code> constant that is there twice</td>
@@ -37,8 +44,9 @@
     <tr><td><code>PHEL003</code>, <code>PHEL007</code></td><td>A clause or an option in <code>ns</code> that Phel does not have</td>
         <td><code>(ns app.main (:import DateTime))</code></td></tr>
     <tr><td><code>PHEL001</code></td><td>A type tag with another language's name for a type, on a parameter, a field or a return value.
-        A quick-fix writes Phel's own, such as <code>^int</code> for <code>^long</code></td>
-        <td><code>(defn f [^long x] x)</code></td></tr>
+        A name that almost spells a type, such as <code>^strng</code>, gets a warning, because PHP may have a class of that
+        name. A quick-fix writes Phel's own, such as <code>^int</code> for <code>^long</code></td>
+        <td><code>(defn f [^long x] x)</code>, <code>(defn f [^strng x] x)</code></td></tr>
 </table>
 </body>
 </html>

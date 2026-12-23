@@ -7,6 +7,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.inspection.analysis.PhelDuplicateKeyFinder
+import org.phellang.inspection.analysis.PhelReaderTagFinder
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelKeyword
@@ -14,6 +15,7 @@ import org.phellang.language.psi.PhelLiteral
 import org.phellang.language.psi.PhelLiteralSyntax
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelReaderMacro
+import org.phellang.language.psi.PhelRegexSyntax
 import org.phellang.language.psi.PhelSet
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypes
@@ -65,6 +67,10 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
             }
 
             override fun visitReaderMacro(marker: PhelReaderMacro) {
+                PhelReaderTagFinder.problemWith(marker)?.let { problem ->
+                    val severity = if (problem.isCertain) ProblemHighlightType.GENERIC_ERROR_OR_WARNING else ProblemHighlightType.WARNING
+                    report(marker, "PHEL210", problem.message, severity)
+                }
                 if (marker.text != UNQUOTE && marker.text != UNQUOTE_SPLICING) return
 
                 if (PhelReadForms.quasiquoteDepth(marker) <= 0) {
@@ -86,9 +92,14 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
                 for (key in keys) report(key, "PHEL203", "Duplicate key: ${key.text}")
             }
 
-            private fun report(element: PsiElement, code: String, problem: String?) {
+            private fun report(
+                element: PsiElement,
+                code: String,
+                problem: String?,
+                severity: ProblemHighlightType = ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+            ) {
                 if (problem == null || !PhelReadForms.isRead(element)) return
-                holder.registerProblem(element, "[$code] $problem", ProblemHighlightType.GENERIC_ERROR_OR_WARNING)
+                holder.registerProblem(element, "[$code] $problem", severity)
             }
         }
     }
@@ -99,6 +110,7 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
 
         PhelTypes.STRING -> PhelLiteralSyntax.stringProblem(literal.text)
         PhelTypes.CHAR -> PhelLiteralSyntax.characterProblem(literal.text)
+        PhelTypes.REGEX_LITERAL -> PhelRegexSyntax.problemIn(literal.text)?.let { "Invalid regex: $it" }
         else -> null
     }
 

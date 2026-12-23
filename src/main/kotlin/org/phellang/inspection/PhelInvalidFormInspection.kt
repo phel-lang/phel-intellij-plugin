@@ -5,6 +5,9 @@ import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
+import com.intellij.psi.PsiFile
+import org.phellang.inspection.analysis.PhelAliasConflictFinder
+import org.phellang.inspection.analysis.PhelDuplicateDefinitionFinder
 import org.phellang.inspection.analysis.PhelDuplicateKeyFinder
 import org.phellang.inspection.analysis.PhelLoopHeadFinder
 import org.phellang.inspection.analysis.PhelNsClauseFinder
@@ -37,6 +40,18 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
+            override fun visitFile(file: PsiFile) {
+                for (problem in PhelDuplicateDefinitionFinder.problemsIn(file as? PhelFile ?: return)) {
+                    val line = file.fileDocument.getLineNumber(problem.first.textOffset) + 1
+                    val message = if (problem.isSameClassOnly) {
+                        "'${problem.name}' and '${problem.first.text}' (line $line) become the same PHP class"
+                    } else {
+                        "'${problem.name}' is already defined on line $line"
+                    }
+                    report(problem.element, "PHEL004", message)
+                }
+            }
+
             override fun visitList(list: PhelList) {
                 val forms = PhelPsiUtils.activeForms(list)
                 val head = PhelPsiUtils.asSymbol(forms.firstOrNull()) ?: return
@@ -57,7 +72,10 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 when (name) {
                     RECUR -> checkRecur(list, head, forms.size - 1)
                     CASE -> checkCaseConstants(forms)
-                    NS -> PhelNsClauseFinder.problemsIn(forms).forEach { report(it.element, it.code, it.message) }
+                    NS -> for (problem in PhelNsClauseFinder.problemsIn(forms) + PhelAliasConflictFinder.problemsIn(forms)) {
+                        report(problem.element, problem.code, problem.message)
+                    }
+
                     in WITH_FIELDS -> checkFields(forms)
                     DECLARE -> checkDeclaredNames(forms)
                     PROTOCOL -> checkMethods(forms, "PHEL005", "Give all its arities in one form")
@@ -79,10 +97,11 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 checkPhpName(symbol)
                 for (type in PhelUnknownTypeTagFinder.unknownTypesIn(symbol)) {
                     val fix = PhelUnknownTypeTagFinder.suggestionFor(type)?.let { PhelReplaceTypeTagQuickFix(type, it) }
+                    val isCertain = PhelUnknownTypeTagFinder.isCertain(type)
                     holder.registerProblem(
                         symbol,
-                        "[PHEL001] '$type' is no type",
-                        ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+                        "[PHEL001] '$type' is no type" + if (isCertain) "" else ", unless PHP has a class of that name",
+                        if (isCertain) ProblemHighlightType.GENERIC_ERROR_OR_WARNING else ProblemHighlightType.WARNING,
                         *listOfNotNull(fix).toTypedArray(),
                     )
                 }

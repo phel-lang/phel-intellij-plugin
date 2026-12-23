@@ -2,6 +2,7 @@ package org.phellang.inspection.analysis
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.util.text.EditDistance
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
@@ -21,15 +22,21 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 /**
  * Finds the type tags that name no type, such as `^long`, where the compiler makes them PHP types.
  *
- * Only the names people bring from other languages are judged. PHP ignores the case of a class name, so `^closure`
- * is a type, and so may be any other name.
+ * PHP ignores the case of a class name, so `^closure` is a type, and so may be any other name. Only two kinds are
+ * judged: the names people bring from other languages, and those that almost spell a type, such as `^strng`.
  */
 internal object PhelUnknownTypeTagFinder {
 
     /** The names other languages use, with Phel's. */
     private val SYNONYMS = mapOf(
-        "long" to "int", "integer" to "int", "double" to "float", "boolean" to "bool", "str" to "string",
+        "long" to "int", "integer" to "int", "short" to "int", "byte" to "int", "double" to "float", "boolean" to "bool",
+        "str" to "string", "char" to "string", "fn" to "callable", "function" to "callable", "any" to "mixed",
     )
+    private val TYPES = PhelTypeTags.PHP_TYPES + PhelTypeTags.VALUE_TYPE_ALIASES.keys
+    private val LOWER_CASE_NAME = Regex("[a-z][A-Za-z0-9_-]*")
+
+    /** Classes of PHP extensions that a type is one letter away from. */
+    private val ALMOST_TYPES = setOf("pool", "stats")
     private val WITH_FIELDS = setOf("defstruct", "defrecord", "deftype")
     private const val REIFY = "reify"
 
@@ -48,10 +55,22 @@ internal object PhelUnknownTypeTagFinder {
         return unknown
     }
 
-    fun suggestionFor(name: String): String? = SYNONYMS[name]
+    /** False for a near miss, such as `^strng`: PHP may have a class of that name. */
+    fun isCertain(name: String): Boolean = name in SYNONYMS || name == PRIVATE
+
+    fun suggestionFor(name: String): String? = SYNONYMS[name] ?: typeSpelledAlmostLike(name)
+
+    private fun typeSpelledAlmostLike(name: String): String? {
+        if (!LOWER_CASE_NAME.matches(name) || name in TYPES || name in ALMOST_TYPES) return null
+
+        return TYPES.map { it to EditDistance.optimalAlignment(name, it, true) }
+            .filter { (type, distance) -> distance <= if (type.length > 4) 2 else 1 }
+            .minByOrNull { (_, distance) -> distance }
+            ?.first
+    }
 
     private fun isUnknown(name: String, symbol: PhelSymbol): Boolean {
-        if (name !in SYNONYMS && name != PRIVATE) return false
+        if (name != PRIVATE && suggestionFor(name) == null) return false
         val file = symbol.containingFile as? PhelFile ?: return false
 
         return name !in PhelNamespaceUtils.extractUsedClasses(file) && !isDefined(name, symbol, file)

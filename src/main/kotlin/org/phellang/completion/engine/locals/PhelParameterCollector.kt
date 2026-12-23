@@ -3,11 +3,10 @@ package org.phellang.completion.engine.locals
 import com.intellij.icons.AllIcons
 import com.intellij.psi.PsiElement
 import org.phellang.completion.infrastructure.PhelLocalSymbolKind
-import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
 import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 
-/** Offers the parameters of the function being edited. */
+/** Offers the parameters of the functions around the caret, the innermost first: a closure sees the ones outside it. */
 internal object PhelParameterCollector {
 
     val ICON = AllIcons.Nodes.Parameter
@@ -20,11 +19,6 @@ internal object PhelParameterCollector {
             PhelParameterAnalyzer.parameterVectorsAround(position, form.list)
                 .flatMap(PhelDestructuringAnalyzer::parameterNames)
                 .forEach { sink.addScopedSymbol(it, PhelLocalSymbolKind.FUNCTION_PARAMETER, ICON) }
-
-            // The search stops at a `defn` or a `fn`, even one without a parameter vector, so an
-            // enclosing function's parameters never leak into it. A method or a `letfn` function lets
-            // the ones of the function it is in through.
-            if (form.head in PhelSpecialForms.FUNCTION_DEFINING) return
         }
     }
 }

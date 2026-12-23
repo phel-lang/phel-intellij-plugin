@@ -20,7 +20,13 @@ internal object PhelRequireClauseAnalyzer {
     data class RequireImport(val fullNamespace: String, val shortNamespace: String, val alias: String?)
 
     /** One namespace spec of a require clause: the namespace as written, its alias, and its `:refer` vectors. */
-    private class Spec(val namespace: String, val alias: String?, val referVectors: List<PhelForm>)
+    class Spec(val namespaceSymbol: PhelSymbol, val aliasSymbol: PhelSymbol?, val referVectors: List<PhelForm>) {
+        val namespace: String = namespaceSymbol.text
+        val alias: String? = aliasSymbol?.text
+
+        /** The bare names the spec refers. */
+        val referredSymbols: List<PhelSymbol> get() = referVectors.flatMap(::referredSymbolsIn)
+    }
 
     /** Every namespace imported by the `(:require ...)` clauses in force in [file]. */
     fun imports(file: PhelFile): List<RequireImport> = specsOf(file).map(::importOf)
@@ -44,7 +50,7 @@ internal object PhelRequireClauseAnalyzer {
 
     /** Symbols brought in unqualified via `(:require ns :refer [a b c])`. */
     fun computeReferredSymbols(file: PhelFile): Set<String> =
-        specsOf(file).flatMapTo(mutableSetOf()) { spec -> spec.referVectors.flatMap(::referredNamesIn) }
+        specsOf(file).flatMapTo(mutableSetOf()) { spec -> spec.referredSymbols.map { it.text } }
 
     /**
      * The namespace a `:refer`-imported [symbolName] comes from, as written, or null when it isn't
@@ -55,7 +61,7 @@ internal object PhelRequireClauseAnalyzer {
      * once returned, which made every referred name look unreferred.
      */
     fun findReferSource(file: PhelFile, symbolName: String): String? =
-        specsOf(file).firstOrNull { spec -> spec.referVectors.any { symbolName in referredNamesIn(it) } }?.namespace
+        specsOf(file).firstOrNull { spec -> spec.referredSymbols.any { it.text == symbolName } }?.namespace
 
     /** Whether a spec requiring [namespace] (either separator) has a `:refer [...]`. */
     fun refersFrom(file: PhelFile, namespace: String): Boolean {
@@ -81,7 +87,7 @@ internal object PhelRequireClauseAnalyzer {
         PhelNamespaceUtils.findRequireForms(nsDeclaration).flatMap(::specsIn)
 
     /** The specs of one `(:require ...)` clause, flat and vector alike. */
-    private fun specsIn(requireForm: PhelList): List<Spec> {
+    fun specsIn(requireForm: PhelList): List<Spec> {
         val forms = PhelPsiUtils.activeForms(requireForm)
         val specs = mutableListOf<Spec>()
 
@@ -112,7 +118,7 @@ internal object PhelRequireClauseAnalyzer {
      */
     private fun specAt(forms: List<PhelForm>, start: Int): Pair<Spec, Int>? {
         val namespace = namespaceAt(forms, start) ?: return null
-        var alias: String? = null
+        var alias: PhelSymbol? = null
         val referVectors = mutableListOf<PhelForm>()
 
         var i = start + 1
@@ -128,12 +134,12 @@ internal object PhelRequireClauseAnalyzer {
         return Spec(namespace, alias, referVectors) to i
     }
 
-    /** The symbol text at [index] when that form is a bare symbol, not a keyword or a collection. */
-    private fun namespaceAt(forms: List<PhelForm>, index: Int): String? {
+    /** The symbol at [index] when that form is a bare symbol, not a keyword or a collection. */
+    private fun namespaceAt(forms: List<PhelForm>, index: Int): PhelSymbol? {
         val form = unwrapped(forms.getOrNull(index) ?: return null)
         if (form is PhelKeyword || form is PhelVec || form is PhelList || form is PhelMap) return null
 
-        return PhelPsiUtils.asSymbol(form)?.text
+        return PhelPsiUtils.asSymbol(form)
     }
 
     /**
@@ -146,13 +152,13 @@ internal object PhelRequireClauseAnalyzer {
     }
 
     /** The bare names in one `:refer [ …]` vector, `#_`-discarded ones left out. */
-    private fun referredNamesIn(vector: PhelForm): List<String> {
+    private fun referredSymbolsIn(vector: PhelForm): List<PhelSymbol> {
         val refers = unwrapped(vector) as? PhelVec ?: return emptyList()
 
         return PhelPsiUtils.activeForms(refers)
-            .mapNotNull { PhelPsiUtils.asSymbol(it)?.text }
+            .mapNotNull(PhelPsiUtils::asSymbol)
             // A qualified symbol or PHP FQN in a :refer vector is not a bare referred name.
-            .filter { !it.contains('\\') && !it.contains('/') }
+            .filter { !it.text.contains('\\') && !it.text.contains('/') }
     }
 
     /** [form] with the reader's generic `form` wrapper (metadata, reader macros) peeled off. */

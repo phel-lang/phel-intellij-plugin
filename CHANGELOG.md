@@ -30,13 +30,17 @@ refreshed, since completion, hover and arity checking are all driven by it.
     methods of `deftype`, `defrecord`, `defenum`, `reify`, `extend-type` and `extend-protocol`.
   - `{:my/keys [a]}`, `{:keys [my/a :b]}` and `:reduce` in `for` bind the names Phel binds.
 - New inspection **Source the reader rejects**: malformed numbers such as `08` and `1_`, keywords without a name, bad
-  escapes, repeated map keys and set elements, a map key without a value, `~` outside a quasiquote, `#(...)` inside `#(...)`, and metadata on a
+  escapes, regexes that do not compile, repeated map keys and set elements, a map key without a value, `#inst`, `#uuid`
+  and `#php` with a wrong value, `~` outside a quasiquote, `#(...)` inside `#(...)`, and metadata on a
   keyword or a literal.
 - New inspection **Form the compiler refuses**: `recur` with nothing to jump back to or with the wrong number of
   arguments, bindings with a value missing or a name that cannot be bound, `for` without `:in`, uneven `cond->`
-  clauses, repeated `case` constants, fields and methods, unknown clauses and options in `ns`, definitions in another
-  namespace, invalid names after `php/`, and type tags of other languages, such as `^long`, `^double` and `^boolean`,
-  with a quick-fix that writes Phel's name.
+  clauses, repeated `case` constants, fields and methods, names defined twice, unknown clauses and options in `ns`,
+  aliases of two namespaces or classes, definitions in another namespace, invalid names after `php/`, and type tags of
+  other languages (`^long`, `^double`, `^boolean`), with a quick-fix that writes Phel's name. A tag with a typo
+  (`^strng`) gets a warning and the same quick-fix.
+- A reader tag that neither Phel nor the project's Phel files define, such as `#money`, gets a warning.
+- Completion inside an inner `fn` also offers the parameters of the functions around it.
 - `php/PDO::ATTR_ERRMODE`, which Phel 1.0 no longer accepts, is reported with a quick-fix that writes
   `PDO/ATTR_ERRMODE`.
 - **Wrong number of args** also checks `if`, `when`, `def`, `quote`, `throw` and the other special forms with a fixed

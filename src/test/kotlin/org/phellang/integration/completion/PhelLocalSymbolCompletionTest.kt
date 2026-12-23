@@ -26,11 +26,11 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected alpha in $completions", completions.contains("alpha"))
     }
 
-    fun testParametersOfAnEnclosingFunctionDoNotLeakIntoAnInnerOne() {
-        val completions = completionsFor("(defn outer [outer-arg] (fn [inner-arg] <caret>))")
+    fun testAnInnerFunctionSeesTheParametersOfTheOuterOne() {
+        val completions = completionsFor("(defn outer [outer-arg shared] (fn [inner-arg shared] <caret>))")
 
-        assertTrue("expected inner-arg in $completions", completions.contains("inner-arg"))
-        assertFalse("outer-arg must not leak in $completions", completions.contains("outer-arg"))
+        assertTrue("expected both in $completions", completions.containsAll(listOf("inner-arg", "outer-arg")))
+        assertEquals("shared is one name in $completions", 1, completions.count { it == "shared" })
     }
 
     fun testParametersOfAFunctionWithoutADefnAreOffered() {
