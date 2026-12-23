@@ -73,7 +73,7 @@ class PhelBackslashNamespaceInspection : LocalInspectionTool() {
 
             val file = symbol.containingFile ?: return
             val docManager = PsiDocumentManager.getInstance(project)
-            val document = docManager.getDocument(file) ?: return
+            val document = file.fileDocument
             val range = symbol.textRange ?: return
             document.replaceString(range.startOffset, range.endOffset, replacement)
             docManager.commitDocument(document)

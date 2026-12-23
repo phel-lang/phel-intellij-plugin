@@ -131,7 +131,7 @@ class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
 
             val file = map.containingFile ?: return
             val docManager = PsiDocumentManager.getInstance(project)
-            val document = docManager.getDocument(file) ?: return
+            val document = file.fileDocument
 
             val keyRange = key.textRange
             val valueRange = value.textRange

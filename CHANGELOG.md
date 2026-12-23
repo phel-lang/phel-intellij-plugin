@@ -40,6 +40,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
   `phel.schema` among them, a valid name was reported as "Cannot resolve" and completion offered none.
 - The summary next to a completion no longer stops inside a name or a range: `byte` now reads "in the range -128..127"
   instead of "in the range -128", and `set-var` no longer ends at the `!` of `set!`.
+- The bulb shows the result of a quick-fix before you choose it. **Create function**, **Convert to #(...)**, **Convert to
+  dot-separated namespace** and **Swap to binding-first destructuring** showed the code unchanged, and the fixes that
+  add, correct or remove an import showed nothing.
 
 ## [1.7.0] - 2026-12-13
 

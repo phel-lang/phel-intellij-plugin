@@ -31,7 +31,7 @@ class PhelCreateFunctionQuickFix(private val functionName: String) : LocalQuickF
         val anchor = topLevelFormContaining(call) ?: return
 
         val file = symbol.containingFile ?: return
-        val document = PsiDocumentManager.getInstance(project).getDocument(file) ?: return
+        val document = file.fileDocument
 
         val definition = "(defn $functionName [${parameterNames(call).joinToString(" ")}]\n  )\n\n"
         document.insertString(anchor.textRange.startOffset, definition)

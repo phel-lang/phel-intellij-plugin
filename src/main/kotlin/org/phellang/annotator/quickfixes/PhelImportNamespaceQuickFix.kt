@@ -2,7 +2,6 @@ package org.phellang.annotator.quickfixes
 
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInsight.intention.PsiElementBaseIntentionAction
-import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
@@ -26,10 +25,7 @@ class PhelImportNamespaceQuickFix(
 
     override fun invoke(project: Project, editor: Editor?, element: PsiElement) {
         val file = element.containingFile as? PhelFile ?: return
-
-        WriteCommandAction.runWriteCommandAction(project) {
-            PhelNamespaceImporter.ensureNamespaceImportedByFullName(file, fullNamespace)
-        }
+        PhelNamespaceImporter.ensureNamespaceImportedByFullName(file, fullNamespace)
     }
 
     /** Against the namespace's requires: for an `in-ns` file they are in its `ns` file. */
@@ -37,6 +33,4 @@ class PhelImportNamespaceQuickFix(
         val nsDeclaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return false
         return PhelNamespaceUtils.isNamespaceRequired(nsDeclaration, fullNamespace)
     }
-
-    override fun startInWriteAction(): Boolean = false
 }
