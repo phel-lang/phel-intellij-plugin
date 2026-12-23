@@ -10,6 +10,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
 ### Added
 
 - The error on a `php/->`, `php/::` or `php/new` call comes with a quick-fix that rewrites it: `(php/-> d (format "Y"))`
@@ -18,7 +20,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
   converts a whole file. It is not offered where the plugin cannot tell what the call means, such as a member name
   computed by a macro.
 - **Phel 1.0 syntax.** The plugin reads what the language gained up to 1.0.0:
-  - `#:foo{:a 1}` maps, `#!` lines, `_` in every kind of number, `.5`, `0X1F` and `0B11`, regexes over several lines, and
+  - `#:foo{:a 1}` maps, `#!` lines, `_` in numbers other than floats, `.5`, `0X1F` and `0B11`, regexes over several lines, and
     names with `~`, `^` or `'` inside them.
   - `(:refer-clojure :exclude [map])` and `:only` in `ns`: completion offers them, and a hidden core name is reported
     where it is used.
@@ -30,21 +32,22 @@ refreshed, since completion, hover and arity checking are all driven by it.
     methods of `deftype`, `defrecord`, `defenum`, `reify`, `extend-type` and `extend-protocol`.
   - `{:my/keys [a]}`, `{:keys [my/a :b]}` and `:reduce` in `for` bind the names Phel binds.
 - New inspection **Source the reader rejects**: malformed numbers such as `08` and `1_`, keywords without a name, bad
-  escapes, regexes that do not compile, repeated map keys and set elements, a map key without a value, `#inst`, `#uuid`
-  and `#php` with a wrong value, `~` outside a quasiquote, `#(...)` inside `#(...)`, and metadata on a
-  keyword or a literal.
+  escapes, regexes that do not compile, repeated map keys and set elements, a map key without a value, `#inst`,
+  `#uuid`, `#regex` and `#php` with a wrong value, `~` outside a quasiquote, `~@` right after a backquote, `#(...)`
+  inside `#(...)`, a placeholder above `%255`, and metadata on a keyword or a literal.
 - New inspection **Form the compiler refuses**: `recur` with nothing to jump back to or with the wrong number of
-  arguments, bindings with a value missing or a name that cannot be bound, `for` without `:in`, uneven `cond->`
-  clauses, repeated `case` constants, fields and methods, names defined twice, unknown clauses and options in `ns`,
-  aliases of two namespaces or classes, definitions in another namespace, invalid names after `php/`, and type tags of
-  other languages (`^long`, `^double`, `^boolean`), with a quick-fix that writes Phel's name. A tag with a typo
-  (`^strng`) gets a warning and the same quick-fix.
+  arguments, bindings with a value missing or a name that cannot be bound, `for` without `:in`, `:range`, `:keys` or
+  `:pairs`, uneven `cond->` clauses, repeated `case` constants, fields and methods, names defined twice, types whose
+  names PHP cannot tell apart, unknown clauses and options in `ns`, `:refer :all`, aliases of two namespaces or classes,
+  definitions in another namespace, invalid names after `php/`, and type tags of other languages (`^long`, `^double`,
+  `^boolean`), with a quick-fix that writes Phel's name. A tag with a typo (`^strng`) gets a warning and the same
+  quick-fix.
 - A reader tag that neither Phel nor the project's Phel files define, such as `#money`, gets a warning.
 - Completion inside an inner `fn` also offers the parameters of the functions around it.
 - `php/PDO::ATTR_ERRMODE`, which Phel 1.0 no longer accepts, is reported with a quick-fix that writes
   `PDO/ATTR_ERRMODE`.
-- **Wrong number of args** also checks `if`, `when`, `def`, `quote`, `throw` and the other special forms with a fixed
-  number of arguments.
+- **Wrong number of args** also checks `if`, `when`, `def`, `quote`, `throw` and the other special forms that take a
+  fixed or a minimum number of arguments.
 
 ### Changed
 
@@ -60,9 +63,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Removed
 
-- Support for the forms Phel removed: parameter hints, parameter info and argument checks no longer know
-  `php/->`, `php/::` and `php/new`. They are reported, with a quick-fix. `0o17` is no longer read as an octal number;
-  Phel writes `017`.
+- Support for forms Phel removed: parameter hints and parameter info no longer know the method calls inside `php/->` and
+  `php/::`. Both forms, and `php/new`, are reported with a quick-fix. `0o17` is no longer read as an octal number; Phel
+  writes `017`.
 - The last two deprecated platform API usages the Marketplace reported: the `SafeDeleteProcessorDelegate.findConflicts`
   override and `DaemonCodeAnalyzer.restart(PsiFile)`. Behaviour is unchanged (#338).
 
