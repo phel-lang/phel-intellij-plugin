@@ -69,6 +69,65 @@ class PhpDocParserTest {
     }
 
     @Test
+    fun `lists every form of a function that can be called in several ways`() {
+        val xml = """
+            <refnamediv><refname>mt_rand</refname><refpurpose>Generate a random value</refpurpose></refnamediv>
+            <methodsynopsis><type>int</type><methodname>mt_rand</methodname><void/></methodsynopsis>
+            <methodsynopsis>
+             <type>int</type><methodname>mt_rand</methodname>
+             <methodparam><type>int</type><parameter>min</parameter></methodparam>
+             <methodparam><type>int</type><parameter>max</parameter></methodparam>
+            </methodsynopsis>
+        """.trimIndent()
+
+        assertEquals("(php/mt_rand)\n(php/mt_rand min max)", PhpDocParser.parse(xml, "random")!!.signature)
+    }
+
+    @Test
+    fun `leaves out the shape of a callback parameter`() {
+        val xml = """
+            <refnamediv><refname>array_all</refname><refpurpose>Checks all elements</refpurpose></refnamediv>
+            <methodsynopsis>
+             <methodname>array_all</methodname>
+             <methodparam><parameter>array</parameter></methodparam>
+             <methodparam><parameter>callback</parameter></methodparam>
+            </methodsynopsis>
+            <methodsynopsis>
+             <methodname><replaceable>callback</replaceable></methodname>
+             <methodparam><parameter>value</parameter></methodparam>
+             <methodparam><parameter>key</parameter></methodparam>
+            </methodsynopsis>
+        """.trimIndent()
+
+        assertEquals("(php/array_all array callback)", PhpDocParser.parse(xml, "array")!!.signature)
+    }
+
+    @Test
+    fun `leaves out a form that PHP removed`() {
+        val xml = """
+            <refnamediv><refname>implode</refname><refpurpose>Join array elements</refpurpose></refnamediv>
+            <methodsynopsis>
+             <methodname>implode</methodname>
+             <methodparam><parameter>separator</parameter></methodparam>
+             <methodparam><parameter>array</parameter></methodparam>
+            </methodsynopsis>
+            <simpara>Alternative signature (not supported with named arguments):</simpara>
+            <methodsynopsis>
+             <methodname>implode</methodname>
+             <methodparam><parameter>array</parameter></methodparam>
+            </methodsynopsis>
+            <simpara>Legacy signature (deprecated as of PHP 7.4.0, removed as of PHP 8.0.0):</simpara>
+            <methodsynopsis>
+             <methodname>implode</methodname>
+             <methodparam><parameter>array</parameter></methodparam>
+             <methodparam><parameter>separator</parameter></methodparam>
+            </methodsynopsis>
+        """.trimIndent()
+
+        assertEquals("(php/implode separator array)\n(php/implode array)", PhpDocParser.parse(xml, "strings")!!.signature)
+    }
+
+    @Test
     fun `skips class methods (refname contains a scope resolution)`() {
         val xml = """
             <refnamediv><refname>DateTime::format</refname><refpurpose>Formats the date</refpurpose></refnamediv>

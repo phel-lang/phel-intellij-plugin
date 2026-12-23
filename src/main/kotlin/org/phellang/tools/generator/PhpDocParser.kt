@@ -8,14 +8,19 @@ import org.phellang.tools.model.PhpFunctionDoc
  * The DocBook files reference external DTD entities (`&reftitle.description;`, `&true;`, ...) that a
  * validating XML parser chokes on, and those live in the description/examples sections we do not need.
  * So this pulls the three self-contained pieces near the top of the file by pattern:
- * `<refname>` (the function name), `<refpurpose>` (the summary), and the first `<methodsynopsis>`
- * (the parameter list). No DTD, no entity resolution.
+ * `<refname>` (the function name), `<refpurpose>` (the summary), and each `<methodsynopsis>` of the
+ * function itself (the parameter lists). No DTD, no entity resolution.
  */
 object PhpDocParser {
 
     private val REFNAME = Regex("<refname>(.*?)</refname>", RegexOption.DOT_MATCHES_ALL)
     private val REFPURPOSE = Regex("<refpurpose>(.*?)</refpurpose>", RegexOption.DOT_MATCHES_ALL)
     private val METHODSYNOPSIS = Regex("<methodsynopsis\\b[^>]*>(.*?)</methodsynopsis>", RegexOption.DOT_MATCHES_ALL)
+    private val REMOVED_FORM = Regex(
+        "<simpara>[^<]*removed as of[^<]*</simpara>\\s*<methodsynopsis\\b.*?</methodsynopsis>",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+    private val METHODNAME = Regex("<methodname\\b[^>]*>(.*?)</methodname>", RegexOption.DOT_MATCHES_ALL)
     private val METHODPARAM = Regex("<methodparam\\b([^>]*)>(.*?)</methodparam>", RegexOption.DOT_MATCHES_ALL)
     private val PARAMETER = Regex("<parameter[^>]*>(.*?)</parameter>", RegexOption.DOT_MATCHES_ALL)
     private val TAG = Regex("<[^>]+>")
@@ -31,12 +36,17 @@ object PhpDocParser {
         val summary = REFPURPOSE.find(xml)?.groupValues?.get(1)?.let(::plainText) ?: return null
         if (summary.isBlank()) return null
 
-        val synopsis = METHODSYNOPSIS.find(xml)?.groupValues?.get(1) ?: return null
+        // A page also gives the shape of a callback parameter as a synopsis, under another name.
+        val signatures = METHODSYNOPSIS.findAll(REMOVED_FORM.replace(xml, "")).map { it.groupValues[1] }
+            .filter { METHODNAME.find(it)?.groupValues?.get(1)?.trim() == name }
+            .map { buildSignature(name, it) }
+            .toList()
+        if (signatures.isEmpty()) return null
 
         return PhpFunctionDoc(
             name = name,
             summary = summary,
-            signature = buildSignature(name, synopsis),
+            signature = signatures.joinToString("\n"),
             extension = extension,
         )
     }

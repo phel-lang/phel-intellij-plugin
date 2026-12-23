@@ -53,6 +53,15 @@ class PhpNativeFunctionsTest {
     }
 
     @Test
+    fun `the random functions are part of the core set, with every way to call them`() {
+        listOf("random_int", "random_bytes", "rand", "mt_rand", "mt_srand", "srand").forEach { name ->
+            assertNotNull(PhelFunctionRegistry.getFunction("php/$name"), "php/$name")
+        }
+        assertEquals("(php/mt_rand)\n(php/mt_rand min max)", PhelFunctionRegistry.getFunction("php/mt_rand")!!.signature)
+        assertEquals("(php/random_int min max)", PhelFunctionRegistry.getFunction("php/random_int")!!.signature)
+    }
+
+    @Test
     fun `underscores in the name become dashes in the php_net slug`() {
         val arrayMap = functions.single { it.name == "php/array_map" }
         assertEquals("https://www.php.net/manual/en/function.array-map.php", arrayMap.documentation.links.docs)
