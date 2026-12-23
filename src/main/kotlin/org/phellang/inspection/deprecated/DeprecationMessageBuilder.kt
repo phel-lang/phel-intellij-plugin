@@ -11,6 +11,7 @@ object DeprecationMessageBuilder {
         return buildString {
             append("'$functionName' is deprecated")
             deprecation.displayVersion?.let { append(" since ").append(it) }
+            deprecation.advice?.let { append(", ").append(it) }
             deprecation.displayReplacement?.let { append(". Use '").append(it).append("' instead") }
         }
     }

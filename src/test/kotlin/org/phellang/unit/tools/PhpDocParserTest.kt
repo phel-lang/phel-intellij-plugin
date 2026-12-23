@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.phellang.tools.generator.PhpDocParser
+import org.phellang.tools.model.PhpDeprecation
 
 class PhpDocParserTest {
 
@@ -126,6 +127,82 @@ class PhpDocParserTest {
 
         assertEquals("(php/implode separator array)\n(php/implode array)", PhpDocParser.parse(xml, "strings")!!.signature)
     }
+
+    @Test
+    fun `reads the version and the advice of a deprecated function`() {
+        val doc = PhpDocParser.parse(
+            deprecatedPage(
+                "strftime",
+                warning = "&warn.deprecated.function-8-1-0.alternatives;",
+                attribute = "#[\\Deprecated(since: '8.1', message: 'use IntlDateFormatter::format() instead')]",
+            ),
+            "datetime",
+        )!!
+
+        assertEquals(PhpDeprecation("8.1", "use IntlDateFormatter::format() instead"), doc.deprecation)
+    }
+
+    @Test
+    fun `reads a deprecation that only the attribute states, and unescapes its advice`() {
+        val doc = PhpDocParser.parse(
+            deprecatedPage(
+                "lcg_value",
+                attribute = """#[\Deprecated(since: '8.4', message: "use \\Random\\Randomizer::getFloat() instead")]""",
+            ),
+            "random",
+        )!!
+
+        assertEquals(PhpDeprecation("8.4", "use \\Random\\Randomizer::getFloat() instead"), doc.deprecation)
+    }
+
+    @Test
+    fun `prefers the version of the warning, since PHP's attribute is wrong about strptime`() {
+        val page = deprecatedPage(
+            "strptime",
+            warning = "&warn.deprecated.function-8-1-0;",
+            attribute = "#[\\Deprecated(since: '8.2', message: 'use date_parse_from_format()')]",
+        )
+
+        assertEquals("8.1", PhpDocParser.parse(page, "datetime")!!.deprecation?.since)
+    }
+
+    @Test
+    fun `reads a deprecation that only the warning states`() {
+        val page = deprecatedPage("metaphone", warning = "&warn.deprecated.function-8-6-0;")
+
+        assertEquals(PhpDeprecation("8.6"), PhpDocParser.parse(page, "strings")!!.deprecation)
+    }
+
+    @Test
+    fun `knows the mb_ereg family is deprecated although its pages do not say so`() {
+        val expected = PhpDeprecation("8.6", "because the underlying library is no longer maintained")
+        listOf("mb_ereg", "mb_eregi_replace", "mb_regex_encoding", "mb_split").forEach { name ->
+            assertEquals(expected, PhpDocParser.parse(deprecatedPage(name), "mbstring")!!.deprecation, name)
+        }
+        assertNull(PhpDocParser.parse(deprecatedPage("mb_str_split"), "mbstring")!!.deprecation)
+    }
+
+    @Test
+    fun `a deprecated feature of a function does not deprecate the function`() {
+        val page = deprecatedPage("strlen", warning = "&warn.deprecated.feature-8-5-0;")
+
+        assertNull(PhpDocParser.parse(page, "strings")!!.deprecation)
+    }
+
+    @Test
+    fun `leaves out a function that PHP removed`() {
+        assertNull(PhpDocParser.parse(deprecatedPage("each", warning = "&warn.deprecated.function-7-2-0.removed-8-0-0;"), "array"))
+        assertNull(PhpDocParser.parse(deprecatedPage("gone", warning = "&warn.removed.alias-8-0-0;"), "array"))
+    }
+
+    private fun deprecatedPage(name: String, warning: String = "", attribute: String = "") = """
+        <refnamediv><refname>$name</refname><refpurpose>Does something</refpurpose></refnamediv>
+        <refsynopsisdiv>$warning</refsynopsisdiv>
+        <methodsynopsis>
+         <modifier role="attribute">$attribute</modifier>
+         <type>string</type><methodname>$name</methodname>
+        </methodsynopsis>
+    """.trimIndent()
 
     @Test
     fun `skips class methods (refname contains a scope resolution)`() {

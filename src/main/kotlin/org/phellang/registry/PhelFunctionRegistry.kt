@@ -53,13 +53,14 @@ object PhelFunctionRegistry {
     private val flattenedFunctions: List<PhelFunction> by lazy { functions.values.flatten() }
 
     // Deprecated names are stored under both the full and the short name, so lookups work
-    // with or without a namespace prefix.
+    // with or without a namespace prefix. A PHP function is only ever called as `php/name`: its short
+    // name belongs to whatever Phel function is called that.
     private val deprecatedFunctionNames: Set<String> by lazy {
         flattenedFunctions
             .filter { it.isDeprecated }
             .flatMap { func ->
                 val shortName = func.name.substringAfter("/")
-                if (shortName != func.name) {
+                if (shortName != func.name && func.namespace != "php") {
                     listOf(func.name, shortName)
                 } else {
                     listOf(func.name)

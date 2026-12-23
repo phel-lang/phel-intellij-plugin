@@ -1,5 +1,6 @@
 package org.phellang.tools.generator
 
+import org.phellang.tools.model.PhpDeprecation
 import org.phellang.tools.model.PhpFunctionDoc
 
 /**
@@ -23,6 +24,16 @@ object PhpDocParser {
     private val METHODNAME = Regex("<methodname\\b[^>]*>(.*?)</methodname>", RegexOption.DOT_MATCHES_ALL)
     private val METHODPARAM = Regex("<methodparam\\b([^>]*)>(.*?)</methodparam>", RegexOption.DOT_MATCHES_ALL)
     private val PARAMETER = Regex("<parameter[^>]*>(.*?)</parameter>", RegexOption.DOT_MATCHES_ALL)
+    private val REMOVED_FUNCTION = Regex("&warn\\.(?:removed\\.|deprecated\\.[\\w.-]*\\.removed-)")
+    private val DEPRECATED_WARNING = Regex("&warn\\.deprecated\\.(?:function|alias)-(\\d+)-(\\d+)-")
+    private val DEPRECATED_ATTRIBUTE = Regex("#\\[\\\\Deprecated\\((.*?)\\)]", RegexOption.DOT_MATCHES_ALL)
+    private val SINCE = Regex("since:\\s*['\"]([\\d.]+)['\"]")
+    private val MESSAGE = Regex("message:\\s*(['\"])(.*?)\\1", RegexOption.DOT_MATCHES_ALL)
+
+    // PHP 8.6 deprecated these with the library behind them (https://wiki.php.net/rfc/eol-oniguruma),
+    // which their pages do not say.
+    private val MBREGEX_FUNCTION = Regex("mb_(?:eregi?(?:_\\w+)?|regex_\\w+|split)")
+    private val MBREGEX_DEPRECATION = PhpDeprecation("8.6", "because the underlying library is no longer maintained")
     private val TAG = Regex("<[^>]+>")
     private val WHITESPACE = Regex("\\s+")
 
@@ -31,7 +42,7 @@ object PhpDocParser {
 
     fun parse(xml: String, extension: String): PhpFunctionDoc? {
         val name = REFNAME.find(xml)?.groupValues?.get(1)?.let(::stripTags)?.trim() ?: return null
-        if (!FUNCTION_NAME.matches(name)) return null
+        if (!FUNCTION_NAME.matches(name) || REMOVED_FUNCTION.containsMatchIn(xml)) return null
 
         val summary = REFPURPOSE.find(xml)?.groupValues?.get(1)?.let(::plainText) ?: return null
         if (summary.isBlank()) return null
@@ -48,7 +59,18 @@ object PhpDocParser {
             summary = summary,
             signature = signatures.joinToString("\n"),
             extension = extension,
+            deprecation = deprecationOf(name, xml),
         )
+    }
+
+    private fun deprecationOf(name: String, xml: String): PhpDeprecation? {
+        val attribute = DEPRECATED_ATTRIBUTE.find(xml)?.groupValues?.get(1)
+        val since = DEPRECATED_WARNING.find(xml)?.destructured?.let { (major, minor) -> "$major.$minor" }
+            ?: attribute?.let { SINCE.find(it)?.groupValues?.get(1) }
+            ?: return MBREGEX_DEPRECATION.takeIf { MBREGEX_FUNCTION.matches(name) }
+
+        val advice = attribute?.let { MESSAGE.find(it)?.groupValues?.get(2) }
+        return PhpDeprecation(since, advice?.let { plainText(it).replace("\\\\", "\\") })
     }
 
     private fun buildSignature(name: String, synopsis: String): String {

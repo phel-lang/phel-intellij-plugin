@@ -5,9 +5,14 @@ data class CompletionInfo(
     val priority: PhelCompletionPriority,
 )
 
+/**
+ * @property replacement a function to call instead with the same arguments, which the quick-fix writes
+ * @property advice what to do when no function is a drop-in replacement, as a clause that follows the version
+ */
 data class DeprecationInfo(
     val version: String,
     val replacement: String? = null,
+    val advice: String? = null,
 ) {
     // In api.json the `version` field sometimes carries a "Use xyz" message instead of a version.
     private val versionCarriesUseMessage: Boolean
@@ -62,6 +67,7 @@ data class DocumentationInfo(
         append("<b>&#9888; Deprecated")
         deprecation.displayVersion?.let { append(" since ").append(it) }
         append("</b>")
+        deprecation.advice?.let { append(", ").append(it) }
         deprecation.displayReplacement?.let { append(". Use <code>").append(it).append("</code> instead") }
         append(".<br /><br />")
     }
