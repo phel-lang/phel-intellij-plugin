@@ -1,4 +1,3 @@
-import org.jetbrains.changelog.Changelog
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
 
@@ -106,8 +105,8 @@ kotlin {
     jvmToolchain(21)
 }
 
-// CHANGELOG.md is the single source of the Marketplace "What's new" section: patchPluginXml
-// (below) renders the entry matching the current version into <change-notes>. `groups` lists
+// CHANGELOG.md is the single source of the Marketplace "What's new" section: the platform plugin
+// renders the entry matching the current version, or Unreleased, into <change-notes>. `groups` lists
 // the Keep a Changelog sections this project uses, so `patchChangelog` scaffolds them at release.
 changelog {
     repositoryUrl.set("https://github.com/phel-lang/phel-intellij-plugin")
@@ -267,37 +266,9 @@ tasks {
         }
 
         patchPluginXml {
+            // No until-build: the plugin stays installable on new IDE releases without a re-upload. The
+            // Plugin Verifier above guards real compatibility.
             sinceBuild.set("253")
-            // No upper bound: the plugin stays installable on new IDE releases without a re-upload.
-            // `provider { null }` removes until-build; a plain `null` would fall back to the
-            // platform's `MAJOR.*` default. The Plugin Verifier above guards real compatibility.
-            untilBuild.set(provider { null })
-
-            // Render the CHANGELOG entry for the current version (falling back to Unreleased when
-            // this version has no section yet) as the Marketplace <change-notes>. Capture the
-            // version into a local before the provider: referencing `project` inside the lambda
-            // would make it unserializable for the configuration cache.
-            val pluginVersion = project.version.toString()
-            changeNotes.set(project.provider {
-                with(changelog) {
-                    renderItem(
-                        (getOrNull(pluginVersion) ?: getUnreleased())
-                            .withHeader(false)
-                            .withEmptySections(false),
-                        Changelog.OutputType.HTML,
-                    )
-                }
-            })
-        }
-
-        signPlugin {
-            certificateChain.set(System.getenv("CERTIFICATE_CHAIN"))
-            privateKey.set(System.getenv("PRIVATE_KEY"))
-            password.set(System.getenv("PRIVATE_KEY_PASSWORD"))
-        }
-
-        publishPlugin {
-            token.set(System.getenv("PUBLISH_TOKEN"))
         }
     }
 }

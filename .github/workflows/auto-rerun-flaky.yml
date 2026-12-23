@@ -1,10 +1,9 @@
 name: Auto-rerun flaky CI
 
-# The IntelliJ Platform Gradle Plugin bundled-plugin race (intellij-platform-gradle-plugin#2192) has
-# a "sticky" manifestation that the in-job retry (.github/scripts/gradle-retry.sh) cannot clear: it
-# can draw on every attempt within a job, and only a *fresh runner* clears it (JetBrains' guidance is
-# "re-run"). When a Build run fails with that signature, re-run its failed jobs on a fresh runner —
-# bounded (to avoid loops) and signature-gated (so genuine failures still surface immediately).
+# A download failure or a repository's rate limit can outlast the in-job retries
+# (.github/scripts/gradle-retry.sh). When a Build run fails with such a signature, re-run its failed
+# jobs on a fresh runner: bounded (to avoid loops) and signature-gated (so genuine failures still
+# surface immediately).
 #
 # workflow_run workflows always run from the default branch, so this only takes effect once merged to
 # main; it cannot be exercised on the PR that adds it. See issue #243.
@@ -39,11 +38,10 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-          # What .github/scripts/gradle-retry.sh retries and can still lose to: the bundled-plugin
-          # race, transient IDE download/resolution failures, and a repository's rate limit (429),
-          # which outlasts the in-job retries. A real test/compile error matches none of them and is
-          # left to surface.
-          SIGNATURE: 'ClosedFileSystemException|Could not find bundled plugin with ID|Could not resolve idea:idea|Read timed out|Premature end of Content-Length|Received status code 429'
+          # What .github/scripts/gradle-retry.sh retries and can still lose to: transient IDE
+          # download/resolution failures, and a repository's rate limit (429), which outlasts the in-job
+          # retries. A real test/compile error matches none of them and is left to surface.
+          SIGNATURE: 'Could not resolve idea:idea|Read timed out|Premature end of Content-Length|Received status code 429'
         run: |
           set -euo pipefail
           echo "Build run $RUN_ID failed on attempt $ATTEMPT. Inspecting its logs for a transient signature."
