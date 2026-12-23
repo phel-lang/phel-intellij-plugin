@@ -3,7 +3,7 @@ import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
 
 group = "org.phellang"
-version = "1.7.0"
+version = "1.8.0"
 
 plugins {
     id("java")
