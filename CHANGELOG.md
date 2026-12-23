@@ -54,8 +54,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - The backslash separator is reported wherever Phel warns about it: in calls, in `:use` and in class names too, not only
   in `ns` and `:require`. It keeps working through Phel 1.x, so it stays a warning with a quick-fix.
 - The samples, live templates and completion texts of the plugin use dotted names.
-- The plugin now needs an IDE on **2025.3** or later. IDEs on 2024.3, 2025.1 and 2025.2 keep working with 1.7.0, but get
-  no newer versions: Kotlin 2.5 can no longer build for the Kotlin library those IDEs ship.
+- The plugin now needs an IDE on **2025.3** or later. IDEs on 2024.3, 2025.1 and 2025.2 stay on 1.6.1, the last
+  version the Marketplace has for them: Kotlin 2.5 can no longer build for the Kotlin library those IDEs ship.
 - The build runs on Kotlin **2.5.0** and Gradle **9.9.4**, and compiles against IntelliJ IDEA 2025.3.6.4.
 - Registry refreshed to **Phel 1.0.0**. Documentation links now point at the 1.0.0 sources. New in `core`:
   `boolean-array`, `byte-array`, `char-array`, `ns-name`, `qualified-ident?` and `the-ns`. `into` can be called without
