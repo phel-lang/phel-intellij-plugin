@@ -81,6 +81,7 @@ class PhelBlock(
         val hugsBracket = child1.isBracket() || child2.isBracket()
         val maxSpaces = if (hugsBracket || child1.isPrefix()) 0 else 1
         val minSpaces = if (child1.isFormComment()) 0 else maxSpaces
+        if (child1.wouldJoin(child2)) return Spacing.createSpacing(1, 1, 0, true, rules.keepBlankLines)
 
         return Spacing.createSpacing(minSpaces, maxSpaces, 0, true, rules.keepBlankLines)
     }
@@ -95,6 +96,11 @@ class PhelBlock(
 
         return node.elementType in PREFIXES || node.elementType == PhelTypes.READER_MACRO && node.firstChildNode?.elementType != PhelTypes.TAG
     }
+
+    /** `~ @x` unquotes what `x` holds, whereas `~@x` splices it. */
+    private fun Block.wouldJoin(next: Block): Boolean =
+        this is PhelBlock && next is PhelBlock && node?.elementType == PhelTypes.READER_MACRO &&
+                node?.firstChildNode?.elementType == PhelTypes.TILDE && next.node?.chars?.startsWith("@") == true
 
     /** `#_x` and `#_ x` are both common, so either stays as written. */
     private fun Block.isFormComment(): Boolean = this is PhelBlock && node?.elementType == PhelTypes.FORM_COMMENT

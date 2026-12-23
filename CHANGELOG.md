@@ -82,6 +82,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
   quoted list is indented like any other.
 - A map may hold `#_` and reader conditionals anywhere: `{:a #_1 2}` and `{:a 1 #?(:clj :b)}` are no longer syntax
   errors.
+- **Splice** and **Barf** on a quoted list remove or move its bracket. They took the quote for it and left the brackets
+  unbalanced.
+- Renaming a name bound by `{:keys [user/id]}` keeps `user/`.
 - Smart Enter and automatic indentation leave the brackets in a `#!` comment alone.
 
 ## [1.7.0] - 2026-12-13

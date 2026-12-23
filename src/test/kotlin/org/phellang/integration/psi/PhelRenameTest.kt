@@ -139,6 +139,15 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testRenamingAKeyWithANamespaceKeepsTheNamespace() {
+        assertFullRename(
+            source = "(ns app.main)\n(let [{:keys [user/id]} {:user/id 1}] (println id))\n",
+            symbolText = "user/id",
+            newName = "uid",
+            expected = "(ns app.main)\n(let [{:keys [user/uid]} {:user/id 1}] (println uid))\n",
+        )
+    }
+
     fun testRenamingALetfnFunctionRenamesItsCalls() {
         assertFullRename(
             source = "(ns app.main)\n(letfn [(twice [x] (* 2 x))] (twice 1))\n",

@@ -51,7 +51,7 @@ class PhelFormattingModelBuilderTest : PhelIntegrationTestCase() {
 
     fun testKeepsAPrefixAgainstWhatItAppliesTo() {
         for (source in listOf(
-            "(f #\"a b\" 1)", "(f 'x '(1 2) #'g @a)", "(defn ^:private g [^int x] x)", "`(a ~b ~@c)", "(f #_x y #_ (z) 1)",
+            "(f #\"a b\" 1)", "(f 'x '(1 2) #'g @a)", "(defn ^:private g [^int x] x)", "`(a ~b ~@c ~ @d)", "(f #_x y #_ (z) 1)",
             "(f #inst \"2020\" #{1} #(g %) #?(:phel 1))", "(f (.method o) (.-field o) (php/^ 1 2))",
         )) {
             assertEquals("$source\n", reformatted("$source\n"))

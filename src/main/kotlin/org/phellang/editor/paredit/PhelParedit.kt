@@ -35,7 +35,7 @@ object PhelParedit {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
         val wrapper = container.parent as? PhelForm ?: return null
         val prevForm = PsiTreeUtil.getPrevSiblingOfType(wrapper, PhelForm::class.java) ?: return null
-        val open = PhelPareditContainers.openerOf(container)
+        val open = PhelPareditContainers.prefixedOpenerOf(container) ?: return null
 
         return listOf(
             PhelTextEdit.delete(open),
@@ -45,7 +45,7 @@ object PhelParedit {
 
     fun barfBackward(file: PsiFile, offset: Int): List<PhelTextEdit>? {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
-        val open = PhelPareditContainers.openerOf(container)
+        val open = PhelPareditContainers.prefixedOpenerOf(container) ?: return null
         val children = formChildrenOf(container)
         if (children.size < 2) return null
 
@@ -66,9 +66,9 @@ object PhelParedit {
 
     fun splice(file: PsiFile, offset: Int): List<PhelTextEdit>? {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
-        val open = PhelPareditContainers.openerOf(container)
+        val open = PhelPareditContainers.openerOf(container) ?: return null
         val close = container.lastChild ?: return null
-        if (container.firstChild === close) return null
+        if (close.textRange.startOffset < open.endOffset) return null
 
         return listOf(
             PhelTextEdit.delete(close.textRange),

@@ -32,13 +32,25 @@ internal object PhelPareditContainers {
         return null
     }
 
-    /** What opens [container]: its first token, or both the namespace and the brace of `#:app{...}`. */
-    fun openerOf(container: PsiElement): TextRange {
-        val first = container.firstChild
-        if (first.node.elementType != PhelTypes.NS_MAP_PREFIX) return first.textRange
+    private val OPENERS = setOf(
+        PhelTypes.PAREN1, PhelTypes.BRACKET1, PhelTypes.BRACE1, PhelTypes.HASH_BRACE, PhelTypes.HASH_PAREN,
+        PhelTypes.READER_COND, PhelTypes.READER_COND_SPLICE,
+    )
 
-        return TextRange(first.textRange.startOffset, first.nextSibling.textRange.endOffset)
+    /**
+     * What opens [container]: its bracket, with the namespace of `#:app{...}`. The quote of `'(a b)` and the
+     * metadata of `^:m [a b]` are children of the container too, and stand before it.
+     */
+    fun openerOf(container: PsiElement): TextRange? {
+        val bracket = generateSequence(container.firstChild) { it.nextSibling }.firstOrNull { it.node.elementType in OPENERS } ?: return null
+        val start = bracket.prevSibling?.takeIf { it.node.elementType == PhelTypes.NS_MAP_PREFIX } ?: bracket
+
+        return TextRange(start.textRange.startOffset, bracket.textRange.endOffset)
     }
+
+    /** [openerOf] with the quote or metadata before it, which belong to the container and move with its bracket. */
+    fun prefixedOpenerOf(container: PsiElement): TextRange? =
+        openerOf(container)?.let { TextRange(container.textRange.startOffset, it.endOffset) }
 
     fun findFormAtCaret(file: PsiFile, offset: Int): PhelForm? {
         for (candidate in candidatesAt(file, offset)) {
