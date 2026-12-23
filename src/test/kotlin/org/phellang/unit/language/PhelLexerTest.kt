@@ -85,6 +85,14 @@ class PhelLexerTest {
         assertEquals(PhelTypes.REGEX_BODY, tokens[1].first)
     }
 
+    @Test
+    fun `regex literal may span lines`() {
+        assertEquals(
+            listOf(PhelTypes.REGEX_START to "#\"", PhelTypes.REGEX_BODY to "a\n  b\"", PhelTypes.PAREN2 to ")"),
+            tokenize("#\"a\n  b\")"),
+        )
+    }
+
     // --- Deref ---
 
     @Test
@@ -147,6 +155,20 @@ class PhelLexerTest {
         assertEquals("##NaN", tokens[0].second)
     }
 
+    /** The catch-all for malformed ones used to take the rest of the line, and win by being longer. */
+    @Test
+    fun `symbolic number ends where the next form starts`() {
+        assertEquals(
+            listOf(
+                PhelTypes.SYMBOLIC_NUM to "##NaN",
+                TokenType.WHITE_SPACE to " ",
+                PhelTypes.SYMBOLIC_NUM to "##-Inf",
+                PhelTypes.PAREN2 to ")",
+            ),
+            tokenize("##NaN ##-Inf)"),
+        )
+    }
+
     @Test
     fun `malformed symbolic number should tokenize as BAD_CHARACTER`() {
         val types = tokenTypes("##foo")
@@ -164,6 +186,14 @@ class PhelLexerTest {
             assertEquals(PhelTypes.CHAR, tokens[0].first, "unexpected token type for $src")
             assertEquals(src, tokens[0].second)
         }
+    }
+
+    @Test
+    fun `any character but whitespace makes a character literal`() {
+        for (source in listOf("\\\u00e9", "\\\uD83D\uDE00", "\\)", "\\,", "\\\\")) {
+            assertEquals(listOf(PhelTypes.CHAR to source), tokenize(source), source)
+        }
+        assertEquals(PhelTypes.SYM to "\\", tokenize("\\ a").first())
     }
 
     @Test
@@ -261,13 +291,8 @@ class PhelLexerTest {
 
     @Test
     fun `decimal numerator should not be ratio`() {
-        // 1.5/2 has no RATIO match (decimals not allowed); the longest-match ATOM rule
-        // captures the whole thing as a SYM. This documents that mixing a decimal with /
-        // is not a valid ratio literal — Phel readers will reject it downstream.
-        val tokens = tokenize("1.5/2")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.SYM, tokens[0].first)
-        assertEquals("1.5/2", tokens[0].second)
+        // Phel rejects it as "Invalid number: 1.5/2": it is neither a ratio nor a symbol.
+        assertEquals(listOf(PhelTypes.NUMBER to "1.5/2"), tokenize("1.5/2"))
     }
 
     @Test
@@ -298,10 +323,101 @@ class PhelLexerTest {
     }
 
     @Test
-    fun `hex with N suffix should tokenize as HEXNUM`() {
-        val tokens = tokenize("0xFFN")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.HEXNUM, tokens[0].first)
+    fun `underscores separate the digits of every number`() {
+        val expected = mapOf(
+            "1_000" to PhelTypes.NUMBER,
+            "-1_000N" to PhelTypes.NUMBER,
+            "1_0.5M" to PhelTypes.NUMBER,
+            "1_0/2_0" to PhelTypes.RATIO,
+            "0xFF_FF" to PhelTypes.HEXNUM,
+            "0b10_01" to PhelTypes.BINNUM,
+            "0_17" to PhelTypes.NUMBER,
+            "01_7" to PhelTypes.OCTNUM,
+            "16rFF_FF" to PhelTypes.RADIXNUM,
+        )
+
+        for ((source, type) in expected) assertEquals(listOf(type to source), tokenize(source), source)
+    }
+
+    @Test
+    fun `number prefixes read in either case and with a sign`() {
+        val expected = mapOf(
+            "0XFF" to PhelTypes.HEXNUM,
+            "-0xff" to PhelTypes.HEXNUM,
+            "0B11" to PhelTypes.BINNUM,
+            "-2r101" to PhelTypes.RADIXNUM,
+            "16RFF" to PhelTypes.RADIXNUM,
+            "017" to PhelTypes.OCTNUM,
+            "+.5" to PhelTypes.NUMBER,
+            ".5e3" to PhelTypes.NUMBER,
+        )
+
+        for ((source, type) in expected) assertEquals(listOf(type to source), tokenize(source), source)
+    }
+
+    /** The compiler reads all of these as "Invalid number", so none of them is a symbol to resolve. */
+    @Test
+    fun `a malformed number is one number, not a symbol`() {
+        for (source in listOf("08", "1_", "1__0", "0o17", "0xFFN", "0x_F", "1abc", "1.2.3", "1+", "-1a", "1.5N")) {
+            assertEquals(listOf(PhelTypes.NUMBER to source), tokenize(source), source)
+        }
+    }
+
+    @Test
+    fun `a sign or a dot followed by anything else stays a symbol`() {
+        for (source in listOf("+", "-", "+a", "-a", "->x", ".5.5", "...")) {
+            assertEquals(listOf(PhelTypes.SYM to source), tokenize(source), source)
+        }
+    }
+
+    // --- Namespaced maps ---
+
+    @Test
+    fun `namespaced map prefix is a token of its own before the brace`() {
+        assertEquals(
+            listOf(
+                PhelTypes.NS_MAP_PREFIX to "#:my.app",
+                PhelTypes.BRACE1 to "{",
+                PhelTypes.KEYWORD_TOKEN to ":a",
+                TokenType.WHITE_SPACE to " ",
+                PhelTypes.NUMBER to "1",
+                PhelTypes.BRACE2 to "}",
+            ),
+            tokenize("#:my.app{:a 1}"),
+        )
+    }
+
+    @Test
+    fun `namespaced map prefix needs the brace right after it`() {
+        for (source in listOf("#:foo {:a 1}", "#::foo{:a 1}", "#:foo/x{:a 1}", "#:foo")) {
+            assertEquals(TokenType.BAD_CHARACTER, tokenize(source).first().first, source)
+        }
+    }
+
+    // --- Shebang ---
+
+    @Test
+    fun `hash-bang comments out the rest of the line anywhere`() {
+        assertEquals(PhelTypes.LINE_COMMENT to "#!/usr/bin/env phel", tokenize("#!/usr/bin/env phel\n(f)").first())
+        assertEquals(
+            listOf(PhelTypes.SYM to "a", TokenType.WHITE_SPACE to " ", PhelTypes.LINE_COMMENT to "#! note"),
+            tokenize("a #! note"),
+        )
+    }
+
+    // --- Nameless keywords ---
+
+    @Test
+    fun `colons without a name are not a keyword token`() {
+        assertEquals(listOf(PhelTypes.COLON to ":"), tokenize(":"))
+        assertEquals(listOf(PhelTypes.COLONCOLON to "::"), tokenize("::"))
+    }
+
+    @Test
+    fun `keyword keeps every character an atom may hold`() {
+        for (source in listOf(":a/b/c", ":a'", ":a:b", ":-1", ":1a", "::a/b", ":a~b", ":a^b", ":/", ":a/")) {
+            assertEquals(listOf(PhelTypes.KEYWORD_TOKEN to source), tokenize(source), source)
+        }
     }
 
     // --- Symbol names with ' and # ---
@@ -320,6 +436,39 @@ class PhelLexerTest {
         assertEquals(1, tokens.size)
         assertEquals(PhelTypes.SYM, tokens[0].first)
         assertEquals("a'b", tokens[0].second)
+    }
+
+    @Test
+    fun `tilde and caret inside a symbol belong to it`() {
+        for (source in listOf("a~b", "a^b")) assertEquals(listOf(PhelTypes.SYM to source), tokenize(source), source)
+    }
+
+    @Test
+    fun `a string ends at its closing quote whatever follows`() {
+        assertEquals(listOf("[", "\"a\"", "~", "x", "]"), tokenize("[\"a\"~x]").map { it.second })
+        assertEquals(listOf(PhelTypes.STRING, PhelTypes.STRING), tokenTypes("\"a\"\"b\""))
+        assertEquals(listOf(PhelTypes.STRING, PhelTypes.KEYWORD_TOKEN), tokenTypes("\"x\":k"))
+    }
+
+    @Test
+    fun `a character ends before punctuation, and a backslash name does not`() {
+        assertEquals(listOf(PhelTypes.CHAR, PhelTypes.KEYWORD_TOKEN), tokenTypes("\\a:k"))
+        assertEquals(listOf(PhelTypes.CHAR, PhelTypes.TILDE), tokenTypes("\\a~"))
+        assertEquals(listOf(PhelTypes.CHAR, PhelTypes.QUOTE, PhelTypes.SYM), tokenTypes("\\a'x"))
+        for (name in listOf("\\DateTime", "\\Foo\\Bar", "\\Foo.", "\\Foo::BAR", "\\newlines", "\\u12345", "\\")) {
+            assertEquals(listOf(PhelTypes.SYM to name), tokenize(name))
+        }
+    }
+
+    @Test
+    fun `a symbolic number ends before punctuation`() {
+        assertEquals(listOf(PhelTypes.SYMBOLIC_NUM, PhelTypes.QUOTE, PhelTypes.SYM), tokenTypes("##Inf'a"))
+        assertEquals(listOf(TokenType.BAD_CHARACTER), tokenTypes("##Infinity"))
+    }
+
+    @Test
+    fun `an unclosed regex runs to the end like an unclosed string`() {
+        assertEquals(listOf(PhelTypes.REGEX_START, TokenType.BAD_CHARACTER), tokenTypes("#\"a)\n(b c)\n"))
     }
 
     @Test

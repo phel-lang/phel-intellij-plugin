@@ -1,0 +1,44 @@
+<html>
+<body>
+<p>Reports special forms and core macros the compiler refuses because of how they are put together.</p>
+
+<table>
+    <tr><th>Code</th><th>Rejected</th><th>Example</th></tr>
+    <tr><td><code>PHEL010</code></td><td><code>recur</code> where there is nothing to jump back to: inside
+        <code>doseq</code>, <code>dotimes</code>, <code>for</code>, <code>dofor</code>, <code>foreach</code> or
+        <code>try</code>, or not as the last thing its loop or function does</td>
+        <td><code>(doseq [x xs] (recur x))</code></td></tr>
+    <tr><td><code>PHEL010</code></td><td><code>recur</code> with the wrong number of arguments. A method of a
+        <code>deftype</code>, <code>defrecord</code>, <code>defstruct</code> or <code>reify</code> leaves
+        <code>this</code> out</td>
+        <td><code>(loop [x 1 y 2] (recur 1))</code></td></tr>
+    <tr><td><code>PHEL005</code>, <code>PHEL007</code>, <code>PHEL008</code></td><td>A binding vector with a name or a value missing</td>
+        <td><code>(let [x] x)</code></td></tr>
+    <tr><td><code>PHEL005</code></td><td>A <code>for</code> or <code>dofor</code> without <code>:in</code>,
+        <code>:range</code>, <code>:keys</code> or <code>:pairs</code>, or a modifier Phel does not have</td>
+        <td><code>(for [x xs] x)</code></td></tr>
+    <tr><td><code>PHEL005</code></td><td><code>cond-&gt;</code> or <code>cond-&gt;&gt;</code> with a test that has no form</td>
+        <td><code>(cond-&gt; x true)</code></td></tr>
+    <tr><td><code>PHEL007</code></td><td>Something after <code>php/</code> that PHP could not call so</td>
+        <td><code>(php/str-len s)</code></td></tr>
+    <tr><td><code>PHEL008</code></td><td>Something that cannot be bound: a qualified name, a constant, or more than
+        one name after <code>&amp;</code></td>
+        <td><code>(fn [&amp; a b] a)</code></td></tr>
+    <tr><td><code>PHEL007</code></td><td>A definition in a namespace other than the current one</td>
+        <td><code>(def other/x 1)</code></td></tr>
+    <tr><td><code>PHEL005</code></td><td>A <code>case</code> constant that is there twice</td>
+        <td><code>(case x 1 :a 1 :b)</code></td></tr>
+    <tr><td><code>PHEL007</code></td><td>A field that is declared twice</td>
+        <td><code>(defstruct point [x x])</code></td></tr>
+    <tr><td><code>PHEL005</code>, <code>PHEL009</code></td><td>A method that a protocol or an interface declares twice</td>
+        <td><code>(defprotocol P (m [this]) (m [this x]))</code></td></tr>
+    <tr><td><code>PHEL005</code></td><td><code>declare</code> with anything but names</td>
+        <td><code>(declare f [x])</code></td></tr>
+    <tr><td><code>PHEL003</code>, <code>PHEL007</code></td><td>A clause or an option in <code>ns</code> that Phel does not have</td>
+        <td><code>(ns app.main (:import DateTime))</code></td></tr>
+    <tr><td><code>PHEL001</code></td><td>A type tag with another language's name for a type, on a parameter, a field or a return value.
+        A quick-fix writes Phel's own, such as <code>^int</code> for <code>^long</code></td>
+        <td><code>(defn f [^long x] x)</code></td></tr>
+</table>
+</body>
+</html>

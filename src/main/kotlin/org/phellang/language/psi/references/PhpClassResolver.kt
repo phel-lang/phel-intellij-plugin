@@ -82,7 +82,7 @@ object PhpClassResolver {
         val file = symbol.containingFile as? PhelFile ?: return null
 
         // A class entry inside `(:use ...)` — resolve its full path to the PHP class.
-        if (PhelNamespaceUtils.isUseClassSymbol(symbol)) return phpFqnFromUseEntry(text)
+        if (PhelNamespaceUtils.isUseClassSymbol(symbol)) return findUseFqn(file, text) ?: phpFqnFromUseEntry(text)
 
         if (text.startsWith("\\") && !text.contains("/")) return text
 
@@ -102,7 +102,7 @@ object PhpClassResolver {
         val useFqn = findUseFqn(file, rawQualifier)
         if (useFqn != null) return useFqn
 
-        return "\\$rawQualifier"
+        return phpFqnFromUseEntry(rawQualifier)
     }
 
     /**

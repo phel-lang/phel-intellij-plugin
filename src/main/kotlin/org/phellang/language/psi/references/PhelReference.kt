@@ -8,6 +8,7 @@ import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.util.IncorrectOperationException
+import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
@@ -213,13 +214,9 @@ class PhelReference @JvmOverloads constructor(
 
         // A qualified symbol renames only its name part: `str/join` -> `str/<new>`.
         val slashIndex = currentText.lastIndexOf('/')
-        val newText = if (slashIndex >= 0) {
-            currentText.take(slashIndex + 1) + newElementName
-        } else {
-            newElementName
-        }
+        val newName = PhelTypeFunctions.renamed(currentText.substring(slashIndex + 1), resolve(), newElementName)
 
-        return myElement.setName(newText)
+        return myElement.setName(currentText.take(slashIndex + 1) + newName)
     }
 
     // No bindToElement override on purpose. Re-pointing a Phel symbol at a moved target is not

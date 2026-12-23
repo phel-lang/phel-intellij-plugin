@@ -191,6 +191,11 @@ class PhelTokenClassifierTest {
         assertEquals(TokenCategory.BRACES, PhelTokenClassifier.classifyToken(PhelTypes.HASH_BRACE))
     }
 
+    @Test
+    fun `the namespace of a map is styled as the keywords it completes`() {
+        assertEquals(TokenCategory.KEYWORD, PhelTokenClassifier.classifyToken(PhelTypes.NS_MAP_PREFIX))
+    }
+
     /** An unmapped token falls through to UNKNOWN rather than to a wrong category. */
     @Test
     fun `an unmapped token is unknown`() {

@@ -41,8 +41,7 @@ object PhelSymbolPositionAnalyzer {
     }
 
     /**
-     * Returns true when [symbol] is the immediate argument of a PHP constructor form:
-     * either `(new ClassName ...)` or `(php/new ClassName ...)`. Used to colour the
+     * Returns true when [symbol] is the class in `(new ClassName ...)`. Used to colour the
      * class name itself as PHP interop even when it isn't a `:use`-d short class.
      */
     fun isConstructorClassArgument(symbol: PhelSymbol): Boolean {
@@ -57,7 +56,7 @@ object PhelSymbolPositionAnalyzer {
         val head = forms[0]
         val headSymbol = head as? PhelSymbol ?: findFirstSymbol(head) ?: return false
         val headText = headSymbol.text ?: return false
-        if (headText != "new" && headText != "php/new") return false
+        if (headText != "new") return false
 
         val argSymbol = forms[1] as? PhelSymbol ?: findFirstSymbol(forms[1]) ?: return false
         return argSymbol === symbol

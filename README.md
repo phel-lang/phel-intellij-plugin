@@ -32,8 +32,8 @@ Compatible with IDE versions 2025.3 and later. Open any `.phel` file and the plu
 - **Formatting** via the external `phel fmt` command
 - **File templates** for new Phel files
 
-Completion and documentation are backed by a generated registry of 900+ functions across 35 namespaces (`phel\core`,
-`phel\string`, `phel\json`, `phel\http`, `phel\test`, `phel\schema`, …), kept in sync with
+Completion and documentation are backed by a generated registry of 900+ functions across 35 namespaces (`phel.core`,
+`phel.string`, `phel.json`, `phel.http`, `phel.test`, `phel.schema`, …), kept in sync with
 the [official Phel API](https://phel-lang.org/documentation/api/).
 
 ## Development

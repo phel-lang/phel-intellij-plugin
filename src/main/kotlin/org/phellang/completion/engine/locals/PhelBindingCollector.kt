@@ -6,12 +6,13 @@ import org.phellang.completion.infrastructure.PhelLocalSymbolKind
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelNamedLocals
 
 /**
- * Offers the names bound by every enclosing binding form.
+ * Offers the names bound by every enclosing binding form, and those a form such as `letfn` or `as->` introduces.
  *
- * Unlike parameters, the walk does not stop at the first match: `(let [a 1] (let [b 2] ...))` has
- * both `a` and `b` in scope, and the innermost-first order lets the sink resolve shadowing.
+ * The walk does not stop at the first match: `(let [a 1] (let [b 2] ...))` has both `a` and `b` in scope, and
+ * the innermost-first order lets the sink resolve shadowing.
  */
 internal object PhelBindingCollector {
 
@@ -25,6 +26,10 @@ internal object PhelBindingCollector {
 
     fun collect(position: PsiElement, sink: PhelLocalSymbolSink) {
         for (form in PhelEnclosingForms.from(position)) {
+            for (local in PhelNamedLocals.of(form.list)) {
+                sink.addScopedSymbol(local.text, PhelLocalSymbolKind.LOCAL_VARIABLE, ICON)
+            }
+
             val kind = kindFor(form.head) ?: continue
             val vector = form.list.children.getOrNull(1) as? PhelVec ?: continue
 
@@ -47,16 +52,11 @@ internal object PhelBindingCollector {
     }
 
     /**
-     * The vector holds pattern/value pairs, so every other form is a pattern, and a pattern may
-     * destructure: `[{n :name} m]` offers `n`.
-     *
-     * Counted over activeForms rather than children: `#_` leaves the form it discards in the tree,
-     * and one discarded entry shifts the parity, dropping every later name from the results.
+     * A pattern may destructure: `[{n :name} m]` offers `n`. Which entries are patterns depends on the
+     * form, so [PhelDestructuringAnalyzer] reads them.
      */
     private fun collectNames(vector: PhelVec, kind: PhelLocalSymbolKind, sink: PhelLocalSymbolSink) {
-        for (symbol in PhelDestructuringAnalyzer.letBoundSymbols(vector)) {
-            val name = symbol.text ?: continue
-
+        for (name in PhelDestructuringAnalyzer.letBoundNames(vector)) {
             sink.addScopedSymbol(name, kind, ICON)
         }
     }

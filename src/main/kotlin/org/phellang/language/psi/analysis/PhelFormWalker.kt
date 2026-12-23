@@ -4,6 +4,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypes
@@ -19,32 +20,31 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 internal object PhelFormWalker {
 
+    private const val CASE = "case"
+
     /** The [PhelList] ancestors of [element], innermost first. */
     fun enclosingLists(element: PsiElement): Sequence<PhelList> = generateSequence(element.parent) { it.parent }
         .filterIsInstance<PhelList>()
 
-    /** The text of a list's first element — `defn` for `(defn foo [])` — or null when it has no head symbol. */
-    fun headText(list: PhelList): String? = list.children.firstOrNull()?.let(::symbolTextOf)
+    /** Every form around [element] that calls its first one, innermost first: `(let ...)`, and `#(let ...)` as well. */
+    fun enclosingCalls(element: PsiElement): Sequence<PsiElement> = generateSequence(element.parent) { it.parent }
+        .filter { it is PhelList || it is PhelHashFn }
+
+    /**
+     * The text of the first form in [call], `defn` for `(defn foo [])`, or null when that is no symbol.
+     * A prefix such as the `` ` `` of `` `(let ...) `` is a child of the list too, and is skipped.
+     */
+    fun headText(call: PsiElement): String? = call.children.firstOrNull { it is PhelForm }?.let(::symbolTextOf)
 
     /** The symbol text of [element], whether it is a symbol, an access wrapper, or a form around one. */
-    fun symbolTextOf(element: PsiElement): String? = when (element) {
-        is PhelSymbol -> element.text
-        is PhelAccess -> element.text
-        else -> PsiTreeUtil.findChildOfType(element, PhelSymbol::class.java)?.text
-    }
+    fun symbolTextOf(element: PsiElement): String? = PhelPsiUtils.asSymbol(element)?.text
 
     /** True when [element] can name a symbol — i.e. it is a symbol or the access wrapper around one. */
     fun isSymbolLike(element: PsiElement): Boolean = element is PhelSymbol || element is PhelAccess
 
-    /** The vector at [element], whether it IS one or wraps one. */
-    fun vectorOf(element: PsiElement): PhelVec? = when (element) {
-        is PhelVec -> element
-        else -> PsiTreeUtil.findChildOfType(element, PhelVec::class.java)
-    }
-
     /**
-     * True when [list] is data the compiler never evaluates: under a `'` or `` ` `` reader macro, or
-     * inside a `(quote ...)` or `(var ...)` form. Not a call there, and not a definition either: a
+     * True when [list] is data the compiler never evaluates: under a `'` or `` ` `` reader macro,
+     * inside a `(quote ...)` or `(var ...)` form, or a constant of a `case`. Not a call there, and not a definition either: a
      * `` `(defn ~name [] ...) `` template defines nothing until the macro is expanded.
      */
     fun isInQuoteContext(list: PhelList): Boolean {
@@ -55,11 +55,42 @@ internal object PhelFormWalker {
             }
             if (current is PhelList && current !== list) {
                 val head = PhelPsiUtils.asSymbol(current.forms.firstOrNull())?.text
-                if (head == "quote" || head == "var") return true
+                if (head == "quote" || head == "var" || head == CASE && isCaseConstant(list, current)) return true
             }
             current = current.parent
         }
         return false
+    }
+
+    /**
+     * True when [element] is data that names nothing: under a `'`, in a `(quote ...)`, or a constant of a `case`. A `` ` `` template is
+     * code to be, whose names have to exist, and a `~` puts code back into either.
+     */
+    fun isQuotedData(element: PsiElement): Boolean {
+        for (form in generateSequence(element) { it.parent }) {
+            if (form is PhelList && form !== element) {
+                val head = headText(form)
+                if (head == "quote" || head == CASE && isCaseConstant(element, form)) return true
+            }
+            if (form !is PhelForm) continue
+
+            for (prefix in form.readerMacros.asReversed()) {
+                when (prefix.text) {
+                    "'" -> return true
+                    "~", "~@" -> return false
+                }
+            }
+        }
+
+        return false
+    }
+
+    /** True in the `(a b)` of `(case x (a b) 1 :default)`: a constant, or a list of them, that [case] compares with. */
+    private fun isCaseConstant(element: PsiElement, case: PhelList): Boolean {
+        val forms = PhelPsiUtils.activeForms(case)
+        val index = forms.indexOfFirst { PsiTreeUtil.isAncestor(it, element, false) }
+
+        return index >= 2 && index % 2 == 0 && index < forms.lastIndex
     }
 
     /** True when [candidate] either IS [target] or is the form wrapper around it. */

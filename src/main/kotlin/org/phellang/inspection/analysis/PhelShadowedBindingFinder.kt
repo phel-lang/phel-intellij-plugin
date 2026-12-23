@@ -24,15 +24,12 @@ internal object PhelShadowedBindingFinder {
 
         val bindingVector = forms[1] as? PhelVec ?: return emptyList()
 
-        return declaredNames(PhelPsiUtils.activeForms(bindingVector))
-            .filter { findOuterBinding(list, it.text) != null }
+        return declaredNames(bindingVector)
+            .filter { findOuterBinding(list, PhelDestructuringAnalyzer.localNameOf(it)) != null }
     }
 
-    /** Bindings are pattern/value pairs, so only the even-indexed entries declare anything, and each may destructure. */
-    private fun declaredNames(bindings: List<PhelForm>): List<PhelSymbol> =
-        bindings.filterIndexed { index, _ -> index % 2 == 0 }
-            .flatMap { PhelDestructuringAnalyzer.boundSymbols(it) }
-            .filter { isReportable(it.text) }
+    private fun declaredNames(bindingVector: PhelVec): List<PhelSymbol> =
+        PhelDestructuringAnalyzer.letBoundSymbols(bindingVector).filter { isReportable(it.text) }
 
     /** `_` is a deliberate discard and `&` introduces a rest parameter; neither is a real shadow. */
     private fun isReportable(name: String?): Boolean =
@@ -66,7 +63,7 @@ internal object PhelShadowedBindingFinder {
     private fun findInBindingVector(forms: List<PhelForm>, name: String): PsiElement? {
         val vector = forms.getOrNull(1) as? PhelVec ?: return null
 
-        return declaredNames(PhelPsiUtils.activeForms(vector)).firstOrNull { it.text == name }
+        return declaredNames(vector).firstOrNull { PhelDestructuringAnalyzer.localNameOf(it) == name }
     }
 
     /**
@@ -77,6 +74,7 @@ internal object PhelShadowedBindingFinder {
     private fun findInParameterVector(forms: List<PhelForm>, name: String): PsiElement? {
         val vector = forms.drop(1).filterIsInstance<PhelVec>().firstOrNull() ?: return null
 
-        return PhelDestructuringAnalyzer.parameterSymbols(vector).firstOrNull { it.text == name }
+        return PhelDestructuringAnalyzer.parameterSymbols(vector)
+            .firstOrNull { PhelDestructuringAnalyzer.localNameOf(it) == name }
     }
 }

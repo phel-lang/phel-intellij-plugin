@@ -28,7 +28,9 @@ abstract class PhelNamedElementImpl(node: ASTNode) : PhelSFormImpl(node), PsiNam
     @Throws(IncorrectOperationException::class)
     override fun setName(name: @NonNls String): PsiElement {
         if (this !is PhelSymbol) return this
-        val newSymbol = PhelPsiFactory.createSymbol(project, name)
+        // `{:keys [user/id]}` binds `id`, and only that part of it is the name.
+        val qualifier = PhelPsiUtils.getQualifier(this)?.takeIf { '/' !in name }
+        val newSymbol = PhelPsiFactory.createSymbol(project, if (qualifier == null) name else "$qualifier/$name")
         return this.replace(newSymbol)
     }
 

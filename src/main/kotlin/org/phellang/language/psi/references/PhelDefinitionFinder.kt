@@ -9,8 +9,8 @@ import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
-import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVendorUtils
+import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
@@ -29,26 +29,27 @@ internal object PhelDefinitionFinder {
         Key.create("phel.definitionsByName")
 
     /**
-     * The definitions of [symbolName] declared anywhere in [root], in document order.
+     * The definitions of [symbolName] declared anywhere in [file], in document order.
      *
-     * A whole file is answered from [definitionsByName], built once per file version: every resolve
+     * Answered from [definitionsByName], built once per file version: every resolve
      * asks this of the current file, every candidate project file and every `phel.core` file, and
      * walking each one's lists per name was most of what a resolve cost.
      */
-    fun collectDefinitionsIn(root: PsiElement, symbolName: String): List<PsiElement> {
-        if (root is PsiFile) return definitionsByName(root)[symbolName].orEmpty()
-
-        return PsiTreeUtil.findChildrenOfType(root, PhelList::class.java)
-            .mapNotNull { findDefinitionInList(it, symbolName) }
-    }
+    fun collectDefinitionsIn(file: PsiFile, symbolName: String): List<PsiElement> =
+        definitionsByName(file)[symbolName].orEmpty()
 
     /** Every defined name in [file], mapped to its defining name symbols in document order. */
     private fun definitionsByName(file: PsiFile): Map<String, List<PsiElement>> =
         cachedPerPsi(file, DEFINITIONS_BY_NAME_KEY) {
             PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
-                .mapNotNull(::definedNameIn)
-                .groupBy { it.text }
+                .flatMap(::definitionsIn)
+                .groupBy({ it.first }, { it.second })
         }
+
+    /** Every name [list] defines with the symbol that defines it: its own, and `->Person` for a `(defrecord Person …)`. */
+    fun definitionsIn(list: PhelList): List<Pair<String, PsiElement>> =
+        listOfNotNull(definedNameIn(list)?.let { it.text to it }) +
+                PhelTypeFunctions.definedBy(list).map { it.name to it.declaration }
 
     /** The definitions of [symbolName] across every vendor file backing [namespace]. */
     fun collectVendorDefinitions(project: Project, namespace: String, symbolName: String): List<PsiElement> {
@@ -63,16 +64,12 @@ internal object PhelDefinitionFinder {
             .flatMap { collectDefinitionsIn(it, symbolName) }
     }
 
-    /** The name symbol of `(def name …)` / `(defn name …)` when it is [symbolName], else null. */
-    fun findDefinitionInList(list: PhelList, symbolName: String): PsiElement? =
-        definedNameIn(list)?.takeIf { symbolName == it.text }
-
     /** The name symbol of `(def name …)` / `(defn name …)`, whatever the name, or null when [list] defines nothing. */
     private fun definedNameIn(list: PhelList): PsiElement? {
         val forms = list.forms
         if (forms.size < 2) return null
 
-        val defKeyword = PsiTreeUtil.findChildOfType(forms[0], PhelSymbol::class.java) ?: return null
+        val defKeyword = PhelPsiUtils.asSymbol(forms[0]) ?: return null
         if (!isDefiningKeyword(defKeyword.text)) return null
 
         // asSymbol, not the first symbol under the form: in `(defn ^map build ...)` that is the tag, not the name.

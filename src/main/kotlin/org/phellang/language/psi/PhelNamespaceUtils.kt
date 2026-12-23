@@ -16,6 +16,7 @@ object PhelNamespaceUtils {
     private val ALIAS_MAP_KEY: Key<CachedValue<Map<String, String>>> = Key.create("phel.namespace.aliasMap")
     private val NS_DECLARATION_KEY: Key<CachedValue<Optional<PhelList>>> = Key.create("phel.namespace.declaration")
     private val REQUIRE_FORMS_KEY: Key<CachedValue<List<PhelList>>> = Key.create("phel.namespace.requireForms")
+    private val CORE_FILTER_KEY: Key<CachedValue<PhelReferClojureFilter>> = Key.create("phel.namespace.coreFilter")
     private val USE_FORMS_KEY: Key<CachedValue<List<PhelList>>> = Key.create("phel.namespace.useForms")
     private val IMPORTS_KEY: Key<CachedValue<List<PhelRequireClauseAnalyzer.RequireImport>>> =
         Key.create("phel.namespace.imports")
@@ -108,15 +109,21 @@ object PhelNamespaceUtils {
 
     /**
      * Finds `(:use ...)` clauses inside an `(ns ...)` declaration. Phel's `:use`
-     * brings PHP classes (not Phel namespaces) into scope so they can be referenced
-     * without the leading `\`, e.g. `(:use \DateTime \Exception)` enables
-     * `DateTime/createFromFormat`, `(DateTime. ...)`, etc.
+     * brings PHP classes (not Phel namespaces) into scope under a short name, e.g.
+     * `(:use Doctrine.ORM.EntityManager)` enables `EntityManager/create`, `(EntityManager. ...)`, etc.
      */
     fun findUseForms(nsDeclaration: PhelList): List<PhelList> {
         return cachedPerPsi(nsDeclaration, USE_FORMS_KEY) {
             findNsClauseForms(nsDeclaration, ":use")
         }
     }
+
+    /** The `(:refer-clojure ...)` clauses of an `(ns ...)` declaration, which say what of `phel.core` it can name. */
+    fun findReferClojureForms(nsDeclaration: PhelList): List<PhelList> = findNsClauseForms(nsDeclaration, ":refer-clojure")
+
+    /** The core names [file] cannot use unqualified, as a test on the name. */
+    internal fun coreNameFilter(file: PhelFile): PhelReferClojureFilter =
+        cachedPerEnvironment(file, CORE_FILTER_KEY) { PhelReferClojureFilter.of(environmentDeclaration(file)) }
 
     private fun findNsClauseForms(nsDeclaration: PhelList, clauseKeyword: String): List<PhelList> {
         // A `#_`-discarded clause is no clause.
@@ -131,11 +138,8 @@ object PhelNamespaceUtils {
     }
 
     /**
-     * Extracts PHP class short names declared via `(:use ...)` in the file's `ns` form.
-     *
-     * Both `\Foo\Bar` and `Foo\Bar` produce the short name `Bar`. The short name is
-     * what users actually type in interop shorthands such as `(Bar. arg)`,
-     * `(.method bar)`, or `Bar/static-fn`.
+     * The names of the PHP classes that the file's `(:use ...)` clauses import: `Bar` for `Foo.Bar`, or the
+     * one after `:as`. It is what users type in `(Bar. arg)` or `Bar/static-fn`.
      */
     fun extractUsedClasses(file: PhelFile): Set<String> {
         // Highlighting probes this once per symbol; cache the per-file result and let
@@ -259,7 +263,7 @@ object PhelNamespaceUtils {
      * Qualifiers that must never produce a `(:require …)`.
      *
      * `core` is referred into every namespace automatically. `php` is not a namespace at all: it is
-     * the interop prefix the compiler reads directly (`php/strlen`, `php/->`, `php/+`), so there is
+     * the interop prefix the compiler reads directly (`php/strlen`, `php/aget`, `php/+`), so there is
      * no `phel.php` to require and emitting one names something that does not exist.
      */
     fun isNeverRequired(qualifier: String?): Boolean {

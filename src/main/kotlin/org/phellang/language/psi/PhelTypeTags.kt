@@ -1,5 +1,7 @@
 package org.phellang.language.psi
 
+import org.phellang.language.psi.utils.PhelPsiUtils
+
 /**
  * Type tags: the symbol after `^` on a parameter, a binding or a definition, as in `(defn f [^map m] ...)`.
  *
@@ -28,16 +30,27 @@ object PhelTypeTags {
     /** The PHP types a tag passes through to the generated signature unchanged. */
     val PHP_TYPES: List<String> = listOf(
         "int", "float", "string", "bool", "array", "callable", "iterable", "object", "mixed", "null", "void", "never",
+        "true", "false", "self", "static", "parent",
     )
 
     /** One member of a tag: `?map` is a nullable `map`, and `map|null` has two members. */
     data class Member(val name: String, val nullable: Boolean)
 
     /**
-     * True when [symbol] is the tag of a `^tag` prefix. Only a bare symbol counts: in `^{:tag map}` the
-     * metadata is a map, and a symbol inside it is an ordinary form.
+     * True when [symbol] is the tag of a `^tag` prefix, or of `^{:tag tag}`, its long form.
      */
-    fun isTypeTag(symbol: PhelSymbol): Boolean = (symbol.parent as? PhelMetadata)?.symbol === symbol
+    fun isTypeTag(symbol: PhelSymbol): Boolean =
+        (symbol.parent as? PhelMetadata)?.symbol === symbol || isTagEntry(symbol)
+
+    private fun isTagEntry(symbol: PhelSymbol): Boolean {
+        val form = symbol.parent as? PhelAccess ?: symbol
+        val map = form.parent as? PhelMap ?: return false
+        if (map.parent !is PhelMetadata) return false
+
+        val entries = PhelPsiUtils.activeForms(map)
+        val index = entries.indexOf(form)
+        return index % 2 == 1 && entries[index - 1].text == ":tag"
+    }
 
     /** The members of a union (`|`) or intersection (`&`) tag, each with its `?` prefix read off. */
     fun members(tag: String): List<Member> = tag.split('|', '&')

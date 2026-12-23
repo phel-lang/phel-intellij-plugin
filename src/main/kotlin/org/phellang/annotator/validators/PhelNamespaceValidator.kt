@@ -7,6 +7,8 @@ import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -15,6 +17,7 @@ object PhelNamespaceValidator {
 
     /** `php/` is interop and `core/` needs no import, so neither is ever missing. */
     private val EXEMPT_QUALIFIERS = setOf("php", "core")
+    private const val CORE_NAMESPACE = "phel.core"
 
     fun validateNamespace(symbol: PhelSymbol): List<PhelValidationProblem> {
         val text = symbol.text ?: return emptyList()
@@ -24,13 +27,13 @@ object PhelNamespaceValidator {
         if (qualifier in EXEMPT_QUALIFIERS) return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
-        if (isPhpClassInterop(text, file)) return emptyList()
+        if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
+        if (needsNoRequire(file, qualifier)) return emptyList()
 
-        return when (importStatus(file, qualifier)) {
-            ImportStatus.VALID -> emptyList()
-            ImportStatus.IMPORTED_BUT_NOT_EXISTS -> reportMissingImportTarget(symbol, qualifier)
-            ImportStatus.NOT_IMPORTED -> reportNotImported(symbol, qualifier)
-        }
+        val status = importStatus(file, qualifier)
+        if (status == ImportStatus.VALID || !PhelReadForms.isRead(symbol)) return emptyList()
+
+        return if (status == ImportStatus.NOT_IMPORTED) reportNotImported(symbol, qualifier) else reportMissingImportTarget(symbol, qualifier)
     }
 
     /**
@@ -39,6 +42,18 @@ object PhelNamespaceValidator {
      */
     private fun isPhpClassInterop(text: String, file: PhelFile): Boolean =
         PhelInteropShorthands.isInteropShorthand(text, PhelNamespaceUtils.extractUsedClasses(file))
+
+    /**
+     * A full name the compiler resolves on its own: the file's namespace, and any of Phel's, which it loads
+     * when they are named. Of the Clojure names for those only the ones that stand for core work like that.
+     */
+    private fun needsNoRequire(file: PhelFile, qualifier: String): Boolean {
+        if (!PhelNamespaceUtils.looksLikeNamespace(qualifier)) return false
+        if (PhelNamespaceUtils.fileNamespace(file)?.let { sameNamespace(it, qualifier) } == true) return true
+
+        val namespace = PhelProjectNamespaceFinder.standardLibraryNamespaceOf(qualifier) ?: return false
+        return namespace == CORE_NAMESPACE || sameNamespace(namespace, qualifier)
+    }
 
     /**
      * The namespace is imported but nothing resolves it. A fix is only offered when a project file
@@ -98,6 +113,5 @@ object PhelNamespaceValidator {
         PhelNamespaceUtils.looksLikeNamespace(qualifier) && namespaceExists(project, qualifier)
 
     private fun namespaceExists(project: Project, fullNamespace: String): Boolean =
-        PhelProjectNamespaceFinder.isStandardLibrary(fullNamespace) ||
-                PhelProjectNamespaceFinder.namespaceExists(project, fullNamespace)
+        PhelProjectNamespaceFinder.namespaceExists(project, fullNamespace)
 }

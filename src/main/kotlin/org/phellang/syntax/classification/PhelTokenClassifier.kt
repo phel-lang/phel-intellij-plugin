@@ -39,6 +39,7 @@ object PhelTokenClassifier {
         put(PhelTypes.BRACE1, TokenCategory.BRACES)
         put(PhelTypes.BRACE2, TokenCategory.BRACES)
         put(PhelTypes.HASH_BRACE, TokenCategory.BRACES)
+        put(PhelTypes.NS_MAP_PREFIX, TokenCategory.KEYWORD)
         put(PhelTypes.QUOTE, TokenCategory.QUOTE)
         put(PhelTypes.VAR_QUOTE, TokenCategory.QUOTE)
         put(PhelTypes.SYNTAX_QUOTE, TokenCategory.SYNTAX_QUOTE)

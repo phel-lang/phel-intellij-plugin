@@ -90,7 +90,8 @@ class PhelPerFileCachingTest : PhelIntegrationTestCase() {
 
         for (name in listOf("x", "y", "f", "missing")) {
             val walked = PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
-                .mapNotNull { PhelDefinitionFinder.findDefinitionInList(it, name) }
+                .flatMap(PhelDefinitionFinder::definitionsIn)
+                .mapNotNull { (defined, symbol) -> symbol.takeIf { defined == name } }
 
             assertEquals("definitions of '$name'", walked, PhelDefinitionFinder.collectDefinitionsIn(file, name))
         }

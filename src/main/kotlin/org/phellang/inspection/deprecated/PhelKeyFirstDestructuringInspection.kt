@@ -13,10 +13,10 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelSpecialForms
+import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer.PairOrder
-import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -45,17 +45,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
 
-    /**
-     * The let-like forms whose head vector really is `[pattern value …]` pairs.
-     *
-     * `for` and `dofor` take `binding :verb expr` triples interleaved with `:modifier arg` pairs, and
-     * `foreach` takes `[value coll]` or `[key value coll]`, so their even entries are not all
-     * patterns: in `(for [[k v] :pairs {:a x}] …)` the map is the collection being iterated. The
-     * compiler's own `InvalidDestructuringRule` keeps `FOR_FORMS` apart from `LET_LIKE_FORMS` for
-     * the same reason. `doseq` stays: `(doseq [x xs] …)` pairs a pattern with a sequence.
-     */
-    private val PAIRED_BINDING_FORMS = PhelSpecialForms.LET_LIKE - setOf("for", "dofor", "foreach")
-
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitList(list: PhelList) {
@@ -68,21 +57,19 @@ class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
         }
     }
 
-    /** The patterns [list] introduces: the even entries of a binding vector, or every parameter. */
+    /** The patterns [list] introduces: those of a binding vector, or every parameter. */
     private fun patternsDeclaredBy(list: PhelList): List<PhelForm> {
         val forms = PhelPsiUtils.activeForms(list)
         val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return emptyList()
 
         return when (head) {
-            in PAIRED_BINDING_FORMS -> {
-                val vector = forms.getOrNull(1)?.let(PhelFormWalker::vectorOf) ?: return emptyList()
+            in PhelSpecialForms.LET_LIKE -> {
+                val vector = forms.getOrNull(1) as? PhelVec ?: return emptyList()
                 PhelDestructuringAnalyzer.letPatterns(vector)
             }
 
-            in PhelSpecialForms.FUNCTION_DEFINING -> PhelParameterAnalyzer.parameterVectorsOf(list)
-                .flatMap(PhelDestructuringAnalyzer::parameterPatterns)
-
-            else -> emptyList()
+            else -> if (!PhelParameterAnalyzer.declaresParameters(list)) emptyList()
+            else PhelParameterAnalyzer.parameterVectorsOf(list).flatMap(PhelDestructuringAnalyzer::parameterPatterns)
         }
     }
 

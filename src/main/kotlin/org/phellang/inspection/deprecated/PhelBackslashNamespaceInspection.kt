@@ -8,75 +8,57 @@ import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElementVisitor
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelInteropShorthands
+import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.PhelVisitor
-import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.analysis.PhelFormWalker
 
 /**
- * Flags backslash-separated namespaces inside `(ns ...)` and `:require` clauses.
- * Phel 0.35 made dot-separation the canonical form for Phel namespaces and accepts
- * backslashes only for back-compat (with `PHEL_WARN_DEPRECATIONS=1`). This mirrors
- * that warning inside the IDE so projects can migrate.
+ * Flags a `\` between the parts of a name: `phel\string`, `(:use Foo\Bar)`, `\Foo\Bar/baz`. Phel separates
+ * them with dots, and warns about each backslash since 0.50. It accepts them until 2.0.
  *
- * `:use` is intentionally excluded: it brings PHP classes into scope and PHP FQNs
- * are always backslash-separated, so `(:use \DateTimeImmutable)` is the correct
- * Phel form — not a deprecation.
+ * The one in front of a name, as in `\DateTime`, is no separator, and stays valid.
  */
 class PhelBackslashNamespaceInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
                 val text = symbol.text ?: return
-                if (!text.contains('\\')) return
-                if (!isNamespaceContext(symbol)) return
+                if (!text.removePrefix("\\").contains('\\')) return
+                if (PhelInteropShorthands.isPhpQualified(text) || PhelTypeTags.isTypeTag(symbol)) return
+                if (PhelFormWalker.isQuotedData(symbol)) return
 
                 holder.registerProblem(
                     symbol,
                     "Backslash namespace separator is deprecated since Phel 0.35; use '.' instead",
                     ProblemHighlightType.LIKE_DEPRECATED,
-                    ConvertToDotSeparatorQuickFix(),
+                    *listOfNotNull(ConvertToDotSeparatorQuickFix().takeIf { keepsItsMeaning(symbol) }).toTypedArray(),
                 )
             }
         }
     }
 
-    private fun isNamespaceContext(symbol: PhelSymbol): Boolean {
-        val enclosingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
-        val forms = enclosingList.forms
-        if (forms.isEmpty()) return false
-
-        // (:require ns ...) — first form is the keyword.
-        // `:use` is deliberately excluded: it imports PHP classes, whose FQNs must
-        // use backslashes (e.g. `(:use \DateTimeImmutable)`).
-        if (PhelPsiUtils.asKeyword(forms[0])?.text == ":require") {
-            return true
-        }
-
-        // (ns my.ns ...) — top-level ns form.
-        val firstSymbol = PhelPsiUtils.asSymbol(forms[0])
-        return firstSymbol?.text == "ns" && forms.size >= 2 && PsiTreeUtil.isAncestor(forms[1], symbol, false)
+    /** `\vendor\Foo` is a class, and `vendor.Foo` a Phel namespace anywhere but in `(:use vendor.Foo)`. */
+    private fun keepsItsMeaning(symbol: PhelSymbol): Boolean {
+        val text = symbol.text
+        return !text.startsWith("\\") || text[1] in 'A'..'Z' || PhelNamespaceUtils.isUseClassSymbol(symbol)
     }
 
     private class ConvertToDotSeparatorQuickFix : LocalQuickFix {
-        override fun getFamilyName(): String = "Convert to dot-separated namespace"
+        override fun getFamilyName(): String = "Convert to dot-separated name"
 
         // Runs in the platform's write action: a failed document edit rolls back and is
         // reported. Catching it here made the quick fix a silent no-op.
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val symbol = descriptor.psiElement as? PhelSymbol ?: return
-            if (!symbol.isValid) return
-            val text = symbol.text ?: return
-            if (!text.contains('\\')) return
-            val replacement = text.replace('\\', '.')
+            val replacement = symbol.text.removePrefix("\\").replace('\\', '.')
+            val document = symbol.containingFile.fileDocument
+            val range = symbol.textRange
 
-            val file = symbol.containingFile ?: return
-            val docManager = PsiDocumentManager.getInstance(project)
-            val document = file.fileDocument
-            val range = symbol.textRange ?: return
             document.replaceString(range.startOffset, range.endOffset, replacement)
-            docManager.commitDocument(document)
+            PsiDocumentManager.getInstance(project).commitDocument(document)
         }
     }
 }

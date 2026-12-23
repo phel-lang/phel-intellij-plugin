@@ -43,8 +43,11 @@ class PhelTypeTagPsiTest : PhelIntegrationTestCase() {
         assertFalse(isTypeTag("(map inc [1 2])", "map"))
     }
 
-    fun testSymbolInsideMapMetadataIsNotATag() {
-        assertFalse(isTypeTag("(def ^{:tag map} x {})", "map"))
+    /** `^{:tag map}` is the long form of `^map`. What another key of the metadata holds is no tag. */
+    fun testTheTagEntryOfMapMetadataIsATag() {
+        assertTrue(isTypeTag("(def ^{:tag map} x {})", "map"))
+        assertFalse(isTypeTag("(def ^{:doc map} x {})", "map"))
+        assertFalse(isTypeTag("(def x {:tag map})", "map"))
     }
 
     /** A return tag on the name is not the name: the structure view and folding show `build`. */

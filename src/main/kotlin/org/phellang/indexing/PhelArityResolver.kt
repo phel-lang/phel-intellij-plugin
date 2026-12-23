@@ -3,12 +3,14 @@ package org.phellang.indexing
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.scanner.PhelSignatureBuilder
+import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.references.PhelDefinitionSearcher
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -28,7 +30,6 @@ import org.phellang.registry.SymbolType
  */
 object PhelArityResolver {
 
-    private const val CORE = "core"
     private const val COMMENT = "comment"
 
     /** Definitions whose parameters are known. A `def` holds any value, and its index signature `(x)` is no arity. */
@@ -103,7 +104,7 @@ object PhelArityResolver {
 
         if (definitions.isEmpty()) return registryArities(name)
 
-        return definitions.firstNotNullOfOrNull(::aritiesOfDefinition)
+        return definitions.firstNotNullOfOrNull { aritiesOfDefinition(it, name) }
     }
 
     /** The definitions of [name] in the other files of [file]'s namespace. */
@@ -117,10 +118,8 @@ object PhelArityResolver {
      * for core. [namespace] is a full stdlib namespace, or a qualifier no require accounts for, taken as
      * the registry name it spells.
      */
-    private fun stdlibFunction(namespace: String, name: String): PhelFunction? {
-        val registryNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(namespace) ?: namespace
-        return PhelFunctionRegistry.getFunction(if (registryNamespace == CORE) name else "$registryNamespace/$name")
-    }
+    private fun stdlibFunction(namespace: String, name: String): PhelFunction? =
+        PhelFunctionRegistry.getFunction(PhelProjectNamespaceFinder.registryNameOf(namespace, name))
 
     /**
      * Whether the compiler ever sees the definition [nameSymbol] names. The definition finder also reads
@@ -129,13 +128,22 @@ object PhelArityResolver {
      * old `(comment (defn helper [a b c] ...))` draft above the real `helper` made every call wrong.
      */
     private fun isLive(nameSymbol: PsiElement): Boolean {
-        val list = PsiTreeUtil.getParentOfType(nameSymbol, PhelList::class.java) ?: return false
-        val nameForm = PhelPsiUtils.activeForms(list).getOrNull(1) ?: return false
+        val list = definitionAround(nameSymbol) ?: return false
+        val nameForm = PsiTreeUtil.findFirstParent(nameSymbol) { it.parent is PhelList } as? PhelForm ?: return false
 
         if (PhelPsiUtils.asSymbol(nameForm) !== nameSymbol || nameForm.readerMacros.isNotEmpty()) return false
         if (PhelPsiUtils.isDiscardedByFormComment(list) || PhelFormWalker.isInQuoteContext(list)) return false
 
         return PhelFormWalker.enclosingLists(list).none { PhelFormWalker.headText(it) == COMMENT }
+    }
+
+    /** The form [nameSymbol] is the name in, or for a method the type it belongs to. */
+    private fun definitionAround(nameSymbol: PsiElement): PhelList? {
+        val lists = PhelFormWalker.enclosingLists(nameSymbol).take(2).toList()
+        val list = lists.firstOrNull() ?: return null
+        if (PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).getOrNull(1)) === nameSymbol) return list
+
+        return lists.getOrNull(1)?.takeIf { type -> PhelTypeFunctions.definedBy(type).any { it.declaration === nameSymbol } }
     }
 
     private fun registryArities(registryName: String): List<PhelArity>? =
@@ -145,16 +153,18 @@ object PhelArityResolver {
         symbol.arities.takeIf { symbol.type in CALLABLE_TYPES }?.ifEmpty { null }
 
     /**
-     * The arities of the definition [nameSymbol] names, read the way the index reads them, or null for
-     * one that declares no parameters (`def`, `declare`, `defmulti`, ...).
+     * The arities of [name], which [nameSymbol] defines, read the way the index reads them, or null for one
+     * that declares no parameters (`def`, `declare`, `defmulti`, ...).
      */
-    private fun aritiesOfDefinition(nameSymbol: PsiElement): List<PhelArity>? {
-        val list = PsiTreeUtil.getParentOfType(nameSymbol, PhelList::class.java) ?: return null
+    private fun aritiesOfDefinition(nameSymbol: PsiElement, name: String): List<PhelArity>? {
+        val list = definitionAround(nameSymbol) ?: return null
+        PhelTypeFunctions.definedBy(list).firstOrNull { it.name == name }?.let { function ->
+            return PhelArity.parseAll(PhelSignatureBuilder.signatureOf(name, function.parameters)).ifEmpty { null }
+        }
         val forms = PhelPsiUtils.activeForms(list)
         val keyword = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return null
         val type = SymbolType.fromKeyword(keyword)?.takeIf { it in CALLABLE_TYPES } ?: return null
         if (!PhelSignatureBuilder.declaresParameters(type.primaryKeyword, forms)) return null
-        val name = nameSymbol.text ?: return null
 
         return PhelArity.parseAll(PhelSignatureBuilder.signatureFor(type.primaryKeyword, name, forms)).ifEmpty { null }
     }

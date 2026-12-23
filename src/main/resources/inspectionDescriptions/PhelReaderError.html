@@ -1,0 +1,33 @@
+<html>
+<body>
+<p>Reports source that Phel cannot read, so nothing in the file compiles. Phel 1.0 made most of these errors;
+    earlier versions read something else instead.</p>
+
+<table>
+    <tr><th>Code</th><th>Rejected</th><th>Example</th></tr>
+    <tr><td><code>PHEL120</code></td><td>A malformed number</td>
+        <td><code>08</code>, <code>1_</code>, <code>1abc</code>, <code>0o17</code>, <code>1/0</code></td></tr>
+    <tr><td><code>PHEL120</code></td><td>A keyword without a name</td>
+        <td><code>::</code>, <code>:a/</code>, <code>:/a</code></td></tr>
+    <tr><td><code>PHEL120</code></td><td>An escape sequence that names no character</td>
+        <td><code>"\400"</code>, <code>"\u{110000}"</code></td></tr>
+    <tr><td><code>PHEL202</code></td><td><code>~@</code> right after a quasiquote, with no collection to splice into</td>
+        <td><code>`~@xs</code></td></tr>
+    <tr><td><code>PHEL203</code></td><td>A key or element that a map or set repeats</td>
+        <td><code>{:a 1 :a 2}</code>, <code>#{1 1}</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td>A map key without a value</td>
+        <td><code>{:a 1 :b}</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td><code>~</code> or <code>~@</code> outside a quasiquote</td>
+        <td><code>(f ~x)</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td><code>#(...)</code> inside another; write the inner one with <code>fn</code></td>
+        <td><code>#(map #(inc %) %)</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td>A placeholder beyond the 255th argument</td>
+        <td><code>#(f %256)</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td>Metadata on a keyword, number, string or other literal</td>
+        <td><code>^:private :key</code></td></tr>
+</table>
+
+<p>Code the reader skips is not reported: a form after <code>#_</code>, and the branches of a reader conditional
+    for other languages.</p>
+</body>
+</html>

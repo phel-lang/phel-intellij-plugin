@@ -65,12 +65,10 @@ internal object PhelNamespaceFiles {
 
         // A stdlib folder holds sub-namespaces too (`schema/coercer.phel` is `phel.schema.coercer`), so a
         // vendor file counts only when it declares this namespace; `core/` buckets do, with `in-ns`.
-        val inVendor = if (PhelProjectNamespaceFinder.isStandardLibrary(normalized)) {
-            toPhelFiles(project, PhelVendorUtils.findStandardLibraryFiles(project, normalized))
-                .filter { declaredNamespace(it) == normalized }
-        } else {
-            emptyList()
-        }
+        val inVendor = PhelProjectNamespaceFinder.standardLibraryNamespaceOf(normalized)?.let { stdlibNamespace ->
+            toPhelFiles(project, PhelVendorUtils.findStandardLibraryFiles(project, stdlibNamespace))
+                .filter { declaredNamespace(it) == stdlibNamespace }
+        }.orEmpty()
 
         return (inProject + inVendor).distinct()
     }

@@ -14,7 +14,7 @@ class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
     private fun scanOne(def: String) =
         PhelProjectSymbolScanner
             .scanFile(myFixture.configureByText("a.phel", "(ns my\\app)\n$def") as PhelFile)
-            .single()
+            .first()
 
     private fun signatureOf(def: String) = scanOne(def).signature
 

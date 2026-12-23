@@ -207,4 +207,36 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.toString(), warnings.single().contains("'inc'"))
     }
+
+    // Functions without a defn, and special forms
+
+    fun testAFunctionOfATypeIsChecked() {
+        val types = "(ns app.t)\n(defrecord Person [name age])\n(defprotocol Shape (area [this] [this unit]))\n"
+
+        assertEmpty(warnings(types + "(->Person \"a\" 1)\n(map->Person {})\n(Person? 1)\n(area 1)\n(area 1 2)\n"))
+        assertEquals(
+            listOf(
+                "Wrong number of args (1) passed to '->Person'. Expected: 2.",
+                "Wrong number of args (2) passed to 'Person?'. Expected: 1.",
+                "Wrong number of args (3) passed to 'area'. Expected: 1 or 2.",
+            ),
+            warnings(types + "(->Person \"a\")\n(Person? 1 2)\n(area 1 2 3)\n"),
+        )
+    }
+
+    fun testTheDeclarationOfAMethodIsNoCall() {
+        assertEmpty(warnings("(ns app.r)\n(reify Countable (count [this] 3))\n(defenum E :a Sized (count [this] (let [n 3] n)))\n"))
+        assertEmpty(warnings("(ns app.l)\n(letfn [(count [a b] a)] (count 1 2))\n"))
+    }
+
+    fun testSpecialFormsAreChecked() {
+        assertEmpty(
+            warnings("(ns app.s)\n(if 1 2)\n(if 1 2 3)\n(def a)\n(def b 1)\n(def c \"doc\" 1)\n(quote x)\n(when 1)\n(when 1 2 3)\n"),
+        )
+        assertEquals(
+            listOf("if", "if", "def", "quote", "throw"),
+            warnings("(ns app.s)\n(if 1)\n(if 1 2 3 4)\n(def a \"d\" 1 2)\n(quote a b)\n(throw)\n")
+                .map { it.substringAfter('\'').substringBefore('\'') },
+        )
+    }
 }

@@ -25,7 +25,7 @@ internal object PhelQualifiedSymbolResolver {
         // `(app.util/helper)` resolved to nothing and Safe Delete reported a live function as unused.
         val importedNamespace = PhelNamespaceUtils.importedNamespaceFor(containingFile, qualifier)
         val searchNamespace = importedNamespace
-            ?.let(PhelProjectNamespaceFinder::extractShortNamespace)
+            ?.let { PhelProjectNamespaceFinder.standardLibraryNamespaceOf(it) ?: PhelProjectNamespaceFinder.extractShortNamespace(it) }
             ?: qualifier
 
         // distinct: a stdlib file under a `vendor/` the project includes is reached both ways.

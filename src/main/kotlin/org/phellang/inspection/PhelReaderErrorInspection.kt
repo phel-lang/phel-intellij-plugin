@@ -1,0 +1,115 @@
+package org.phellang.inspection
+
+import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.codeInspection.ProblemHighlightType
+import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiElementVisitor
+import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.inspection.analysis.PhelDuplicateKeyFinder
+import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelHashFn
+import org.phellang.language.psi.PhelKeyword
+import org.phellang.language.psi.PhelLiteral
+import org.phellang.language.psi.PhelLiteralSyntax
+import org.phellang.language.psi.PhelMap
+import org.phellang.language.psi.PhelReaderMacro
+import org.phellang.language.psi.PhelSet
+import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.PhelTypes
+import org.phellang.language.psi.PhelVisitor
+import org.phellang.language.psi.analysis.PhelReadForms
+import org.phellang.language.psi.utils.PhelPsiUtils
+
+/**
+ * Reports source Phel's reader rejects although its brackets match, so nothing in the file compiles. Phel 1.0 made
+ * most of these errors (phel-lang #3524, #3607, #3709, #3802, #3998); it used to read something else instead.
+ *
+ * What the reader never reads is not reported: a form after `#_`, or a reader conditional's branch for another language.
+ */
+class PhelReaderErrorInspection : LocalInspectionTool() {
+
+    override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
+        return object : PhelVisitor() {
+            override fun visitKeyword(keyword: PhelKeyword) {
+                report(keyword.lastChild, "PHEL120", PhelLiteralSyntax.keywordProblem(keyword.lastChild.text))
+                reportMetadataOn(keyword)
+            }
+
+            override fun visitLiteral(literal: PhelLiteral) {
+                report(literal.lastChild, "PHEL120", problemWith(literal.lastChild))
+                reportMetadataOn(literal)
+            }
+
+            override fun visitMap(map: PhelMap) {
+                val forms = PhelPsiUtils.activeForms(map)
+                if (forms.size % 2 != 0 && forms.none(PhelReadForms::holdsReaderConditional)) {
+                    report(forms.last(), "PHEL210", "A map needs a value for every key")
+                }
+                reportDuplicates(PhelDuplicateKeyFinder.duplicateKeys(map))
+            }
+
+            override fun visitSet(set: PhelSet) = reportDuplicates(PhelDuplicateKeyFinder.duplicateElements(set))
+
+            override fun visitHashFn(function: PhelHashFn) {
+                if (PsiTreeUtil.getParentOfType(function, PhelHashFn::class.java) == null) return
+                report(function.firstChild, "PHEL210", "#(...) cannot be nested; write the inner function with fn")
+            }
+
+            override fun visitSymbol(symbol: PhelSymbol) {
+                val index = PLACEHOLDER.matchEntire(symbol.text)?.groupValues?.get(1) ?: return
+                if (PsiTreeUtil.getParentOfType(symbol, PhelHashFn::class.java) == null) return
+                if (index.trimStart('0').length > 3 || index.toInt() > MAX_PLACEHOLDER) {
+                    report(symbol, "PHEL210", "#(...) takes at most $MAX_PLACEHOLDER arguments")
+                }
+            }
+
+            override fun visitReaderMacro(marker: PhelReaderMacro) {
+                if (marker.text != UNQUOTE && marker.text != UNQUOTE_SPLICING) return
+
+                if (PhelReadForms.quasiquoteDepth(marker) <= 0) {
+                    report(marker, "PHEL210", "${marker.text} is not valid outside quasiquote")
+                } else if (marker.text == UNQUOTE_SPLICING && prefixBefore(marker)?.text == QUASIQUOTE) {
+                    report(marker, "PHEL202", "~@ is only valid inside a collection within a quasiquote")
+                }
+            }
+
+            private fun reportMetadataOn(form: PhelForm) {
+                val metadata = form.metas.lastOrNull() ?: return
+                if (form.readerMacros.any { it.textOffset > metadata.textOffset }) return
+
+                val value = form.lastChild
+                report(value, "PHEL210", "Metadata cannot be applied to ${value.text}; only a symbol, a collection or a function takes it")
+            }
+
+            private fun reportDuplicates(keys: List<PhelForm>) {
+                for (key in keys) report(key, "PHEL203", "Duplicate key: ${key.text}")
+            }
+
+            private fun report(element: PsiElement, code: String, problem: String?) {
+                if (problem == null || !PhelReadForms.isRead(element)) return
+                holder.registerProblem(element, "[$code] $problem", ProblemHighlightType.GENERIC_ERROR_OR_WARNING)
+            }
+        }
+    }
+
+    private fun problemWith(literal: PsiElement): String? = when (literal.node.elementType) {
+        PhelTypes.NUMBER, PhelTypes.RATIO, PhelTypes.HEXNUM, PhelTypes.BINNUM, PhelTypes.OCTNUM, PhelTypes.RADIXNUM ->
+            PhelLiteralSyntax.numberProblem(literal.text)
+
+        PhelTypes.STRING -> PhelLiteralSyntax.stringProblem(literal.text)
+        PhelTypes.CHAR -> PhelLiteralSyntax.characterProblem(literal.text)
+        else -> null
+    }
+
+    private fun prefixBefore(marker: PhelReaderMacro): PhelReaderMacro? =
+        (marker.parent as? PhelForm)?.readerMacros?.lastOrNull { it.textOffset < marker.textOffset }
+
+    private companion object {
+        const val QUASIQUOTE = "`"
+        const val UNQUOTE = "~"
+        const val UNQUOTE_SPLICING = "~@"
+        const val MAX_PLACEHOLDER = 255
+        val PLACEHOLDER = Regex("%(\\d+)")
+    }
+}

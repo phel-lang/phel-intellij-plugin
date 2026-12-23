@@ -25,8 +25,8 @@ import org.phellang.registry.SymbolType
  */
 class PhelDefinitionFormCoverageTest {
 
-    /** Forward references and test entry points are declarations, but not indexable symbols. */
-    private val notIndexed = setOf("declare", "deftest")
+    /** Forward references, and test and benchmark entry points are declarations, but not indexable symbols. */
+    private val notIndexed = setOf("declare", "deftest", "defspec", "defbench")
 
     @Test
     fun `every definition form has a symbol type or a stated reason not to`() {

@@ -7,13 +7,16 @@ import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
+import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelReaderConditional
 import org.phellang.language.psi.PhelReaderConditionalSplice
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -25,6 +28,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * | `(php/-> obj (method arg) field)`   | `(.-field (.method obj arg))`  |
  * | `(php/:: Foo (method arg) field)`   | `(.-field (Foo/method arg))`   |
  * | `(php/:: Foo CONST)`                | `Foo/CONST`                    |
+ * | `php/Foo::CONST`                    | `Foo/CONST`                    |
  *
  * The result is a set of edits around the object and the arguments, which stay as they were written.
  * So their comments survive, and a form nested in them can still be rewritten afterwards.
@@ -38,6 +42,8 @@ internal object PhelPhpInteropRewrite {
         val head: String = if (call != null) ".${name.text}" else ".-${name.text}"
     }
 
+    private const val CLASS_MEMBER = "::"
+    private val RELATIVE_CLASSES = setOf("self", "static", "parent")
     private val PHP_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
     private val STATIC_PROPERTY = Regex("\\$[A-Za-z_][A-Za-z0-9_]*")
 
@@ -52,7 +58,7 @@ internal object PhelPhpInteropRewrite {
     fun editsFor(head: PhelSymbol): List<Edit>? {
         val call = callOf(head) ?: return null
         val forms = PhelPsiUtils.activeForms(call)
-        if (forms.firstOrNull()?.textRange != head.textRange || !isClosed(call) || isQuoted(call)) return null
+        if (forms.firstOrNull()?.textRange != head.textRange || !isClosed(call) || PhelFormWalker.isQuotedData(call)) return null
 
         return when (head.text) {
             "php/new" -> listOf(Edit(head.textRange, "new"))
@@ -61,6 +67,28 @@ internal object PhelPhpInteropRewrite {
             else -> null
         }
     }
+
+    /** True for `php/Foo::BAR` in code. Phel 1.0 takes only a function, a constant or a class after `php/`. */
+    fun isClassMember(symbol: PhelSymbol): Boolean =
+        symbol.text.startsWith(PhelInteropShorthands.PHP_QUALIFIER) && symbol.text != "php/::" &&
+                CLASS_MEMBER in symbol.text && !PhelFormWalker.isQuotedData(symbol)
+
+    /** `Foo/BAR` for `php/Foo::BAR`, the way the compiler's own message spells it, or null when it has no spelling. */
+    fun classMemberSpelling(symbol: PhelSymbol): String? {
+        val (className, member) = symbol.text.removePrefix(PhelInteropShorthands.PHP_QUALIFIER).split(CLASS_MEMBER, limit = 2)
+        val segments = className.removePrefix("\\").split('\\', '.', '/')
+        if (!segments.all(PHP_NAME::matches) || !PHP_NAME.matches(member.removePrefix("$"))) return null
+        if (segments.first().lowercase() in RELATIVE_CLASSES) return null
+
+        // Without the `\`, a lower-case name reads as a namespace, and a class from `(:use ...)` takes the name over.
+        val isAbsolute = segments.first().first() !in 'A'..'Z' || segments.first() in usedClasses(symbol)
+        val spelledClass = if (isAbsolute) segments.joinToString("\\", prefix = "\\") else segments.joinToString(".")
+
+        return "$spelledClass/$member"
+    }
+
+    private fun usedClasses(symbol: PhelSymbol): Set<String> =
+        (symbol.containingFile as? PhelFile)?.let(PhelNamespaceUtils::extractUsedClasses).orEmpty()
 
     /** What [head]'s call reads after [edits]. */
     fun preview(head: PhelSymbol, edits: List<Edit>): String {
@@ -228,10 +256,4 @@ internal object PhelPhpInteropRewrite {
 
     private fun outermostIn(call: PsiElement, element: PsiElement): PsiElement =
         generateSequence(element) { it.parent }.first { it.parent === call }
-
-    /** `'(php/-> o x)` is data. A `` ` `` template is not: what it expands to is code. */
-    private fun isQuoted(call: PsiElement): Boolean = generateSequence(call) { it.parent }.any { element ->
-        element is PhelForm && element.readerMacros.any { it.text == "'" } ||
-                element is PhelList && PhelFormWalker.headText(element) == "quote"
-    }
 }

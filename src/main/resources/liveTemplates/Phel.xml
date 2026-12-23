@@ -86,7 +86,7 @@
   <template name="try" value="(try&#10;  $BODY$&#10;  (catch $EXCEPTION$ e&#10;    $END$))" description="try/catch"
             toReformat="false" toShortenFQNames="false">
     <variable name="BODY" expression="" defaultValue="" alwaysStopAt="true"/>
-    <variable name="EXCEPTION" expression="" defaultValue="&quot;\\Exception&quot;" alwaysStopAt="true"/>
+    <variable name="EXCEPTION" expression="" defaultValue="&quot;Exception&quot;" alwaysStopAt="true"/>
     <context>
       <option name="Phel" value="true"/>
     </context>

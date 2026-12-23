@@ -24,12 +24,12 @@ object PhelSpecialForms {
      */
     val LET_LIKE: Set<String> = setOf(
         "let", "if-let", "when-let", "if-some", "when-some", "when-first",
-        "loop", "for", "foreach", "binding", "dofor", "doseq",
+        "loop", "for", "foreach", "binding", "with-redefs", "with-open", "dofor", "doseq", "dotimes",
     )
 
     /** Forms that introduce a parameter vector — the `fn` / `defn` family. */
     val FUNCTION_DEFINING: Set<String> = setOf(
-        "fn", "defn", "defn-", "defmacro", "defmacro-",
+        "fn", "defn", "defn-", "defmacro", "defmacro-", "deftrace",
     )
 
     /**
@@ -67,8 +67,18 @@ object PhelSpecialForms {
         "def", "def-", "defn", "defn-", "defmacro", "defmacro-",
         "defstruct", "defstruct*", "definterface", "definterface*",
         "defexception", "defexception*", "defonce", "defenum",
-        "declare", "defprotocol", "defrecord", "deftype", "defmulti", "deftest", "ns",
+        "declare", "defprotocol", "defrecord", "deftype", "defmulti", "deftest", "defspec",
+        "defbench", "deftrace", "ns",
     )
+
+    /** Forms that declare a type: a field vector, or method signatures, and method implementations after it. */
+    val TYPE_DECLARING: Set<String> = setOf(
+        "defstruct", "defstruct*", "definterface", "definterface*",
+        "defrecord", "deftype", "defprotocol", "defenum",
+    )
+
+    /** Forms that hold methods, `(name [this x] ...)`, which read like calls and are none. */
+    val METHOD_HOLDING: Set<String> = TYPE_DECLARING + setOf("reify", "extend-type", "extend-protocol")
 
     /**
      * [NAME_DECLARING] minus `ns`: the forms that declare a *program symbol*.
@@ -98,8 +108,8 @@ object PhelSpecialForms {
      * spelling the names twice is how `doseq` ended up in one and not the other.
      */
     val VARIADIC_HEADS: Set<String> = setOf(
-        "if", "if-not", "when", "when-not",
-        "do", "recur", "def", "def-",
+        "if", "if-not", "when", "when-not", "new",
+        "do", "recur", "def", "def-", "defonce",
         "defstruct", "definterface", "defexception", "declare", "ns", "quote", "var",
         "try", "catch", "finally", "throw", "case", "cond", "condp", "and", "or",
         "comment", "deftest", "is", "are", "testing", "with-output-buffer",

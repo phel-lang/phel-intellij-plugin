@@ -76,6 +76,12 @@ class PhelSupersededFormInspectionTest : PhelIntegrationTestCase() {
         }
     }
 
+    /** Phel 1.0.0 evaluates both: a quoted name is data. */
+    fun testAQuotedNameStaysSilent() {
+        assertEmpty(inspect("(special-symbol? 'php/new)"))
+        assertEmpty(inspect("(quote (php/-> o (m)))"))
+    }
+
     fun testClojureStyleSpellingsStaySilent() {
         for (form in listOf(
             "(Foo. 1)",

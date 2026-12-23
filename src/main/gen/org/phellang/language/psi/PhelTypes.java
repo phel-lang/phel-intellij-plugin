@@ -48,6 +48,7 @@ public interface PhelTypes {
   IElementType LINE_COMMENT = new PhelTokenType("LINE_COMMENT");
   IElementType NAN = new PhelTokenType("NAN");
   IElementType NIL = new PhelTokenType("nil");
+  IElementType NS_MAP_PREFIX = new PhelTokenType("NS_MAP_PREFIX");
   IElementType NUMBER = new PhelTokenType("number");
   IElementType OCTNUM = new PhelTokenType("octnum");
   IElementType PAREN1 = new PhelTokenType("(");

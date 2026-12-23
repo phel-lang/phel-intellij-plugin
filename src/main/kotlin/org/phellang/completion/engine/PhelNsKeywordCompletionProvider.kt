@@ -28,6 +28,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
                 NsContext.NS_BODY_KEYWORD -> NS_TOP_LEVEL_KEYWORDS
                 NsContext.REQUIRE_OPTION -> REQUIRE_OPTIONS
                 NsContext.USE_OPTION -> USE_OPTIONS
+                NsContext.REFER_CLOJURE_OPTION -> REFER_CLOJURE_OPTIONS
             }
 
             for (keyword in keywords) {
@@ -72,7 +73,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
                 return NsContext.NS_BODY_KEYWORD
             }
 
-            // Past the head of a :require / :use, so the per-import options belong here.
+            // Past the head of a :require / :use / :refer-clojure, so the per-import options belong here.
             if (firstFormText in IMPORT_FORMS_WITH_OPTIONS) {
                 return detectOptionContext(importList, element, firstFormText)
             }
@@ -104,6 +105,9 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
             // (refer completions are handled by PhelReferCompletionHelper)
             if (precedingKeyword == ":refer") return null
 
+            // Right after :exclude or :only comes the vector of core names.
+            if (precedingKeyword == ":exclude" || precedingKeyword == ":only") return null
+
             // After namespace/class or after alias/symbols → suggest available options
             val alreadyUsed = collectExistingKeywords(importList, element)
 
@@ -116,6 +120,11 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
                 ":use" -> {
                     val available = USE_OPTIONS.filter { it.text !in alreadyUsed }
                     if (available.isNotEmpty()) NsContext.USE_OPTION else null
+                }
+
+                ":refer-clojure" -> {
+                    val available = REFER_CLOJURE_OPTIONS.filter { it.text !in alreadyUsed }
+                    if (available.isNotEmpty()) NsContext.REFER_CLOJURE_OPTION else null
                 }
 
                 else -> null
@@ -147,7 +156,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
                 if (keyword != null) {
                     val text = keyword.text
                     // Only track option keywords, not the form keyword itself
-                    if (text == ":as" || text == ":refer") {
+                    if (text in ALL_OPTIONS) {
                         keywords.add(text)
                     }
                 }
@@ -178,12 +187,13 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
         private const val NS_FORM = "ns"
 
         /** `:require-file` takes a path rather than options, so it is deliberately absent. */
-        private val IMPORT_FORMS_WITH_OPTIONS = setOf(":require", ":use")
+        private val IMPORT_FORMS_WITH_OPTIONS = setOf(":require", ":use", ":refer-clojure")
 
         private val NS_TOP_LEVEL_KEYWORDS = listOf(
             NsKeyword(":require", "(:require namespace)", "Import Phel module"),
             NsKeyword(":require-file", "(:require-file \"path\")", "Import PHP file"),
             NsKeyword(":use", "(:use ClassName)", "Import PHP class"),
+            NsKeyword(":refer-clojure", "(:refer-clojure :exclude [names])", "Choose the core names in scope"),
         )
 
         private val REQUIRE_OPTIONS = listOf(
@@ -193,14 +203,21 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
 
         private val USE_OPTIONS = listOf(
             NsKeyword(":as", ":as Alias", "Create class alias"),
-            NsKeyword(":refer", ":refer [symbols]", "Import specific symbols"),
         )
+
+        private val REFER_CLOJURE_OPTIONS = listOf(
+            NsKeyword(":exclude", ":exclude [names]", "Every core name but these"),
+            NsKeyword(":only", ":only [names]", "No core name but these"),
+        )
+
+        private val ALL_OPTIONS = (REQUIRE_OPTIONS + USE_OPTIONS + REFER_CLOJURE_OPTIONS).mapTo(mutableSetOf()) { it.text }
     }
 
     enum class NsContext {
         NS_BODY_KEYWORD,
         REQUIRE_OPTION,
         USE_OPTION,
+        REFER_CLOJURE_OPTION,
     }
 
     private data class NsKeyword(

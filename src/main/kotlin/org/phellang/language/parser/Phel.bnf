@@ -14,12 +14,12 @@
     whitespace='regexp:[\s,]+'
     line_comment='LINE_COMMENT'
     string='regexp:"([^"]|\\")*"'
-    number='regexp:[+-]?[0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?[NM]?'
-    hexnum='regexp:[+-]?0x[\da-fA-F_]+N?'
-    binnum='regexp:[+-]?0b[01_]+N?'
-    octnum='regexp:[+-]?0o[0-7_]+N?'
-    radixnum='regexp:[0-9]{1,2}r[0-9a-zA-Z]+'
-    ratio='regexp:[+-]?[0-9]+/[0-9]+'
+    number='regexp:[+-]?(\d+(_\d+)*(\.\d*)?|\.\d+)([eE][+-]?\d+)?[NM]?'
+    hexnum='regexp:[+-]?0[xX][\da-fA-F]+(_[\da-fA-F]+)*'
+    binnum='regexp:[+-]?0[bB][01]+(_[01]+)*'
+    octnum='regexp:[+-]?0[0-7]+(_[0-7]+)*'
+    radixnum='regexp:[+-]?\d{1,2}[rR][\da-zA-Z]+(_[\da-zA-Z]+)*'
+    ratio='regexp:[+-]?\d+(_\d+)*/\d+(_\d+)*'
     char='regexp:\\([btrnf]|u[0-9a-fA-F]{4}|o[0-7]{3}|backspace|tab|newline|formfeed|return|space|.)'
     bool="regexp:true|false"
     nil='nil'
@@ -51,6 +51,7 @@
     reader_cond_splice="#?@("
     var_quote="#'"
     tag='TAG'
+    ns_map_prefix='NS_MAP_PREFIX'
 
     dot='.'
     dotdash='.-'
@@ -92,12 +93,12 @@ fake s_form ::=
 list ::= '(' list_body ')'
   {mixin="org.phellang.language.psi.mixins.PhelListMixin"}
 vec ::= '[' vec_body ']'
-map ::= '{' map_body '}'
+map ::= ns_map_prefix? '{' map_body '}'
 set ::= '#{' set_body '}'
 symbol ::= symbol_qualified
   {extends="org.phellang.language.psi.impl.PhelNamedElementImpl"
    implements="com.intellij.psi.PsiNameIdentifierOwner"}
-keyword ::= keyword_token | (':' | '::') symbol_qualified
+keyword ::= keyword_token | ':' | '::'
 private symbol_qualified ::= symbol_plain symbol_nsq?
 symbol_plain ::= sym
 left symbol_nsq ::= '/' (sym | coloncolon | dot | dotdash | hat | tilde)
@@ -107,7 +108,7 @@ literal ::= ratio | number | hexnum | binnum | octnum | radixnum | bool | nil | 
 access ::= ('.' | '.-') symbol
 left access_left ::= ! '.'
 
-metadata ::= "^" (string | symbol | keyword | map)
+metadata ::= "^" (string | symbol | keyword | map | reader_conditional)
   {mixin="org.phellang.language.psi.mixins.PhelMetadataMixin"}
 reader_macro ::= "'" | "~" | "~@" | "`" | "@" | "#'" | tag
   {mixin="org.phellang.language.psi.mixins.PhelReaderMacroMixin"}
@@ -123,6 +124,6 @@ private meta items_entry ::= (not_eof <<recover>>) <<param>>
 private list_body ::= <<items !')' form>>
 
 private vec_body ::= <<items !']' form>>
-private map_body ::= <<items !'}' map_entry>>
-private map_entry ::=  form form {pin=2}
+// Not pairs: `#_` drops a form and a reader conditional may stand for any number, so an inspection counts them.
+private map_body ::= <<items !'}' form>>
 private set_body ::= <<items !'}' form>>

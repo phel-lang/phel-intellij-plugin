@@ -14,7 +14,7 @@ import org.phellang.registry.PhelCompletionPriority
  * `ns` declaration. For each used class `Foo` we offer:
  *
  *  * `Foo`   — bare reference (catch targets, `(new Foo ...)`)
- *  * `Foo.`  — constructor shorthand, expands to `(php/new Foo ...)`
+ *  * `Foo.`: constructor shorthand, the same as `(new Foo ...)`
  *  * `Foo/`  — static call/member prefix; the user types the member next
  *  * `Foo/name` for each public method/constant/field on `Foo` (when the PHP
  *    plugin is available — silently no-ops otherwise).
@@ -73,7 +73,7 @@ object PhelUsedClassCompletionHelper {
     private fun constructorLookup(className: String) = PrioritizedLookupElement.withPriority(
         LookupElementBuilder.create("$className.")
             .withIcon(PhelIcons.FILE)
-            .withTypeText("(php/new $className ...)", true)
+            .withTypeText("(new $className ...)", true)
             .withTailText(" — constructor", true),
         PhelCompletionPriority.PHP_INTEROP.value
     )
@@ -81,7 +81,7 @@ object PhelUsedClassCompletionHelper {
     private fun staticPrefixLookup(className: String) = PrioritizedLookupElement.withPriority(
         LookupElementBuilder.create("$className/")
             .withIcon(PhelIcons.FILE)
-            .withTypeText("(php/:: $className ...)", true)
+            .withTypeText("($className/method ...)", true)
             .withTailText(" — static call/member", true),
         PhelCompletionPriority.PHP_INTEROP.value
     )

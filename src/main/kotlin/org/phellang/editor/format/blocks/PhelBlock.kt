@@ -43,12 +43,15 @@ class PhelBlock(
 
         val children = mutableListOf<Block>()
         var child = myNode.firstChildNode
+        var isInsideBrackets = false
 
         while (child != null) {
             if (!child.isWhitespaceOrEmpty()) {
                 // Brackets sit at the enclosing level; applying the body indent to the closing one
-                // would push it off the end of the body it closes.
-                val indentForChild = if (child.elementType in BRACKETS) Indent.getNoneIndent() else childIndent
+                // would push it off the end of the body it closes. So does what stands before them, as in `'(a b)`.
+                val isBracket = child.elementType in BRACKETS
+                val indentForChild = if (isBracket || !isInsideBrackets) Indent.getNoneIndent() else childIndent
+                if (isBracket) isInsideBrackets = true
                 children += PhelBlock(child, null, null, indentForChild, rules)
             }
             child = child.treeNext
@@ -76,14 +79,31 @@ class PhelBlock(
         }
 
         val hugsBracket = child1.isBracket() || child2.isBracket()
-        val spaces = if (hugsBracket) 0 else 1
+        val maxSpaces = if (hugsBracket || child1.isPrefix()) 0 else 1
+        val minSpaces = if (child1.isFormComment()) 0 else maxSpaces
+        if (child1.wouldJoin(child2)) return Spacing.createSpacing(1, 1, 0, true, rules.keepBlankLines)
 
-        return Spacing.createSpacing(spaces, spaces, 0, true, rules.keepBlankLines)
+        return Spacing.createSpacing(minSpaces, maxSpaces, 0, true, rules.keepBlankLines)
     }
 
     override fun isLeaf(): Boolean = myNode.firstChildNode == null
 
     private fun Block.isBracket(): Boolean = this is PhelBlock && node?.elementType in BRACKETS
+
+    /** What belongs to the form right after it: `'x`, `^:a`, and `#"` with the pattern, where a space would change it. */
+    private fun Block.isPrefix(): Boolean {
+        val node = (this as? PhelBlock)?.node ?: return false
+
+        return node.elementType in PREFIXES || node.elementType == PhelTypes.READER_MACRO && node.firstChildNode?.elementType != PhelTypes.TAG
+    }
+
+    /** `~ @x` unquotes what `x` holds, whereas `~@x` splices it. */
+    private fun Block.wouldJoin(next: Block): Boolean =
+        this is PhelBlock && next is PhelBlock && node?.elementType == PhelTypes.READER_MACRO &&
+                node?.firstChildNode?.elementType == PhelTypes.TILDE && next.node?.chars?.startsWith("@") == true
+
+    /** `#_x` and `#_ x` are both common, so either stays as written. */
+    private fun Block.isFormComment(): Boolean = this is PhelBlock && node?.elementType == PhelTypes.FORM_COMMENT
 
     /**
      * Only a bracketed container introduces an indent level.
@@ -111,12 +131,15 @@ class PhelBlock(
             PhelTypes.HASH_FN, PhelTypes.READER_CONDITIONAL, PhelTypes.READER_CONDITIONAL_SPLICE,
         )
 
+        val PREFIXES = setOf(PhelTypes.HAT, PhelTypes.REGEX_START)
+
         val BRACKETS = setOf(
             PhelTypes.PAREN1, PhelTypes.PAREN2,
             PhelTypes.BRACKET1, PhelTypes.BRACKET2,
             PhelTypes.BRACE1, PhelTypes.BRACE2,
             PhelTypes.HASH_BRACE, PhelTypes.HASH_PAREN,
             PhelTypes.READER_COND, PhelTypes.READER_COND_SPLICE,
+            PhelTypes.NS_MAP_PREFIX,
         )
     }
 }

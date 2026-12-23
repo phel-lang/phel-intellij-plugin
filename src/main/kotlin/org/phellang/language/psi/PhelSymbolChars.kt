@@ -23,12 +23,12 @@ object PhelSymbolChars {
     /** Brackets, whitespace and the sigils that terminate an atom wherever they appear. */
     private val NEVER = setOf(
         '(', ')', '[', ']', '{', '}',
-        ',', '`', '@', ';', '~', '^', '"',
+        ',', '`', '@', ';', '"',
         ' ', '\n', '\r', '\t',
     )
 
-    /** `'` and `#` may sit inside a symbol but never open one: there they are reader-macro sigils. */
-    private val NEVER_FIRST = NEVER + setOf('\'', '#')
+    /** These may sit inside a symbol but never open one: there they are reader-macro sigils. */
+    private val NEVER_FIRST = NEVER + setOf('\'', '#', '~', '^')
 
     /** True when [c] may be the first character of a symbol. */
     fun isSymbolStart(c: Char): Boolean = c !in NEVER_FIRST

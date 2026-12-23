@@ -15,6 +15,7 @@
     <tr><td><code>(php/new Foo arg)</code></td><td><code>(Foo. arg)</code> or <code>(new Foo arg)</code></td></tr>
     <tr><td><code>(php/-&gt; obj (method arg))</code></td><td><code>(.method obj arg)</code> or <code>(.-field obj)</code></td></tr>
     <tr><td><code>(php/:: Foo (method arg))</code></td><td><code>(Foo/method arg)</code> or <code>Foo/CONST</code></td></tr>
+    <tr><td><code>php/Foo::BAR</code></td><td><code>Foo/BAR</code>, since Phel 1.0 (<code>PHEL007</code>)</td></tr>
     <tr><td><code>(set-var v x)</code></td><td><code>(alter-var-root #'v f)</code>, or <code>(set! v x)</code> for the current binding frame</td></tr>
 </table>
 
@@ -26,7 +27,7 @@
 <p>For the three interop forms a quick-fix rewrites the call, chains included:
     <code>(php/-&gt; obj (method arg) field)</code> becomes <code>(.-field (.method obj arg))</code>.
     It is not offered where the plugin cannot tell what the call means, such as a member name computed
-    by a macro, or a <code>php/::</code> whose class is held by a variable. <code>set-var</code> has no
-    quick-fix, because its replacement depends on what the call is for.</p>
+    by a macro, or a <code>php/::</code> whose class is held by a variable. <code>php/Foo::BAR</code> is
+    rewritten as well. <code>set-var</code> has no quick-fix, because its replacement depends on what the call is for.</p>
 </body>
 </html>

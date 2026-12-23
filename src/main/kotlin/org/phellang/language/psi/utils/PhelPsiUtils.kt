@@ -26,29 +26,33 @@ object PhelPsiUtils {
     /**
      * Resolves a form to its [PhelSymbol]. Simple symbols frequently parse as a [PhelAccess]
      * wrapper — e.g. the `let` head of a list or a `[name ...]` binding entry — so a plain
-     * `as? PhelSymbol` cast misses them. Unwrap via the access's symbol or the first child symbol.
+     * `as? PhelSymbol` cast misses them. Unwrap via the access's symbol.
+     *
+     * Only what the form *is* counts, never what it contains: `((get spec :x) y)` has no head symbol,
+     * and reading `get` as one checked `y` as an argument of `get`.
      */
     @JvmStatic
     fun asSymbol(form: PsiElement?): PhelSymbol? {
         return when (form) {
             null -> null
             is PhelSymbol -> form
-            is PhelAccess -> form.symbol ?: PsiTreeUtil.findChildOfType(form, PhelSymbol::class.java)
-            else -> PsiTreeUtil.findChildOfType(form, PhelSymbol::class.java)
+            is PhelAccess -> form.symbol
+            is PhelList, is PhelVec, is PhelMap -> null
+            else -> form.children.firstNotNullOfOrNull { it as? PhelSymbol ?: (it as? PhelAccess)?.symbol }
         }
     }
 
     /**
-     * Resolves a form to its [PhelKeyword] — the keyword analog of [asSymbol]. Clause keywords
-     * like `:require` may sit inside a wrapper form, so a plain `as? PhelKeyword` cast misses
-     * them; fall back to the first child keyword.
+     * Resolves a form to its [PhelKeyword], the keyword analog of [asSymbol]. A keyword may sit inside a
+     * wrapper form, so a plain `as? PhelKeyword` cast misses it. `[phel.string :as s]` is none.
      */
     @JvmStatic
     fun asKeyword(form: PsiElement?): PhelKeyword? {
         return when (form) {
             null -> null
             is PhelKeyword -> form
-            else -> PsiTreeUtil.findChildOfType(form, PhelKeyword::class.java)
+            is PhelList, is PhelVec, is PhelMap -> null
+            else -> form.children.firstNotNullOfOrNull { it as? PhelKeyword }
         }
     }
 

@@ -15,6 +15,10 @@ internal object PhelSignatureBuilder {
         else -> nameOnly(name)
     }
 
+    /** The signature of a function with these [arities], one line each. */
+    fun signatureOf(name: String, arities: List<List<String>>): String =
+        if (arities.isEmpty()) nameOnly(name) else arities.joinToString("\n") { format(name, it) }
+
     /**
      * Whether the definition writes out its parameters: a vector, or `([params] body)` clauses. A
      * signature without them reads `(name)`, the same as a function of no arguments, which an
@@ -60,8 +64,12 @@ internal object PhelSignatureBuilder {
     private fun findDirectParameterVector(forms: List<PhelForm>): PhelVec? =
         forms.drop(2).filterIsInstance<PhelVec>().firstOrNull()
 
+    /** The parameters a call fills: a macro may name `&form` and `&env` first, which the compiler passes itself. */
     private fun parameterNames(paramVec: PhelVec): List<String> =
         PhelPsiUtils.activeForms(paramVec).mapNotNull { it.text?.takeIf(String::isNotBlank) }
+            .dropWhile { it in IMPLICIT_MACRO_PARAMETERS }
+
+    private val IMPLICIT_MACRO_PARAMETERS = setOf("&form", "&env")
 
     private fun format(name: String, params: List<String>): String =
         if (params.isEmpty()) nameOnly(name) else "($name ${params.joinToString(" ")})"

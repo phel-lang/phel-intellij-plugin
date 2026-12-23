@@ -24,7 +24,7 @@ class PhelSymbolCharsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(chars = ['(', ')', '[', ']', '{', '}', ' ', '\n', '\r', '\t', ',', '`', '@', ';', '~', '^', '"'])
+    @ValueSource(chars = ['(', ')', '[', ']', '{', '}', ' ', '\n', '\r', '\t', ',', '`', '@', ';', '"'])
     fun `brackets, whitespace and sigils are never symbol characters`(c: Char) {
         assertFalse(PhelSymbolChars.isSymbolStart(c), "'$c' should not open a symbol")
         assertFalse(PhelSymbolChars.isSymbolPart(c), "'$c' should not continue a symbol")
@@ -37,12 +37,12 @@ class PhelSymbolCharsTest {
     }
 
     /**
-     * `'` and `#` are the one asymmetry in the lexer's two classes: `ATOM_START` excludes them,
+     * The reader sigils are the one asymmetry in the lexer's two classes: `ATOM_START` excludes them,
      * `ATOM_CONT` does not.
      */
     @Test
-    fun `quote and hash may continue a symbol but not open one`() {
-        listOf('\'', '#').forEach { c ->
+    fun `a reader sigil may continue a symbol but not open one`() {
+        listOf('\'', '#', '~', '^').forEach { c ->
             assertFalse(PhelSymbolChars.isSymbolStart(c), "'$c' is a reader sigil at the start of a symbol")
             assertTrue(PhelSymbolChars.isSymbolPart(c), "'$c' is ordinary inside a symbol")
         }

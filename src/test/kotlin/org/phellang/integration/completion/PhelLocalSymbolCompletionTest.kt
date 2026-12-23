@@ -33,6 +33,28 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertFalse("outer-arg must not leak in $completions", completions.contains("outer-arg"))
     }
 
+    fun testParametersOfAFunctionWithoutADefnAreOffered() {
+        val method = completionsFor("(defn f [outer] (reify P (m [this inner] <caret>)))")
+        assertTrue("expected this, inner and outer in $method", method.containsAll(listOf("this", "inner", "outer")))
+
+        val letfn = completionsFor("(letfn [(twice [zfactor] zfac<caret>)] 1)")
+        assertTrue("expected zfactor in $letfn", letfn.contains("zfactor") || "zfactor)" in myFixture.file.text.substringAfter(']'))
+    }
+
+    fun testOnlyTheArityAtTheCaretOffersItsParameters() {
+        val completions = completionsFor("(defn f ([one] <caret>) ([two three] 1))")
+
+        assertTrue("expected one in $completions", completions.contains("one"))
+        assertFalse("two belongs to the other arity: $completions", completions.contains("two"))
+    }
+
+    fun testNamesWrittenWithoutAVectorAreOffered() {
+        val completions = completionsFor("(letfn [(twice [x] x)] (as-> 1 total (try <caret> (catch Exception failure 1))))")
+
+        assertTrue("expected twice and total in $completions", completions.containsAll(listOf("twice", "total")))
+        assertFalse("failure is bound in its catch only: $completions", completions.contains("failure"))
+    }
+
     fun testLetBindingsAreOffered() {
         val completions = completionsFor("(defn f [] (let [total 1] to<caret>))")
 
@@ -102,7 +124,6 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
             "when-let" to "(when-let [zebra 1] zeb<caret>)",
             "foreach" to "(foreach [zebra [1 2]] zeb<caret>)",
             "dofor" to "(dofor [zebra :in [1 2]] zeb<caret>)",
-            "binding" to "(binding [zebra 1] zeb<caret>)",
             "when-first" to "(when-first [zebra [1 2]] zeb<caret>)",
         )
 

@@ -6,53 +6,38 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * Reads the `(:use ...)` clauses of a file's `(ns ...)` form. Phel's `:use` brings PHP *classes*
- * (not Phel namespaces) into scope, so they can be named without the leading `\` — e.g.
- * `(:use \DateTime \Exception)` enables `(DateTime. …)` and `DateTime/createFromFormat`.
+ * (not Phel namespaces) into scope under their short name or the one `:as` gives: after
+ * `(:use Doctrine.ORM.EntityManager DateTime :as Date)` one writes `EntityManager/create` and `(Date. ...)`.
+ * A `\` between the parts of a name is the older spelling of the dot.
  *
- * Pure computation — [PhelNamespaceUtils] owns the per-file caching and delegates here.
+ * Pure computation: [PhelNamespaceUtils] owns the per-file caching and delegates here.
  */
 internal object PhelUseClauseAnalyzer {
-    /**
-     * The short class names declared via `(:use ...)`. Both `\Foo\Bar` and `Foo\Bar` yield `Bar` —
-     * the name a user actually types in `(Bar. …)`, `(.method bar)` or `Bar/staticFn`.
-     */
-    fun computeUsedClasses(file: PhelFile): Set<String> {
-        return classEntries(file)
-            .mapNotNull { extractShortClassName(it.text) }
-            .toSet()
-    }
+    private class Import(val className: String, val shortName: String)
+
+    /** The names the classes of the file's `(:use ...)` clauses are written with. */
+    fun computeUsedClasses(file: PhelFile): Set<String> = imports(file).mapTo(mutableSetOf()) { it.shortName }
+
+    /** `Phel.Compiler.CompilerFacade` -> `CompilerFacade`. Null when [text] has no class name. */
+    fun extractShortClassName(text: String): String? = text.split('.', '\\').last().ifEmpty { null }
 
     /**
-     * `\Phel\Compiler\CompilerFacade` -> `CompilerFacade`. Null when [text] has no class name
-     * (empty, or nothing but separators). Backslashes are PHP's FQCN separator — this is not legacy
-     * Phel-namespace handling.
-     */
-    fun extractShortClassName(text: String): String? {
-        val trimmed = text.trimStart('\\')
-        if (trimmed.isEmpty()) return null
-        return trimmed.substringAfterLast('\\').ifEmpty { null }
-    }
-
-    /**
-     * The file's `(:use ...)` entries indexed as short class name -> fully-qualified name, the FQN
-     * normalized to a leading `\` (`Foo\Bar` -> `\Foo\Bar`).
+     * The file's `(:use ...)` entries indexed as short class name -> fully-qualified name, the way PHP
+     * writes it (`Foo.Bar` -> `\Foo\Bar`).
      *
-     * First entry wins on a duplicate short name — that case is already broken PHP, and first-wins
+     * First entry wins on a duplicate short name: that case is already broken, and first-wins
      * keeps this agreeing with go-to-definition.
      */
     fun buildUseFqnIndex(file: PhelFile): Map<String, String> {
         val index = mutableMapOf<String, String>()
-        for (entry in classEntries(file)) {
-            val raw = entry.text
-            val shortName = extractShortClassName(raw) ?: continue
-            val fqn = if (raw.startsWith("\\")) raw else "\\$raw"
-            index.putIfAbsent(shortName, fqn)
+        for (import in imports(file)) {
+            index.putIfAbsent(import.shortName, "\\" + import.className.removePrefix("\\").replace('.', '\\'))
         }
         return index
     }
 
     /**
-     * True when [symbol] is one of the class entries in a `(:use ...)` clause — not the `:use`
+     * True when [symbol] is one of the names in a `(:use ...)` clause, not the `:use`
      * keyword itself. Wires go-to-definition from the imported class name to its PHP declaration.
      */
     fun isUseClassSymbol(symbol: PhelSymbol): Boolean {
@@ -65,13 +50,24 @@ internal object PhelUseClauseAnalyzer {
         return forms.drop(1).any { it === symbol || PsiTreeUtil.isAncestor(it, symbol, false) }
     }
 
-    /** The class-entry symbols across all `(:use ...)` clauses in [file]. */
-    private fun classEntries(file: PhelFile): List<PhelSymbol> {
+    private fun imports(file: PhelFile): List<Import> {
         // The namespace's, which for an `in-ns` file is in another file.
         val nsDeclaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return emptyList()
 
-        return PhelNamespaceUtils.findUseForms(nsDeclaration)
-            .flatMap { it.forms.drop(1) }
-            .mapNotNull(PhelPsiUtils::asSymbol)
+        return PhelNamespaceUtils.findUseForms(nsDeclaration).flatMap(::importsOf)
     }
+
+    private fun importsOf(clause: PhelList): List<Import> {
+        val forms = PhelPsiUtils.activeForms(clause)
+
+        return forms.indices.mapNotNull { index ->
+            if (isAliasKeyword(forms.getOrNull(index - 1))) return@mapNotNull null
+            val className = PhelPsiUtils.asSymbol(forms[index])?.text ?: return@mapNotNull null
+            val alias = forms.getOrNull(index + 2)?.takeIf { isAliasKeyword(forms[index + 1]) }
+
+            Import(className, PhelPsiUtils.asSymbol(alias)?.text ?: extractShortClassName(className) ?: return@mapNotNull null)
+        }
+    }
+
+    private fun isAliasKeyword(form: PhelForm?): Boolean = PhelPsiUtils.asKeyword(form)?.text == ":as"
 }

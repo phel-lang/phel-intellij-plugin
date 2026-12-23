@@ -17,14 +17,9 @@ import java.io.File
  */
 class PhelShippedSamplesTest {
 
-    /**
-     * `(ns a\b)` and `(:require x\y)`, which are the deprecated spellings.
-     *
-     * `:use` is deliberately not matched: PHP class names in `(:use \DateTime)` really are
-     * backslash-separated, and flagging those would be wrong.
-     */
+    /** `(ns a\b)`, `(:require x\y)` and `(:use A\B)`, which are the deprecated spellings. */
     private val deprecatedSeparator =
-        Regex("""\(ns\s+[A-Za-z][\w-]*\\|:require\s+[A-Za-z][\w-]*\\""")
+        Regex("""(\(ns|:require|:use)\s+\\?[A-Za-z][\w-]*\\""")
 
     private fun assertNoBackslashNamespace(label: String, sample: String) {
         val offenders = deprecatedSeparator.findAll(sample).map { it.value }.toList()

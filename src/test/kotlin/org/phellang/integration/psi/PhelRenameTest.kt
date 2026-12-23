@@ -120,4 +120,40 @@ class PhelRenameTest : PhelIntegrationTestCase() {
             renamed.contains(symbolText),
         )
     }
+
+    fun testRenamingATypeRenamesTheFunctionsItDefines() {
+        assertFullRename(
+            source = "(ns app.main)\n(defrecord Person [name])\n(println (->Person \"a\") (map->Person {}) (Person? 1) Person)\n",
+            symbolText = "Person",
+            newName = "User",
+            expected = "(ns app.main)\n(defrecord User [name])\n(println (->User \"a\") (map->User {}) (User? 1) User)\n",
+        )
+    }
+
+    fun testRenamingAProtocolMethodRenamesItsCalls() {
+        assertFullRename(
+            source = "(ns app.main)\n(defprotocol Shape (area [this]))\n(println (area 1))\n",
+            symbolText = "area",
+            newName = "surface",
+            expected = "(ns app.main)\n(defprotocol Shape (surface [this]))\n(println (surface 1))\n",
+        )
+    }
+
+    fun testRenamingAKeyWithANamespaceKeepsTheNamespace() {
+        assertFullRename(
+            source = "(ns app.main)\n(let [{:keys [user/id]} {:user/id 1}] (println id))\n",
+            symbolText = "user/id",
+            newName = "uid",
+            expected = "(ns app.main)\n(let [{:keys [user/uid]} {:user/id 1}] (println uid))\n",
+        )
+    }
+
+    fun testRenamingALetfnFunctionRenamesItsCalls() {
+        assertFullRename(
+            source = "(ns app.main)\n(letfn [(twice [x] (* 2 x))] (twice 1))\n",
+            symbolText = "twice",
+            newName = "double",
+            expected = "(ns app.main)\n(letfn [(double [x] (* 2 x))] (double 1))\n",
+        )
+    }
 }

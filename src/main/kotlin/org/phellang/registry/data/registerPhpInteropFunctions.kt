@@ -15,7 +15,7 @@ internal fun registerPhpInteropFunctions(): List<PhelFunction> = listOf(
         signature = "(php/-> object call*)\n(php/:: class call*)",
         completion = CompletionInfo(
             tailText = "Deprecated",
-            priority = PhelCompletionPriority.SPECIAL_FORMS,
+            priority = PhelCompletionPriority.PHP_INTEROP,
         ),
         documentation = DocumentationInfo(
             summary = """
@@ -34,7 +34,7 @@ Deprecated. Reaches an instance member; write <code>(.method obj arg)</code> or 
         signature = "(php/:: class (method-name expr*))\n(php/:: class call*)",
         completion = CompletionInfo(
             tailText = "Deprecated",
-            priority = PhelCompletionPriority.SPECIAL_FORMS,
+            priority = PhelCompletionPriority.PHP_INTEROP,
         ),
         documentation = DocumentationInfo(
             summary = """
@@ -222,7 +222,7 @@ Builds a native PHP first-class callable from a function or method, without an f
         signature = "(php/new expr args*)",
         completion = CompletionInfo(
             tailText = "Deprecated",
-            priority = PhelCompletionPriority.SPECIAL_FORMS,
+            priority = PhelCompletionPriority.PHP_INTEROP,
         ),
         documentation = DocumentationInfo(
             summary = """

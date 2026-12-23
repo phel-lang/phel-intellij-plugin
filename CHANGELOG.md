@@ -17,9 +17,36 @@ refreshed, since completion, hover and arity checking are all driven by it.
   `(php/new Foo 1)` becomes `(new Foo 1)`. A chain is nested from the inside. The bulb shows the result, and **Fix all**
   converts a whole file. It is not offered where the plugin cannot tell what the call means, such as a member name
   computed by a macro.
+- **Phel 1.0 syntax.** The plugin reads what the language gained up to 1.0.0:
+  - `#:foo{:a 1}` maps, `#!` lines, `_` in every kind of number, `.5`, `0X1F` and `0B11`, regexes over several lines, and
+    names with `~`, `^` or `'` inside them.
+  - `(:refer-clojure :exclude [map])` and `:only` in `ns`: completion offers them, and a hidden core name is reported
+    where it is used.
+  - `(:use App.DateTime :as Date)` with dotted names and aliases: navigation, unused imports and class references
+    follow them.
+  - The functions a type defines: `->Person`, `map->Person` and `Person?`, and the methods of `defprotocol` and
+    `definterface`. Completion, navigation, find usages, rename and the argument check know them.
+  - Names and parameters outside a `defn`: `(fn self [x] ...)`, `letfn`, `as->`, `defmethod`, `are`, `deftrace`, and the
+    methods of `deftype`, `defrecord`, `defenum`, `reify`, `extend-type` and `extend-protocol`.
+  - `{:my/keys [a]}`, `{:keys [my/a :b]}` and `:reduce` in `for` bind the names Phel binds.
+- New inspection **Source the reader rejects**: malformed numbers such as `08` and `1_`, keywords without a name, bad
+  escapes, repeated map keys and set elements, a map key without a value, `~` outside a quasiquote, `#(...)` inside `#(...)`, and metadata on a
+  keyword or a literal.
+- New inspection **Form the compiler refuses**: `recur` with nothing to jump back to or with the wrong number of
+  arguments, bindings with a value missing or a name that cannot be bound, `for` without `:in`, uneven `cond->`
+  clauses, repeated `case` constants, fields and methods, unknown clauses and options in `ns`, definitions in another
+  namespace, invalid names after `php/`, and type tags of other languages, such as `^long`, `^double` and `^boolean`,
+  with a quick-fix that writes Phel's name.
+- `php/PDO::ATTR_ERRMODE`, which Phel 1.0 no longer accepts, is reported with a quick-fix that writes
+  `PDO/ATTR_ERRMODE`.
+- **Wrong number of args** also checks `if`, `when`, `def`, `quote`, `throw` and the other special forms with a fixed
+  number of arguments.
 
 ### Changed
 
+- The backslash separator is reported wherever Phel warns about it: in calls, in `:use` and in class names too, not only
+  in `ns` and `:require`. It keeps working through Phel 1.x, so it stays a warning with a quick-fix.
+- The samples, live templates and completion texts of the plugin use dotted names.
 - The plugin now needs an IDE on **2025.3** or later. IDEs on 2024.3, 2025.1 and 2025.2 keep working with 1.7.0, but get
   no newer versions: Kotlin 2.5 can no longer build for the Kotlin library those IDEs ship.
 - The build runs on Kotlin **2.5.0** and Gradle **9.9.4**, and compiles against IntelliJ IDEA 2025.3.6.4.
@@ -29,6 +56,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Removed
 
+- Support for the forms Phel removed: parameter hints, parameter info and argument checks no longer know
+  `php/->`, `php/::` and `php/new`. They are reported, with a quick-fix. `0o17` is no longer read as an octal number;
+  Phel writes `017`.
 - The last two deprecated platform API usages the Marketplace reported: the `SafeDeleteProcessorDelegate.findConflicts`
   override and `DaemonCodeAnalyzer.restart(PsiFile)`. Behaviour is unchanged (#338).
 
@@ -41,8 +71,21 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - The summary next to a completion no longer stops inside a name or a range: `byte` now reads "in the range -128..127"
   instead of "in the range -128", and `set-var` no longer ends at the `!` of `set!`.
 - The bulb shows the result of a quick-fix before you choose it. **Create function**, **Convert to #(...)**, **Convert to
-  dot-separated namespace** and **Swap to binding-first destructuring** showed the code unchanged, and the fixes that
+  dot-separated name** and **Swap to binding-first destructuring** showed the code unchanged, and the fixes that
   add, correct or remove an import showed nothing.
+- **Cannot resolve symbol** no longer reports method parameters, `letfn` functions, `as->` names, `match` patterns,
+  `__DIR__`, `__FILE__`, quoted code, or code in a reader conditional's branch for another language.
+- **Wrong number of args** no longer reports the declaration of a method, or a call whose name a `letfn` or a parameter
+  redefines.
+- An import that only a keyword uses, as in `::s/key`, is no longer reported as unused.
+- **Reformat Code** no longer adds a space inside `#"a b"`, which changed the pattern, or after `'`, `@`, `~` and `^`. A
+  quoted list is indented like any other.
+- A map may hold `#_` and reader conditionals anywhere: `{:a #_1 2}` and `{:a 1 #?(:clj :b)}` are no longer syntax
+  errors.
+- **Splice** and **Barf** on a quoted list remove or move its bracket. They took the quote for it and left the brackets
+  unbalanced.
+- Renaming a name bound by `{:keys [user/id]}` keeps `user/`.
+- Smart Enter and automatic indentation leave the brackets in a `#!` comment alone.
 
 ## [1.7.0] - 2026-12-13
 

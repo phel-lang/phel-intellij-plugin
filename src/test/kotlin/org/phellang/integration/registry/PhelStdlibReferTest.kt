@@ -20,7 +20,7 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
             PhelFunctionRegistry.getFunctionsIn(PhelProjectNamespaceFinder.registryNamespaceOf(it)!!).isEmpty()
         }
 
-        assertEquals("phel.debug left Phel in 0.52.0 and is still accepted", listOf("phel.debug"), empty)
+        assertEmpty(empty)
     }
 
     fun testANameOfItsNamespaceIsAccepted() {

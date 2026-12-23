@@ -25,7 +25,7 @@ class PhelFoldingCollector {
             // form and the vectors/maps inside it are resolved in post-processing, not here.
             is PhelList -> addFold(psi, document, descriptors) { PhelPlaceholderGenerator.generateListPlaceholder(psi) }
             is PhelVec -> addFold(psi, document, descriptors) { "[...]" }
-            is PhelMap -> addFold(psi, document, descriptors) { "{...}" }
+            is PhelMap -> addFold(psi, document, descriptors) { node.findChildByType(PhelTypes.NS_MAP_PREFIX)?.text.orEmpty() + "{...}" }
         }
 
         if (psi is PhelFormCommentMacro) {
