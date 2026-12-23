@@ -11,8 +11,8 @@ import org.phellang.language.psi.PhelSymbol
  * annotator's duplicate-import fix and the inspection's unused-import fix — and a feature package
  * may not reach into another's internals.
  *
- * The caller supplies the write action: an `IntentionAction` opens its own, while a `LocalQuickFix`
- * is already running inside one.
+ * Both run inside the write action the platform opens for a fix. Neither opens its own: that would
+ * leave the fix without a preview.
  */
 object PhelImportRemoval {
 

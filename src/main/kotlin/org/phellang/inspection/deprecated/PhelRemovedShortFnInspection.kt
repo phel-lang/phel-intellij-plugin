@@ -55,7 +55,7 @@ class PhelRemovedShortFnInspection : LocalInspectionTool() {
             val marker = descriptor.psiElement as? PhelSymbol ?: return
             val body = PhelPipeShortFn.bodyOf(marker) ?: return
             val documentManager = PsiDocumentManager.getInstance(project)
-            val document = documentManager.getDocument(marker.containingFile) ?: return
+            val document = marker.containingFile.fileDocument
 
             // Latest offset first, so each replacement leaves the earlier ranges where they were.
             val edits = PhelPipeShortFn.placeholdersOf(body).map { it.textRange to "%" + it.text.drop(1) } +

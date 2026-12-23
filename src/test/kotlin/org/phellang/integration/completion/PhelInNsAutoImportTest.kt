@@ -74,6 +74,17 @@ class PhelInNsAutoImportTest : PhelIntegrationTestCase() {
         assertTrue(nsFile.text, nsFile.text.contains("(:require app.util)"))
     }
 
+    fun testPreviewingTheImportQuickFixLeavesTheNsFileAlone() {
+        namespaceFile()
+        bucket("(defn f [] (app.util/hel<caret>per 1))")
+        val nsBefore = nsFile.text
+
+        val preview = myFixture.getIntentionPreviewText(myFixture.findSingleIntention("Import 'app.util'"))
+
+        assertEquals("the require goes into the other file", myFixture.file.text, preview)
+        assertEquals(nsBefore, nsFile.text)
+    }
+
     fun testTheImportQuickFixIsNotOfferedForWhatTheNsFileRequires() {
         namespaceFile("\n  (:require app.util)")
         bucket("(defn f [] (app.util/hel<caret>per 1))")

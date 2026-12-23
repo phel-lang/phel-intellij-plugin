@@ -1,13 +1,15 @@
 package org.phellang.annotator.quickfixes
 
+import com.intellij.codeInsight.intention.FileModifier
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInsight.intention.PsiElementBaseIntentionAction
-import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.SmartPointerManager
 import com.intellij.psi.SmartPsiElementPointer
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.utils.PhelImportRemoval
 
@@ -28,10 +30,11 @@ class PhelRemoveImportQuickFix(
 
     override fun invoke(project: Project, editor: Editor?, element: PsiElement) {
         val symbolToRemove = symbolPointer.element ?: return
-        WriteCommandAction.runWriteCommandAction(project) {
-            PhelImportRemoval.removeEnclosingImport(symbolToRemove)
-        }
+        PhelImportRemoval.removeEnclosingImport(symbolToRemove)
     }
 
-    override fun startInWriteAction(): Boolean = false
+    override fun getFileModifierForPreview(target: PsiFile): FileModifier? =
+        symbolPointer.element?.let {
+            PhelRemoveImportQuickFix(PsiTreeUtil.findSameElementInCopy(it, target), actionText)
+        }
 }
