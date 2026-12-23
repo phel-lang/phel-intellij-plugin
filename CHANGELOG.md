@@ -14,9 +14,16 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 - Completion and hover documentation for PHP's random functions, such as `php/random_int`, `php/random_bytes`,
   `php/rand` and `php/mt_rand`, and for `php/clamp`, which is new in PHP 8.6.
+- Completion and hover documentation for 622 more PHP functions, such as `php/password_hash`, `php/hash`,
+  `php/error_log`, `php/ob_start`, `php/getenv`, `php/curl_exec` and `php/session_start`, from the extensions in the
+  official PHP Docker image.
 - PHP functions that PHP deprecated, such as `php/strftime`, `php/spl_object_hash` and the `php/mb_ereg` family, are
   struck through and reported, with the PHP version and, where the PHP docs give one, the reason or what to use
   instead. They come last in completion.
+
+### Changed
+
+- Completion lists the functions of your project before native PHP functions.
 
 ### Fixed
 

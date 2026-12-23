@@ -1,5 +1,6 @@
 package org.phellang.integration.registry
 
+import com.intellij.codeInsight.lookup.Lookup
 import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElement
@@ -89,6 +90,7 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
     fun testCompletionInTheNsFileOffersTheBucketsNamesBare() {
         myFixture.configureByText("in_ns_own.phel", "(ns app.core)\n(buck<caret>)\n")
         myFixture.completeBasic()
+        myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
 
         val text = myFixture.file.text
         assertTrue(text, text.contains("(bucket-fn)"))

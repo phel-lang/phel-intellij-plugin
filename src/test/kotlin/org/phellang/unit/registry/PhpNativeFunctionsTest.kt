@@ -27,7 +27,7 @@ class PhpNativeFunctionsTest {
         assertTrue(functions.isNotEmpty(), "expected native PHP functions to be registered")
         functions.forEach { fn ->
             assertTrue(fn.name.startsWith("php/"), "expected a php/ name, got: ${fn.name}")
-            val priority = if (fn.isDeprecated) PhelCompletionPriority.DEPRECATED_FUNCTIONS else PhelCompletionPriority.PHP_INTEROP
+            val priority = if (fn.isDeprecated) PhelCompletionPriority.DEPRECATED_FUNCTIONS else PhelCompletionPriority.PHP_NATIVE_FUNCTIONS
             assertEquals(priority, fn.completion.priority, fn.name)
             val docs = fn.documentation.links.docs
             assertTrue(
@@ -46,7 +46,7 @@ class PhpNativeFunctionsTest {
 
     @Test
     fun `the generated core set is comprehensive, covering functions absent from the original seed`() {
-        assertTrue(functions.size >= 500, "expected the generated core set, got ${functions.size}")
+        assertTrue(functions.size >= 1100, "expected the generated core set, got ${functions.size}")
         // str_decrement (PHP 8.3) was not in the hand-authored seed; the doc-en generator covers it.
         assertNotNull(PhelFunctionRegistry.getFunction("php/str_decrement"))
         // mbstring and spl extensions are part of the core set.
@@ -93,6 +93,16 @@ class PhpNativeFunctionsTest {
         listOf("each", "create_function", "money_format", "hebrevc", "convert_cyr_string", "fgetss", "__autoload").forEach {
             assertNull(PhelFunctionRegistry.getFunction("php/$it"), it)
         }
+    }
+
+    @Test
+    fun `covers the functions of every extension a standard PHP has`() {
+        listOf(
+            "hash", "password_hash", "error_log", "ob_start", "sleep", "uniqid", "getenv", "memory_get_usage", "exec",
+            "header", "opendir", "mail", "stream_get_contents", "filter_var", "iconv", "curl_exec", "session_start",
+            "openssl_encrypt", "gzencode", "posix_getpid", "readline", "finfo_open", "libxml_get_errors",
+            "simplexml_load_string", "token_get_all", "xml_parse", "sodium_crypto_secretbox", "opcache_reset",
+        ).forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
     }
 
     @Test

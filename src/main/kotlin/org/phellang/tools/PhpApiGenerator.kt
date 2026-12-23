@@ -11,14 +11,18 @@ import kotlin.system.exitProcess
  *
  * Usage: `./gradlew updatePhpRegistry`
  *
- * Scope is the core extensions Phel code actually calls (see [CORE_EXTENSIONS]); widen coverage by
- * adding an extension directory name. This is separate from `updatePhelRegistry`, which owns the
+ * Scope is the docs sections of the extensions in the official PHP Docker image (see [CORE_EXTENSIONS]);
+ * widen coverage by adding an extension directory name. This is separate from `updatePhelRegistry`, which owns the
  * api.json-driven files under `registry/data/`.
  */
 private val CORE_EXTENSIONS = setOf(
     "strings", "array", "math", "json", "var", "ctype",
     "datetime", "filesystem", "pcre", "url", "funchand", "classobj",
-    "mbstring", "spl", "random",
+    "mbstring", "spl", "random", "hash", "mhash", "password", "misc", "info",
+    "errorfunc", "outcontrol", "exec", "network", "dir", "mail", "stream",
+    "filter", "iconv", "curl", "session", "openssl", "sodium", "zlib",
+    "posix", "readline", "fileinfo", "tokenizer", "libxml", "simplexml",
+    "xml", "dom", "opcache",
 )
 
 fun main() {

@@ -85,7 +85,7 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
         out.appendLine("    signature = signature,")
         out.appendLine("    completion = CompletionInfo(")
         out.appendLine("        tailText = summary,")
-        out.appendLine("        priority = if (deprecation == null) PhelCompletionPriority.PHP_INTEROP else PhelCompletionPriority.DEPRECATED_FUNCTIONS,")
+        out.appendLine("        priority = if (deprecation == null) PhelCompletionPriority.PHP_NATIVE_FUNCTIONS else PhelCompletionPriority.DEPRECATED_FUNCTIONS,")
         out.appendLine("    ),")
         out.appendLine("    documentation = DocumentationInfo(")
         out.appendLine("        summary = summary,")

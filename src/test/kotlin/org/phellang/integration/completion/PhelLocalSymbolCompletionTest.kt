@@ -1,5 +1,6 @@
 package org.phellang.integration.completion
 
+import com.intellij.codeInsight.lookup.Lookup
 import org.phellang.integration.PhelIntegrationTestCase
 
 /**
@@ -148,12 +149,13 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
 
     /**
      * A `def` ranks at PROJECT_SYMBOLS, below the RECENT_DEFINITIONS a `defn` gets, so it can fall
-     * off the end of an unfiltered lookup list. Typed against a prefix it is the only candidate, and
-     * a sole candidate is inserted rather than offered — so the completed text is what to assert.
+     * off the end of an unfiltered lookup list. Typed against a prefix it comes before the PHP functions
+     * that match too, such as `php/set_time_limit`, so it is the one that Enter inserts.
      */
     fun testTopLevelDefinitionsOfTheSameFileAreOffered() {
         myFixture.configureByText("a.phel", "(ns my\\app)\n(def limit 10)\n(defn g [] lim<caret>)")
         myFixture.completeBasic()
+        myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
 
         assertTrue("expected `limit` completed in ${myFixture.file.text}", myFixture.file.text.contains("(defn g [] limit)"))
     }
