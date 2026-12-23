@@ -1,3 +1,4 @@
+import org.jetbrains.intellij.platform.gradle.models.ProductRelease
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
 
@@ -257,18 +258,19 @@ tasks {
 
         pluginVerification {
             ides {
-                // IntelliJ IDEA ships as one distribution from 2025.3 on, which "IU" resolves to.
+                // The oldest IDE the plugin supports, then the latest release of each version from since-build
+                // on. `recommended()` would add previews, whose own changes would turn CI red.
                 create("IU", "2025.3")
-                create("IU", "2025.3.6.4")
-                create("IU", "2026.2.7")
-                create("IU", "2026.3.2")
+                select { channels = listOf(ProductRelease.Channel.RELEASE) }
             }
         }
 
-        patchPluginXml {
-            // No until-build: the plugin stays installable on new IDE releases without a re-upload. The
-            // Plugin Verifier above guards real compatibility.
-            sinceBuild.set("253")
+        pluginConfiguration {
+            ideaVersion {
+                // No until-build: the plugin stays installable on new IDE releases without a re-upload. The
+                // Plugin Verifier above guards real compatibility.
+                sinceBuild = "253"
+            }
         }
     }
 }

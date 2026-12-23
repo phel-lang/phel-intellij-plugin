@@ -45,7 +45,8 @@ empty section ships empty notes.
 ### 4. Update IDE compatibility (if needed)
 
 `untilBuild` is unset, so new IDE releases need no re-upload. Raise `sinceBuild` in `build.gradle.kts` only when
-dropping old IDEs, and add new IDEs to `pluginVerification` so the verifier covers them.
+dropping old IDEs, along with the pinned IDE in `pluginVerification`. From `sinceBuild` on, the
+verifier finds the latest release of each IDE version by itself, previews left out.
 
 ### 5. Merge to `main`
 
