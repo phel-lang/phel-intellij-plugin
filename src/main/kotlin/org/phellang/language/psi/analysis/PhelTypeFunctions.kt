@@ -29,6 +29,9 @@ object PhelTypeFunctions {
     private const val MAP_CONSTRUCTOR_PREFIX = "map->"
     private const val PREDICATE_SUFFIX = "?"
 
+    /** `(definterface Limits (check [this x]) :php/const (MAX 10))`: what follows is no method. */
+    private const val INTERFACE_CONSTANTS = ":php/const"
+
     private val WITH_CONSTRUCTOR = setOf("defrecord", "deftype")
     private val WITH_MAP_CONSTRUCTOR = setOf("defrecord")
     private val WITH_PREDICATE = WITH_CONSTRUCTOR +
@@ -41,7 +44,7 @@ object PhelTypeFunctions {
 
         val forms = PhelPsiUtils.activeForms(list)
         val type = PhelPsiUtils.asSymbol(forms.getOrNull(1)) ?: return emptyList()
-        if (head in WITH_METHODS) return forms.drop(2).mapNotNull(::methodIn)
+        if (head in WITH_METHODS) return forms.drop(2).takeWhile { it.text != INTERFACE_CONSTANTS }.mapNotNull(::methodIn)
 
         return buildList {
             val fields = forms.drop(2).firstNotNullOfOrNull(::vectorIn)?.let(::entriesOf)

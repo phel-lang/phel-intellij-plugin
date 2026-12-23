@@ -72,6 +72,48 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testABrokenRegexIsReported() {
+        for ((regex, problem) in listOf(
+            "#\"(a\"" to "a ) is missing", "#\"[a\"" to "a ] is missing", "#\"a**\"" to "* has nothing to repeat",
+            "#\"[z-a]\"" to "the range z-a is in the wrong order",
+        )) {
+            assertEquals(regex, listOf("$regex: [PHEL120] Invalid regex: $problem"), errors("(println $regex)"))
+        }
+        assertAccepted("#\"a(b|c)+[\\]\\w\\-]{2,3}\\1$\"", "#\"say \\\"hi\\\"\"", "#?(:clj #\"(\" :phel 1)")
+    }
+
+    fun testATagWithAWrongValueIsReported() {
+        for ((tagged, message) in listOf(
+            "#uuid \"bad\"" to "#uuid: [PHEL210] \"bad\" is no UUID",
+            "#inst \"2020-02-30\"" to "#inst: [PHEL210] \"2020-02-30\" is no date or time, such as \"2026-04-20T12:00:00Z\"",
+            "#inst 5" to "#inst: [PHEL210] #inst takes a string", "#regex :a" to "#regex: [PHEL210] #regex takes a string",
+            "#php (1 2)" to "#php: [PHEL210] #php takes a vector or a map", "#php #{1}" to "#php: [PHEL210] #php takes a vector or a map",
+        )) {
+            assertEquals(tagged, listOf(message), errors("(println $tagged)"))
+        }
+        assertAccepted(
+            "#uuid \"550E8400-e29b-41d4-a716-446655440000\"", "#inst \"2020\"", "#inst \"2020-01-01T10:00:00.123+0100\"", "#inst \"2020-06Z\"",
+            "#regex \"(\"", "#php [1]", "#php {:a 1}", "#_#inst 5 1", "#inst #?(:phel \"2020\")",
+        )
+    }
+
+    fun testATagNobodyRegistersIsAWarning() {
+        assertEquals(listOf("#money: [PHEL210] No handler for #money is registered"), warnings("(println #money 1)"))
+        assertAccepted("#money 1")
+        assertEquals(emptyList<String>(), warnings("(println #?(:clj #money 1 :phel 2) #_#money 1)"))
+
+        myFixture.addFileToProject("src/tags/readers.phel", "(ns app.readers (:require phel.reader :as r))\n(r/register-tag \"coin\" identity)\n")
+        assertEquals(emptyList<String>(), warnings("(println #coin 1)"))
+        assertEquals(1, warnings("(println #money 1)").size)
+    }
+
+    private fun warnings(source: String): List<String> {
+        myFixture.enableInspections(PhelReaderErrorInspection())
+        myFixture.configureByText("tags.phel", "(ns app.m)\n$source\n")
+
+        return myFixture.doHighlighting(HighlightSeverity.WARNING).map { "${it.text}: ${it.description}" }
+    }
+
     fun testKeysThatDifferOrMayDifferAreNotReported() {
         assertAccepted(
             "(def a {:a 1 \"a\" 2 'a 3 :b/a 4 ::a 5})",

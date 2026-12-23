@@ -11,6 +11,8 @@
         <td><code>::</code>, <code>:a/</code>, <code>:/a</code></td></tr>
     <tr><td><code>PHEL120</code></td><td>An escape sequence that names no character</td>
         <td><code>"\400"</code>, <code>"\u{110000}"</code></td></tr>
+    <tr><td><code>PHEL120</code></td><td>A regex PHP cannot compile</td>
+        <td><code>#"(a"</code>, <code>#"[z-a]"</code>, <code>#"*a"</code></td></tr>
     <tr><td><code>PHEL202</code></td><td><code>~@</code> right after a quasiquote, with no collection to splice into</td>
         <td><code>`~@xs</code></td></tr>
     <tr><td><code>PHEL203</code></td><td>A key or element that a map or set repeats</td>
@@ -25,6 +27,12 @@
         <td><code>#(f %256)</code></td></tr>
     <tr><td><code>PHEL210</code></td><td>Metadata on a keyword, number, string or other literal</td>
         <td><code>^:private :key</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td><code>#inst</code>, <code>#uuid</code>, <code>#regex</code> or <code>#php</code> before a
+        value it does not take</td>
+        <td><code>#inst "2026-02-30"</code>, <code>#uuid "1"</code>, <code>#php (1 2)</code></td></tr>
+    <tr><td><code>PHEL210</code></td><td>A tag that is not Phel's and that no <code>register-tag</code> in the project's Phel files adds.
+        This one is a warning, because PHP code may add tags too</td>
+        <td><code>#money "5 EUR"</code></td></tr>
 </table>
 
 <p>Code the reader skips is not reported: a form after <code>#_</code>, and the branches of a reader conditional

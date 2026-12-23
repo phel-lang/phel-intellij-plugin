@@ -10,26 +10,11 @@ internal data class PhelEnclosingForm(val list: PhelList, val head: String)
 
 /**
  * Walks the list forms enclosing a completion position, innermost first.
- *
- * Both the parameter and the binding collectors need this walk but consume it differently: the search
- * for parameters stops at the first `defn` or `fn`, whereas nested `let` forms all contribute, so
- * the walk is a lazy sequence and the caller decides when to stop.
  */
 internal object PhelEnclosingForms {
 
-    /** Matches the depth cap the collectors have always used: deep enough for real code, bounded. */
-    private const val MAX_DEPTH = 10
-
-    fun from(position: PsiElement): Sequence<PhelEnclosingForm> = sequence {
-        var current: PsiElement? = position.parent
-        var depth = 0
-
-        while (current != null && depth < MAX_DEPTH) {
-            headedList(current)?.let { yield(it) }
-            current = current.parent
-            depth++
-        }
-    }
+    fun from(position: PsiElement): Sequence<PhelEnclosingForm> =
+        generateSequence(position.parent) { it.parent }.mapNotNull(::headedList)
 
     /** A list whose first child is a symbol; anything else heads no form we can name. */
     private fun headedList(element: PsiElement): PhelEnclosingForm? {

@@ -13,7 +13,10 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * Pure computation: [PhelNamespaceUtils] owns the per-file caching and delegates here.
  */
 internal object PhelUseClauseAnalyzer {
-    private class Import(val className: String, val shortName: String)
+    /** One class of a `:use` clause. [nameSource] is what gives it its [shortName]: the alias, or the class itself. */
+    class Import(val classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
+        val className: String = classSymbol.text
+    }
 
     /** The names the classes of the file's `(:use ...)` clauses are written with. */
     fun computeUsedClasses(file: PhelFile): Set<String> = imports(file).mapTo(mutableSetOf()) { it.shortName }
@@ -57,15 +60,15 @@ internal object PhelUseClauseAnalyzer {
         return PhelNamespaceUtils.findUseForms(nsDeclaration).flatMap(::importsOf)
     }
 
-    private fun importsOf(clause: PhelList): List<Import> {
+    fun importsOf(clause: PhelList): List<Import> {
         val forms = PhelPsiUtils.activeForms(clause)
 
         return forms.indices.mapNotNull { index ->
             if (isAliasKeyword(forms.getOrNull(index - 1))) return@mapNotNull null
-            val className = PhelPsiUtils.asSymbol(forms[index])?.text ?: return@mapNotNull null
-            val alias = forms.getOrNull(index + 2)?.takeIf { isAliasKeyword(forms[index + 1]) }
+            val classSymbol = PhelPsiUtils.asSymbol(forms[index]) ?: return@mapNotNull null
+            val alias = PhelPsiUtils.asSymbol(forms.getOrNull(index + 2)?.takeIf { isAliasKeyword(forms[index + 1]) })
 
-            Import(className, PhelPsiUtils.asSymbol(alias)?.text ?: extractShortClassName(className) ?: return@mapNotNull null)
+            Import(classSymbol, alias?.text ?: extractShortClassName(classSymbol.text) ?: return@mapNotNull null, alias ?: classSymbol)
         }
     }
 

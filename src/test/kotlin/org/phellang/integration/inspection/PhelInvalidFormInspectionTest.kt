@@ -263,6 +263,77 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
         assertReported("recur: [PHEL010] Cannot use 'recur' here: no loop or function is around it", "(case 'a (b) (recur 1) 2)")
     }
 
+    fun testANameDefinedTwiceIsReported() {
+        assertReported(
+            "x: [PHEL004] 'x' is already defined on line 2",
+            "(def x 1) (def x 2)", "(def x 1) (declare x)", "(defonce x 1) (def x 2)", "(def x 1) (def x)", "(defn- x [] 1) (defn x [] 2)",
+            "(def x 1) (let [y 1] (def x y))", "(def x 1) (defn f [] (def x 2))", "(def ^:dynamic x 1) (def x \"doc\" 2)",
+            "(defprotocol P (x [this])) (defn x [y] y)", "(defn x [y] y) (defprotocol P (x [this]))", "(definterface I (x [this])) (defn x [y] y)",
+            "(defprotocol P (x [this])) (defprotocol Q (x [this]))", "(defmacro x [] 1) (defn x [] 1)", "(defmulti x identity) (defmulti x identity)",
+        )
+        assertReported("R?: [PHEL004] 'R?' is already defined on line 2", "(defrecord R [a]) (defn R? [x] x)", "(defenum R :a) (defn R? [x] x)")
+        assertReported("map->R: [PHEL004] 'map->R' is already defined on line 2", "(defrecord R [a]) (def map->R 1)")
+        assertReported("R: [PHEL004] 'R' is already defined on line 2", "(defstruct R [a]) (defstruct R [b])", "(defexception R) (def R 1)")
+        assertReported("R: [PHEL004] 'R?' is already defined on line 2", "(defenum R :a) (defenum R :b)")
+        assertReported("Point: [PHEL004] 'Point' and 'point' (line 2) become the same PHP class", "(defstruct point [a]) (defstruct Point [a])")
+        assertReported("a_b: [PHEL004] 'a_b' and 'a-b' (line 2) become the same PHP class", "(defstruct a-b [x]) (defstruct a_b [x])")
+    }
+
+    fun testANameThatMayBeDefinedAgainIsNotReported() {
+        assertAccepted(
+            "(declare x) (def x 1)", "(def x) (def x 1)", "(def x nil) (def x 2)", "(def x (when false 1)) (def x 2)", "(def x 1) (defonce x 2)", "(defonce x 1) (defonce x 2)",
+            "(if true (def x 1) (def x 2))", "(comment (def x 1)) (def x 2)", "(def x 1) (defmacro m [] `(def x 2))", "#_(def x 1) (def x 2)",
+            "#?(:clj (def x 1)) (def x 2)", "(defenum E :a) (def E 1)", "(definterface E (m [this])) (def E 1)", "(def e 1) (defexception E)",
+            "(defn a-b [] 1) (defn a_b [] 2)", "(def x 1) (some-macro (def x 2))", "(def x 1)\n(ns app.other)\n(def x 2)",
+            "(defstruct* R [a]) (defn R? [x] x)", "(defexception* E) (defn E [] 1)", "(definterface* I (m [this])) (defn m [x] x)",
+            "(definterface Limits (m [this]) :php/const (MAX 10)) (def MAX 10)",
+            "(defmulti m identity) (defmethod m :a [_] 1) (defmethod m :b [_] 2)", "(defprotocol P (m [this] [this x]))",
+        )
+    }
+
+    fun testAnAliasOfTwoThingsIsReported() {
+        assertNsReported("s: [PHEL004] The alias 's' already names phel.string", "(:require phel.string :as s) (:require phel.html :as s)")
+        assertNsReported("s: [PHEL004] The alias 's' already names phel.string", "(:require [phel.string :as s] [phel.html :as s])")
+        assertNsReported("string: [PHEL004] The alias 'string' already names phel.string", "(:require phel.string phel.html :as string)")
+        assertNsReported("app.core: [PHEL004] The alias 'core' already names clojure.set", "(:require clojure.set) (:require app.core)")
+        assertNsReported("join: [PHEL004] 'join' is already referred from phel.string", "(:require phel.string :refer [join] phel.html :refer [join])")
+        assertNsReported("D: [PHEL004] The alias 'D' already names DateTime", "(:use DateTime :as D DateTimeImmutable :as D)")
+        assertNsReported("DateTime: [PHEL004] The alias 'DateTime' already names DateTime", "(:use DateTime App.DateTime :as DateTime)")
+    }
+
+    fun testAnAliasThatNamesOneThingIsNotReported() {
+        for (clause in listOf(
+            "(:require phel.string :as s) (:require phel.string :as s)", "(:require clojure.string :as s) (:require phel.string :as s)",
+            "(:require phel.string :as S) (:use DateTime :as S)", "(:use DateTime \\DateTime datetime)", "(:use DateTime :as D DateTime :as E)",
+            "(:require phel.string :as string phel.html)", "(:require phel.string :refer [join join])", "(:use DateTime :as d DateTimeZone :as D)",
+            "(:require phel.html :as join) (:require phel.string :refer [join])", "(:require clojure.set) (:require app.set)",
+        )) {
+            myFixture.enableInspections(PhelInvalidFormInspection())
+            myFixture.configureByText("ns.phel", "(ns app.m\n  $clause)\n")
+            assertEquals(clause, emptyList<String>(), myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description })
+        }
+    }
+
+    fun testAMisspelledTypeTagIsAWarningWithTheTypeItAlmostNames() {
+        for ((tag, type) in listOf("strng" to "string", "itn" to "int", "vectr" to "vector", "keywrod" to "keyword")) {
+            assertEquals(listOf("[PHEL001] '$tag' is no type, unless PHP has a class of that name"), tagWarnings("(defn f [^$tag x] x)"))
+            assertAccepted("(defn f [^$tag x] x)")
+            myFixture.configureByText("tag.phel", "(ns app.m)\n(defn f [^<caret>$tag x] x)\n")
+            myFixture.launchAction(myFixture.findSingleIntention("Replace with '$type'"))
+            myFixture.checkResult("(ns app.m)\n(defn f [^$type x] x)\n")
+        }
+        for (source in listOf("(defn f [^pool a ^stats b ^person c ^iterator d ^exception e ^mysqli g] a)", "(defstruct strng [a])\n(defn f [^strng x] x)")) {
+            assertEquals(source, emptyList<String>(), tagWarnings(source))
+        }
+    }
+
+    private fun tagWarnings(source: String): List<String> {
+        myFixture.enableInspections(PhelInvalidFormInspection())
+        myFixture.configureByText("tags.phel", "(ns app.m)\n$source\n")
+
+        return myFixture.doHighlighting(HighlightSeverity.WARNING).mapNotNull { it.description }.filter { it.startsWith("[PHEL001]") }
+    }
+
     fun testAMacroOfTheFileHasRulesOfItsOwn() {
         assertAccepted("(defmacro for [head & body] `(do ~@body))\n(for [x [1 2]] 1)", "(defmacro case [& xs] nil)\n(case 1 2 3 2 3)")
     }
