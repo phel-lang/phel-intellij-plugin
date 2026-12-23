@@ -39,7 +39,7 @@ enum class SymbolType(
     val primaryKeyword: String,
     val keywords: Set<String>,
 ) {
-    FUNCTION("defn", setOf("defn", "defn-")),
+    FUNCTION("defn", setOf("defn", "defn-", "deftrace")),
     VALUE("def", setOf("def", "def-", "defonce")),
     MACRO("defmacro", setOf("defmacro", "defmacro-")),
     STRUCT("defstruct", setOf("defstruct", "defstruct*")),

@@ -4,6 +4,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelImportAnalysis
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
@@ -89,6 +90,12 @@ object PhelUnusedImportFinder {
                 qualifiers.add(text.substringBefore("/"))
             }
         }
+
+        // `::s/key` is a key in the namespace the alias `s` stands for.
+        PsiTreeUtil.findChildrenOfType(file, PhelKeyword::class.java)
+            .map { it.text }
+            .filter { it.startsWith("::") && it.contains("/") }
+            .mapTo(qualifiers) { it.removePrefix("::").substringBefore("/") }
 
         return qualifiers
     }

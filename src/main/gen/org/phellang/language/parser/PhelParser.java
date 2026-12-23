@@ -208,34 +208,15 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // keyword_token | (':' | '::') symbol_qualified
+  // keyword_token | ':' | '::'
   public static boolean keyword(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "keyword")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, KEYWORD, "<keyword>");
     result_ = consumeToken(builder_, KEYWORD_TOKEN);
-    if (!result_) result_ = keyword_1(builder_, level_ + 1);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
-  }
-
-  // (':' | '::') symbol_qualified
-  private static boolean keyword_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "keyword_1")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = keyword_1_0(builder_, level_ + 1);
-    result_ = result_ && symbol_qualified(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // ':' | '::'
-  private static boolean keyword_1_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "keyword_1_0")) return false;
-    boolean result_;
-    result_ = consumeToken(builder_, COLON);
+    if (!result_) result_ = consumeToken(builder_, COLON);
     if (!result_) result_ = consumeToken(builder_, COLONCOLON);
+    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
@@ -294,13 +275,14 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // '{' map_body '}'
+  // ns_map_prefix? '{' map_body '}'
   public static boolean map(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "map")) return false;
-    if (!nextTokenIs(builder_, BRACE1)) return false;
+    if (!nextTokenIs(builder_, "<map>", BRACE1, NS_MAP_PREFIX)) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_, MAP, null);
-    result_ = consumeToken(builder_, BRACE1);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, MAP, "<map>");
+    result_ = map_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, BRACE1);
     pinned_ = result_; // pin = '[\(\[\{]'
     result_ = result_ && report_error_(builder_, map_body(builder_, level_ + 1));
     result_ = pinned_ && consumeToken(builder_, BRACE2) && result_;
@@ -308,10 +290,17 @@ public class PhelParser implements PsiParser, LightPsiParser {
     return result_ || pinned_;
   }
 
+  // ns_map_prefix?
+  private static boolean map_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "map_0")) return false;
+    consumeToken(builder_, NS_MAP_PREFIX);
+    return true;
+  }
+
   /* ********************************************************** */
-  // <<items !'}' map_entry>>
+  // <<items !'}' form>>
   static boolean map_body(PsiBuilder builder_, int level_) {
-    return items(builder_, level_ + 1, PhelParser::map_body_0_0, PhelParser::map_entry);
+    return items(builder_, level_ + 1, PhelParser::map_body_0_0, PhelParser::form);
   }
 
   // !'}'
@@ -325,19 +314,7 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // form form
-  static boolean map_entry(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "map_entry")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = form(builder_, level_ + 1);
-    result_ = result_ && form(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  /* ********************************************************** */
-  // "^" (string | symbol | keyword | map)
+  // "^" (string | symbol | keyword | map | reader_conditional)
   public static boolean metadata(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "metadata")) return false;
     if (!nextTokenIs(builder_, "<form>", HAT)) return false;
@@ -349,7 +326,7 @@ public class PhelParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // string | symbol | keyword | map
+  // string | symbol | keyword | map | reader_conditional
   private static boolean metadata_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "metadata_1")) return false;
     boolean result_;
@@ -357,6 +334,7 @@ public class PhelParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = symbol(builder_, level_ + 1);
     if (!result_) result_ = keyword(builder_, level_ + 1);
     if (!result_) result_ = map(builder_, level_ + 1);
+    if (!result_) result_ = reader_conditional(builder_, level_ + 1);
     return result_;
   }
 

@@ -5,7 +5,6 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelKeyword
-import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
@@ -36,9 +35,10 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * | `{k v}`       | yes        | yes         | key-first, ambiguous: `k` is read |
  * | `{:a :b}`     | no         | no          | rejected by the compiler         |
  *
- * `:keys` / `:strs` / `:syms` take a vector of symbols, `:as` a symbol, and `:or` a map whose keys
+ * `:keys` / `:strs` / `:syms` take a vector of symbols (or keywords, `{:keys [:id]}`), `:as` a symbol, and `:or` a map whose keys
  * *name* bindings introduced elsewhere in the pattern and whose values are expressions, so `:or`
- * binds nothing.
+ * binds nothing. A directive may carry the namespace its keys are in, `{:user/keys [id]}` or
+ * `{::keys [id]}`, or the entries may, `{:keys [user/id]}`; the local is `id` either way.
  *
  * Every consumer that once read "the even entries, as symbols" or "the first symbol found inside
  * the entry" reads through here instead, so a destructured name resolves, completes, highlights and
@@ -59,31 +59,42 @@ internal object PhelDestructuringAnalyzer {
             get() = if (isLetLike) letBoundSymbols(vector) else parameterSymbols(vector)
     }
 
-    private val DIRECTIVES_TAKING_SYMBOLS = setOf(":keys", ":strs", ":syms")
-    private const val AS_DIRECTIVE = ":as"
-    private const val OR_DIRECTIVE = ":or"
+    private val DIRECTIVES_TAKING_SYMBOLS = setOf("keys", "strs", "syms")
+    private const val AS_DIRECTIVE = "as"
+    private const val OR_DIRECTIVE = "or"
     private const val REST_MARKER = "&"
 
     /** Every symbol [pattern] binds, nested patterns included, in source order. */
-    fun boundSymbols(pattern: PsiElement): List<PhelSymbol> {
-        val result = ArrayList<PhelSymbol>()
-        collect(pattern, result)
-        return result
+    fun boundSymbols(pattern: PsiElement): List<PhelSymbol> = binders(pattern).filterIsInstance<PhelSymbol>()
+
+    /** The names [pattern] binds, those a keyword stands for included: `id` for `{:keys [:user/id]}`. */
+    private fun boundNames(pattern: PsiElement): List<String> = binders(pattern).map { binder ->
+        if (binder is PhelSymbol) localNameOf(binder) else binder.text.trimStart(':').substringAfterLast('/')
     }
 
-    /** The symbols a let-like `[pattern value …]` vector binds: the patterns are the even entries. */
+    /** The symbols, and in a `:keys` vector the keywords, that name what [pattern] binds. */
+    private fun binders(pattern: PsiElement): List<PsiElement> = ArrayList<PsiElement>().also { collect(pattern, it) }
+
+    /** The local [symbol], one that a pattern binds, introduces: `id` for the `user/id` of `{:keys [user/id]}`. */
+    fun localNameOf(symbol: PhelSymbol): String = PhelPsiUtils.getName(symbol).orEmpty()
+
+    /** The symbols a let-like form's binding vector binds. */
     fun letBoundSymbols(bindingVector: PhelVec): List<PhelSymbol> =
         letPatterns(bindingVector).flatMap(::boundSymbols)
+
+    /** The names a let-like form's binding vector binds. */
+    fun letBoundNames(bindingVector: PhelVec): List<String> = letPatterns(bindingVector).flatMap(::boundNames)
+
+    /** The names a parameter vector binds. */
+    fun parameterNames(parameterVector: PhelVec): List<String> = parameterPatterns(parameterVector).flatMap(::boundNames)
 
     /** The symbols a parameter vector binds: every entry is a pattern, and `&` marks the rest one. */
     fun parameterSymbols(parameterVector: PhelVec): List<PhelSymbol> =
         parameterPatterns(parameterVector).flatMap(::boundSymbols)
 
-    /** The pattern entries of a let-like binding vector, counted over active forms so `#_` keeps the pairing. */
-    fun letPatterns(bindingVector: PhelVec): List<PhelForm> {
-        val entries = PhelPsiUtils.activeForms(bindingVector)
-        return entries.filterIndexed { index, _ -> index % 2 == 0 }
-    }
+    /** The pattern entries of a let-like form's binding vector, as [PhelBindingVector] tells them apart. */
+    fun letPatterns(bindingVector: PhelVec): List<PhelForm> =
+        PhelBindingVector.entriesOf(bindingVector).filter { it.isPattern }.map { it.form }
 
     /** The pattern entries of a parameter vector. */
     fun parameterPatterns(parameterVector: PhelVec): List<PhelForm> =
@@ -139,8 +150,8 @@ internal object PhelDestructuringAnalyzer {
     }
 
     private fun classifyVector(vector: PhelVec): BindingVector? {
-        val list = PsiTreeUtil.getParentOfType(vector, PhelList::class.java) ?: return null
-        val forms = PhelPsiUtils.activeForms(list)
+        val call = PhelFormWalker.enclosingCalls(vector).firstOrNull() ?: return null
+        val forms = PhelPsiUtils.activeForms(call)
         val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text
 
         if (head in PhelSpecialForms.LET_LIKE && PhelFormWalker.isSameOrWrapperOf(forms.getOrNull(1), vector)) {
@@ -153,7 +164,7 @@ internal object PhelDestructuringAnalyzer {
         return null
     }
 
-    private fun collect(pattern: PsiElement, into: MutableList<PhelSymbol>) {
+    private fun collect(pattern: PsiElement, into: MutableList<PsiElement>) {
         when (val node = patternNode(pattern)) {
             is PhelVec -> PhelPsiUtils.activeForms(node)
                 .filterNot { isRestMarker(it) }
@@ -165,7 +176,7 @@ internal object PhelDestructuringAnalyzer {
         }
     }
 
-    private fun collectFromMap(map: PhelMap, into: MutableList<PhelSymbol>) {
+    private fun collectFromMap(map: PhelMap, into: MutableList<PsiElement>) {
         val entries = PhelPsiUtils.activeForms(map)
 
         for (i in 0 until entries.size - 1 step 2) {
@@ -173,7 +184,7 @@ internal object PhelDestructuringAnalyzer {
             val right = entries[i + 1]
 
             when (directiveOf(left)) {
-                in DIRECTIVES_TAKING_SYMBOLS -> symbolsListedIn(right).forEach(into::add)
+                in DIRECTIVES_TAKING_SYMBOLS -> namesListedIn(right).forEach(into::add)
                 AS_DIRECTIVE -> symbolOf(patternNode(right))?.let(into::add)
                 OR_DIRECTIVE -> Unit
                 else -> when (orderOf(left, right)) {
@@ -223,19 +234,19 @@ internal object PhelDestructuringAnalyzer {
         }
     }
 
-    /** `:keys`, `:strs`, `:syms`, `:as` or `:or` when [form] is that directive keyword, else null. */
+    /** `keys`, `strs`, `syms`, `as` or `or` when [form] is that directive keyword, in any namespace, else null. */
     private fun directiveOf(form: PhelForm): String? {
         val keyword = patternNode(form) as? PhelKeyword ?: return null
-        val text = keyword.text
+        val name = keyword.text.trimStart(':').substringAfter('/')
 
-        return text.takeIf { it in DIRECTIVES_TAKING_SYMBOLS || it == AS_DIRECTIVE || it == OR_DIRECTIVE }
+        return name.takeIf { it in DIRECTIVES_TAKING_SYMBOLS || it == AS_DIRECTIVE || it == OR_DIRECTIVE }
     }
 
-    /** The symbols of a `:keys [a b]`-style vector. Anything that is not a symbol is ignored, as the compiler ignores it. */
-    private fun symbolsListedIn(form: PhelForm): List<PhelSymbol> {
+    /** The symbols and keywords of a `:keys [a :b]`-style vector. */
+    private fun namesListedIn(form: PhelForm): List<PsiElement> {
         val vector = patternNode(form) as? PhelVec ?: return emptyList()
 
-        return PhelPsiUtils.activeForms(vector).mapNotNull { symbolOf(patternNode(it)) }
+        return PhelPsiUtils.activeForms(vector).mapNotNull { entry -> patternNode(entry).let { symbolOf(it) ?: it as? PhelKeyword } }
     }
 
     private fun isRestMarker(form: PhelForm): Boolean = symbolOf(patternNode(form))?.text == REST_MARKER

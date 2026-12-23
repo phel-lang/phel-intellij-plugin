@@ -52,7 +52,7 @@ object PhelSymbolAnalyzer {
     fun isDefinition(symbol: PhelSymbol): Boolean {
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return true
 
-        return isDefinedName(symbol)
+        return PhelNamedLocals.isIntroducedAt(symbol) || isDefinedName(symbol)
     }
 
     /** True when [symbol] is the name in `(def <symbol> …)` / `(defn <symbol> …)`. */
@@ -60,8 +60,9 @@ object PhelSymbolAnalyzer {
         val containingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
 
         val firstForm = PsiTreeUtil.findChildOfType(containingList, PhelForm::class.java) ?: return false
-        val head = PsiTreeUtil.findChildOfType(firstForm, PhelSymbol::class.java) ?: return false
-        if (head.text !in DEFINITION_FORMS) return false
+        // `t/deftest` defines a name like a referred `deftest` does.
+        val head = PhelPsiUtils.asSymbol(firstForm)?.let(PhelPsiUtils::getName) ?: return false
+        if (head !in DEFINITION_FORMS) return false
 
         val forms = PsiTreeUtil.getChildrenOfType(containingList, PhelForm::class.java) ?: return false
         if (forms.size <= 1) return false
@@ -131,6 +132,7 @@ object PhelSymbolAnalyzer {
     private fun isLocalReference(symbol: PhelSymbol, symbolText: String): Boolean {
         if (symbolText in PhelParameterAnalyzer.parametersInScopeOf(symbol)) return true
         if (PhelLetBindingAnalyzer.isReferenceToLetBinding(symbol, symbolText)) return true
+        if (PhelNamedLocals.find(symbol, symbolText) != null) return true
 
         return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, DEFINITION_FORMS)
     }

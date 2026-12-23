@@ -96,6 +96,12 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         run("Phel.Paredit.Splice", "(a {b<caret> c} d)", "(a b c d)")
     }
 
+    fun testTheNamespaceOfAMapMovesWithItsBrace() {
+        run("Phel.Paredit.Splice", "(f #:app{:a<caret> 1} y)", "(f :a 1 y)")
+        run("Phel.Paredit.BarfBackward", "(f #:app{:a<caret> 1 :b 2})", "(f :a #:app{1 :b 2})")
+        run("Phel.Paredit.BarfForward", "(f #:app{:a<caret> 1 :b 2})", "(f #:app{:a 1 :b} 2)")
+    }
+
     fun testSpliceAtTopLevel() {
         run("Phel.Paredit.Splice", "(a<caret> b)", "a b")
     }

@@ -16,6 +16,8 @@ import org.phellang.language.psi.files.PhelFile
  */
 class PhelUnusedImportTest : PhelIntegrationTestCase() {
 
+    private var fileIndex = 0
+
     fun testUsedImportIsNotUnused() {
         assertFalse(isUnused("(ns app\\m\n  (:require phel\\str))\n(str/join \", \" [1 2])\n", "phel\\str"))
     }
@@ -38,10 +40,16 @@ class PhelUnusedImportTest : PhelIntegrationTestCase() {
         assertFalse(isUnused("(ns app\\m\n  (:require phel\\str :refer [join]))\n(println \"hi\")\n", "phel\\str"))
     }
 
+    /** `::s/key` reads the alias, so it needs the import as a call does. */
+    fun testImportUsedThroughAKeywordIsNotUnused() {
+        assertFalse(isUnused("(ns app\\m\n  (:require phel\\str :as s))\n(println ::s/key)\n", "phel\\str"))
+        assertTrue(isUnused("(ns app\\m\n  (:require phel\\str :as s))\n(println :s/key)\n", "phel\\str"))
+    }
+
     private fun isUnused(text: String, requiredNamespace: String): Boolean {
         // Unique path per class. The index leak of #271 is fixed, but the shared light project
         // still keeps the *files* a class adds, so a shared path would collide across classes.
-        val vf = myFixture.addFileToProject("src/unused_import_test.phel", text).virtualFile
+        val vf = myFixture.addFileToProject("src/unused_import_test${fileIndex++}.phel", text).virtualFile
         val phelFile = com.intellij.psi.PsiManager.getInstance(project).findFile(vf) as PhelFile
         val symbol = PsiTreeUtil.findChildrenOfType(phelFile, PhelSymbol::class.java)
             .first { it.text == requiredNamespace && PsiTreeUtil.getParentOfType(it, PhelList::class.java) != null }

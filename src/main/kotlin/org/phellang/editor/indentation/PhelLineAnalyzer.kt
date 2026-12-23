@@ -1,5 +1,7 @@
 package org.phellang.editor.indentation
 
+import org.phellang.language.psi.PhelSymbolChars
+
 import com.intellij.openapi.editor.Document
 
 class PhelLineAnalyzer(private val document: Document) {
@@ -121,7 +123,7 @@ class PhelLineAnalyzer(private val document: Document) {
 
                 // The `;` opens the comment and is not itself code, so it is not reported: a line
                 // ending in one must not read as ending on a `;`.
-                char == ';' -> inComment = true
+                char == ';' || opensHashComment(text, i) -> inComment = true
 
                 else -> onCode(i, char)
             }
@@ -129,6 +131,10 @@ class PhelLineAnalyzer(private val document: Document) {
             i++
         }
     }
+
+    /** `#!` opens a comment too, but not within a name: `a#!b` is one symbol. */
+    private fun opensHashComment(text: String, index: Int): Boolean =
+        text.startsWith("#!", index) && (index == 0 || !PhelSymbolChars.isSymbolPart(text[index - 1]))
 
     private companion object {
         val OPENERS = setOf('(', '[', '{')

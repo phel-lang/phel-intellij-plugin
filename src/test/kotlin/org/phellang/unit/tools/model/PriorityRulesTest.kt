@@ -176,7 +176,7 @@ class PriorityRulesTest {
 
         @Test
         fun `should return SPECIAL_FORMS for php interop forms`() {
-            listOf("php/new", "php/->", "php/::").forEach { form ->
+            listOf("php/aget", "php/oset").forEach { form ->
                 val function = createApiFunction(namespace = "php", name = form)
                 val priority = PriorityRules.determinePriority(function)
                 assertEquals(PhelCompletionPriority.SPECIAL_FORMS, priority, "Failed for: $form")

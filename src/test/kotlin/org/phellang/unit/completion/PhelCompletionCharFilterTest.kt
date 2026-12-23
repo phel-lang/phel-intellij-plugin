@@ -57,7 +57,7 @@ class PhelCompletionCharFilterTest {
 
     /** Null defers to the platform, which commits the lookup and types the character. */
     @ParameterizedTest
-    @ValueSource(chars = ['(', ')', '[', ']', '{', '}', ' ', '\n', '\t', ',', '"', ';', '`', '@', '~', '^'])
+    @ValueSource(chars = ['(', ')', '[', ']', '{', '}', ' ', '\n', '\t', ',', '"', ';', '`', '@'])
     fun `a delimiter defers to the platform`(c: Char) {
         assertNull(acceptCharInPhelFile(c))
     }

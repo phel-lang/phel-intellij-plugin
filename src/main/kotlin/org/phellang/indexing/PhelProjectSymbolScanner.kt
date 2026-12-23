@@ -8,6 +8,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
+import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelProjectSymbol
@@ -29,8 +30,27 @@ object PhelProjectSymbolScanner {
 
         val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(namespace)
 
-        return topLevelLists.mapNotNull { extractDefinition(it, namespace, shortNamespace, virtualFile) }
+        return topLevelLists.flatMap { list ->
+            val definition = extractDefinition(list, namespace, shortNamespace, virtualFile)
+            listOfNotNull(definition) + definition?.let { typeFunctionsOf(list, it) }.orEmpty()
+        }
     }
+
+    /** `->Person` and the like, which exist as soon as the [type] that [list] defines does. */
+    private fun typeFunctionsOf(list: PhelList, type: PhelProjectSymbol): List<PhelProjectSymbol> =
+        PhelTypeFunctions.definedBy(list).map { function ->
+            PhelProjectSymbol(
+                namespace = type.namespace,
+                shortNamespace = type.shortNamespace,
+                name = function.name,
+                qualifiedName = "${type.shortNamespace}/${function.name}",
+                signature = PhelSignatureBuilder.signatureOf(function.name, function.parameters),
+                type = SymbolType.FUNCTION,
+                file = type.file,
+                docstring = type.docstring,
+                nameOffset = PhelPsiUtils.getNameTextOffset(function.declaration),
+            )
+        }
 
     private fun extractDefinition(
         list: PhelList,

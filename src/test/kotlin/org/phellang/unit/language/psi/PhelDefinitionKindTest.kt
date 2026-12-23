@@ -41,7 +41,8 @@ class PhelDefinitionKindTest {
                 "def", "def-", "defonce", "defn", "defn-", "defmacro", "defmacro-",
                 "defstruct", "defstruct*", "definterface", "definterface*",
                 "defexception", "defexception*", "defenum", "defprotocol",
-                "defrecord", "deftype", "defmulti", "deftest", "declare",
+                "defrecord", "deftype", "defmulti", "deftest", "defspec",
+                "defbench", "deftrace", "declare",
             ),
             declared,
         )

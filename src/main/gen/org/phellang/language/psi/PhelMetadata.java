@@ -14,6 +14,9 @@ public interface PhelMetadata extends PsiElement {
   PhelMap getMap();
 
   @Nullable
+  PhelReaderConditional getReaderConditional();
+
+  @Nullable
   PhelSymbol getSymbol();
 
 }

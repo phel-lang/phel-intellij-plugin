@@ -163,6 +163,22 @@
                 implementationClass="org.phellang.inspection.deprecated.PhelKeyFirstDestructuringInspection"/>
         <localInspection
                 language="Phel"
+                shortName="PhelReaderError"
+                displayName="Source the reader rejects"
+                groupName="Phel"
+                enabledByDefault="true"
+                level="ERROR"
+                implementationClass="org.phellang.inspection.PhelReaderErrorInspection"/>
+        <localInspection
+                language="Phel"
+                shortName="PhelInvalidForm"
+                displayName="Form the compiler refuses"
+                groupName="Phel"
+                enabledByDefault="true"
+                level="ERROR"
+                implementationClass="org.phellang.inspection.PhelInvalidFormInspection"/>
+        <localInspection
+                language="Phel"
                 shortName="PhelArityMismatch"
                 displayName="Function arity mismatch"
                 groupName="Phel"

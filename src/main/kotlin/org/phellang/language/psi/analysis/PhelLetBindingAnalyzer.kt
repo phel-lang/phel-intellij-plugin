@@ -3,13 +3,13 @@ package org.phellang.language.psi.analysis
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * Bindings introduced by `let`-like forms: `(let [x 1] …)`, `loop`, `for`, `binding`, `when-let`.
  *
- * A binding vector alternates patterns and values — `[pattern1 value1 pattern2 value2]` — so only
- * the even positions declare anything, and each of those is a pattern that may destructure:
- * `[[a b] xs]`, `[{n :name} m]`. [PhelDestructuringAnalyzer] reads the names out of a pattern.
+ * Only the patterns of a binding vector declare anything, see [PhelBindingVector], and each may
+ * destructure: `[[a b] xs]`, `[{n :name} m]`. [PhelDestructuringAnalyzer] reads the names out of one.
  */
 internal object PhelLetBindingAnalyzer {
 
@@ -31,12 +31,12 @@ internal object PhelLetBindingAnalyzer {
 
     /** True when [symbolText] names a binding of some enclosing let-like form — i.e. a *reference*. */
     fun isReferenceToLetBinding(symbol: PhelSymbol, symbolText: String): Boolean {
-        return PhelFormWalker.enclosingLists(symbol)
+        return PhelFormWalker.enclosingCalls(symbol)
             .filter { PhelFormWalker.headText(it) in LET_LIKE_FORMS }
-            .mapNotNull { it.children.getOrNull(1) as? PhelVec }
+            .mapNotNull { PhelPsiUtils.activeForms(it).getOrNull(1) as? PhelVec }
             .any { bindingVec -> bindsName(bindingVec, symbolText) }
     }
 
     private fun bindsName(bindingVec: PhelVec, symbolText: String): Boolean =
-        PhelDestructuringAnalyzer.letBoundSymbols(bindingVec).any { it.text == symbolText }
+        symbolText in PhelDestructuringAnalyzer.letBoundNames(bindingVec)
 }

@@ -27,7 +27,7 @@ object PhelAnnotationConstants {
         )
     }
 
-    /** PHP interoperability symbols (php/array, php/new, etc.) */
+    /** PHP interoperability symbols (php/array, .method, Class/CONST, etc.) */
     val PHP_INTEROP: TextAttributesKey by lazy {
         TextAttributesKey.createTextAttributesKey(
             "PHEL_PHP_INTEROP", DefaultLanguageHighlighterColors.NUMBER

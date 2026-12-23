@@ -65,10 +65,10 @@ class PhelSymbolDocumentationResolver {
     private fun resolveReferSymbolDocumentation(symbol: PhelSymbol, symbolName: String): String {
         val namespace = PhelReferUtils.getReferNamespace(symbol) ?: return generateBasicDocumentation(symbol, symbolName)
 
-        // The registry is keyed by short name, so only a stdlib namespace may use it.
+        // The registry holds the stdlib only.
         if (PhelProjectNamespaceFinder.isStandardLibrary(namespace)) {
-            val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(namespace)
-            PhelApiDocumentation.getDocumentation("$shortNamespace/$symbolName")?.let { return it }
+            PhelApiDocumentation.getDocumentation(PhelProjectNamespaceFinder.registryNameOf(namespace, symbolName))
+                ?.let { return it }
         }
 
         val projectDoc = resolveProjectSymbolDocumentation(symbol, namespace, symbolName)
@@ -119,10 +119,8 @@ class PhelSymbolDocumentationResolver {
         val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
 
         if (imported == null || PhelProjectNamespaceFinder.isStandardLibrary(imported)) {
-            val resolvedNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(imported ?: qualifier)
-                ?: PhelNamespaceUtils.extractAliasMap(file)[qualifier]
-                ?: qualifier
-            PhelApiDocumentation.getDocumentation("$resolvedNamespace/$functionName")?.let { return it }
+            val registryName = PhelProjectNamespaceFinder.registryNameOf(imported ?: qualifier, functionName)
+            PhelApiDocumentation.getDocumentation(registryName)?.let { return it }
             PhelApiDocumentation.getDocumentation(symbolName)?.let { return it }
         }
 
@@ -145,11 +143,10 @@ class PhelSymbolDocumentationResolver {
 
         val sourceNamespace = PhelNamespaceUtils.findReferSource(file, symbolName) ?: return null
 
-        // The registry is keyed by short name, so only a stdlib namespace may use it: a project's
-        // `app.string` refers its own `join`, not `phel.string`'s.
+        // The registry holds the stdlib only: a project's `app.string` refers its own `join`, not
+        // `phel.string`'s.
         val standardLibraryDocumentation = if (PhelProjectNamespaceFinder.isStandardLibrary(sourceNamespace)) {
-            val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(sourceNamespace)
-            PhelApiDocumentation.getDocumentation("$shortNamespace/$symbolName")
+            PhelApiDocumentation.getDocumentation(PhelProjectNamespaceFinder.registryNameOf(sourceNamespace, symbolName))
         } else {
             null
         }

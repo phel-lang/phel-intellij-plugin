@@ -5,7 +5,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelVec
-import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
 
 /**
  * The caret sitting inside a vector that *declares* names — a parameter list or a binding vector.
@@ -92,23 +92,6 @@ internal object PhelBindingPositions {
         if (head !in PhelSpecialForms.LET_LIKE) return false
         if (children[1] !== vector) return false
 
-        return isNameHalfOfAPair(element, vector)
-    }
-
-    /**
-     * Bindings are name/value pairs, so the names are the even-indexed entries.
-     *
-     * Counted over activeForms rather than children, matching the collector that offers these
-     * names: `#_` leaves the form it discards in the tree, and one discarded entry flips the parity
-     * so every later name reads as a value and vice versa.
-     */
-    private fun isNameHalfOfAPair(element: PsiElement, vector: PhelVec): Boolean {
-        val entries = PhelPsiUtils.activeForms(vector)
-
-        for (i in entries.indices step 2) {
-            if (PhelFormHead.isPartOf(element, entries[i])) return true
-        }
-
-        return false
+        return PhelDestructuringAnalyzer.letPatterns(vector).any { PhelFormHead.isPartOf(element, it) }
     }
 }

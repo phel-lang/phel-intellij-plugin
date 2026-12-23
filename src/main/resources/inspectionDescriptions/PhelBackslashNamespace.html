@@ -1,20 +1,25 @@
 <html>
 <body>
-<p>Reports use of the legacy backslash separator (<code>\</code>) in Phel namespaces inside
-    <code>(ns ...)</code>, <code>:require</code>, and <code>:use</code> clauses.</p>
+<p>Reports a name whose parts are separated with a backslash (<code>\</code>): a namespace, a call through one, a
+    class in <code>:use</code>, or a class name in code.</p>
 
-<p>Since Phel 0.35 the canonical namespace form is dot-separated. Backslash separators are still
-    accepted but are deprecated and emit a runtime warning when
-    <code>PHEL_WARN_DEPRECATIONS=1</code> is set.</p>
+<p>Phel separates the parts with dots. It keeps reading backslashes through Phel 1.x, and prints a
+    deprecation warning for them.</p>
 
-<p>Example — deprecated:</p>
+<p>Deprecated:</p>
 <pre><code>(ns my-app\core
-  (:require phel\string :as s))</code></pre>
+  (:require phel\string :as s)
+  (:use Symfony\Component\Console\Application))</code></pre>
 
-<p>Example — preferred:</p>
+<p>Write instead:</p>
 <pre><code>(ns my-app.core
-  (:require phel.string :as s))</code></pre>
+  (:require phel.string :as s)
+  (:use Symfony.Component.Console.Application))</code></pre>
 
-<p>The quick-fix rewrites the offending symbol, replacing each <code>\</code> with <code>.</code>.</p>
+<p>A leading backslash alone, as in <code>\DateTime</code>, is not reported, and neither are type tags, quoted data
+    and names after <code>php/</code>.</p>
+
+<p>The quick-fix rewrites the name. It is not offered for a class whose name starts in lower case, such as
+    <code>\acme\Client</code>: with dots Phel would read a namespace. Import such a class with <code>:use</code>.</p>
 </body>
 </html>

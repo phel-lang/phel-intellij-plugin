@@ -35,24 +35,24 @@ object PhelParedit {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
         val wrapper = container.parent as? PhelForm ?: return null
         val prevForm = PsiTreeUtil.getPrevSiblingOfType(wrapper, PhelForm::class.java) ?: return null
-        val open = container.firstChild ?: return null
+        val open = PhelPareditContainers.openerOf(container)
 
         return listOf(
-            PhelTextEdit.delete(open.textRange),
-            PhelTextEdit.insert(prevForm.textRange.startOffset, open.text),
+            PhelTextEdit.delete(open),
+            PhelTextEdit.insert(prevForm.textRange.startOffset, open.substring(file.text)),
         )
     }
 
     fun barfBackward(file: PsiFile, offset: Int): List<PhelTextEdit>? {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
-        val open = container.firstChild ?: return null
+        val open = PhelPareditContainers.openerOf(container)
         val children = formChildrenOf(container)
         if (children.size < 2) return null
 
         val newOpenOffset = children[1].textRange.startOffset
         return listOf(
-            PhelTextEdit.insert(newOpenOffset, open.text),
-            PhelTextEdit.delete(open.textRange),
+            PhelTextEdit.insert(newOpenOffset, open.substring(file.text)),
+            PhelTextEdit.delete(open),
         )
     }
 
@@ -66,13 +66,13 @@ object PhelParedit {
 
     fun splice(file: PsiFile, offset: Int): List<PhelTextEdit>? {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
-        val open = container.firstChild ?: return null
+        val open = PhelPareditContainers.openerOf(container)
         val close = container.lastChild ?: return null
-        if (open === close) return null
+        if (container.firstChild === close) return null
 
         return listOf(
             PhelTextEdit.delete(close.textRange),
-            PhelTextEdit.delete(open.textRange),
+            PhelTextEdit.delete(open),
         )
     }
 

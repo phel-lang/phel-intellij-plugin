@@ -1,0 +1,292 @@
+package org.phellang.integration.inspection
+
+import com.intellij.lang.annotation.HighlightSeverity
+import org.phellang.inspection.PhelInvalidFormInspection
+import org.phellang.integration.PhelIntegrationTestCase
+
+/** Every source here was run through the released Phel 1.0.0, which rejects or accepts it the same way. */
+class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
+
+    /** What is reported in [source], as `text: message`. */
+    private fun errors(source: String): List<String> {
+        myFixture.enableInspections(PhelInvalidFormInspection())
+        myFixture.configureByText("forms.phel", "(ns app.m)\n$source\n")
+
+        return myFixture.doHighlighting(HighlightSeverity.ERROR).map { "${it.text}: ${it.description}" }
+    }
+
+    private fun assertAccepted(vararg sources: String) {
+        for (source in sources) assertEquals(source, emptyList<String>(), errors(source))
+    }
+
+    private fun assertReported(expected: String, vararg sources: String) {
+        for (source in sources) assertEquals(source, listOf(expected), errors(source))
+    }
+
+    fun testARecurInALoopOfItsOwnIsReported() {
+        for (loop in listOf("doseq [x xs]", "dotimes [x 3]", "dofor [x :in xs]", "for [x :in xs]", "foreach [x xs]")) {
+            val head = loop.substringBefore(" ")
+            assertReported(
+                "recur: [PHEL010] Cannot use 'recur' here: '$head' runs its body in a block of its own",
+                "(defn f [xs] ($loop (when x (recur nil))))",
+                "(defn f [xs] (loop [i 0] ($loop (recur 1))))",
+            )
+        }
+        assertReported(
+            "recur: [PHEL010] Cannot use 'recur' here: 'try' runs its body in a block of its own",
+            "(defn f [x] (try (recur 1) (catch \\Exception e nil)))",
+        )
+        assertReported(
+            "recur: [PHEL010] Cannot use 'recur' here: 'catch' runs its body in a block of its own",
+            "(defn f [x] (try 1 (catch \\Exception e (recur 1))))",
+        )
+    }
+
+    fun testARecurThatIsNotTheLastThingIsReported() {
+        assertReported(
+            "recur: [PHEL010] Cannot use 'recur' here: it is not the last thing its loop or function does",
+            "(defn f [x] (recur x) 1)",
+            "(defn f [x] (do (recur x) 1))",
+            "(defn f [x] (when x (recur x) 1))",
+            "(defn f [x] (if (recur x) 1 2))",
+            "(defn f [x] (or (recur x) 1))",
+            "(defn f [x] (let [y (recur 1)] y))",
+            "(defn f [x] (case (recur x) 1 2))",
+            "(defn f [x] [(recur x)])",
+            "(defn f [x] {:a (recur x)})",
+            "(defn f [x] #{(recur x)})",
+            "(defn f [x] #?(:phel (recur x)) 1)",
+        )
+        assertReported("recur: [PHEL010] Cannot use 'recur' here: no loop or function is around it", "(recur 1)")
+    }
+
+    fun testARecurInTailPositionIsNotReported() {
+        assertAccepted(
+            "(defn f [x] (and x (recur 1)))",
+            "(defn f [x] (cond x (recur 1) :else (case x 1 (recur 2) (recur 3))))",
+            "(defn f [x] (condp = x 1 (recur 2) 3))",
+            "(defn f [x] (when-let [y x] (recur y)))",
+            "(defn f [x] (if-some [y x] 1 (recur 1)))",
+            "(defn f [xs] (foreach [x xs] (loop [i 0] (when (< i 2) (recur (inc i))))))",
+            "(defn f [x] (letfn [(g [y] y)] (recur (g x))))",
+            "(def f #(if %1 1 (recur 2)))",
+            "(defn f [x] (-> x (recur)))",
+            "(defn f [x] (some-macro (recur x)))",
+            "(def a '(recur 1))",
+            "(defn f [x] #?(:phel (if x (recur 1) 2) :clj 1))",
+            "(defn f [x] (do #?@(:phel [1 (recur 1)])))",
+        )
+    }
+
+    fun testTheNumberOfRecurArgumentsIsChecked() {
+        assertReported(
+            "recur: [PHEL010] Wrong number of args (1) passed to 'recur'. Expected: 2.",
+            "(defn f [x y] (if x (recur 1) 2))",
+            "(loop [x 1 y 2] (if x 1 (recur 1)))",
+            "(defn f ([x] (recur x)) ([x y] (recur x)))",
+            "(defn f [x] (letfn [(g [y z] (if y 1 (recur 1)))] (g 1 2)))",
+            "(extend-type :string P (m [this n] (if (zero? n) :ok (recur (dec n)))))",
+        )
+        assertAccepted("(defn f [x & ys] (if x 1 (recur 1 [2])))", "(fn self [x] (recur x))")
+    }
+
+    fun testAMethodPassesThisOnByItself() {
+        val body = "(m [this n] (if (zero? n) :ok (recur (dec n))))"
+        assertAccepted("(deftype T [] P $body)", "(def r (reify P $body))", "(defstruct T [a] I $body)")
+
+        val withThis = "(m [this n] (if (zero? n) :ok (recur this (dec n))))"
+        assertReported(
+            "recur: [PHEL010] Wrong number of args (2) passed to 'recur'. Expected: 1.",
+            "(deftype T [] P $withThis)",
+            "(def r (reify P $withThis))",
+            "(defstruct T [a] I $withThis)",
+        )
+        assertAccepted("(extend-type :string P $withThis)")
+    }
+
+    fun testAnIncompleteBindingVectorIsReported() {
+        assertReported("[x]: [PHEL008] Wrong bindings for 'let'. Expected: a value for every name.", "(let [x] 1)")
+        assertReported("[x 1 y]: [PHEL008] Wrong bindings for 'loop'. Expected: a value for every name.", "(loop [x 1 y] 1)")
+        assertReported("[*a*]: [PHEL005] Wrong bindings for 'binding'. Expected: a value for every name.", "(binding [*a*] 1)")
+        assertReported(
+            "[x 1 y 2]: [PHEL005] Wrong bindings for 'if-let'. Expected: exactly one name and its value.",
+            "(if-let [x 1 y 2] x)",
+        )
+        assertReported(
+            "[x y z w]: [PHEL007] Wrong bindings for 'foreach'. Expected: [value coll] or [key value coll].",
+            "(foreach [x y z w] 1)",
+        )
+        assertAccepted(
+            "(let [] 1)",
+            "(let [x 1 #_ y] x)",
+            "(foreach [k v {}] k)",
+            "(dotimes [i 3] i)",
+            "(defmacro m [bs] `(let [~@bs] 1))",
+        )
+    }
+
+    fun testARepeatedCaseConstantOrFieldIsReported() {
+        assertReported("1: [PHEL005] Duplicate case constant: 1", "(case 1 1 :a 1 :b)")
+        assertReported("2: [PHEL005] Duplicate case constant: 2", "(case 1 (1 2) :a 2 :b :c)")
+        assertReported("a: [PHEL005] Duplicate case constant: a", "(case 'a a 1 b 2 a 3)")
+        assertAccepted("(case :a :a 1 :b 2 :a)", "(case 1 1 :a \"1\" :b)")
+
+        assertReported("a: [PHEL007] Field a is declared more than once", "(defstruct s [a a])", "(defrecord R [a b a])")
+        assertAccepted("(defstruct s [a b])")
+    }
+
+    fun testDeclareTakesNamesOnly() {
+        assertReported("[x]: [PHEL005] 'declare' takes names only", "(declare f [x])")
+        assertReported("\"a\": [PHEL005] 'declare' takes names only", "(declare f \"a\")")
+        assertAccepted("(declare ^:private f g)", "(declare)")
+    }
+
+    fun testAMethodDeclaredTwiceIsReported() {
+        assertReported(
+            "m: [PHEL005] Method m is declared more than once. Give all its arities in one form.",
+            "(defprotocol P (m [this]) (m [this x]))",
+        )
+        assertReported(
+            "m: [PHEL009] Method m is declared more than once. Give each arity a name of its own.",
+            "(definterface I (m [this]) (m [this x]))",
+        )
+        assertAccepted("(defprotocol P \"doc\" (a [this] [this x]) (b [this]))")
+    }
+
+    private fun assertNsReported(expected: String, clause: String) {
+        myFixture.enableInspections(PhelInvalidFormInspection())
+        myFixture.configureByText("ns.phel", "(ns app.m\n  $clause)\n")
+
+        assertEquals(clause, listOf(expected), myFixture.doHighlighting(HighlightSeverity.ERROR).map { "${it.text}: ${it.description}" })
+    }
+
+    fun testAnUnknownNsClauseOrOptionIsReported() {
+        assertNsReported(":import: [PHEL007] Unexpected :import in 'ns'. Expected :require, :use or :refer-clojure", "(:import DateTime)")
+        assertNsReported("[phel.string]: [PHEL003] A clause of 'ns' is a list, such as (:require phel.string)", "[phel.string]")
+        assertNsReported(":rename: [PHEL007] Unexpected :rename in :require. Expected :as or :refer", "(:require phel.string :rename {join j})")
+        assertNsReported(":only: [PHEL007] Unexpected :only in :require. Expected :as or :refer", "(:require [phel.string :only [join]])")
+        assertNsReported(":all: [PHEL007] :refer :all is not supported. List the names, or use :as", "(:require phel.string :refer :all)")
+        assertNsReported(":refer: [PHEL007] Unexpected :refer in :use. Expected :as", "(:use DateTime :refer [x])")
+        assertNsReported(":rename: [PHEL007] Unexpected :rename in :refer-clojure. Expected :exclude or :only", "(:refer-clojure :rename {map m})")
+        assertNsReported(":only: [PHEL007] :only takes a vector of names, such as [map]", "(:refer-clojure :only println)")
+    }
+
+    fun testAnUnknownTypeTagIsReported() {
+        assertReported(
+            "long: [PHEL001] 'long' is no type",
+            "(defn f [^long x] x)", "(defn ^long f [x] x)", "(defn f ^long [x] x)", "(def f (fn ^long [x] x))", "(defn f [& ^long xs] xs)",
+            "(defn f [^{:tag long} x] x)", "(defstruct s [^long x])", "(deftype S [^long x])", "(definterface I (m ^long [this x]))",
+            "(defprotocol P (m [this ^long x]))", "(defmethod m :a [^long x] x)", "(letfn [(g [^long x] x)] (g 1))",
+        )
+        assertReported("long: [PHEL001] 'long' is no type", "(defenum E :a I (m [this ^long n] 1))", "(def r (reify I (m [this ^long n] 1)))")
+        assertReported("private: [PHEL001] 'private' is no type", "(defn ^private f [x] x)")
+        assertReported("?string|long: [PHEL001] 'long' is no type", "(defn f [^?string|long x] x)")
+    }
+
+    fun testATagThatIsAcceptedOrIgnoredIsNotReported() {
+        assertAccepted(
+            "(defn f [^int a ^?map b ^int|null c ^Order d ^App.Order e ^:long g ^iterable h] a)",
+            "(defn f [^stdClass a ^closure b] a)", "(let [^long x 1] x)", "(def ^long x 1)", "(loop [^long x 1] x)", "(defn f [[^long a]] a)",
+            "(def r (reify Countable (count ^long [^long this] 1)))", "'(defn f [^long x] x)",
+            "(defstruct point [x])\n(defn f [^point p] p)", "(defenum E :a I (m [^long this] 1))",
+        )
+    }
+
+    fun testATypeOfAnotherLanguageIsReplaced() {
+        for ((tag, expected) in mapOf("?lo<caret>ng" to "?int", "dou<caret>ble|null" to "float|null", "bool<caret>ean" to "bool")) {
+            errors("(defn f [^$tag x] x)")
+            myFixture.launchAction(myFixture.findSingleIntention("Replace with '"))
+
+            assertEquals("(ns app.m)\n(defn f [^$expected x] x)\n", myFixture.file.text)
+        }
+    }
+
+    fun testAQualifiedNameCannotBeBound() {
+        assertReported(
+            "a/b: [PHEL008] Cannot bind the qualified name 'a/b'",
+            "(let [a/b 1] 1)", "(fn [a/b] 1)", "(defn f [& a/b] 1)", "(let [[a/b] [1]] 1)", "(let [{a/b :k} {:k 1}] 1)",
+            "(loop [a/b 1] 1)", "(for [a/b :in [1]] 1)", "(foreach [a/b [1]] 1)", "(letfn [(g [a/b] 1)] (g 1))", "(defmethod m :a [a/b] 1)",
+        )
+    }
+
+    fun testAConstantCannotBeBound() {
+        assertReported("1: [PHEL008] Cannot bind '1'. Expected: a name, a vector or a map", "(let [1 2] 1)", "(fn [1] 1)", "(let [[1] [2]] 1)")
+        assertReported(":a: [PHEL008] Cannot bind ':a'. Expected: a name, a vector or a map", "(fn [:a] 1)")
+        assertReported(":k: [PHEL008] Neither side of the pair ':k 1' binds a name", "(let [{:k 1} {:k 2}] 1)")
+    }
+
+    fun testOneNameFollowsTheRestMarker() {
+        assertReported("b: [PHEL008] Only one name can follow '&'", "(fn [& a b] 1)", "(defn f [& a b] 1)", "(let [[x & a b] [1 2 3]] 1)")
+    }
+
+    fun testWhatCanBeBoundIsNotReported() {
+        assertAccepted(
+            "(fn [&] 1)", "(let [[a & b :as c] [1 2 3]] c)", "(let [{:keys [foo/a :b] :as m :or {a 1}} {}] m)", "(let [{:foo/keys [a]} {}] a)",
+            "(let [{[a b] :pair {:keys [c]} :map} {}] a)", "(defn f [^int a _ & {:keys [b]}] a)", "(defn f ([a] a) ([a & more] more))",
+            "(defmacro m [x] `(let [y# ~x ~x 1] y#))", "(defn f [] ([1 2] 0))", "(fn [x] ([1 :a] x))", "(deftype T [] P (m [this] ([1 2] 0)))",
+            "(match [1] [1] 2)", "(binding [a/*b* 1] 1)", "(with-redefs [a/b 1] 1)",
+        )
+    }
+
+    fun testADefinitionInAnotherNamespaceIsReported() {
+        assertReported(
+            "a/b: [PHEL007] Cannot define 'a/b' outside the current namespace",
+            "(def a/b 1)", "(defn a/b [x] 1)", "(defmacro a/b [x] 1)", "(declare a/b)", "(declare c a/b)", "(defstruct a/b [x])",
+        )
+        assertAccepted("(def app.m/b 1)", "(defn app.m/b [] 1)", "(def / 1)", "(defmethod other/area :sq [s] s)", "(def test-/ 1)")
+    }
+
+    fun testALoopWithoutAVerbIsReported() {
+        for (loop in listOf("for", "dofor")) {
+            assertReported(
+                "x: [PHEL005] '$loop' needs a verb after 'x', as in [x :in coll]. Expected: :in, :range, :keys, :pairs",
+                "($loop [x [1 2]] x)", "($loop [x :foo [1]] x)", "($loop [x] x)", "($loop [y :in [1] x] y)",
+            )
+        }
+        assertReported("x: [PHEL005] Nothing to loop over for 'x'", "(doseq [x] 1)", "(doseq [x :in] 1)", "(doseq [y [1] x] y)")
+        assertReported(":when: [PHEL005] Nothing follows :when", "(doseq [x [1] :when] x)")
+        assertReported(
+            ":foo: [PHEL005] 'for' has no modifier :foo. Expected: :while, :let, :when, :reduce", "(for [x :in [1] :foo 1] x)",
+        )
+    }
+
+    fun testALoopPhelTakesIsNotReported() {
+        assertAccepted(
+            "(for [x :in [1 2] :when (odd? x) :let [y x] :while true] y)", "(for [x :in [1 2] :reduce [a 0]] (+ a x))",
+            "(for [:let [y 1] x :range [1 2]] (+ y x))", "(for [k :keys {} [a b] :pairs {}] [k a b])", "(for [] 1)",
+            "(doseq [x [1 2]] x)", "(doseq [[k v] {} :when k y :in v] y)", "(defmacro m [b] `(for [~@b] 1))",
+        )
+    }
+
+    fun testTheConstantsOfACaseAreData() {
+        assertAccepted("(case 'a (recur throw) 1 (if when) 2 (cond-> a b) 3 (let [a]) 4 5)")
+        assertReported("recur: [PHEL010] Cannot use 'recur' here: no loop or function is around it", "(case 'a (b) (recur 1) 2)")
+    }
+
+    fun testAMacroOfTheFileHasRulesOfItsOwn() {
+        assertAccepted("(defmacro for [head & body] `(do ~@body))\n(for [x [1 2]] 1)", "(defmacro case [& xs] nil)\n(case 1 2 3 2 3)")
+    }
+
+    fun testAClauseWithoutItsFormIsReported() {
+        assertReported(
+            "cond->: [PHEL005] Wrong clauses for 'cond->'. Expected: a form for every test.",
+            "(cond-> 1 true)", "(cond-> 1 true inc false)", "(-> 1 (cond-> true inc false))",
+        )
+        assertAccepted("(cond-> 1 true inc)", "(cond->> 1)", "(-> 1 (cond-> true inc))", "(cond-> 1 (cond-> true false nil) inc)")
+    }
+
+    /** `(-> x (case 1 :a 2 :a))` puts `x` in front of the constants, so what is written is one form short. */
+    fun testAFormCompletedByAThreadingMacroIsNotMiscounted() {
+        assertAccepted("(-> 3 (case 1 :a 2 :a 3 :b))", "(cond-> 3 true (case 1 :a 2 :a 3 :b))", "(some-> 3 (case 1 :a 2 :a 3 :b))")
+        assertReported("1: [PHEL005] Duplicate case constant: 1", "(-> (case 5 1 :a 1 :b) inc)")
+    }
+
+    fun testANameThatIsNoPhpNameIsReported() {
+        assertReported("php/str-len: [PHEL007] 'str-len' is no PHP name. Expected: letters, digits and underscores", "(php/str-len 1)")
+        assertReported("php/1a: [PHEL007] '1a' is no PHP name. Expected: letters, digits and underscores", "(println php/1a)")
+        assertAccepted(
+            "(println (php/strlen 1) php/PHP_VERSION php/\$_SERVER (php/\\Foo\\bar 1) (php/Foo.Bar/baz 1))", "(php/aget-in {} [:a])",
+            "(println (php/+ 1 2) (php/<=> 1 2) (php/! 1) (php/. 1 2) (php// 4 2) (php/instanceof 1 DateTime))", "'php/str-len",
+        )
+    }
+}

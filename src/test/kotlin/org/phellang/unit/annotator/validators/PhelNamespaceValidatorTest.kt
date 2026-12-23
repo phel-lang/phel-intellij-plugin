@@ -22,7 +22,6 @@ class PhelNamespaceValidatorTest {
                 "bench" to "phel.bench",
                 "cli" to "phel.cli",
                 "core" to "phel.core",
-                "debug" to "phel.debug",
                 "edn" to "phel.edn",
                 "html" to "phel.html",
                 "http" to "phel.http",

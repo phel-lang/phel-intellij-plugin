@@ -44,6 +44,22 @@ class PhelFormattingModelBuilderTest : PhelIntegrationTestCase() {
         assertEquals("{:a 1}\n", reformatted("{ :a 1 }\n"))
     }
 
+    fun testKeepsTheNamespaceOfAMapAgainstItsBrace() {
+        assertEquals("#:app{:a 1 :b 2}\n", reformatted("#:app{ :a   1 :b 2 }\n"))
+        assertEquals("(def m\n  #:app{:a 1\n    :b 2})\n", reformatted("(def m\n#:app{:a 1\n:b 2})\n"))
+    }
+
+    fun testKeepsAPrefixAgainstWhatItAppliesTo() {
+        for (source in listOf(
+            "(f #\"a b\" 1)", "(f 'x '(1 2) #'g @a)", "(defn ^:private g [^int x] x)", "`(a ~b ~@c)", "(f #_x y #_ (z) 1)",
+            "(f #inst \"2020\" #{1} #(g %) #?(:phel 1))", "(f (.method o) (.-field o) (php/^ 1 2))",
+        )) {
+            assertEquals("$source\n", reformatted("$source\n"))
+        }
+        assertEquals("(f 'x)\n", reformatted("(f ' x)\n"))
+        assertEquals("(def x\n  '(a\n    b))\n", reformatted("(def x\n'(a\nb))\n"))
+    }
+
     fun testCollapsesRunsOfSpacesBetweenForms() {
         assertEquals("(println 1 2)\n", reformatted("(println   1     2)\n"))
     }

@@ -8,6 +8,8 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelNamedLocals
+import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.analysis.PhelLocalBindingScope
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -58,7 +60,8 @@ internal object PhelFreeVariables {
 
         for (list in lists) {
             val head = PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).firstOrNull())?.text ?: continue
-            if (head !in PhelSpecialForms.LET_LIKE && head !in PhelSpecialForms.FUNCTION_DEFINING) continue
+            bound += PhelNamedLocals.of(list).map { it.text }
+            if (head !in PhelSpecialForms.LET_LIKE && !PhelParameterAnalyzer.declaresParameters(list)) continue
 
             val vector = PhelPsiUtils.activeForms(list).filterIsInstance<PhelVec>().firstOrNull() ?: continue
             bound += namesIn(vector, isBindingVector = head in PhelSpecialForms.LET_LIKE)
@@ -68,7 +71,7 @@ internal object PhelFreeVariables {
     }
 
     /**
-     * A `let` vector binds every *even* element; a parameter vector binds all of them. Either kind
+     * A `let` vector binds its patterns only; a parameter vector binds all its entries. Either kind
      * of entry may destructure, and then every name the pattern introduces is bound.
      *
      * Taking every symbol in a `let` vector would treat its initialisers as bindings too, so
@@ -79,7 +82,7 @@ internal object PhelFreeVariables {
         val bound = if (isBindingVector) PhelDestructuringAnalyzer.letBoundSymbols(vector)
         else PhelDestructuringAnalyzer.parameterSymbols(vector)
 
-        return bound.mapNotNull { it.text }
+        return bound.map(PhelDestructuringAnalyzer::localNameOf)
     }
 
     /**

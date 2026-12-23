@@ -1,22 +1,18 @@
 package org.phellang.language.psi
 
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Recogniser for Phel's PHP interop shorthand surface forms. These are the terse
- * alternatives to `(php/new ...)`, `(php/-> ...)`, `(php/:: ...)` documented at
+ * Recogniser for the spellings of PHP interop documented at
  * https://phel-lang.org/documentation/php-interop/.
  *
- * | Shorthand                 | Expands to                         |
- * |---------------------------|------------------------------------|
- * | `(ClassName. args)`       | `(php/new ClassName args)`         |
- * | `(new ClassName args)`    | `(php/new ClassName args)`         |
- * | `(.method obj args)`      | `(php/-> obj (method args))`       |
- * | `(.-field obj)`           | `(php/-> obj field)`               |
- * | `(ClassName/method args)` | `(php/:: ClassName (method args))` |
- * | `ClassName/MEMBER`        | `(php/:: ClassName MEMBER)`        |
+ * | Written                                | Means                          |
+ * |----------------------------------------|--------------------------------|
+ * | `(Foo. args)`, `(new Foo args)`        | a new object                   |
+ * | `(.method obj args)`                   | a method call                  |
+ * | `(.-field obj)`                        | a field                        |
+ * | `(Foo/method args)`                    | a static method call           |
+ * | `Foo/CONST`, `Foo/$field`             | a constant, a static field     |
  *
  * The detector here works purely on a symbol's source text. We treat any qualifier
  * that (a) is `\`-prefixed, (b) starts with an ASCII uppercase letter, or (c) was
@@ -26,10 +22,10 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 object PhelInteropShorthands {
 
-    /** `new` is the long-form constructor keyword (sister to `Class.`). */
+    /** `(new Foo args)` is the long form of `(Foo. args)`. */
     private const val NEW_KEYWORD = "new"
 
-    /** The qualifier on every explicit interop form: `php/new`, `php/->`, `php/aget`, `php/strlen`. */
+    /** The qualifier on what comes from PHP: `php/strlen`, `php/PHP_EOL`, `php/aget`. */
     const val PHP_QUALIFIER = "php/"
 
     /** True when [text] is explicitly `php/`-qualified. */
@@ -48,21 +44,6 @@ object PhelInteropShorthands {
     fun isInteropCall(name: String): Boolean = INTEROP_CALL_PREFIXES.any { name.startsWith(it) }
 
     private val INTEROP_CALL_PREFIXES = listOf(PHP_QUALIFIER, ".", "php-")
-
-    /**
-     * True when [list] names a method inside `(php/-> obj (method arg))` or `(php/:: Class (method arg))`.
-     * It reads like a Phel call, but `method` is PHP's, with PHP's parameters: `(php/-> m (put :k v))`
-     * was checked as core's three-argument `put`. Only the object or class after the head is Phel code.
-     */
-    fun isPhpMethodCall(list: PhelList): Boolean {
-        val parent = generateSequence(list.parent) { it.parent }.filterIsInstance<PhelList>().firstOrNull() ?: return false
-        val forms = PhelPsiUtils.activeForms(parent)
-        if (PhelPsiUtils.asSymbol(forms.firstOrNull())?.text !in PHP_METHOD_CALL_HEADS) return false
-
-        return forms.drop(2).any { it === list || PsiTreeUtil.isAncestor(it, list, false) }
-    }
-
-    private val PHP_METHOD_CALL_HEADS = setOf("php/->", "php/::")
 
     fun isInteropClassName(text: String): Boolean {
         if (text.isEmpty()) return false

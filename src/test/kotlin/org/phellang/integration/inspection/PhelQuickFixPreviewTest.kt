@@ -32,7 +32,7 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
 
     fun testConvertToDotSeparatedNamespace() = assertPreview(
         PhelBackslashNamespaceInspection(),
-        "Convert to dot-separated namespace",
+        "Convert to dot-separated name",
         "(ns app<caret>\\main)\n(def x 1)\n",
         "(ns app.main)\n(def x 1)\n",
     )

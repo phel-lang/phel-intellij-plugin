@@ -12,6 +12,7 @@ import com.intellij.psi.PsiElementVisitor
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 
 /**
@@ -34,6 +35,8 @@ import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
  * call means, and `set-var` has none: its replacement depends on what the call is for. Without a fix,
  * the message names the replacement.
  *
+ * Phel 1.0 also stopped reading a class member behind `php/`: `php/PDO::ATTR_ERRMODE` is a `PHEL007`.
+ *
  * Sources: phel-lang ADR 0018 and `docs/errors/analyzer.md`, and phel-lang #2859 / #2877 / #2888.
  */
 class PhelSupersededFormInspection : LocalInspectionTool() {
@@ -42,11 +45,14 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
                 val text = symbol.text ?: return
+                if (PhelPhpInteropRewrite.isClassMember(symbol)) return reportClassMember(symbol)
                 val superseded = PhelSpecialForms.SUPERSEDED[text] ?: return
 
                 // A local binding or a definition that happens to share the name is not the form.
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
+                // The compiler takes the name as data, as in `(special-symbol? 'php/new)`.
+                if (PhelFormWalker.isQuotedData(symbol)) return
 
                 val removed = "[PHEL012] '$text' was removed as source in Phel 0.52"
                 val edits = PhelPhpInteropRewrite.editsFor(symbol)
@@ -64,6 +70,16 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
                         RespellInteropQuickFix(PhelPhpInteropRewrite.preview(symbol, edits)),
                     )
                 }
+            }
+
+            private fun reportClassMember(symbol: PhelSymbol) {
+                val spelling = PhelPhpInteropRewrite.classMemberSpelling(symbol)
+                holder.registerProblem(
+                    symbol,
+                    "[PHEL007] '${symbol.text}' is not accepted since Phel 1.0: php/ does not reach class members",
+                    ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+                    *listOfNotNull(spelling?.let { RespellClassMemberQuickFix(it) }).toTypedArray(),
+                )
             }
         }
     }
@@ -87,6 +103,20 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
                 document.replaceString(range.startOffset, range.endOffset, text)
             }
             documentManager.commitDocument(document)
+        }
+    }
+
+    private class RespellClassMemberQuickFix(private val spelling: String) : LocalQuickFix {
+
+        override fun getFamilyName(): String = "Replace removed interop form"
+
+        override fun getName(): String = "Replace with '$spelling'"
+
+        override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
+            val range = descriptor.psiElement.textRange
+            val document = descriptor.psiElement.containingFile.fileDocument
+            document.replaceString(range.startOffset, range.endOffset, spelling)
+            PsiDocumentManager.getInstance(project).commitDocument(document)
         }
     }
 

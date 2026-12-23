@@ -11,8 +11,8 @@ internal data class PhelEnclosingForm(val list: PhelList, val head: String)
 /**
  * Walks the list forms enclosing a completion position, innermost first.
  *
- * Both the parameter and the binding collectors need this walk but consume it differently: a
- * parameter list is found once and the search stops, whereas nested `let` forms all contribute, so
+ * Both the parameter and the binding collectors need this walk but consume it differently: the search
+ * for parameters stops at the first `defn` or `fn`, whereas nested `let` forms all contribute, so
  * the walk is a lazy sequence and the caller decides when to stop.
  */
 internal object PhelEnclosingForms {

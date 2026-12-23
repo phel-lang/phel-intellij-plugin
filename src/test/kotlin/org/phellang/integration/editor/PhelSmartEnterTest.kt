@@ -53,6 +53,11 @@ class PhelSmartEnterTest : PhelIntegrationTestCase() {
         assertEquals("(println \"(unclosed\")", completed("(println \"(unclosed\"<caret>"))
     }
 
+    fun testIgnoresBracketsInAHashComment() {
+        assertEquals("(println (inc 1)) #! ((((", completed("(println (inc 1) #! ((((<caret>"))
+        assertEquals("(println a#!b)", completed("(println a#!b<caret>"))
+    }
+
     /** Brackets in a comment are prose: one list is open here, not five. */
     fun testIgnoresBracketsInAComment() {
         assertEquals("(println (inc 1)) ; ((((", completed("(println (inc 1) ; ((((<caret>"))

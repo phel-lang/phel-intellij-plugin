@@ -24,7 +24,6 @@ object PhelProjectNamespaceFinder {
         "bench" to "phel.bench",
         "cli" to "phel.cli",
         "core" to "phel.core",
-        "debug" to "phel.debug",
         "edn" to "phel.edn",
         "html" to "phel.html",
         "http" to "phel.http",
@@ -61,15 +60,18 @@ object PhelProjectNamespaceFinder {
     )
 
     private const val STANDARD_LIBRARY_PREFIX = "phel."
+    private const val CORE = "core"
+
+    private const val CLOJURE_PREFIX = "clojure."
+    private const val CLOJURE_SET = "clojure.set"
 
     val STANDARD_LIBRARY_NAMESPACES: Set<String> =
         STANDARD_LIBRARY_SHORT_TO_FULL.values.toSet() + EXTRA_STANDARD_LIBRARY_NAMESPACES
 
     fun namespaceExists(project: Project, fullNamespace: String): Boolean {
+        if (isStandardLibrary(fullNamespace)) return true
+
         val normalized = PhelNamespaceUtils.normalizeNamespace(fullNamespace)
-        if (normalized in STANDARD_LIBRARY_NAMESPACES) {
-            return true
-        }
 
         return findAllProjectNamespaces(project).any {
             PhelNamespaceUtils.normalizeNamespace(it) == normalized
@@ -93,8 +95,22 @@ object PhelProjectNamespaceFinder {
         return if (cut < 0) fullNamespace else fullNamespace.substring(cut + 1)
     }
 
-    fun isStandardLibrary(fullNamespace: String): Boolean {
-        return PhelNamespaceUtils.normalizeNamespace(fullNamespace) in STANDARD_LIBRARY_NAMESPACES
+    fun isStandardLibrary(fullNamespace: String): Boolean = standardLibraryNamespaceOf(fullNamespace) != null
+
+    /**
+     * The stdlib namespace [namespace] names, or null for any other. Clojure's names stand for Phel's
+     * (`FrameworkNamespaces::clojureTarget`): `clojure.string` is `phel.string`, and `clojure.set`, whose
+     * functions Phel keeps in core, is `phel.core`.
+     */
+    fun standardLibraryNamespaceOf(namespace: String): String? {
+        val normalized = PhelNamespaceUtils.normalizeNamespace(namespace)
+        val target = when {
+            normalized == CLOJURE_SET -> STANDARD_LIBRARY_PREFIX + CORE
+            normalized.startsWith(CLOJURE_PREFIX) -> STANDARD_LIBRARY_PREFIX + normalized.removePrefix(CLOJURE_PREFIX)
+            else -> normalized
+        }
+
+        return target.takeIf { it in STANDARD_LIBRARY_NAMESPACES }
     }
 
     /**
@@ -104,9 +120,16 @@ object PhelProjectNamespaceFinder {
      * stays, as in `api.json` since Phel 1.0.0-rc3: `phel.http-client`'s functions are `http-client/get`.
      */
     fun registryNamespaceOf(namespace: String): String? =
-        PhelNamespaceUtils.normalizeNamespace(namespace)
-            .takeIf { it in STANDARD_LIBRARY_NAMESPACES }
-            ?.removePrefix(STANDARD_LIBRARY_PREFIX)
+        standardLibraryNamespaceOf(namespace)?.removePrefix(STANDARD_LIBRARY_PREFIX)
+
+    /**
+     * The registry's name for [name] of [namespace]: `string/join`, or bare for core. [namespace] is a stdlib
+     * namespace, or a qualifier no require accounts for, taken as the registry namespace it spells.
+     */
+    fun registryNameOf(namespace: String, name: String): String {
+        val registryNamespace = registryNamespaceOf(namespace) ?: namespace
+        return if (registryNamespace == CORE) name else "$registryNamespace/$name"
+    }
 
     fun getStandardLibraryFullNamespace(shortName: String): String? {
         return STANDARD_LIBRARY_SHORT_TO_FULL[shortName.lowercase()]

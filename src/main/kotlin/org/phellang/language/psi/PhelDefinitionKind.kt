@@ -19,7 +19,7 @@ package org.phellang.language.psi
  */
 enum class PhelDefinitionKind(val noun: String, val keywords: Set<String>) {
     VARIABLE("variable", setOf("def", "def-", "defonce")),
-    FUNCTION("function", setOf("defn", "defn-")),
+    FUNCTION("function", setOf("defn", "defn-", "deftrace")),
     MACRO("macro", setOf("defmacro", "defmacro-")),
     STRUCT("struct", setOf("defstruct", "defstruct*")),
     INTERFACE("interface", setOf("definterface", "definterface*")),
@@ -29,7 +29,8 @@ enum class PhelDefinitionKind(val noun: String, val keywords: Set<String>) {
     RECORD("record", setOf("defrecord")),
     TYPE("type", setOf("deftype")),
     MULTIMETHOD("multimethod", setOf("defmulti")),
-    TEST("test", setOf("deftest")),
+    TEST("test", setOf("deftest", "defspec")),
+    BENCHMARK("benchmark", setOf("defbench")),
     DECLARATION("declaration", setOf("declare"));
 
     companion object {

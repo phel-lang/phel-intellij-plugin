@@ -5,7 +5,7 @@ import org.phellang.core.highlighting.PhelAnnotationConstants.PHP_INTEROP
 import org.phellang.language.psi.PhelInteropShorthands
 
 /**
- * Explicitly qualified interop: `php/aget`, `php/->`, `php/new`, the `php/` operators.
+ * Explicitly qualified interop: `php/strlen`, `php/aget`, the `php/` operators.
  *
  * Kept ahead of [InteropShorthandRule] so the common case never triggers the `(:use ...)` scan.
  */
@@ -27,7 +27,7 @@ object InteropShorthandRule : PhelHighlightRule {
 }
 
 /**
- * The class argument of `(new ClassName ...)` / `(php/new ClassName ...)`.
+ * The class argument of `(new ClassName ...)`.
  *
  * Gated on the text actually looking like a PHP class: without that, a user-defined macro named
  * `new` would have its first argument painted as interop.

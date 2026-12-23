@@ -99,7 +99,6 @@ class PhelProjectNamespaceFinderTest {
                 "phel.bench",
                 "phel.cli",
                 "phel.core",
-                "phel.debug",
                 "phel.edn",
                 "phel.html",
                 "phel.http",

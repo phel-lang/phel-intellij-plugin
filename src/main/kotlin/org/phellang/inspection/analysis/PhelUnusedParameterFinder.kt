@@ -36,17 +36,13 @@ internal object PhelUnusedParameterFinder {
         val used = PhelSymbolTexts.of(body)
 
         return PhelDestructuringAnalyzer.parameterSymbols(parameters)
-            .filterNot { isIntentionallyUnused(it.text) }
-            .filter { it.text !in used }
+            .filterNot { isIntentionallyUnused(PhelDestructuringAnalyzer.localNameOf(it)) }
+            .filter { PhelDestructuringAnalyzer.localNameOf(it) !in used }
     }
 
     /**
      * A leading `_` marks a deliberate throwaway, and `&` introduces a rest parameter. A destructured
      * parameter is checked name by name: `[{n :name}]` reports `n` when the body never reads it.
      */
-    private fun isIntentionallyUnused(name: String?): Boolean {
-        if (name == null) return true
-
-        return name.startsWith("_") || name.startsWith("&")
-    }
+    private fun isIntentionallyUnused(name: String): Boolean = name.startsWith("_") || name.startsWith("&")
 }

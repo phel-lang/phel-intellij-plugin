@@ -11,6 +11,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
+import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
 /** Everything about function parameters: locating the parameter vector, and naming what it binds. */
@@ -38,30 +39,41 @@ internal object PhelParameterAnalyzer {
         return text == REST_MARKER || PhelDestructuringAnalyzer.declares(bindingVector, symbol)
     }
 
-    /** The parameter names visible to [symbol] from its enclosing function, empty when outside one. */
-    fun parametersInScopeOf(symbol: PhelSymbol): Set<String> {
-        val function = enclosingFunction(symbol) ?: return emptySet()
-        return parameterNamesOf(function)
-    }
+    /** The parameter names visible to [symbol] from the functions around it, empty when outside one. */
+    fun parametersInScopeOf(symbol: PhelSymbol): Set<String> =
+        PhelFormWalker.enclosingLists(symbol).filter(::declaresParameters).flatMapTo(mutableSetOf(), ::parameterNamesOf)
 
     /**
      * The parameter vector a function-defining form declares.
      *
-     * `fn` carries it at index 1; `defn` and friends carry the first vector after the name, past any
-     * docstring or metadata — `(defn name "doc" {:meta} [params] …)`.
+     * `fn` carries it first, or after the name it may give itself, `(fn self [params] …)`; `defn` and
+     * friends carry the first vector after the name, past any docstring or metadata;
+     * `(defn name "doc" {:meta} [params] …)`. `(defmethod name :dispatch [params] …)` has it fourth.
      */
     @JvmStatic
     fun findParameterVector(functionList: PhelList): PhelVec? {
-        val children = functionList.children
+        val children = functionList.forms
         val functionType = children.firstOrNull()?.let(PhelFormWalker::symbolTextOf) ?: return null
 
         return when (functionType) {
-            "fn" -> children.getOrNull(1)?.let(PhelFormWalker::vectorOf)
-            "defn", "defn-", "defmacro", "defmacro-" ->
-                children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(PhelFormWalker::vectorOf)
-
-            else -> null
+            "fn" -> vectorAt(children, if (selfNameOf(functionList) == null) 1 else 2)
+            in FUNCTION_DEFINING_FORMS -> children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(::vectorIn)
+            DEFMETHOD -> vectorAt(children, 3)
+            ARE -> vectorAt(children, 1)
+            else -> if (isNamedFunction(functionList)) vectorAt(children, 1) else null
         }
+    }
+
+    private fun vectorAt(forms: List<PhelForm>, index: Int): PhelVec? = forms.getOrNull(index)?.let(::vectorIn)
+
+    private fun vectorIn(form: PsiElement): PhelVec? = PhelFormWalker.unwrapped(form) as? PhelVec
+
+    /** The `self` of `(fn self [x] …)`, the name the function has in its own body, or null for an anonymous one. */
+    fun selfNameOf(functionList: PhelList): PhelSymbol? {
+        val forms = functionList.forms
+        if (forms.firstOrNull()?.let(PhelFormWalker::symbolTextOf) != "fn") return null
+
+        return PhelPsiUtils.asSymbol(forms.getOrNull(1))
     }
 
     /**
@@ -87,32 +99,36 @@ internal object PhelParameterAnalyzer {
         parameterVectorsOf(functionList).flatMapTo(mutableSetOf()) { namesIn(it) }
 
     /**
-     * Every parameter vector [functionList] declares: the single-arity one sitting directly in the
-     * list, and the head vector of each `([params] body)` arity list of a multi-arity form.
+     * Every parameter vector [functionList] declares: the one sitting directly in the list, or else the
+     * head vector of each `([params] body)` arity list. A function has one or the other, so `([1 2] 0)` in
+     * the body of the first kind is a call.
      */
     fun parameterVectorsOf(functionList: PhelList): List<PhelVec> {
-        val vectors = ArrayList<PhelVec>()
-
-        findParameterVector(functionList)?.let(vectors::add)
+        findParameterVector(functionList)?.let { return listOf(it) }
 
         // An arity list's *head* must itself be the vector: a deep search would also claim the
         // parameter vector of a call like `((fn [x] x) m)` sitting in the body.
-        functionList.children
+        return functionList.forms
             .mapNotNull { PhelFormWalker.unwrapped(it) as? PhelList }
-            .mapNotNull { arity -> arity.children.firstOrNull()?.let { PhelFormWalker.unwrapped(it) as? PhelVec } }
-            .forEach(vectors::add)
+            .mapNotNull { arity -> arity.forms.firstOrNull()?.let(::vectorIn) }
+    }
 
-        return vectors
+    /** The parameter vectors of [functionList] whose names [element] sees: of several arities, only the one it is in. */
+    fun parameterVectorsAround(element: PsiElement, functionList: PhelList): List<PhelVec> {
+        if (!declaresParameters(functionList)) return emptyList()
+
+        return parameterVectorsOf(functionList).filter { vector ->
+            PsiTreeUtil.isAncestor(PhelFormWalker.enclosingLists(vector).first(), element, false)
+        }
     }
 
     /** Every name the vector binds, destructured ones included; `&` marks a rest parameter rather than naming one. */
     private fun namesIn(paramVec: PhelVec): List<String> =
-        PhelDestructuringAnalyzer.parameterSymbols(paramVec).mapNotNull { it.text }.filter { it.isNotEmpty() }
+        PhelDestructuringAnalyzer.parameterNames(paramVec).filter { it.isNotEmpty() }
 
     private const val REST_MARKER = "&"
-
-    private fun enclosingFunction(symbol: PhelSymbol): PhelList? = PhelFormWalker.enclosingLists(symbol)
-        .firstOrNull { PhelFormWalker.headText(it) in FUNCTION_DEFINING_FORMS }
+    private const val DEFMETHOD = "defmethod"
+    private const val ARE = "are"
 
     /**
      * True when [paramVec] is a function's parameter vector rather than an ordinary vector in its
@@ -120,44 +136,28 @@ internal object PhelParameterAnalyzer {
      * inside a multi-arity form — `(defn name ([] body) ([x] body))`.
      */
     fun isParameterVector(paramVec: PhelVec): Boolean {
-        val immediate = PsiTreeUtil.getParentOfType(paramVec, PhelList::class.java) ?: return false
-        val immediateForms = PsiTreeUtil.getChildrenOfType(immediate, PhelForm::class.java) ?: return false
-        val head = immediateForms.firstOrNull()?.let(PhelFormWalker::symbolTextOf)
+        val list = PhelFormWalker.enclosingLists(paramVec).firstOrNull() ?: return false
+        if (declaresParameters(list) && findParameterVector(list) === paramVec) return true
+        if (list.forms.firstOrNull()?.let(::vectorIn) !== paramVec) return false
+        val function = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false
 
-        if (head in FUNCTION_DEFINING_FORMS) {
-            return when (head) {
-                "fn" -> PhelFormWalker.isSameOrWrapperOf(immediateForms.getOrNull(1), paramVec)
-                else -> isDefnParameterVector(immediateForms, paramVec)
-            }
-        }
-
-        // Multi-arity: paramVec heads an arity list whose parent is the function-defining form.
-        if (PhelFormWalker.isSameOrWrapperOf(immediateForms.firstOrNull(), paramVec)) {
-            val outer = PsiTreeUtil.getParentOfType(immediate, PhelList::class.java) ?: return false
-            val outerForms = PsiTreeUtil.getChildrenOfType(outer, PhelForm::class.java) ?: return false
-            return outerForms.firstOrNull()?.let(PhelFormWalker::symbolTextOf) in FUNCTION_DEFINING_FORMS
-        }
-
-        return false
+        return declaresParameters(function) && parameterVectorsOf(function).any { it === paramVec }
     }
 
     /**
-     * The parameter vector of a `defn` is the first form after the name that is not a docstring or a
-     * metadata map. Anything else standing there means [targetVec] lives in the body.
-     *
-     * This used to bail on meeting *any* vector among the descendants of an earlier form, so the
-     * `["update-in" "assoc"]` inside a `{:see-also ...}` map ended the search and the parameters of
-     * every documented `defn` in the standard library went unrecognised — unhighlighted, unresolved
-     * and unrenameable.
+     * True for a list that takes parameters: a `defn` or a `fn`, a `defmethod`, the `are` of a test, and a
+     * function without such a word in front, `(area [this] ...)` in a type or `(twice [x] ...)` in a `letfn`.
      */
-    private fun isDefnParameterVector(forms: Array<PhelForm>, targetVec: PhelVec): Boolean {
-        for (form in forms.drop(2)) {
-            if (PhelFormWalker.isSameOrWrapperOf(form, targetVec)) return true
-            if (isSignaturePrelude(form)) continue
+    fun declaresParameters(list: PhelList): Boolean = when (PhelFormWalker.headText(list)) {
+        in FUNCTION_DEFINING_FORMS, DEFMETHOD, ARE -> true
+        else -> isNamedFunction(list)
+    }
 
-            return false
-        }
+    /** `(area [this] ...)` in a type and `(twice [x] ...)` in a `letfn` read like calls, and declare a function. */
+    fun isNamedFunction(list: PhelList): Boolean {
+        val holder = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false
+        if (PhelFormWalker.headText(holder) in PhelSpecialForms.METHOD_HOLDING) return list.parent === holder
 
-        return false
+        return PhelNamedLocals.isLetfnFunction(list)
     }
 }

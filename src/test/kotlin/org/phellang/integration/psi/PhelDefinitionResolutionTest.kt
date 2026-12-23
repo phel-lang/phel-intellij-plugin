@@ -77,4 +77,34 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
         assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn f [] (let [lb 1] (lb)))", "lb"))
         assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn helper [] 1)\n(defn g [] (helper))", "helper"))
     }
+
+    /** The functions a type defines, which lead to the name they come from. */
+    fun testFunctionsOfATypeResolve() {
+        val cases = listOf(
+            "(defrecord Person [name])" to "->Person",
+            "(defrecord Person [name])" to "map->Person",
+            "(defrecord Person [name])" to "Person?",
+            "(deftype Point [x y])" to "->Point",
+            "(deftype Point [x y])" to "Point?",
+            "(defstruct pt [x y])" to "pt?",
+            "(defenum Suit :hearts :spades)" to "Suit?",
+            "(defexception my-error)" to "my-error?",
+            "(defprotocol Shape (area [this]))" to "area",
+            "(definterface Named (full-name [this]))" to "full-name",
+        )
+
+        for ((definition, name) in cases) {
+            assertEquals("$name comes from $definition", 2, resolvedLineOf("(ns my.app)\n$definition\n(defn user [x] ($name x))", name))
+        }
+    }
+
+    fun testAFunctionAnotherKindOfTypeHasDoesNotResolve() {
+        assertNull(resolvedLineOf("(ns my.app)\n(defstruct pt [x y])\n(defn user [x] (->pt x))", "->pt"))
+        assertNull(resolvedLineOf("(ns my.app)\n(deftype Point [x y])\n(defn user [x] (map->Point x))", "map->Point"))
+    }
+
+    fun testTracedFunctionsAndBenchmarksResolve() {
+        assertEquals(2, resolvedLineOf("(ns my.app)\n(deftrace traced [x] x)\n(traced 1)", "traced"))
+        assertEquals(2, resolvedLineOf("(ns my.app)\n(defbench sorting (sort [2 1]))\n(sorting)", "sorting"))
+    }
 }

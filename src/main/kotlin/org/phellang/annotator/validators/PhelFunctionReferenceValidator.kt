@@ -7,6 +7,8 @@ import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.files.PhelFile
 
 object PhelFunctionReferenceValidator {
@@ -19,13 +21,13 @@ object PhelFunctionReferenceValidator {
         val functionName = PhelPsiUtils.getName(symbol) ?: return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
-        if (isPhpClassInterop(text, file)) return emptyList()
+        if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
 
         val resolvedNamespace = PhelNamespaceUtils.extractAliasMap(file)[qualifier] ?: qualifier
         if (resolves(file, qualifier, resolvedNamespace, functionName)) return emptyList()
 
         // An unknown namespace is the namespace validator's problem, not this one's.
-        if (!isNamespaceKnown(file, symbol, qualifier, resolvedNamespace)) return emptyList()
+        if (!isNamespaceKnown(file, symbol, qualifier, resolvedNamespace) || !PhelReadForms.isRead(symbol)) return emptyList()
 
         // The namespace is real, so the function name itself is wrong — and only the user can say
         // what they meant, which is why no fix is offered.
@@ -49,27 +51,11 @@ object PhelFunctionReferenceValidator {
         val mayBeStandardLibrary = imported == null || PhelProjectNamespaceFinder.isStandardLibrary(imported)
         // A stdlib namespace in full, required or as written, is filed under its registry name:
         // `phel.string/split` is `string/split`, and `phel.schema.coercer :as c` is `schema.coercer`.
-        val registryNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(imported ?: qualifier) ?: resolvedNamespace
+        val namespace = (imported ?: qualifier).takeIf(PhelProjectNamespaceFinder::isStandardLibrary) ?: resolvedNamespace
+        val registryName = PhelProjectNamespaceFinder.registryNameOf(namespace, functionName)
 
-        return (mayBeStandardLibrary && existsInStandardLibrary(registryNamespace, functionName)) ||
+        return (mayBeStandardLibrary && PhelFunctionRegistry.getFunction(registryName) != null) ||
                 existsInProjectSymbols(file, qualifier, functionName)
-    }
-
-    private fun existsInStandardLibrary(namespace: String, functionName: String): Boolean {
-        val canonicalName = "$namespace/$functionName"
-        if (PhelFunctionRegistry.getFunction(canonicalName) != null) {
-            return true
-        }
-
-        val fullNamespace = PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(namespace)
-        if (fullNamespace != null) {
-            val fullName = "$fullNamespace/$functionName"
-            if (PhelFunctionRegistry.getFunction(fullName) != null) {
-                return true
-            }
-        }
-
-        return false
     }
 
     private fun existsInProjectSymbols(file: PhelFile, qualifier: String, functionName: String): Boolean =

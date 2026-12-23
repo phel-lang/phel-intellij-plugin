@@ -41,6 +41,12 @@ public class PhelMetadataImpl extends PhelMetadataMixin implements PhelMetadata 
 
   @Override
   @Nullable
+  public PhelReaderConditional getReaderConditional() {
+    return findChildByClass(PhelReaderConditional.class);
+  }
+
+  @Override
+  @Nullable
   public PhelSymbol getSymbol() {
     return findChildByClass(PhelSymbol.class);
   }

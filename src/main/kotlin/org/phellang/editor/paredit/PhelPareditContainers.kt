@@ -1,5 +1,6 @@
 package org.phellang.editor.paredit
 
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
@@ -10,6 +11,7 @@ import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelReaderConditional
 import org.phellang.language.psi.PhelReaderConditionalSplice
 import org.phellang.language.psi.PhelSet
+import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.PhelVec
 
 internal object PhelPareditContainers {
@@ -28,6 +30,14 @@ internal object PhelPareditContainers {
             current = current.parent
         }
         return null
+    }
+
+    /** What opens [container]: its first token, or both the namespace and the brace of `#:app{...}`. */
+    fun openerOf(container: PsiElement): TextRange {
+        val first = container.firstChild
+        if (first.node.elementType != PhelTypes.NS_MAP_PREFIX) return first.textRange
+
+        return TextRange(first.textRange.startOffset, first.nextSibling.textRange.endOffset)
     }
 
     fun findFormAtCaret(file: PsiFile, offset: Int): PhelForm? {
