@@ -23,7 +23,7 @@ jobs:
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
-          tool-cache: false
+          preinstalled-runtimes: false
           large-packages: false
 
       # Check out the current repository
@@ -53,7 +53,7 @@ jobs:
           VERSION="$(grep -E '^version = ' build.gradle.kts | head -1 | cut -d'"' -f2)"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # The current version's changelog section, falling back to Unreleased when it is not
-          # promoted yet (matches patchPluginXml's changeNotes logic in build.gradle.kts).
+          # promoted yet (as the platform plugin does for the change notes).
           CHANGELOG="$(./gradlew getChangelog --no-header --console=plain -q 2>/dev/null \
             || ./gradlew getChangelog --unreleased --no-header --console=plain -q 2>/dev/null || true)"
           {
@@ -83,23 +83,12 @@ jobs:
           fi
           echo "Plugin project configuration is clean."
 
-      # Prepare plugin archive content for creating artifact
-      - name: Prepare Plugin Artifact
-        id: artifact
-        shell: bash
-        run: |
-          cd ${{ github.workspace }}/build/distributions
-          FILENAME=`ls *.zip`
-          unzip "$FILENAME" -d content
-
-          echo "filename=${FILENAME:0:-4}" >> $GITHUB_OUTPUT
-
-      # Store an already-built plugin as an artifact for downloading
+      # The zip itself, ready for Settings > Plugins > Install Plugin from Disk
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.artifact.outputs.filename }}
-          path: ./build/distributions/content/*/*
+          path: ./build/distributions/*.zip
+          archive: false
 
   # Run tests and upload a code coverage report
   test:
@@ -112,7 +101,7 @@ jobs:
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
-          tool-cache: false
+          preinstalled-runtimes: false
           large-packages: false
 
       # Check out the current repository
@@ -164,7 +153,7 @@ jobs:
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
-          tool-cache: false
+          preinstalled-runtimes: false
           large-packages: false
 
       # Check out the current repository
