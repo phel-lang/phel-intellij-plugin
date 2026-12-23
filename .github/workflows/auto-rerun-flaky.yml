@@ -39,10 +39,11 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-          # Mirrors .github/scripts/gradle-retry.sh: the bundled-plugin race plus transient IDE
-          # download/resolution failures. A fresh runner clears both; a real test/compile error
-          # matches neither and is left to surface.
-          SIGNATURE: 'ClosedFileSystemException|Could not find bundled plugin with ID|Could not resolve idea:idea|Read timed out|Premature end of Content-Length'
+          # What .github/scripts/gradle-retry.sh retries and can still lose to: the bundled-plugin
+          # race, transient IDE download/resolution failures, and a repository's rate limit (429),
+          # which outlasts the in-job retries. A real test/compile error matches none of them and is
+          # left to surface.
+          SIGNATURE: 'ClosedFileSystemException|Could not find bundled plugin with ID|Could not resolve idea:idea|Read timed out|Premature end of Content-Length|Received status code 429'
         run: |
           set -euo pipefail
           echo "Build run $RUN_ID failed on attempt $ATTEMPT. Inspecting its logs for a transient signature."
@@ -61,7 +62,10 @@ jobs:
             exit 0
           fi
 
-          if unzip -p logs.zip | grep -qE "$SIGNATURE"; then
+          # Not piped: `grep -q` stops at the first match, and under `pipefail` the unzip it cuts off
+          # would turn a match into a miss.
+          unzip -p logs.zip > logs.txt || echo "::warning::Could not read all the logs for run $RUN_ID."
+          if grep -qE "$SIGNATURE" logs.txt; then
             echo "Transient signature found. Re-running failed jobs on a fresh runner (attempt $((ATTEMPT + 1)))."
             gh run rerun "$RUN_ID" --failed --repo "$REPO"
           else
