@@ -40,9 +40,14 @@ object PhpDocParser {
     // Bare global function names only: skips class methods (Foo::bar), operators and other odd refnames.
     private val FUNCTION_NAME = Regex("[a-z_][a-z0-9_]*", RegexOption.IGNORE_CASE)
 
+    // Documented, but __halt_compiler is a syntax error in the code Phel compiles to, and PHP no longer has
+    // ob_iconv_handler.
+    private val NOT_CALLABLE = setOf("__halt_compiler", "ob_iconv_handler")
+
     fun parse(xml: String, extension: String): PhpFunctionDoc? {
         val name = REFNAME.find(xml)?.groupValues?.get(1)?.let(::stripTags)?.trim() ?: return null
-        if (!FUNCTION_NAME.matches(name) || REMOVED_FUNCTION.containsMatchIn(xml)) return null
+        if (!FUNCTION_NAME.matches(name) || name in NOT_CALLABLE) return null
+        if (REMOVED_FUNCTION.containsMatchIn(xml)) return null
 
         val summary = REFPURPOSE.find(xml)?.groupValues?.get(1)?.let(::plainText) ?: return null
         if (summary.isBlank()) return null

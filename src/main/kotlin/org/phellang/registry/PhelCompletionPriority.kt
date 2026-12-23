@@ -41,6 +41,7 @@ enum class PhelCompletionPriority(val value: Double) {
     PHP_INTEROP(15.0),
     BASE64_FUNCTIONS(12.0),
     PROJECT_SYMBOLS(10.0),
+    PHP_NATIVE_FUNCTIONS(8.0),
 
     // Should appear last
     DEPRECATED_FUNCTIONS(1.0);

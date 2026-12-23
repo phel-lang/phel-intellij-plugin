@@ -205,6 +205,12 @@ class PhpDocParserTest {
     """.trimIndent()
 
     @Test
+    fun `leaves out documented functions that Phel cannot call`() {
+        assertNull(PhpDocParser.parse(deprecatedPage("__halt_compiler"), "misc"))
+        assertNull(PhpDocParser.parse(deprecatedPage("ob_iconv_handler"), "iconv"))
+    }
+
+    @Test
     fun `skips class methods (refname contains a scope resolution)`() {
         val xml = """
             <refnamediv><refname>DateTime::format</refname><refpurpose>Formats the date</refpurpose></refnamediv>
