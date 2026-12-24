@@ -21,10 +21,11 @@ object PhelCommentAnalyzer {
         val hasAnonFunction = ANON_FN_MARKER in text
     }
 
-    fun isCommentedOutByFormComment(element: PsiElement): Boolean {
-        if (!markersIn(element.containingFile).hasFormComment) return false
+    /** The form that `#_` discards and that [element] is or stands in, or null. */
+    fun discardedFormAround(element: PsiElement): PhelForm? {
+        if (!markersIn(element.containingFile).hasFormComment) return null
 
-        return PhelPsiUtils.isDiscardedByFormComment(element)
+        return PhelPsiUtils.discardedFormAround(element)
     }
 
     fun isInsideAnonFunction(element: PsiElement): Boolean {

@@ -54,12 +54,6 @@ object PhelAnnotationConstants {
         )
     }
 
-    val KEYWORD: TextAttributesKey by lazy {
-        TextAttributesKey.createTextAttributesKey(
-            "PHEL_SEMANTIC_KEYWORD", DefaultLanguageHighlighterColors.INSTANCE_FIELD
-        )
-    }
-
     val REGULAR_SYMBOL: TextAttributesKey by lazy {
         TextAttributesKey.createTextAttributesKey(
             "PHEL_REGULAR_SYMBOL", DefaultLanguageHighlighterColors.LOCAL_VARIABLE

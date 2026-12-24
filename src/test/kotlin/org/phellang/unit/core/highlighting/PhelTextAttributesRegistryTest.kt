@@ -44,7 +44,7 @@ class PhelTextAttributesRegistryTest {
             PhelTextAttributesRegistry.COMMENT to "PHEL_COMMENT",
             PhelTextAttributesRegistry.STRING to "PHEL_STRING",
             PhelTextAttributesRegistry.NUMBER to "PHEL_NUMBER",
-            PhelTextAttributesRegistry.KEYWORD to "PHEL_KEYWORD",
+            PhelTextAttributesRegistry.KEYWORD to "PHEL_SEMANTIC_KEYWORD",
             PhelTextAttributesRegistry.BOOLEAN to "PHEL_BOOLEAN",
             PhelTextAttributesRegistry.NIL_LITERAL to "PHEL_NIL",
             PhelTextAttributesRegistry.NAN_LITERAL to "PHEL_NAN",

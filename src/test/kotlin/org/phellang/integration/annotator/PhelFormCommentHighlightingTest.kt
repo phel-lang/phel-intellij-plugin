@@ -45,6 +45,14 @@ class PhelFormCommentHighlightingTest : PhelIntegrationTestCase() {
     fun testNestedDiscardInsideDiscardedForm() =
         assertDiscarded("(list #_(a #_b c) d)", "a", "b", "c")
 
+    fun testAFormIsPaintedOnceAndNotForEachElementInIt() {
+        myFixture.configureByText("a.phel", "#_(defn alpha [x] {:a (inc x) :b [1 2 3]})\n(list #_#_beta \"b\" gamma)")
+
+        val painted = myFixture.doHighlighting().filter { it.forcedTextAttributesKey == COMMENTED_OUT_FORM }
+
+        assertSameElements(painted.map { it.text }, "(defn alpha [x] {:a (inc x) :b [1 2 3]})", "beta", "\"b\"")
+    }
+
     fun testFileWithoutAnyDiscardGreysNothing() = assertDiscarded("(list alpha beta)")
 
     private fun assertDiscarded(source: String, vararg expected: String) {
@@ -52,7 +60,7 @@ class PhelFormCommentHighlightingTest : PhelIntegrationTestCase() {
         val symbols = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
 
         val analyzerVerdict = symbols
-            .filter { PhelCommentAnalyzer.isCommentedOutByFormComment(it) }
+            .filter { PhelCommentAnalyzer.discardedFormAround(it) != null }
             .map { it.text }
         assertEquals("analyzer verdict for `$source`", expected.toList(), analyzerVerdict)
 

@@ -51,13 +51,16 @@ object PhelPsiUtils {
     }
 
     /** True when [element] is a form that `#_` discards, or is anywhere inside one. */
-    fun isDiscardedByFormComment(element: PsiElement): Boolean {
+    fun isDiscardedByFormComment(element: PsiElement): Boolean = discardedFormAround(element) != null
+
+    /** The form that `#_` discards and that [element] is or stands in, or null. */
+    fun discardedFormAround(element: PsiElement): PhelForm? {
         var current: PsiElement? = element
         while (current != null && current !is PsiFile) {
-            if (current is PhelForm && isDiscardedInParent(current)) return true
+            if (current is PhelForm && isDiscardedInParent(current)) return current
             current = current.parent
         }
-        return false
+        return null
     }
 
     private fun isDiscardedInParent(form: PhelForm): Boolean = activeForms(form.parent).none { it === form }
