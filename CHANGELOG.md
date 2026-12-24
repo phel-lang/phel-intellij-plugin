@@ -33,6 +33,29 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 - PHP functions that can be called in several ways show every form. `php/strtr`, `php/array_keys`, `php/implode`,
   `php/strtok`, `php/setlocale`, `php/max` and `php/min` showed only the first one.
+- New Phel files start with `(ns app.main)`; they used the deprecated `(ns app\main)`.
+- A require that completion or a quick-fix adds, and the namespace a quick-fix suggests, are written with dots, such as
+  `app.util`, also when the file of that namespace still says `(ns app\util)`.
+- Completing `string/join` adds `(:require phel.string)` in a file that requires a namespace of your own with the same
+  last part under an alias, such as `(:require app.string :as s)`. The require was missing.
+- Go to declaration on `s/join` with `(:require app.string :as s)` opens your function. It went to the one in
+  `phel.string` first.
+- Go to declaration works on a Clojure name in a require, such as `(:require clojure.string)`, and on core functions in
+  a project that contains `phel.core` itself, such as Phel's own repository.
+- A `phel.*` namespace that is newer than the plugin is no longer reported as missing in a `:require` when the project
+  has it under `vendor/`.
+- Hover on `json/encode` no longer shows the documentation of `phel.json` when `json` is the alias of another namespace.
+- Hover on a function of your own that is named like a core one, such as `update`, shows your documentation. It showed
+  the one of `phel.core`.
+- The check of the number of arguments uses the function of your file when it has the name of one that `:refer` brings
+  in, as Phel does.
+- Typing `ma` offers `map` in a file with an alias for `phel.core`, such as `(:require phel.core :as c)`. Completion
+  only knew it as `c/map`.
+- `set/union` is reported in a file with a plain `(:require clojure.set)`, which Phel does not know as `set`.
+- A function of your own is no longer reported as deprecated when it shares its name with a deprecated Phel function and
+  is called through an alias, as in `u/to-php-array`, or by a name that `:refer` brings in.
+- The warning on a deprecated core function that is called with its namespace, such as `core/to-php-array`, says since
+  when and what to use instead, and has the quick-fix.
 - Completion no longer offers PHP functions that PHP 8 removed, such as `php/each` and `php/create_function`.
 - A correct call to a `deftrace` function of another namespace is no longer reported, and completion and hover show
   its parameters. Calls to a function of another file that has no parameters written yet are no longer reported.

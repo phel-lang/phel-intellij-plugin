@@ -21,11 +21,11 @@ class PhelRequireImportsTest : PhelIntegrationTestCase() {
     private fun imported(ns: String): List<String> = PhelNamespaceUtils.extractImports(file(ns)).map { it.fullNamespace }
 
     fun testAVectorEntryKeepsItsAlias() {
-        assertEquals("util", PhelNamespaceUtils.extractAliasMap(file("(ns a.main\n  (:require [b.util :as u]))"))["u"])
+        assertEquals("b.util", PhelNamespaceUtils.importedNamespaceFor(file("(ns a.main\n  (:require [b.util :as u]))"), "u"))
     }
 
     fun testAnAliasAfterARefer() {
-        assertEquals("d", PhelNamespaceUtils.extractAliasMap(file("(ns a.main\n  (:require c.d :refer [x] :as cd))"))["cd"])
+        assertEquals("c.d", PhelNamespaceUtils.importedNamespaceFor(file("(ns a.main\n  (:require c.d :refer [x] :as cd))"), "cd"))
     }
 
     fun testAReferVectorIsNotAnImportedNamespace() {
@@ -34,6 +34,15 @@ class PhelRequireImportsTest : PhelIntegrationTestCase() {
 
     fun testFlatAndVectorEntriesInOneClause() {
         assertEquals(listOf("a.b", "c.d", "e.f"), imported("(ns a.main\n  (:require [a.b :as ab] c.d :refer [x] e.f))"))
+    }
+
+    /** Phel loads `phel.core` for it, so without an alias it is `core/`, not `set/`. */
+    fun testClojureSetIsNotKnownAsSet() {
+        val file = file("(ns a.main\n  (:require clojure.set))")
+
+        assertNull(PhelNamespaceUtils.importedNamespaceFor(file, "set"))
+        assertEquals("clojure.set", PhelNamespaceUtils.importedNamespaceFor(file, "clojure.set"))
+        assertEquals("clojure.set", PhelNamespaceUtils.importedNamespaceFor(file("(ns a.main\n  (:require clojure.set :as set))"), "set"))
     }
 
     fun testADiscardedSpecIsNotImported() {

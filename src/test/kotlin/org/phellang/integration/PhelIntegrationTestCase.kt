@@ -1,6 +1,7 @@
 package org.phellang.integration
 
 import com.intellij.openapi.util.Disposer
+import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.phellang.indexing.PhelProjectSymbolIndex
 
@@ -23,6 +24,20 @@ import org.phellang.indexing.PhelProjectSymbolIndex
  * turned up in the next class's `getAllSymbols()` (#271).
  */
 abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
+
+    /** Runs [check] with a file of the Phel package in a `vendor/` that the project excludes, as most do. */
+    protected fun withExcludedPhelFile(name: String, text: String, check: () -> Unit) {
+        myFixture.addFileToProject("composer.json", "{}")
+        val file = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$name", text).virtualFile
+        val vendor = generateSequence(file) { it.parent }.first { it.name == "vendor" }
+        PsiTestUtil.addExcludedRoot(module, vendor)
+
+        try {
+            check()
+        } finally {
+            PsiTestUtil.removeExcludedRoot(module, vendor)
+        }
+    }
 
     override fun tearDown() {
         try {

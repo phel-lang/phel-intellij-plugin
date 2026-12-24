@@ -197,6 +197,21 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** The namespace is what is wrong, and the namespace validator says so. */
+    fun testACallThroughTheAliasOfAMissingNamespaceIsLeftToTheNamespaceValidator() {
+        val file = main("(ns app.main\n  (:require gone.string :as s))\n(s/nope 1)\n")
+
+        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "s/nope")))
+    }
+
+    /** Excluded files are not indexed, so the plugin cannot tell which functions the namespace has. */
+    fun testACallIntoAVendorNamespaceThePluginDoesNotListIsNotReported() =
+        withExcludedPhelFile("newer.phel", "(ns phel.newer)\n(defn go [] 1)\n") {
+            val file = main("(ns app.main\n  (:require phel.newer :as n))\n(n/go)\n")
+
+            assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "n/go")))
+        }
+
     fun testAliasCompletionOffersOnlyTheAliasedNamespace() {
         myFixture.configureByText("alias_completion.phel", "(ns app.main\n  (:require lib.util :as l))\n(l/<caret>)\n")
         myFixture.completeBasic()
@@ -248,6 +263,34 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
             assertDoesntContain(offered, "s/split")
             assertEquals(offered.toString(), 1, offered.count { it == "s/join" })
         }
+    }
+
+    /** `app.string :as s` leaves the name `string` free for `phel.string`, which still has to be required. */
+    fun testStdlibCompletionNextToAnAliasedNamesakeRequiresTheStdlib() {
+        myFixture.configureByText("aliased_namesake.phel", "(ns app.main\n  (:require app.string :as s))\n(string/upper-ca<caret>)\n")
+        myFixture.completeBasic()
+
+        assertTrue(myFixture.file.text, myFixture.file.text.contains("(string/upper-case)"))
+        assertTrue(myFixture.file.text, myFixture.file.text.contains("(:require phel.string)"))
+    }
+
+    /** Phel deprecated the backslash, so a require the plugin adds never has one. */
+    fun testCompletionRequiresANamespaceWithDotsHoweverItsFileSpellsIt() {
+        index(myFixture.addFileToProject("src/tools/paint.phel", "(ns tools\\paint)\n(defn brush [] 1)\n") as PhelFile)
+        myFixture.configureByText("dotted_completion.phel", "(ns app.main)\n(paint/bru<caret>)\n")
+        myFixture.completeBasic()
+
+        assertTrue(myFixture.file.text, myFixture.file.text.contains("(paint/brush)"))
+        assertTrue(myFixture.file.text, myFixture.file.text.contains("(:require tools.paint)"))
+    }
+
+    fun testTheImportQuickFixRequiresANamespaceWithDots() {
+        index(myFixture.addFileToProject("src/tools/paint.phel", "(ns tools\\paint)\n(defn brush [] 1)\n") as PhelFile)
+        myFixture.configureByText("dotted_import.phel", "(ns app.main)\n(tools\\paint/bru<caret>sh)\n")
+
+        myFixture.launchAction(myFixture.findSingleIntention("Import 'tools.paint'"))
+
+        myFixture.checkResult("(ns app.main\n  (:require tools.paint))\n(tools\\paint/brush)\n")
     }
 
     /** Editing `x.util` used to hide every other `*.util` namespace from completion. */
@@ -366,6 +409,14 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         val doc = hover(file, "s/join")
         assertTrue(doc, doc.contains("App join."))
         assertFalse(doc, doc.contains("Joins the elements of coll"))
+    }
+
+    /** `json` is `phel.string` here, which has no `encode`. */
+    fun testHoverThroughAnAliasDoesNotShowTheNamespaceTheAliasIsNamedLike() {
+        val file = main("(ns app.main\n  (:require phel.string :as json))\n(json/encode 1)\n")
+
+        val doc = hover(file, "json/encode")
+        assertFalse(doc, doc.contains("Encodes a Phel value to a JSON string"))
     }
 
     fun testHoverInsideAProjectReferVectorShowsItsOwnDocsNotTheStdlibs() {

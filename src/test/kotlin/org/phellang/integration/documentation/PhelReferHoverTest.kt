@@ -43,4 +43,30 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
         assertTrue("expected the project docstring, got: $doc", doc.contains("Project join."))
         assertFalse("not phel.string's docs: $doc", doc.contains("Joins the elements of coll"))
     }
+
+    fun testAReferredProjectFunctionNamedLikeACoreOneShowsItsOwnDocumentation() {
+        val tools = myFixture.addFileToProject(
+            "src/xhover/tools.phel", "(ns xhover.tools)\n(defn update \"Project update.\" [a] a)\n"
+        ) as PhelFile
+        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(tools)
+
+        val doc = hoverAtLast("(ns my.app\n  (:require xhover.tools :refer [update]))\n(defn f [] (update 1))\n", "update")
+
+        assertTrue("expected the project docstring, got: $doc", doc.contains("Project update."))
+    }
+
+    /** Phel warns that the file's `update` replaces the referred one, and calls the file's. */
+    fun testAFunctionOfTheFileHidesTheReferredOneOfItsName() {
+        val tools = myFixture.addFileToProject(
+            "src/xhover/tools.phel", "(ns xhover.tools)\n(defn update \"Project update.\" [a] a)\n"
+        ) as PhelFile
+        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(tools)
+        val source = "(ns my.app\n  (:require xhover.tools :refer [update]))\n" +
+            "(defn update \"The file's update.\" [a b] a)\n(defn f [] (update 1 2))\n"
+        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(myFixture.configureByText("refer_hover.phel", source) as PhelFile)
+
+        val doc = hoverAtLast(source, "update")
+
+        assertTrue("expected the file's docstring, got: $doc", doc.contains("The file's update."))
+    }
 }

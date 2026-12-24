@@ -56,6 +56,29 @@ class PhelImportValidatorTest : PhelIntegrationTestCase() {
         assertTrue(problems.toString(), problems.any { it.contains("does not exist") })
     }
 
+    /** Phel warns about the backslash form, so a fix must not write it. */
+    fun testSuggestsANamespaceWithDotsHoweverItsFileSpellsIt() {
+        myFixture.addFileToProject("src/spelling.phel", "(ns tools\\spelling)\n(defn go [] 1)\n")
+
+        val problems = problemsFor("(ns app.a\n  (:require other.spelling))\n(spelling/go)\n", "other.spelling")
+
+        assertEquals(listOf("Namespace 'other.spelling' does not exist. Did you mean 'tools.spelling'?"), problems)
+    }
+
+    /** A Phel release can add a namespace before the plugin lists it, and most projects exclude `vendor/`. */
+    fun testSaysNothingAboutANamespaceOfAnExcludedVendorFolder() =
+        withExcludedPhelFile("newer.phel", "(ns phel.newer)\n") {
+            assertEmpty(problemsFor("(ns app.a\n  (:require phel.newer))\n(newer/go)\n", "phel.newer"))
+            assertSize(1, problemsFor("(ns app.a\n  (:require phel.missing))\n(missing/go)\n", "phel.missing"))
+        }
+
+    fun testSaysNothingAboutAClojureNamespaceOfTheProject() {
+        myFixture.addFileToProject("src/clojure/data/csv.phel", "(ns clojure.data.csv)\n(defn read-csv [s] s)\n")
+
+        assertEmpty(problemsFor("(ns app.a\n  (:require clojure.data.csv :as csv))\n(csv/read-csv 1)\n", "clojure.data.csv"))
+        assertSize(1, problemsFor("(ns app.a\n  (:require clojure.data.xml :as xml))\n(xml/parse 1)\n", "clojure.data.xml"))
+    }
+
     fun testSaysNothingAboutAUsedStandardLibraryImport() {
         val problems = problemsFor(
             "(ns app\\a\n  (:require phel\\string))\n(string/join \", \" [1 2])\n",

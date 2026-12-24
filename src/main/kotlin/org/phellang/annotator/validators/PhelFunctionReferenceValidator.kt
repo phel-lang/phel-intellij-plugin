@@ -1,11 +1,12 @@
 package org.phellang.annotator.validators
 
-import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelInteropShorthands
+import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -23,11 +24,10 @@ object PhelFunctionReferenceValidator {
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
         if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
 
-        val resolvedNamespace = PhelNamespaceUtils.extractAliasMap(file)[qualifier] ?: qualifier
-        if (resolves(file, qualifier, resolvedNamespace, functionName)) return emptyList()
+        if (PhelStandardLibraryFunctions.namedBy(symbol) != null) return emptyList()
+        if (existsInProjectSymbols(file, qualifier, functionName)) return emptyList()
 
-        // An unknown namespace is the namespace validator's problem, not this one's.
-        if (!isNamespaceKnown(file, symbol, qualifier, resolvedNamespace) || !PhelReadForms.isRead(symbol)) return emptyList()
+        if (!knowsFunctionsOf(file, qualifier) || !PhelReadForms.isRead(symbol)) return emptyList()
 
         // The namespace is real, so the function name itself is wrong — and only the user can say
         // what they meant, which is why no fix is offered.
@@ -41,46 +41,23 @@ object PhelFunctionReferenceValidator {
     private fun isPhpClassInterop(text: String, file: PhelFile): Boolean =
         PhelInteropShorthands.isInteropShorthand(text, PhelNamespaceUtils.extractUsedClasses(file))
 
-    /**
-     * [resolvedNamespace] is the alias map's answer, a *short* namespace, which is how the registry is
-     * keyed. So the registry is asked only when the qualifier does not name a required project
-     * namespace: `app.string :as s` has no `s/split` just because `phel.string` does.
-     */
-    private fun resolves(file: PhelFile, qualifier: String, resolvedNamespace: String, functionName: String): Boolean {
-        val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
-        val mayBeStandardLibrary = imported == null || PhelProjectNamespaceFinder.isStandardLibrary(imported)
-        // A stdlib namespace in full, required or as written, is filed under its registry name:
-        // `phel.string/split` is `string/split`, and `phel.schema.coercer :as c` is `schema.coercer`.
-        val namespace = (imported ?: qualifier).takeIf(PhelProjectNamespaceFinder::isStandardLibrary) ?: resolvedNamespace
-        val registryName = PhelProjectNamespaceFinder.registryNameOf(namespace, functionName)
-
-        return (mayBeStandardLibrary && PhelFunctionRegistry.getFunction(registryName) != null) ||
-                existsInProjectSymbols(file, qualifier, functionName)
-    }
-
     private fun existsInProjectSymbols(file: PhelFile, qualifier: String, functionName: String): Boolean =
         PhelProjectSymbolIndex.getInstance(file.project).findQualified(file, qualifier, functionName) != null
 
-    private fun isNamespaceKnown(file: PhelFile, symbol: PhelSymbol, qualifier: String, resolvedNamespace: String): Boolean {
-        val named = PhelNamespaceUtils.importedNamespaceFor(file, qualifier) ?: qualifier
-        if (PhelProjectNamespaceFinder.isStandardLibrary(named)) return true
-
-        if (PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(resolvedNamespace) != null) {
-            return true
+    /**
+     * Whether the plugin knows every function of the namespace [qualifier] names, so that a missing one is a
+     * mistake. It does not for a namespace that does not exist, which the namespace validator reports, nor for a
+     * `phel.*` one under `vendor/` that it does not list.
+     */
+    private fun knowsFunctionsOf(file: PhelFile, qualifier: String): Boolean {
+        val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
+        if (imported != null) {
+            return PhelProjectNamespaceFinder.isStandardLibrary(imported) ||
+                    PhelNamespaceFiles.isDeclaredInProject(file.project, imported)
         }
 
-        val projectNamespace = PhelProjectNamespaceFinder.findByShortName(symbol.project, resolvedNamespace)
-        if (projectNamespace != null) {
-            return true
-        }
-
-        if (qualifier != resolvedNamespace) {
-            val qualifierNamespace = PhelProjectNamespaceFinder.findByShortName(symbol.project, qualifier)
-            if (qualifierNamespace != null) {
-                return true
-            }
-        }
-
-        return false
+        return PhelProjectNamespaceFinder.isStandardLibrary(qualifier) ||
+                PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(qualifier) != null ||
+                PhelNamespaceFiles.findByShortName(file.project, qualifier) != null
     }
 }

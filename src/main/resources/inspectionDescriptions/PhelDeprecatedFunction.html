@@ -17,12 +17,10 @@ replacing it with the recommended alternative.</p>
 <h3>Example:</h3>
 <pre><code>
 ;; Before (deprecated)
-(str-contains? "hello" "ell")
+(to-php-array [1 2 3])
 
 ;; After (using quick-fix)
-(str/contains? "hello" "ell")
+(to-array [1 2 3])
 </code></pre>
-
-<p>The quick-fix will also add <code>(:require phel.string)</code> to your namespace declaration if needed.</p>
 </body>
 </html>

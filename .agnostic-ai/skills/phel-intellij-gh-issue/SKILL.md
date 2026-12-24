@@ -33,7 +33,7 @@ Read the issue body and every comment as requirements. A later maintainer commen
 
 ## Ship
 
-8. Add a `CHANGELOG.md` entry under `## Unreleased` only if the file exists (it does not yet; issue #213).
+8. Add a `CHANGELOG.md` entry under `## [Unreleased]` for anything a user can see. The release notes come from it.
 9. Commit with `git add <specific-files>`: `<type>(<scope>): <description>` plus body line `Related to #<issue-number>`.
 10. Last commit before the PR, mandatory: re-review every touched file for duplication, dead branches, unused params, leftover debug, naming drift, over-engineering, and violations of the rules in `.agnostic-ai/rules/` (`plugin-architecture.md` incl. `ArchitectureBoundaryTest`, `lexer-parser.md`, `completion-registry.md`). Fix, re-run `./gradlew test`, commit as `ref(<scope>): polish <area> after #<issue-number>`. If nothing changes, say so in the PR body.
 11. Push and open the PR with a summary and test plan. Per `.agnostic-ai/rules/git-workflow.md`: assignee `JesusValeraDev`, label matching the issue, `Closes #<issue-number>`.

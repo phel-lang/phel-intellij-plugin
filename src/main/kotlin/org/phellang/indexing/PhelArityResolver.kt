@@ -8,6 +8,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelTypeFunctions
@@ -15,7 +16,6 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.references.PhelDefinitionSearcher
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
-import org.phellang.registry.PhelFunction
 import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.registry.PhelProjectSymbol
 import org.phellang.registry.SymbolType
@@ -44,7 +44,7 @@ object PhelArityResolver {
         val file = head.containingFile as? PhelFile ?: return if (qualifier == null) registryArities(shortName) else null
 
         return if (qualifier != null) {
-            qualifiedArities(PhelProjectSymbolIndex.getInstance(head.project), file, qualifier, shortName)
+            qualifiedArities(head, file, qualifier, shortName)
         } else {
             unqualifiedArities(head, file, shortName)
         }
@@ -57,51 +57,37 @@ object PhelArityResolver {
      * registry name first (`string/join`; core functions are registered bare); else the project's
      * definition there.
      */
-    private fun qualifiedArities(
-        index: PhelProjectSymbolIndex,
-        file: PhelFile,
-        qualifier: String,
-        name: String,
-    ): List<PhelArity>? {
-        val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
-
+    private fun qualifiedArities(head: PhelSymbol, file: PhelFile, qualifier: String, name: String): List<PhelArity>? {
         // The registry first for the stdlib: a vendored copy in the index, `phel.core`'s `in-ns`
         // buckets say, must not change what completion and hover show for the same function.
-        if (imported == null || PhelProjectNamespaceFinder.isStandardLibrary(imported)) {
-            stdlibFunction(imported ?: qualifier, name)?.let { return it.arities.ifEmpty { null } }
-        }
+        PhelStandardLibraryFunctions.namedBy(head)?.let { return it.arities.ifEmpty { null } }
 
-        return index.findQualified(file, qualifier, name)?.let(::aritiesOf)
+        return PhelProjectSymbolIndex.getInstance(head.project).findQualified(file, qualifier, name)?.let(::aritiesOf)
     }
 
     /**
-     * A bare name, in the compiler's order (`SymbolResolver::resolveWithoutAlias`): the namespace it is
-     * `:refer`'d from, else the current namespace, this file first and private definitions included;
-     * then `phel.core`. A definition found there decides, even one that declares no parameters: it
-     * shadows core's. Only a definition the compiler sees counts, see [isLive].
+     * A bare name, in the compiler's order (`SymbolResolver::resolve`): the current namespace, this file
+     * first and private definitions included; then the namespace it is `:refer`'d from; then `phel.core`.
+     * A definition found decides, even one that declares no parameters: it shadows core's. Only a
+     * definition the compiler sees counts, see [isLive].
      */
     private fun unqualifiedArities(head: PhelSymbol, file: PhelFile, name: String): List<PhelArity>? {
-        // The cached set first: finding the referring spec walks every require, and most heads are not referred.
-        val referredFrom = name.takeIf { PhelNamespaceUtils.isReferredSymbol(file, it) }
-            ?.let { PhelNamespaceUtils.findReferSource(file, it) }
+        // This file's own definition is enough; the namespace's other files are read only without one.
+        val definitions = PhelDefinitionSearcher.findInCurrentFile(head, name).filter(::isLive)
+            .ifEmpty { namespaceDefinitions(head, file, name).filter(::isLive) }
+            .ifEmpty { referredDefinitions(head, file, name).filter(::isLive) }
+        if (definitions.isNotEmpty()) return definitions.firstNotNullOfOrNull { aritiesOfDefinition(it, name) }
 
-        if (referredFrom != null && PhelProjectNamespaceFinder.isStandardLibrary(referredFrom)) {
-            // Core only when the referred namespace has no such name, as in the compiler.
-            val function = stdlibFunction(referredFrom, name) ?: PhelFunctionRegistry.getFunction(name)
-            return function?.arities?.ifEmpty { null }
-        }
+        val function = PhelStandardLibraryFunctions.namedBy(head) ?: return registryArities(name)
+        return function.arities.ifEmpty { null }
+    }
 
-        val definitions = if (referredFrom != null) {
-            PhelDefinitionSearcher.findInNamespace(head, referredFrom, name, publicOnly = true).filter(::isLive)
-        } else {
-            // This file's own definition is enough; the namespace's other files are read only without one.
-            PhelDefinitionSearcher.findInCurrentFile(head, name).filter(::isLive)
-                .ifEmpty { namespaceDefinitions(head, file, name).filter(::isLive) }
-        }
+    /** The project's definitions of [name] in the namespace that a `:refer` of [file] takes it from. */
+    private fun referredDefinitions(head: PhelSymbol, file: PhelFile, name: String): List<PsiElement> {
+        val namespace = PhelNamespaceUtils.findReferSource(file, name) ?: return emptyList()
+        if (PhelProjectNamespaceFinder.isStandardLibrary(namespace)) return emptyList()
 
-        if (definitions.isEmpty()) return registryArities(name)
-
-        return definitions.firstNotNullOfOrNull { aritiesOfDefinition(it, name) }
+        return PhelDefinitionSearcher.findInNamespace(head, namespace, name, publicOnly = true)
     }
 
     /** The definitions of [name] in the other files of [file]'s namespace. */
@@ -109,14 +95,6 @@ object PhelArityResolver {
         val namespace = PhelNamespaceFiles.declaredNamespace(file) ?: return emptyList()
         return PhelDefinitionSearcher.findInNamespace(head, namespace, name, publicOnly = false)
     }
-
-    /**
-     * A stdlib function by its registry name: `string/join`, `test.gen/int`, `http-client/get`, or bare
-     * for core. [namespace] is a full stdlib namespace, or a qualifier no require accounts for, taken as
-     * the registry name it spells.
-     */
-    private fun stdlibFunction(namespace: String, name: String): PhelFunction? =
-        PhelFunctionRegistry.getFunction(PhelProjectNamespaceFinder.registryNameOf(namespace, name))
 
     /**
      * Whether the compiler ever sees the definition [nameSymbol] names. The definition finder also reads

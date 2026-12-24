@@ -9,17 +9,10 @@ import org.phellang.registry.PhelFunction
 /**
  * In-memory deprecated functions for the deprecation feature's tests.
  *
- * Phel v0.50.0 removed every deprecated function from the language, so `api.json` — and therefore
- * the generated registry — no longer contains a single entry with deprecation metadata. The
- * feature itself (inspection, annotator rule, quick-fix, completion priority) is unchanged and
- * still ships; only its test data disappeared.
- *
- * These fixtures reproduce the entries as they were generated for Phel v0.49.0, so the tests keep
- * exercising the real shapes the code has to handle:
- *
- *  - a plain `version` + `replacement` pair ([PUT] and friends), and
- *  - the `version = "Use phel\ns\fn"` convention, where the version field carries the replacement
- *    instead ([STR_CONTAINS]), which [DeprecationInfo.rawReplacement] has to unpack.
+ * The registry holds few deprecations: one of Phel's own, `to-php-array`, since 0.51, and the ones PHP
+ * deprecated. Which ones changes from release to release. These fixtures keep the tests independent of
+ * that. They follow the entries as they were generated for Phel v0.49.0: a version, and a function to
+ * call instead, which for [STR_CONTAINS] is in another namespace.
  *
  * Core functions are named without a `core/` prefix, matching how the generator emits them.
  *
@@ -69,12 +62,12 @@ object PhelDeprecatedFunctionFixtures {
         deprecation = DeprecationInfo(version = "0.32.0", replacement = "fn?"),
     )
 
-    /** The "Use xyz" convention: the replacement rides in the version field, not in `replacement`. */
+    /** The replacement is in a namespace the caller has to require. */
     val STR_CONTAINS = deprecated(
         name = "str-contains?",
         signature = "(str-contains? s subs)",
         summary = "Checks if the string contains the substring.",
-        deprecation = DeprecationInfo(version = "Use phel\\string\\contains?"),
+        deprecation = DeprecationInfo(version = "0.49.0", replacement = "string/contains?"),
     )
 
     /** Every fixture, for tests that just need the registry to report deprecations again. */

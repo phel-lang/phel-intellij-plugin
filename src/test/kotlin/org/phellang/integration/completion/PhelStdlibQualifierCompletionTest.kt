@@ -64,6 +64,15 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
         assertTrue(text, text.contains("(:require phel.string)"))
     }
 
+    fun testAnAliasOfCoreLeavesItsFunctionsBare() {
+        for (namespace in listOf("phel.core", "clojure.core", "clojure.set")) {
+            myFixture.configureByText("alias.phel", "(ns app.main\n  (:require $namespace :as c))\n(ma<caret>)\n")
+            myFixture.completeBasic()
+
+            assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "map")
+        }
+    }
+
     // What completion now writes must be accepted.
 
     private fun configured(source: String): PhelFile {

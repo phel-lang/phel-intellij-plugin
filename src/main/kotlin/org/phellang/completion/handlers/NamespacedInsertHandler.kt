@@ -52,20 +52,14 @@ class NamespacedInsertHandler : InsertHandler<LookupElement?> {
         // full-name nor the short-name path may import it.
         if (PhelNamespaceUtils.isNeverRequired(qualifier)) return
 
-        // Check if the qualifier is an alias (meaning namespace is already imported)
-        val aliasMap = PhelNamespaceUtils.extractAliasMap(psiFile)
-        if (aliasMap.containsKey(qualifier)) {
-            // Qualifier is an alias, namespace is already imported
-            return
-        }
+        // An alias names a namespace the file requires already.
+        if (PhelNamespaceUtils.extractImports(psiFile).any { it.alias == qualifier }) return
 
         val fullNamespace = item.getUserData(FULL_NAMESPACE_KEY)
-        if (fullNamespace != null) {
-            WriteCommandAction.runWriteCommandAction(context.project) {
+        WriteCommandAction.runWriteCommandAction(context.project) {
+            if (fullNamespace != null) {
                 PhelNamespaceImporter.ensureNamespaceImportedByFullName(psiFile, fullNamespace, aliasFor(qualifier, fullNamespace))
-            }
-        } else if (!PhelNamespaceUtils.isNamespaceImportedOrAliased(psiFile, qualifier)) {
-            WriteCommandAction.runWriteCommandAction(context.project) {
+            } else {
                 PhelNamespaceImporter.ensureNamespaceImported(psiFile, qualifier)
             }
         }

@@ -3,6 +3,7 @@ package org.phellang.annotator.validators
 import com.intellij.openapi.project.Project
 import org.phellang.annotator.quickfixes.PhelImportNamespaceQuickFix
 import org.phellang.language.psi.PhelInteropShorthands
+import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
@@ -60,7 +61,7 @@ object PhelNamespaceValidator {
      * with a matching short namespace exists — otherwise there is nothing to point the import at.
      */
     private fun reportMissingImportTarget(symbol: PhelSymbol, qualifier: String): List<PhelValidationProblem> {
-        val suggestion = PhelProjectNamespaceFinder.findByShortName(symbol.project, qualifier)
+        val suggestion = PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
             ?: return listOf(PhelValidationProblem("Imported namespace does not exist"))
 
         return listOf(
@@ -74,8 +75,8 @@ object PhelNamespaceValidator {
     /** Not imported. If the namespace resolves anyway, offer to add the import; otherwise it is a typo. */
     private fun reportNotImported(symbol: PhelSymbol, qualifier: String): List<PhelValidationProblem> {
         val importable = PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(qualifier)
-            ?: PhelProjectNamespaceFinder.findByShortName(symbol.project, qualifier)
-            ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }
+            ?: PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
+            ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }?.let(PhelNamespaceUtils::normalizeNamespace)
             ?: return listOf(PhelValidationProblem("Namespace '$qualifier' does not exist"))
 
         return listOf(
@@ -98,7 +99,7 @@ object PhelNamespaceValidator {
             ?: imports.firstOrNull { sameNamespace(it.fullNamespace, qualifier) }
             ?: return ImportStatus.NOT_IMPORTED
 
-        return if (namespaceExists(file.project, import.fullNamespace)) {
+        return if (PhelNamespaceFiles.namespaceExists(file.project, import.fullNamespace)) {
             ImportStatus.VALID
         } else {
             ImportStatus.IMPORTED_BUT_NOT_EXISTS
@@ -110,8 +111,5 @@ object PhelNamespaceValidator {
 
     /** `app.util/helper` with no require: the full name of a namespace that exists, so it can be required. */
     private fun isFullNamespace(project: Project, qualifier: String): Boolean =
-        PhelNamespaceUtils.looksLikeNamespace(qualifier) && namespaceExists(project, qualifier)
-
-    private fun namespaceExists(project: Project, fullNamespace: String): Boolean =
-        PhelProjectNamespaceFinder.namespaceExists(project, fullNamespace)
+        PhelNamespaceUtils.looksLikeNamespace(qualifier) && PhelNamespaceFiles.namespaceExists(project, qualifier)
 }

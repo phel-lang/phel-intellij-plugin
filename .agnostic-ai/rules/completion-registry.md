@@ -18,4 +18,4 @@ Add a namespace: add ONE entry to `NamespaceConfig.kt` (`functionName`, `fileNam
 
 `api.json` lists runtime definitions only, so it leaves out interfaces (`definterface`). Add a public one to `tools/generator/ApiOmissions.kt`, never to a generated file, and drop it once `api.json` lists it: `updatePhelRegistry` prints a warning then.
 
-Completion order: parens `()`, templates (def/defn/let, with placeholders), ns-qualified (`str/split`), locals (let/params/loop), PHP interop.
+Completion order: parens `()`, templates (def/defn/let, with placeholders), ns-qualified (`string/split`), locals (let/params/loop), PHP interop.

@@ -5,7 +5,7 @@ import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElementVisitor
 import org.phellang.registry.DeprecationInfo
-import org.phellang.registry.PhelFunctionRegistry
+import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
@@ -24,23 +24,17 @@ class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
 
-                if (PhelFunctionRegistry.isDeprecated(text)) {
-                    val deprecation = getDeprecationInfo(text)
-                    registerProblem(holder, symbol, text, deprecation)
-                }
+                val deprecation = PhelStandardLibraryFunctions.namedBy(symbol)?.documentation?.deprecation ?: return
+                registerProblem(holder, symbol, text, deprecation)
             }
         }
     }
 
-    private fun getDeprecationInfo(functionName: String): DeprecationInfo? {
-        return PhelFunctionRegistry.getFunction(functionName)?.documentation?.deprecation
-    }
-
     private fun registerProblem(
-        holder: ProblemsHolder, symbol: PhelSymbol, functionName: String, deprecation: DeprecationInfo?
+        holder: ProblemsHolder, symbol: PhelSymbol, functionName: String, deprecation: DeprecationInfo
     ) {
         val message = DeprecationMessageBuilder.build(functionName, deprecation)
-        val replacement = DeprecationMessageBuilder.extractReplacement(deprecation)
+        val replacement = deprecation.replacement
 
         if (replacement != null) {
             holder.registerProblem(

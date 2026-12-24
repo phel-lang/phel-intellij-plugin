@@ -11,8 +11,8 @@ import org.phellang.language.psi.files.PhelFile
 
 /**
  * The arity a bare call is checked against is the one of the definition the compiler would call: the
- * namespace the name is `:refer`'d from, else the current namespace (every file of it, private
- * definitions included), else `phel.core`.
+ * current namespace's (every file of it, private definitions included), else the one of the namespace
+ * the name is `:refer`'d from, else `phel.core`'s.
  *
  * It used to be the stdlib's first, so a project `count` was checked as core's, and then whichever
  * same-named definition the project index listed first, from any namespace. Two test files that each
@@ -115,6 +115,15 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
         val source = "(ns app.main\n  (:require phel.string :refer [join]))\n(join [1])\n(join \",\" [1])\n(join)\n"
 
         assertEquals(listOf("Wrong number of args (0) passed to 'join'. Expected: 1 or 2."), warnings(source))
+    }
+
+    /** Phel warns that the file's definition replaces the referred one, and calls the file's. */
+    fun testTheFilesOwnDefinitionHidesAReferredOne() {
+        val project = "(ns app.main\n  (:require lib.b :refer [helper]))\n(defn helper [x] x)\n(helper 1)\n(helper 1 2 3)\n"
+        val stdlib = "(ns app.main\n  (:require phel.string :refer [join]))\n(defn join [] 1)\n(join)\n(join [1])\n"
+
+        assertEquals(listOf("Wrong number of args (3) passed to 'helper'. Expected: 1."), warnings(project))
+        assertEquals(listOf("Wrong number of args (1) passed to 'join'. Expected: 0."), warnings(stdlib))
     }
 
     // Nothing to borrow

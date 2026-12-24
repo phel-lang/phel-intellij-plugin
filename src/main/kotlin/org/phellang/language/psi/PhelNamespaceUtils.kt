@@ -13,7 +13,6 @@ import org.phellang.language.psi.utils.cachedPerPsi
 object PhelNamespaceUtils {
     private val USED_CLASSES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.namespace.usedClasses")
     private val REFERRED_SYMBOLS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.namespace.referredSymbols")
-    private val ALIAS_MAP_KEY: Key<CachedValue<Map<String, String>>> = Key.create("phel.namespace.aliasMap")
     private val NS_DECLARATION_KEY: Key<CachedValue<Optional<PhelList>>> = Key.create("phel.namespace.declaration")
     private val REQUIRE_FORMS_KEY: Key<CachedValue<List<PhelList>>> = Key.create("phel.namespace.requireForms")
     private val CORE_FILTER_KEY: Key<CachedValue<PhelReferClojureFilter>> = Key.create("phel.namespace.coreFilter")
@@ -184,13 +183,9 @@ object PhelNamespaceUtils {
         }?.fullNamespace
     }
 
-    fun extractAliasMap(file: PhelFile): Map<String, String> {
-        return cachedPerEnvironment(file, ALIAS_MAP_KEY) { PhelRequireClauseAnalyzer.computeAliasMap(file) }
-    }
-
     /**
      * Extracts the namespace name from a function name.
-     * e.g., "str/contains?" -> "str"
+     * e.g., "string/contains?" -> "string"
      *       "contains?" -> null (no namespace)
      */
     fun extractNamespace(functionName: String): String? {
@@ -267,22 +262,6 @@ object PhelNamespaceUtils {
 
     const val PHP_INTEROP_QUALIFIER = "php"
 
-    fun isNamespaceImportedOrAliased(file: PhelFile, shortNamespace: String): Boolean {
-        if (isCoreNamespace(shortNamespace)) {
-            return true
-        }
-
-        val nsDeclaration = environmentDeclaration(file) ?: return false
-        val phelNamespace = toPhelNamespace(shortNamespace)
-
-        if (isNamespaceRequired(nsDeclaration, phelNamespace)) {
-            return true
-        }
-
-        val aliasMap = extractAliasMap(file)
-        return aliasMap.values.contains(shortNamespace)
-    }
-
     fun extractReferredSymbols(file: PhelFile): Set<String> {
         return cachedPerEnvironment(file, REFERRED_SYMBOLS_KEY) { PhelRequireClauseAnalyzer.computeReferredSymbols(file) }
     }
@@ -290,6 +269,11 @@ object PhelNamespaceUtils {
     fun isReferredSymbol(file: PhelFile, symbolName: String): Boolean =
         extractReferredSymbols(file).contains(symbolName)
 
-    fun findReferSource(file: PhelFile, symbolName: String): String? =
-        PhelRequireClauseAnalyzer.findReferSource(file, symbolName)
+    /** The namespace whose `:refer` brings [symbolName] into [file], as written. */
+    fun findReferSource(file: PhelFile, symbolName: String): String? {
+        // The cached set first: finding the spec walks every require, and most names are not referred.
+        if (!isReferredSymbol(file, symbolName)) return null
+
+        return PhelRequireClauseAnalyzer.findReferSource(file, symbolName)
+    }
 }

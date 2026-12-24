@@ -22,9 +22,7 @@ internal object PhelAliasConflictFinder {
         val used = clauses[":use"].orEmpty().flatMap(PhelUseClauseAnalyzer::importsOf)
 
         val aliases = required.map { spec ->
-            // Without an alias, `clojure.set` is known as `core`: Phel keeps those functions in `phel.core`.
-            val defaultAlias = PhelProjectNamespaceFinder.extractShortNamespace(namespaceIdentity(spec.namespace))
-            Naming(spec.aliasSymbol ?: spec.namespaceSymbol, spec.alias ?: defaultAlias, spec.namespace)
+            Naming(spec.aliasSymbol ?: spec.namespaceSymbol, spec.alias ?: spec.defaultAlias, spec.namespace)
         }
         val referred = required.flatMap { spec -> spec.referredSymbols.map { Naming(it, it.text, spec.namespace) } }
         val classes = used.map { Naming(it.nameSource, it.shortName, it.className) }

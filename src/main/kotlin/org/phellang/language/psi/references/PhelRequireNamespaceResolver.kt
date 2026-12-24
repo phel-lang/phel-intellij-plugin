@@ -1,14 +1,12 @@
 package org.phellang.language.psi.references
 
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiManager
 import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
-import org.phellang.language.psi.PhelVendorUtils
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -23,42 +21,19 @@ internal object PhelRequireNamespaceResolver {
     fun resolve(symbol: PhelSymbol): List<PsiElement> {
         if (!isRequireNamespaceHead(symbol)) return emptyList()
 
-        val namespaceText = symbol.text?.takeIf { it.isNotEmpty() } ?: return emptyList()
-        val project = symbol.project
-        val target = PhelNamespaceUtils.normalizeNamespace(namespaceText)
+        val written = symbol.text?.takeIf { it.isNotEmpty() } ?: return emptyList()
 
-        val inProject = findInProjectFiles(symbol, target)
-        if (inProject.isNotEmpty()) return inProject
-
-        return findInVendor(symbol, namespaceText, target)
-    }
-
-    /** The `(ns ...)` forms that declare [target]; a file that only joins it with `in-ns` has none to jump to. */
-    private fun findInProjectFiles(symbol: PhelSymbol, target: String): List<PsiElement> =
-        PhelNamespaceFiles.filesOf(symbol.project, target)
-            .mapNotNull { PhelNamespaceUtils.findNamespaceDeclaration(it) }
-            .filter { declaresNamespace(it, target) }
+        return PhelNamespaceFiles.filesOf(symbol.project, written)
+            .mapNotNull(::ownDeclaration)
             .map(::navigationTarget)
-
-    private fun findInVendor(symbol: PhelSymbol, namespaceText: String, target: String): List<PsiElement> {
-        val project = symbol.project
-        val psiManager = PsiManager.getInstance(project)
-
-        val declarations = PhelVendorUtils.findStandardLibraryFiles(project, namespaceText)
-            .mapNotNull { psiManager.findFile(it) as? PhelFile }
-            .mapNotNull { PhelNamespaceUtils.findNamespaceDeclaration(it) }
-
-        val exact = declarations.filter { declaresNamespace(it, target) }.map(::navigationTarget)
-        if (exact.isNotEmpty()) return exact
-
-        // No exact match: fall back to the first vendor file's ns form, because a namespace such as
-        // phel\core is split across many bucket files and none of them declares it on its own.
-        return listOfNotNull(declarations.firstOrNull()?.let(::navigationTarget))
     }
 
-    private fun declaresNamespace(nsDeclaration: PhelList, target: String): Boolean =
-        PhelNamespaceUtils.extractNamespaceFromDeclaration(nsDeclaration)
-            ?.let(PhelNamespaceUtils::normalizeNamespace) == target
+    /** The `(ns ...)` form of [file], which one that only joins its namespace with `in-ns` does not have. */
+    private fun ownDeclaration(file: PhelFile): PhelList? =
+        PhelNamespaceUtils.findNamespaceDeclaration(file)?.takeIf { declaration ->
+            PhelNamespaceUtils.extractNamespaceFromDeclaration(declaration)
+                ?.let(PhelNamespaceUtils::normalizeNamespace) == PhelNamespaceFiles.declaredNamespace(file)
+        }
 
     /** The `(ns <name> ...)` name symbol to navigate to, falling back to the whole form. */
     private fun navigationTarget(nsDeclaration: PhelList): PsiElement {

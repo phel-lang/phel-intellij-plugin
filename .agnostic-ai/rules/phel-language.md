@@ -38,7 +38,7 @@ Only the trailing-`$` auto-gensym is gone: bare `$` is still the return value in
 
 **Literals** (v1.0.0 rejects what it used to misread, `PHEL120`): no `08`, `1_`, `0o17` or `1/0`, no `::` or `:a/`, no octal escape above `\377`. The lexer takes each as one token and `PhelReaderErrorInspection` reports it, so a mistake never splits into two tokens. `language/psi/PhelLiteralSyntax` holds the rules. `#:foo{:a 1}` reads as `{:foo/a 1}`.
 
-**`ns`**: `:require` takes `:as` and `:refer [names]`, `:use` takes `:as`, `:refer-clojure` takes `:exclude` or `:only`; nothing else is accepted, `:import` included. Names are dot-separated in all of them, PHP classes too. A backslash separator still works through 1.x with a warning.
+**`ns`**: `:require` takes `:as` and `:refer [names]`, `:use` takes `:as`, `:refer-clojure` takes `:exclude` or `:only`, `:require-file` takes a path; nothing else is accepted, `:import` included. Names are dot-separated in all of them, PHP classes too. A backslash separator still works through 1.x with a warning.
 
 **Loops**: `for` and `dofor` need a verb, `[x :in xs]`; `doseq` takes `[x xs]` as well.
 

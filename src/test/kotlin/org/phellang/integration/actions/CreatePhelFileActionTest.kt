@@ -48,7 +48,7 @@ class CreatePhelFileActionTest {
         `when`(mockDirectory.virtualFile).thenReturn(mockVirtualFile)
         `when`(mockVirtualFile.path).thenReturn(directoryPath)
 
-        val expectedNamespace = "services\\UserService"
+        val expectedNamespace = "services.UserService"
 
         val actualNamespace = namespaceGenerator.generateNamespace(mockDirectory, fileName)
         assertEquals(expectedNamespace, actualNamespace)
@@ -66,15 +66,15 @@ class CreatePhelFileActionTest {
         `when`(mockVirtualFile.path).thenReturn(directoryPath)
 
         val actualNamespace = namespaceGenerator.generateNamespace(mockDirectory, fileName)
-        assertEquals("modules\\SimpleModule", actualNamespace)
+        assertEquals("modules.SimpleModule", actualNamespace)
     }
 
     @Test
     fun `complete end-to-end workflow with various directory structures`() {
         val testCases = listOf(
-            Triple("/project/root/src/main/services", "UserService.phel", "services\\UserService"),
-            Triple("/project/root/public/assets", "Style.phel", "assets\\Style"),
-            Triple("/project/root/tests/unit", "TestHelper.phel", "unit\\TestHelper"),
+            Triple("/project/root/src/main/services", "UserService.phel", "services.UserService"),
+            Triple("/project/root/public/assets", "Style.phel", "assets.Style"),
+            Triple("/project/root/tests/unit", "TestHelper.phel", "unit.TestHelper"),
             Triple("/project/root", "App.phel", "App")
         )
 
