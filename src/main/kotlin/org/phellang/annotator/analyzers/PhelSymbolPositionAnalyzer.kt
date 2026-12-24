@@ -1,61 +1,27 @@
 package org.phellang.annotator.analyzers
 
-import com.intellij.psi.PsiElement
-import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 object PhelSymbolPositionAnalyzer {
 
-    fun isInFunctionCallPosition(symbol: PhelSymbol): Boolean {
-        var current = symbol.parent
-        while (current != null && current !is PhelList) {
-            current = current.parent
-        }
+    /** Whether [symbol] is what its list calls: `f` in `(f x)`. */
+    fun isInFunctionCallPosition(symbol: PhelSymbol): Boolean = formsBeside(symbol).firstOrNull() === symbol
 
-        if (current is PhelList) {
-            when (val firstForm = current.forms.firstOrNull()) {
-                is PhelSymbol -> return firstForm === symbol
-                is PhelAccess -> return firstForm.children.firstOrNull() === symbol
-                else -> return findFirstSymbol(firstForm) === symbol
-            }
-        }
+    /** Whether [symbol] is the class in `(new ClassName ...)`. */
+    fun isConstructorClassArgument(symbol: PhelSymbol): Boolean {
+        val form = PhelPsiUtils.formOf(symbol)
+        val forms = formsBeside(form)
 
-        return false
-    }
-
-    private fun findFirstSymbol(element: PsiElement?): PhelSymbol? {
-        if (element is PhelSymbol) return element
-        if (element is PhelForm) {
-            for (child in element.children) {
-                val symbol = findFirstSymbol(child)
-                if (symbol != null) return symbol
-            }
-        }
-        return null
+        return forms.getOrNull(1) === form && forms.first().textMatches("new")
     }
 
     fun hasNamespacePrefix(text: String): Boolean {
         return text.contains("\\") && !text.startsWith("\\") && !text.endsWith("\\")
     }
 
-    /** Whether [symbol] is the class in `(new ClassName ...)`. */
-    fun isConstructorClassArgument(symbol: PhelSymbol): Boolean {
-        var current: PsiElement? = symbol.parent
-        while (current != null && current !is PhelList) {
-            current = current.parent
-        }
-        val list = current as? PhelList ?: return false
-        val forms = list.forms
-        if (forms.size < 2) return false
-
-        val head = forms[0]
-        val headSymbol = head as? PhelSymbol ?: findFirstSymbol(head) ?: return false
-        val headText = headSymbol.text
-        if (headText != "new") return false
-
-        val argSymbol = forms[1] as? PhelSymbol ?: findFirstSymbol(forms[1]) ?: return false
-        return argSymbol === symbol
-    }
+    private fun formsBeside(form: PhelForm): List<PhelForm> =
+        (form.parent as? PhelList)?.let(PhelPsiUtils::activeForms).orEmpty()
 }

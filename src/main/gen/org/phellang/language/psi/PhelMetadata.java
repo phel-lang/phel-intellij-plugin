@@ -8,15 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface PhelMetadata extends PsiElement {
 
   @Nullable
-  PhelKeyword getKeyword();
-
-  @Nullable
-  PhelMap getMap();
+  PhelForm getForm();
 
   @Nullable
   PhelReaderConditional getReaderConditional();
-
-  @Nullable
-  PhelSymbol getSymbol();
 
 }

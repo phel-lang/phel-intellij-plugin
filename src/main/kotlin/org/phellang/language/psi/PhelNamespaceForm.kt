@@ -71,7 +71,7 @@ object PhelNamespaceForm {
             val forms = list.forms
             if (forms.isEmpty()) return@filter false
 
-            PhelPsiUtils.asKeyword(forms[0])?.text == clauseKeyword
+            (forms[0] as? PhelKeyword)?.text == clauseKeyword
         }
     }
 

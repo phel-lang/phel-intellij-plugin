@@ -17,10 +17,6 @@ public class PhelVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
-  public void visitFormCommentMacro(@NotNull PhelFormCommentMacro o) {
-    visitPsiElement(o);
-  }
-
   public void visitHashFn(@NotNull PhelHashFn o) {
     visitPsiElement(o);
   }
@@ -79,15 +75,12 @@ public class PhelVisitor extends PsiElementVisitor {
   }
 
   public void visitSymbol(@NotNull PhelSymbol o) {
-    visitPsiNameIdentifierOwner(o);
+    visitSForm(o);
+    // visitPsiNameIdentifierOwner(o);
   }
 
   public void visitVec(@NotNull PhelVec o) {
     visitLVForm(o);
-  }
-
-  public void visitPsiNameIdentifierOwner(@NotNull PsiNameIdentifierOwner o) {
-    visitElement(o);
   }
 
   public void visitPsiElement(@NotNull PsiElement o) {

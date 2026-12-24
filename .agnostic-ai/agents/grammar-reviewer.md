@@ -27,7 +27,7 @@ JFlex is first-match-wins for rules matching the same prefix, longest-match othe
 2. Every external token used in a rule (`'PAREN1'`, `'BRACKET1'`, ...) is declared in the `tokens` block.
 3. `reader_macro` lists exactly: `'`, `~`, `~@`, `` ` ``, `@`, `#'`, `tag`. No `,`, `,@`, `|`.
 4. Hierarchy: `PhelLVForm` (PhelList, PhelVec) extends `PhelPForm` (provides `getForms()`); `PhelMap` extends `PhelPForm` directly. New rules must fit.
-5. PSI names are PascalCase (`PhelHashFn`, `PhelFormCommentMacro`); rule names are snake_case (`hash_fn`, `form_comment_macro`).
+5. PSI names are PascalCase (`PhelHashFn`, `PhelReaderConditional`); rule names are snake_case (`hash_fn`, `reader_conditional`).
 
 ## Cross-cutting
 

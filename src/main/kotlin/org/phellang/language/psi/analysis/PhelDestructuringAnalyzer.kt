@@ -1,7 +1,6 @@
 package org.phellang.language.psi.analysis
 
 import com.intellij.psi.PsiElement
-import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelMap
@@ -96,22 +95,20 @@ internal object PhelDestructuringAnalyzer {
     }
 
     /** True for a symbol, a vector or a map (`Deconstructor::createDeconstructorForBinding`). */
-    fun isBindingForm(form: PsiElement): Boolean {
-        val node = patternNode(form)
-        return node is PhelVec || node is PhelMap || symbolOf(node) != null
-    }
+    fun isBindingForm(form: PsiElement): Boolean =
+        form is PhelVec || form is PhelMap || PhelPsiUtils.asSymbol(form) != null
 
     private fun collect(pattern: PsiElement, into: MutableList<PsiElement>) {
         if (pattern is PhelForm && PhelFormWalker.isUnquoted(pattern)) return
 
-        when (val node = patternNode(pattern)) {
-            is PhelVec -> PhelPsiUtils.activeForms(node)
+        when (pattern) {
+            is PhelVec -> PhelPsiUtils.activeForms(pattern)
                 .filterNot { isRestMarker(it) }
                 .forEach { collect(it, into) }
 
-            is PhelMap -> collectFromMap(node, into)
+            is PhelMap -> collectFromMap(pattern, into)
 
-            else -> symbolOf(node)?.takeUnless { it.text == REST_MARKER }?.let(into::add)
+            else -> PhelPsiUtils.asSymbol(pattern)?.takeUnless { it.text == REST_MARKER }?.let(into::add)
         }
     }
 
@@ -136,12 +133,12 @@ internal object PhelDestructuringAnalyzer {
     }
 
     private fun collectMaps(pattern: PsiElement, into: MutableList<PhelMap>) {
-        when (val node = patternNode(pattern)) {
-            is PhelVec -> PhelPsiUtils.activeForms(node).forEach { collectMaps(it, into) }
+        when (pattern) {
+            is PhelVec -> PhelPsiUtils.activeForms(pattern).forEach { collectMaps(it, into) }
 
             is PhelMap -> {
-                into.add(node)
-                val entries = PhelPsiUtils.activeForms(node)
+                into.add(pattern)
+                val entries = PhelPsiUtils.activeForms(pattern)
 
                 for (i in 0 until entries.size - 1 step 2) {
                     val left = entries[i]
@@ -174,26 +171,18 @@ internal object PhelDestructuringAnalyzer {
 
     /** The directive without colon and namespace, `keys` for `:user/keys`, or null for any other form. */
     private fun directiveOf(form: PhelForm): String? {
-        val keyword = patternNode(form) as? PhelKeyword ?: return null
+        val keyword = form as? PhelKeyword ?: return null
         val name = keyword.text.trimStart(':').substringAfter('/')
 
         return name.takeIf { it in DIRECTIVES_TAKING_SYMBOLS || it == AS_DIRECTIVE || it == OR_DIRECTIVE }
     }
 
     private fun namesListedIn(form: PhelForm): List<PsiElement> {
-        val vector = patternNode(form) as? PhelVec ?: return emptyList()
+        if (form !is PhelVec) return emptyList()
 
-        return PhelPsiUtils.activeForms(vector)
-            .mapNotNull { PhelFormWalker.nameIntroducedBy(it) ?: PhelPsiUtils.asKeyword(it) }
+        return PhelPsiUtils.activeForms(form)
+            .mapNotNull { PhelFormWalker.nameIntroducedBy(it) ?: it as? PhelKeyword }
     }
 
-    private fun isRestMarker(form: PhelForm): Boolean = symbolOf(patternNode(form))?.text == REST_MARKER
-
-    private fun patternNode(form: PsiElement): PsiElement = PhelPsiUtils.unwrapped(form)
-
-    private fun symbolOf(node: PsiElement): PhelSymbol? = when (node) {
-        is PhelSymbol -> node
-        is PhelAccess -> node.symbol
-        else -> null
-    }
+    private fun isRestMarker(form: PhelForm): Boolean = PhelPsiUtils.asSymbol(form)?.text == REST_MARKER
 }

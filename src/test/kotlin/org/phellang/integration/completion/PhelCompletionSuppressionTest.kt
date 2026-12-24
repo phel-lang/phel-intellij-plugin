@@ -128,6 +128,25 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
         assertOffersCompletions("(defn #_old fresh [x] <caret>)")
     }
 
+    /** `args` in the template would be a new name, `~args` reads the one of the macro. */
+    fun testOffersCompletionsForAnUnquotedNameInATemplate() {
+        for (template in listOf(
+            "`(def ~<caret> 1)", "`(defn f [~@<caret>] 1)", "`(do (defn f [~@<caret>] 1))",
+            "`(let [~<caret> 1] 1)", "`(do (let [~<caret> 1] 1))", "`(do (fn ~<caret>))",
+            "`(defn f [~(first <caret>)] 1)", "`(let [~(first <caret>) 1] 1)",
+        )) {
+            assertTrue(template, "args" in completionsAt("(defmacro m [args] $template)"))
+        }
+        assertSuppressed("(defmacro m [args] `(do (defn f [<caret>] 1)))")
+        assertSuppressed("(defmacro m [args] `(do (defn ~'<caret> [] 1)))")
+    }
+
+    fun testOffersCompletionsInTheDefaultValueOfAParameter() {
+        assertOffersMap("(defn f [{:keys [n] :or {n (ma<caret> inc [])}}] n)")
+        assertOffersMap("(defn f [{:keys [n] :or {n ma<caret>}}] n)")
+        assertSuppressed("(defn f [{<caret> :a}] 1)")
+    }
+
     private fun assertSuppressedInNs(rest: String) {
         val source = "(ns app.main\n  $rest)"
         myFixture.configureByText("ns.phel", source)

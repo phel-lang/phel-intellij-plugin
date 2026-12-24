@@ -8,9 +8,6 @@ import com.intellij.psi.PsiElement;
 public interface PhelForm extends PsiElement {
 
   @Nullable
-  PhelFormCommentMacro getFormCommentMacro();
-
-  @Nullable
   PhelHashFn getHashFn();
 
   @Nullable
@@ -21,9 +18,6 @@ public interface PhelForm extends PsiElement {
 
   @Nullable
   PhelSet getSet();
-
-  @Nullable
-  PhelSymbol getSymbol();
 
   @NotNull
   List<PhelMetadata> getMetas();

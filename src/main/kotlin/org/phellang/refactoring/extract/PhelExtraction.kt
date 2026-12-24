@@ -65,7 +65,7 @@ internal object PhelExtraction {
     /** True for a list that is no call: a `catch`, an arity such as `([x] x)`, a method, or a part of an `ns` form. */
     private fun isPartOfAForm(call: PhelList): Boolean {
         if (PhelFormWalker.headText(call) in TRY_CLAUSES || PhelParameterAnalyzer.isNamedFunction(call)) return true
-        val first = PhelPsiUtils.activeForms(call).firstOrNull()?.let(PhelPsiUtils::unwrapped)
+        val first = PhelPsiUtils.activeForms(call).firstOrNull()
         if (first is PhelVec && PhelParameterAnalyzer.isParameterVector(first)) return true
 
         return PhelFormWalker.headText(call) == NS || PhelFormWalker.enclosingLists(call).any { PhelFormWalker.headText(it) == NS }

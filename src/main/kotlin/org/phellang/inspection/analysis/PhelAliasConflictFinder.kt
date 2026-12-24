@@ -1,6 +1,7 @@
 package org.phellang.inspection.analysis
 
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
@@ -17,7 +18,7 @@ internal object PhelAliasConflictFinder {
 
     /** [forms] are those of the `ns` form, its head included. */
     fun problemsIn(forms: List<PhelForm>): List<PhelNsClauseFinder.Problem> {
-        val clauses = forms.filterIsInstance<PhelList>().groupBy { PhelPsiUtils.asKeyword(PhelPsiUtils.activeForms(it).firstOrNull())?.text }
+        val clauses = forms.filterIsInstance<PhelList>().groupBy { (PhelPsiUtils.activeForms(it).firstOrNull() as? PhelKeyword)?.text }
         val required = clauses[":require"].orEmpty().flatMap(PhelRequireClauseAnalyzer::specsIn)
         val used = clauses[":use"].orEmpty().flatMap(PhelUseClauseAnalyzer::importsOf)
 

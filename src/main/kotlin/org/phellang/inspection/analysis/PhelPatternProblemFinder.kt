@@ -34,11 +34,11 @@ internal object PhelPatternProblemFinder {
 
     private fun MutableList<Problem>.check(pattern: PhelForm) {
         if (pattern.readerMacros.isNotEmpty() || PhelReadForms.mayStandForSeveralForms(pattern)) return
-        when (val node = PhelPsiUtils.unwrapped(pattern)) {
-            is PhelVec -> checkVector(node)
-            is PhelMap -> PhelDestructuringAnalyzer.pairsOf(node).forEach { checkPair(it) }
-            is PhelSymbol, is PhelAccess -> checkName(node)
-            else -> add(Problem(node, "Cannot bind '${node.text}'. Expected: a name, a vector or a map"))
+        when (pattern) {
+            is PhelVec -> checkVector(pattern)
+            is PhelMap -> PhelDestructuringAnalyzer.pairsOf(pattern).forEach { checkPair(it) }
+            is PhelSymbol, is PhelAccess -> checkName(pattern)
+            else -> add(Problem(pattern, "Cannot bind '${pattern.text}'. Expected: a name, a vector or a map"))
         }
     }
 
@@ -61,8 +61,8 @@ internal object PhelPatternProblemFinder {
         (if (isPattern(vector)) named else entries).filter { it.text != REST_MARKER }.forEach { check(it) }
     }
 
-    private fun MutableList<Problem>.checkName(name: PsiElement) {
-        val symbol = PhelPsiUtils.asSymbol(name as? PhelForm) ?: return
+    private fun MutableList<Problem>.checkName(name: PhelForm) {
+        val symbol = PhelPsiUtils.asSymbol(name) ?: return
         if (PhelPsiUtils.getQualifier(symbol) != null) add(Problem(symbol, "Cannot bind the qualified name '${symbol.text}'"))
     }
 

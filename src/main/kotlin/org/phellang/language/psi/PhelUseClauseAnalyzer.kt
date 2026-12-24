@@ -40,7 +40,7 @@ internal object PhelUseClauseAnalyzer {
         val forms = clause.forms
         if (forms.isEmpty()) return false
 
-        if (PhelPsiUtils.asKeyword(forms[0])?.text != ":use") return false
+        if ((forms[0] as? PhelKeyword)?.text != ":use") return false
 
         return forms.drop(1).any { it === symbol || PsiTreeUtil.isAncestor(it, symbol, false) }
     }
@@ -60,5 +60,5 @@ internal object PhelUseClauseAnalyzer {
         }
     }
 
-    private fun isAliasKeyword(form: PhelForm?): Boolean = PhelPsiUtils.asKeyword(form)?.text == ":as"
+    private fun isAliasKeyword(form: PhelForm?): Boolean = (form as? PhelKeyword)?.text == ":as"
 }

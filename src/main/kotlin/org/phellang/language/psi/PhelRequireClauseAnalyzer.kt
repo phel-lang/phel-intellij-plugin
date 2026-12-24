@@ -58,7 +58,7 @@ internal object PhelRequireClauseAnalyzer {
      * `c.d` for the `[x]` of `(:require a.b :as b c.d :refer [x])`.
      */
     fun namespaceReferringWith(requireForm: PhelList, vector: PhelVec): String? =
-        specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { PhelPsiUtils.unwrapped(it) === vector } }?.namespace
+        specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { it === vector } }?.namespace
 
     private fun specsOf(nsDeclaration: PhelList?): List<Spec> =
         nsDeclaration?.let(PhelNamespaceForm::findRequireForms).orEmpty().flatMap(::specsIn)
@@ -70,8 +70,8 @@ internal object PhelRequireClauseAnalyzer {
         var i = 1
         while (i < forms.size) {
             val form = forms[i]
-            if (PhelPsiUtils.unwrapped(form) is PhelVec) {
-                specAt(PhelPsiUtils.activeForms(PhelPsiUtils.unwrapped(form)), 0, vectorSpec = form)?.let { specs += it.first }
+            if (form is PhelVec) {
+                specAt(PhelPsiUtils.activeForms(form), 0, vectorSpec = form)?.let { specs += it.first }
                 i++
                 continue
             }
@@ -93,14 +93,14 @@ internal object PhelRequireClauseAnalyzer {
      * [vectorSpec] is the vector that [forms] were read from, null for a flat spec.
      */
     private fun specAt(forms: List<PhelForm>, start: Int, vectorSpec: PhelForm? = null): Pair<Spec, Int>? {
-        val namespace = namespaceAt(forms, start) ?: return null
+        val namespace = PhelPsiUtils.asSymbol(forms.getOrNull(start)) ?: return null
         var alias: PhelSymbol? = null
         val referVectors = mutableListOf<PhelForm>()
 
         var i = start + 1
         while (i < forms.size) {
-            when (PhelPsiUtils.asKeyword(forms[i])?.text) {
-                ":as" -> alias = namespaceAt(forms, i + 1) ?: alias
+            when ((forms[i] as? PhelKeyword)?.text) {
+                ":as" -> alias = PhelPsiUtils.asSymbol(forms.getOrNull(i + 1)) ?: alias
                 ":refer" -> forms.getOrNull(i + 1)?.let { referVectors += it }
                 else -> break
             }
@@ -111,17 +111,10 @@ internal object PhelRequireClauseAnalyzer {
         return Spec(namespace, alias, referVectors, ownForms) to i
     }
 
-    private fun namespaceAt(forms: List<PhelForm>, index: Int): PhelSymbol? {
-        val form = PhelPsiUtils.unwrapped(forms.getOrNull(index) ?: return null)
-        if (form is PhelKeyword || form is PhelVec || form is PhelList || form is PhelMap) return null
-
-        return PhelPsiUtils.asSymbol(form)
-    }
-
     private fun referredSymbolsIn(vector: PhelForm): List<PhelSymbol> {
-        val refers = PhelPsiUtils.unwrapped(vector) as? PhelVec ?: return emptyList()
+        if (vector !is PhelVec) return emptyList()
 
-        return PhelPsiUtils.activeForms(refers)
+        return PhelPsiUtils.activeForms(vector)
             .mapNotNull(PhelPsiUtils::asSymbol)
             // `a/b` and `\A` are no names to refer.
             .filter { !it.text.contains('\\') && !it.text.contains('/') }

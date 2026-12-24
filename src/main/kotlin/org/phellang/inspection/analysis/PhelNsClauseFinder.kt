@@ -2,6 +2,7 @@ package org.phellang.inspection.analysis
 
 import com.intellij.psi.PsiElement
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -60,7 +61,7 @@ internal object PhelNsClauseFinder {
 
     private fun keywordsIn(forms: List<PhelForm>): List<PhelForm> = forms.drop(1).filter { keywordOf(it) != null }
 
-    private fun keywordOf(form: PhelForm?): String? = PhelPsiUtils.asKeyword(form)?.text
+    private fun keywordOf(form: PhelForm?): String? = (form as? PhelKeyword)?.text
 
     private fun unexpected(form: PhelForm, where: String, expected: String): Problem =
         Problem(form, "PHEL007", "Unexpected ${form.text} in $where. Expected $expected")

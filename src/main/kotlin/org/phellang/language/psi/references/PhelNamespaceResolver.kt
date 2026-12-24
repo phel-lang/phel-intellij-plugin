@@ -1,7 +1,7 @@
 package org.phellang.language.psi.references
 
 import com.intellij.psi.PsiElement
-import org.phellang.language.psi.PhelAccess
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
@@ -39,8 +39,7 @@ internal object PhelNamespaceResolver {
 
     /** True for the `a.b` and the `c.d` of `(:require a.b :as b [c.d :refer [x]])`, also behind a `#_`. */
     private fun isRequired(symbol: PhelSymbol, clause: PhelList): Boolean {
-        // The PhelAccess around the symbol is what stands in the clause.
-        val form = if (symbol.parent is PhelAccess) symbol.parent else symbol
+        val form = PhelPsiUtils.formOf(symbol)
         val parent = form.parent
         if (parent is PhelVec) {
             return parent.parent === clause && PhelPsiUtils.activeForms(parent).firstOrNull() === form &&
@@ -69,6 +68,6 @@ internal object PhelNamespaceResolver {
 
     /** `(:require x)` in other code looks up a key. */
     private fun isRequireClause(list: PhelList): Boolean =
-        PhelPsiUtils.asKeyword(PhelPsiUtils.activeForms(list).firstOrNull())?.text == ":require" &&
+        (PhelPsiUtils.activeForms(list).firstOrNull() as? PhelKeyword)?.text == ":require" &&
                 PhelFormWalker.enclosingLists(list).firstOrNull()?.let(PhelFormWalker::headText) == PhelNamespaceForm.NS
 }

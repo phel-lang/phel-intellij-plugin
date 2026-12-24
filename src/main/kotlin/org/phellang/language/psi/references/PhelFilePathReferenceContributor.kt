@@ -13,6 +13,7 @@ import com.intellij.psi.PsiReferenceProvider
 import com.intellij.psi.PsiReferenceRegistrar
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReferenceSet
 import com.intellij.util.ProcessingContext
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelLiteral
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -81,7 +82,7 @@ private class PhelFilePathReferenceProvider : PsiReferenceProvider() {
             "load-file" -> if (forms[1] === literal) return LoadFormKind.PATH_WITH_EXTENSION
         }
 
-        if (PhelPsiUtils.asKeyword(head)?.text == ":require-file") {
+        if ((head as? PhelKeyword)?.text == ":require-file") {
             return LoadFormKind.PATH_WITH_EXTENSION
         }
 

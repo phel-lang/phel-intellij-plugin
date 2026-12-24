@@ -20,7 +20,7 @@ class PhelFindUsagesProvider : FindUsagesProvider {
         return DefaultWordsScanner(
             PhelLexerAdapter(),
             PhelTokenSets.SYM,
-            PhelTokenSets.LINE_COMMENT,
+            PhelTokenSets.COMMENTS,
             TokenSet.create(PhelTypes.STRING, PhelTypes.NUMBER, PhelTypes.BOOL, PhelTypes.NIL)
         )
     }

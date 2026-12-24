@@ -17,7 +17,7 @@ object PhelReferUtils {
         val forms = requireForm.forms
         if (forms.isEmpty()) return null
 
-        if (PhelPsiUtils.asKeyword(forms[0])?.text != ":require") return null
+        if ((forms[0] as? PhelKeyword)?.text != ":require") return null
 
         // One clause can require several namespaces, so ask for the one that owns this vector.
         return PhelRequireClauseAnalyzer.namespaceReferringWith(requireForm, containingVec)

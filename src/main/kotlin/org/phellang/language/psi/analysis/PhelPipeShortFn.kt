@@ -24,9 +24,8 @@ object PhelPipeShortFn {
     /** The `(...)` of the `|(...)` that [marker] opens, or null when [marker] opens none. */
     fun bodyOf(marker: PhelSymbol): PhelList? {
         if (marker.text != MARKER) return null
-        val next = outermostForm(marker).nextSibling ?: return null
 
-        return PhelPsiUtils.unwrapped(next) as? PhelList
+        return marker.nextSibling as? PhelList
     }
 
     fun isMarker(symbol: PhelSymbol): Boolean = bodyOf(symbol) != null
@@ -55,19 +54,8 @@ object PhelPipeShortFn {
     }
 
     private fun isBody(list: PhelList): Boolean {
-        val previous = outermostForm(list).prevSibling ?: return false
-        val marker = previous as? PhelSymbol ?: PsiTreeUtil.findChildOfType(previous, PhelSymbol::class.java) ?: return false
+        val previous = list.prevSibling
 
-        return marker.text == MARKER && previous.textLength == MARKER.length
-    }
-
-    /** The outermost node with the same extent as [element], such as the `PhelAccess` around a symbol. */
-    private fun outermostForm(element: PsiElement): PsiElement {
-        var form = element
-        while (true) {
-            val parent = form.parent ?: return form
-            if (parent is PsiFile || parent.textRange != form.textRange) return form
-            form = parent
-        }
+        return previous is PhelSymbol && previous.text == MARKER
     }
 }

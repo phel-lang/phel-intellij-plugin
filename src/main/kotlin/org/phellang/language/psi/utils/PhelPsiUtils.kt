@@ -28,44 +28,17 @@ object PhelPsiUtils {
     }
 
     /**
-     * The symbol that [form] is, or null. Never cast a form to [PhelSymbol]: the grammar puts every symbol inside a
-     * [PhelAccess], except the tag of a `^tag`.
-     *
-     * Prefixes are skipped: the result is `x` for `'x` and for `^int x`. A container is not looked into:
-     * `((get spec :x) y)` has no head symbol.
+     * The symbol that [form] is, or null. Never cast a form to [PhelSymbol]: with a prefix, as in `'x` and `^int x`, the
+     * symbol `x` is inside a [PhelAccess].
      */
-    fun asSymbol(form: PsiElement?): PhelSymbol? {
-        return when (form) {
-            null -> null
-            is PhelSymbol -> form
-            is PhelAccess -> form.symbol
-            is PhelList, is PhelVec, is PhelMap -> null
-            else -> form.children.firstNotNullOfOrNull { it as? PhelSymbol ?: (it as? PhelAccess)?.symbol }
-        }
+    fun asSymbol(form: PsiElement?): PhelSymbol? = when (form) {
+        is PhelSymbol -> form
+        is PhelAccess -> form.symbol
+        else -> null
     }
 
-    /**
-     * The node that says what [form] is.
-     *
-     * A prefix, as in `^int x` or `'sym`, is a child of that node and does not wrap it. The generic `form` node stands
-     * only around a set, a `#(...)` and a reader conditional. A container is not looked into: `[{:id id}]` is a vector.
-     */
-    fun unwrapped(form: PsiElement): PsiElement {
-        if (form.node?.elementType == PhelTypes.FORM) {
-            form.children.firstOrNull { it is PhelForm }?.let { return unwrapped(it) }
-        }
-
-        return form
-    }
-
-    fun asKeyword(form: PsiElement?): PhelKeyword? {
-        return when (form) {
-            null -> null
-            is PhelKeyword -> form
-            is PhelList, is PhelVec, is PhelMap -> null
-            else -> form.children.firstNotNullOfOrNull { it as? PhelKeyword }
-        }
-    }
+    /** The form that [symbol] makes with the prefixes before it: the whole `^int x` for its `x`. */
+    fun formOf(symbol: PhelSymbol): PhelForm = symbol.parent as? PhelAccess ?: symbol
 
     /**
      * The forms of [container] without the ones `#_` discards. Use it to count arguments: `(push #_skip coll x)` has

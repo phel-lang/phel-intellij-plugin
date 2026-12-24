@@ -7,6 +7,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.ProcessingContext
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelFormWalker
@@ -106,7 +107,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
         private fun isNamespace(forms: List<PhelForm>, index: Int): Boolean =
             keywordOf(forms[index]) == null && keywordOf(forms.getOrNull(index - 1)) !in ALL_OPTIONS
 
-        private fun keywordOf(form: PhelForm?): String? = PhelPsiUtils.asKeyword(form)?.text
+        private fun keywordOf(form: PhelForm?): String? = (form as? PhelKeyword)?.text
 
         private fun getFirstFormText(list: PhelList, completionElement: PsiElement): String? {
             val firstForm = PhelPsiUtils.activeForms(list).firstOrNull() ?: return null
@@ -119,7 +120,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
             val symbol = PhelPsiUtils.asSymbol(firstForm)
             if (symbol != null) return symbol.text
 
-            return PhelPsiUtils.asKeyword(firstForm)?.text
+            return (firstForm as? PhelKeyword)?.text
         }
 
         private const val NS_FORM = "ns"

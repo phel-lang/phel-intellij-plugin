@@ -29,12 +29,6 @@ public class PhelFormImpl extends PhelFormMixin implements PhelForm {
 
   @Override
   @Nullable
-  public PhelFormCommentMacro getFormCommentMacro() {
-    return findChildByClass(PhelFormCommentMacro.class);
-  }
-
-  @Override
-  @Nullable
   public PhelHashFn getHashFn() {
     return findChildByClass(PhelHashFn.class);
   }
@@ -55,12 +49,6 @@ public class PhelFormImpl extends PhelFormMixin implements PhelForm {
   @Nullable
   public PhelSet getSet() {
     return findChildByClass(PhelSet.class);
-  }
-
-  @Override
-  @Nullable
-  public PhelSymbol getSymbol() {
-    return findChildByClass(PhelSymbol.class);
   }
 
   @Override

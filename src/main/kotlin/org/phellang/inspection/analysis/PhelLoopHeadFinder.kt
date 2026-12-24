@@ -1,6 +1,7 @@
 package org.phellang.inspection.analysis
 
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelBindingVector
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -20,8 +21,8 @@ internal object PhelLoopHeadFinder {
 
         while (i < forms.size) {
             val form = forms[i]
-            val keyword = PhelPsiUtils.asKeyword(form)?.text
-            val next = PhelPsiUtils.asKeyword(forms.getOrNull(i + 1))?.text
+            val keyword = (form as? PhelKeyword)?.text
+            val next = (forms.getOrNull(i + 1) as? PhelKeyword)?.text
             val takesVerb = keyword == null && next in PhelBindingVector.LOOP_VERBS
 
             when {

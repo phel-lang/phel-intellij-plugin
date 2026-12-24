@@ -20,7 +20,7 @@ internal object PhelRemovableBinding {
      * name, a form other than `let`, a macro's template, or a vector whose pairs cannot be counted.
      */
     fun pairOf(name: PhelSymbol): Pair<PhelForm, PhelForm>? {
-        val form = name.parent
+        val form = PhelPsiUtils.formOf(name)
         // A destructured name stands deeper.
         val vector = form.parent as? PhelVec ?: return null
         val let = vector.parent as? PhelList ?: return null

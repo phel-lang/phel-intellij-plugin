@@ -20,7 +20,7 @@ internal class PhelReferClojureFilter private constructor(private val only: Set<
         }
 
         private fun namesAfter(option: String, forms: List<PhelForm>): Set<String>? {
-            val index = forms.indexOfFirst { PhelPsiUtils.asKeyword(it)?.text == option }
+            val index = forms.indexOfFirst { (it as? PhelKeyword)?.text == option }
             val names = forms.getOrNull(index + 1) as? PhelVec
             if (index < 0 || names == null) return null
 

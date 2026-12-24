@@ -43,7 +43,7 @@ internal object PhelReadForms {
     /** The branch Phel takes: `:phel`, or `:default` without one. Null when neither is there. */
     private fun selectedBranch(conditional: PsiElement): PhelForm? {
         val branches = PhelPsiUtils.activeForms(conditional).chunked(2).filter { it.size == 2 }
-        fun branchFor(platform: String) = branches.lastOrNull { PhelPsiUtils.unwrapped(it.first()).text == platform }?.last()
+        fun branchFor(platform: String) = branches.lastOrNull { it.first().text == platform }?.last()
 
         return branchFor(":phel") ?: branchFor(":default")
     }

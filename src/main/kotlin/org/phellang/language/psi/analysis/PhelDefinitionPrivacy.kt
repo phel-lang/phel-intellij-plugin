@@ -6,7 +6,6 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMap
-import org.phellang.language.psi.PhelMetadata
 import org.phellang.language.psi.utils.PhelFormReader
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -40,12 +39,11 @@ internal object PhelDefinitionPrivacy {
     }
 
     /** `^:private` or `^{:private true}` on the name. */
-    private fun hasPrivateNameFlag(nameForm: PhelForm): Boolean {
-        val metadata = PsiTreeUtil.getChildrenOfType(nameForm, PhelMetadata::class.java) ?: return false
-
-        return metadata.any { meta ->
-            PsiTreeUtil.getChildOfType(meta, PhelKeyword::class.java)?.text == PRIVATE_KEY ||
-                    PsiTreeUtil.getChildOfType(meta, PhelMap::class.java)?.let { declaresPrivate(it) } == true
+    private fun hasPrivateNameFlag(nameForm: PhelForm): Boolean = nameForm.metas.any { meta ->
+        when (val form = meta.form) {
+            is PhelKeyword -> form.text == PRIVATE_KEY
+            is PhelMap -> declaresPrivate(form)
+            else -> false
         }
     }
 

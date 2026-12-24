@@ -32,10 +32,10 @@ object PhelTypeTags {
 
     /** True for the tag of `^tag`, and of its long form `^{:tag tag}`. */
     fun isTypeTag(symbol: PhelSymbol): Boolean =
-        (symbol.parent as? PhelMetadata)?.symbol === symbol || isTagEntry(symbol)
+        symbol.parent is PhelMetadata || isTagEntry(symbol)
 
     private fun isTagEntry(symbol: PhelSymbol): Boolean {
-        val form = symbol.parent as? PhelAccess ?: symbol
+        val form = PhelPsiUtils.formOf(symbol)
         val map = form.parent as? PhelMap ?: return false
         if (map.parent !is PhelMetadata) return false
 
