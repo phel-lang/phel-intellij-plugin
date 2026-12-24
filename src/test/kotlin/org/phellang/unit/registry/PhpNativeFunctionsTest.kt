@@ -23,7 +23,7 @@ class PhpNativeFunctionsTest {
         .filterNot { it.name.startsWith("php/$") }
 
     @Test
-    fun `every entry is php-prefixed, ranked by whether it is deprecated, with a php_net function link`() {
+    fun `every entry is php-prefixed, ranked by whether it is deprecated, with a php_net link`() {
         assertTrue(functions.isNotEmpty(), "expected native PHP functions to be registered")
         functions.forEach { fn ->
             assertTrue(fn.name.startsWith("php/"), "expected a php/ name, got: ${fn.name}")
@@ -31,8 +31,8 @@ class PhpNativeFunctionsTest {
             assertEquals(priority, fn.completion.priority, fn.name)
             val docs = fn.documentation.links.docs
             assertTrue(
-                docs.startsWith("https://www.php.net/manual/en/function.") && docs.endsWith(".php"),
-                "expected a php.net function link for ${fn.name}, got: $docs",
+                docs.startsWith("https://www.php.net/manual/en/") && docs.endsWith(".php"),
+                "expected a php.net link for ${fn.name}, got: $docs",
             )
         }
     }
@@ -116,5 +116,47 @@ class PhpNativeFunctionsTest {
     fun `native functions resolve by their full php name`() {
         assertNotNull(PhelFunctionRegistry.getFunction("php/strlen"))
         assertNotNull(PhelFunctionRegistry.getFunction("php/array_map"))
+    }
+
+    @Test
+    fun `an alias shows the forms of its function`() {
+        val join = PhelFunctionRegistry.getFunction("php/join")!!
+        assertEquals("(php/join separator array)\n(php/join array)", join.signature)
+        assertEquals("Alias of implode(): Join array elements with a string", join.documentation.summary)
+
+        listOf("chop", "sizeof", "pos", "key_exists", "fputs", "is_writeable", "strchr", "user_error", "session_commit")
+            .forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
+    }
+
+    @Test
+    fun `a deprecated alias names the function to call instead`() {
+        mapOf(
+            "is_long" to "is_int", "is_integer" to "is_int", "is_double" to "is_float", "doubleval" to "floatval",
+            "socket_set_timeout" to "stream_set_timeout",
+        ).forEach { (alias, function) ->
+            val deprecation = PhelFunctionRegistry.getFunction("php/$alias")!!.documentation.deprecation!!
+            assertEquals("php/$function", deprecation.displayReplacement, alias)
+            assertNotNull(PhelFunctionRegistry.getFunction("php/$function"), function)
+        }
+    }
+
+    @Test
+    fun `functions documented on the page of a method link to that page`() {
+        val dateAdd = PhelFunctionRegistry.getFunction("php/date_add")!!
+        assertEquals("(php/date_add object interval)", dateAdd.signature)
+        assertEquals("https://www.php.net/manual/en/datetime.add.php", dateAdd.documentation.links.docs)
+
+        listOf("date_format", "timezone_open", "date_interval_format", "xmlwriter_text", "curl_file_create", "pdo_drivers")
+            .forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
+    }
+
+    @Test
+    fun `covers what every PHP has but documents under an optional extension, and no more of that extension`() {
+        listOf(
+            "getimagesize", "getimagesizefromstring", "image_type_to_extension", "image_type_to_mime_type",
+            "iptcembed", "iptcparse", "ftok",
+        ).forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
+
+        listOf("imagecreate", "sem_get").forEach { assertNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
     }
 }
