@@ -33,6 +33,12 @@ class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
         }
     }
 
+    /** The popup reads HTML, where a plain `<` starts a tag. */
+    fun testASignatureIsShownAsItIsWritten() {
+        assertEquals("&lt;= (&lt;= a)<br />(&lt;= a b)<br />(&lt;= a b &amp; more)", infoIn("(<caret><= 1 2)"))
+        assertEquals("/ (/)<br />(/ x)<br />(/ x y)<br />(/ x y &amp; more)", infoIn("(<caret>/ 1 2)"))
+    }
+
     fun testAFunctionOfCoreShowsItsSignatureInCoreItself() {
         myFixture.addFileToProject("src/phel/core.phel", "(ns phel.core)\n(defn map [f xs] xs)\n")
 

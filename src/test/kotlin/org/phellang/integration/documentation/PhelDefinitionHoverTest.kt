@@ -53,7 +53,7 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
     fun testAPrivateDefinitionShowsWhatAPublicOneShows() {
         val definitions = mapOf(
             "(def- zebra 1)" to "def in app.hover",
-            "(defn- zebra [x & more] x)" to "(zebra x & more)",
+            "(defn- zebra [x & more] x)" to "(zebra x &amp; more)",
             "(defn ^:private zebra ([] 1) ([x] x))" to "(zebra)<br />(zebra x)",
             "(do (defn zebra [x] x))" to "(zebra x)",
             "(declare zebra)\n(defn- zebra [x y] x)" to "(zebra x y)",
@@ -69,6 +69,18 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
 
                 assertTrue("$source: $doc", doc.contains("hover/zebra") && doc.contains(expected))
             }
+        }
+    }
+
+    fun testADocstringIsShownAsItIsWritten() {
+        val docstring = "Puts <li>a & b</li>\n  into a \\\"list\\\"."
+        val shown = "Puts &lt;li&gt;a &amp; b&lt;/li&gt;<br />  into a &quot;list&quot;."
+
+        for (source in listOf("(ns app.hover)\n(def zebra \"$docstring\" 1)", "(def zebra \"$docstring\" 1)")) {
+            val zebra = zebraIn(source)
+            val doc = PhelSymbolDocumentationResolver().resolveDocumentation(zebra, zebra).orEmpty()
+
+            assertTrue("$source: $doc", doc.contains(shown))
         }
     }
 

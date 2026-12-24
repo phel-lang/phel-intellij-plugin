@@ -89,6 +89,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
   a project that contains `phel.core` itself, such as Phel's own repository.
 - A `phel.*` namespace that is newer than the plugin is no longer reported as missing in a `:require` when the project
   has it under `vendor/`.
+- Hover shows the documentation that stands in the metadata of a name, as in `(def ^{:doc "..."} limit 10)`. When there
+  are several texts, it shows the one that Phel's `doc` shows.
+- Hover shows names, signatures and docstrings as they are written. A part like `<key>` was missing, the lines ran
+  together, and `\"` kept its backslash. With Ctrl held, the signature `(<= a b)` read `(= a b)`.
 - Hover on `json/encode` no longer shows the documentation of `phel.json` when `json` is the alias of another namespace.
 - Hover on a function of your own that is named like a core one, such as `update`, shows your documentation. It showed
   the one of `phel.core`.
