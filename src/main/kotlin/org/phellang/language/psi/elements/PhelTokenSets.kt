@@ -7,4 +7,7 @@ object PhelTokenSets {
     /** The parser skips them. Of `#_ form` that is the marker only: the form stays in the tree. */
     val COMMENTS: TokenSet = TokenSet.create(PhelTypes.LINE_COMMENT, PhelTypes.FORM_COMMENT)
     val SYM: TokenSet = TokenSet.create(PhelTypes.SYM)
+
+    /** Of a list, a vector and a map. */
+    val OPENING_BRACKETS: TokenSet = TokenSet.create(PhelTypes.PAREN1, PhelTypes.BRACKET1, PhelTypes.BRACE1)
 }

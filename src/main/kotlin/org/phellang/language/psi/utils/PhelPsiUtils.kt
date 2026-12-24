@@ -1,6 +1,7 @@
 package org.phellang.language.psi.utils
 
 import com.intellij.openapi.util.Key
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
@@ -98,20 +99,11 @@ object PhelPsiUtils {
     fun getDefiningKeyword(symbol: PhelSymbol): String? =
         PsiTreeUtil.getParentOfType(symbol, PhelList::class.java)?.let { asSymbol(activeForms(it).firstOrNull())?.text }
 
-    /** Counted from 1. */
-    fun getLineNumber(element: PsiElement): Int {
-        val fileText = element.containingFile.text
-        val offset = element.textOffset
-        var lineNumber = 1
-        var i = 0
-        while (i < offset && i < fileText.length) {
-            if (fileText[i] == '\n') lineNumber++
-            i++
-        }
-        return lineNumber
-    }
-
     /** As in `(file.phel:42)`. */
-    fun getLocationString(element: PsiElement): String =
-        "(${element.containingFile.name}:${getLineNumber(element)})"
+    fun getLocationString(element: PsiElement): String {
+        val file = element.containingFile
+        val line = StringUtil.offsetToLineNumber(file.viewProvider.contents, element.textOffset) + 1
+
+        return "(${file.name}:$line)"
+    }
 }
