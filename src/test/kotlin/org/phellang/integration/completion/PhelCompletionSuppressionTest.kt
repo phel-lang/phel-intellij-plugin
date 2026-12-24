@@ -127,4 +127,78 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
         assertSuppressed("(defn #_old <caret>)")
         assertOffersCompletions("(defn #_old fresh [x] <caret>)")
     }
+
+    private fun assertSuppressedInNs(rest: String) {
+        val source = "(ns app.main\n  $rest)"
+        myFixture.configureByText("ns.phel", source)
+        myFixture.completeBasic()
+
+        assertEquals(source, emptyList<String>(), myFixture.lookupElementStrings.orEmpty())
+        assertEquals("nothing should have been inserted", source.replace("<caret>", ""), myFixture.file.text)
+    }
+
+    fun testSuppressedWhereANamespaceOrAClassIsWritten() {
+        for (clause in listOf(
+            "(:require <caret>)", "(:require ph<caret>)", "(:require [ph<caret>])",
+            "(:require phel.html :as h ph<caret>)",
+            "(:require phel.html :as h :refer [html] ph<caret>)", "(:require [phel.html :as h] ph<caret>)",
+            "(:use <caret>)", "(:use Da<caret>)", "(:use DateTime :as D Da<caret>)",
+        )) {
+            assertSuppressedInNs(clause)
+        }
+    }
+
+    fun testSuppressedWhileNamingAnAlias() {
+        for (clause in listOf(
+            "(:require phel.string :as <caret>)", "(:require phel.string :as s<caret>)",
+            "(:require [phel.string :as s<caret>])", "(:use DateTime :as D<caret>)",
+        )) {
+            assertSuppressedInNs(clause)
+        }
+    }
+
+    fun testSuppressedInNsWhereNoNameCanFollow() {
+        for (rest in listOf(
+            "ma<caret>", "(:require phel.string :refer ma<caret>)", "(:refer-clojure :exclude ma<caret>)",
+            "(:refer-clojure ma<caret>)", "(:require-file ma<caret>)",
+            "(:use DateTime :refer [ma<caret>])", "(:require phel.string :exclude [ma<caret>])",
+        )) {
+            assertSuppressedInNs(rest)
+        }
+    }
+
+    /** All that follows is inside the `ns` form then. */
+    fun testOffersFunctionsBelowAnNsFormWithoutItsClosingBracket() {
+        val ns = "(ns app.main\n  (:require phel.string)\n\n"
+
+        assertOffersMap("$ns(defn f [] (ma<caret>))\n")
+        assertOffersMap("$ns(def numbers ma<caret>)\n")
+        assertOffersMap("$ns(:name ma<caret>)\n")
+    }
+
+    fun testOffersFunctionsBelowAClauseWithoutItsClosingBracket() {
+        val ns = "(ns app.main\n  (:require phel.string\n\n"
+
+        assertOffersMap("$ns(defn f [] (ma<caret>))\n")
+        assertOffersMap("$ns(def numbers ma<caret>)\n")
+        assertOffersMap("$ns(map ma<caret>)\n")
+    }
+
+    fun testOffersFunctionsInTheUnquotedCodeOfAnNsTemplate() {
+        assertOffersMap("(defmacro m [n names] `(ns ~n (:require ~@(ma<caret> symbol names))))")
+        assertOffersMap("(defmacro m [n names] `(ns ~n (:require ~(first (filter ma<caret> names)))))")
+    }
+
+    private fun assertOffersMap(source: String) {
+        myFixture.configureByText("ns.phel", source)
+        myFixture.completeBasic()
+
+        assertTrue(source, "map" in myFixture.lookupElementStrings.orEmpty())
+    }
+
+    fun testOffersTheCoreNamesThatReferClojureChoosesFrom() {
+        for (option in listOf(":exclude", ":only")) {
+            assertOffersMap("(ns app.main\n  (:refer-clojure $option [filter ma<caret>]))")
+        }
+    }
 }
