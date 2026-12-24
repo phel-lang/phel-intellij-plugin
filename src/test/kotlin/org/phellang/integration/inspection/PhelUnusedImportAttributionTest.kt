@@ -18,7 +18,7 @@ class PhelUnusedImportAttributionTest : PhelIntegrationTestCase() {
         val symbol = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
             .first { it.text == namespace && PsiTreeUtil.getParentOfType(it, PhelList::class.java) != null }
 
-        return PhelUnusedImportFinder.isUnusedImport(symbol)
+        return symbol in PhelUnusedImportFinder.unusedImportsIn(file)
     }
 
     fun testAnotherImportsAliasIsNoUseOfANamesake() {

@@ -42,6 +42,6 @@ class PhelUnusedImportTest : PhelIntegrationTestCase() {
         val phelFile = com.intellij.psi.PsiManager.getInstance(project).findFile(vf) as PhelFile
         val symbol = PsiTreeUtil.findChildrenOfType(phelFile, PhelSymbol::class.java)
             .first { it.text == requiredNamespace && PsiTreeUtil.getParentOfType(it, PhelList::class.java) != null }
-        return PhelUnusedImportFinder.isUnusedImport(symbol)
+        return symbol in PhelUnusedImportFinder.unusedImportsIn(phelFile)
     }
 }

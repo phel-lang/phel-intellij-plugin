@@ -4,6 +4,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelImportAnalysis
+import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
@@ -21,33 +22,37 @@ object PhelUnusedImportFinder {
     /** The names of the namespaces that [file] requires without a use. */
     fun unusedImportsIn(file: PhelFile): List<PhelSymbol> {
         val declaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return emptyList()
-
         // Read as specs: the name of the file's own namespace and the alias in `:as my.walk` look alike.
-        return PhelNamespaceForm.findRequireForms(declaration)
+        val imports = PhelNamespaceForm.findRequireForms(declaration)
             .flatMap(PhelRequireClauseAnalyzer::specsIn)
             .map { it.namespaceSymbol }
-            .filter(::isUnusedImport)
+
+        val unusedHere = notIn(usedNamespaces(file, file), imports).filter { needsAUse(it, file, declaration) }
+        // Most files use what they require, so the others are seldom read.
+        if (unusedHere.isEmpty()) return emptyList()
+
+        return notIn(filesSharingRequires(file).flatMapTo(HashSet()) { usedNamespaces(it, file) }, unusedHere)
     }
 
-    fun isUnusedImport(namespaceSymbol: PhelSymbol): Boolean {
-        val fullNamespace = namespaceSymbol.text
-        if (!PhelNamespaceNames.looksLikeNamespace(fullNamespace)) return false
+    private fun notIn(used: Set<String>, imports: List<PhelSymbol>): List<PhelSymbol> =
+        imports.filter { PhelNamespaceNames.normalizeNamespace(it.text) !in used }
 
-        val containingFile = namespaceSymbol.containingFile as? PhelFile ?: return false
+    private fun needsAUse(namespaceSymbol: PhelSymbol, file: PhelFile, declaration: PhelList): Boolean {
+        val namespace = namespaceSymbol.text
 
-        // `:refer` brings names in without a qualifier, so the search for `ns/name` says nothing about it.
-        if (PhelRequireClauseAnalyzer.refersFrom(PhelNamespaceUtils.environmentDeclaration(containingFile), fullNamespace)) return false
-
-        // The annotator already reports it as a duplicate.
-        if (PhelImportAnalysis.isDuplicateImport(containingFile, namespaceSymbol, fullNamespace)) return false
-
-        // Read as the compiler reads them: `u/x` uses the import with the alias `u`, not every `*.util`.
-        val namespace = PhelNamespaceNames.normalizeNamespace(fullNamespace)
-
-        return (sequenceOf(containingFile) + filesSharingRequires(containingFile))
-            .flatMap(::usedNamespaceQualifiers)
-            .none { PhelNamespaceUtils.normalizedNamespaceFor(containingFile, it) == namespace }
+        return PhelNamespaceNames.looksLikeNamespace(namespace) &&
+            // `:refer` brings names in without a qualifier, so the search for `ns/name` says nothing about it.
+            !PhelRequireClauseAnalyzer.refersFrom(declaration, namespace) &&
+            // The annotator already reports it as a duplicate.
+            !PhelImportAnalysis.isDuplicateImport(file, namespaceSymbol, namespace)
     }
+
+    /**
+     * The namespaces that [user] calls under the requires of [file]. Read as the compiler reads them: `u/x` uses the
+     * import with the alias `u`, not every `*.util`.
+     */
+    private fun usedNamespaces(user: PhelFile, file: PhelFile): Set<String> =
+        usedNamespaceQualifiers(user).mapNotNullTo(HashSet()) { PhelNamespaceUtils.normalizedNamespaceFor(file, it) }
 
     /** The files that call under [file]'s requires: those that join its namespace with `(in-ns ...)`. */
     private fun filesSharingRequires(file: PhelFile): Sequence<PhelFile> = sequence {

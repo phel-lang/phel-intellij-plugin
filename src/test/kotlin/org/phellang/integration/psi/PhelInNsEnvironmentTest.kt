@@ -93,12 +93,12 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
     fun testARequireUsedOnlyFromAnInNsFileIsUsed() {
         bucket("(defn f [] (s/join [1]))")
 
-        assertFalse(PhelUnusedImportFinder.isUnusedImport(requireSymbol("phel.string")))
+        assertFalse(requireSymbol("phel.string") in PhelUnusedImportFinder.unusedImportsIn(nsFile))
     }
 
     fun testARequireNoFileOfTheNamespaceUsesIsUnused() {
         bucket("(defn f [] 1)")
 
-        assertTrue(PhelUnusedImportFinder.isUnusedImport(requireSymbol("phel.string")))
+        assertTrue(requireSymbol("phel.string") in PhelUnusedImportFinder.unusedImportsIn(nsFile))
     }
 }

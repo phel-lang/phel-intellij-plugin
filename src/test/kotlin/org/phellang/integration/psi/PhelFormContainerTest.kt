@@ -77,7 +77,10 @@ class PhelFormContainerTest : PhelIntegrationTestCase() {
         }
 
     fun testThePrefixesOfAContainer() {
-        val sources = listOf("(a)", "'(a)", "^int (a)", "^a '(a)", "'#:ns{:a 1}", "#_(b) '(a)", "['(a) ^int [b] {:a ~(c)} (d)]")
+        val sources = listOf(
+            "(a)", "'(a)", "^int (a)", "^a '(a)", "'#:ns{:a 1}", "#_(b) '(a)", "['(a) ^int [b] {:a ~(c)} (d)]",
+            "' ; why\n (a)", "~@ [a]", "^:private\n^{:doc \"x\"} '{:a 'b}", "'",
+        )
 
         for (form in sources.flatMap { PsiTreeUtil.findChildrenOfType(load(it), PhelForm::class.java) }) {
             assertEquals(form.text, PsiTreeUtil.getChildrenOfTypeAsList(form, PhelReaderMacro::class.java), form.readerMacros)
