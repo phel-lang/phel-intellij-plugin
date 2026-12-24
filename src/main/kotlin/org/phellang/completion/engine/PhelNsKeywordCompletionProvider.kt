@@ -7,7 +7,6 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.ProcessingContext
 import org.phellang.registry.PhelCompletionPriority
-import org.phellang.core.utils.PhelErrorHandler
 import org.phellang.language.psi.*
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -15,9 +14,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
     override fun addCompletions(
         parameters: CompletionParameters, context: ProcessingContext, result: CompletionResultSet
     ) {
-        PhelErrorHandler.safeOperation("ns keyword completion") {
-            addNsKeywordCompletions(parameters.position, result)
-        }
+        addNsKeywordCompletions(parameters.position, result)
     }
 
     companion object {

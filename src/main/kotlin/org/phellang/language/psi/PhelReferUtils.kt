@@ -29,10 +29,7 @@ object PhelReferUtils {
 
     @JvmStatic
     fun getAlreadyReferredSymbols(element: PsiElement): Set<String> =
-        symbolsBeside(element).map { it.text }
-            // The name the caret is in, with IntelliJ's placeholder at the end.
-            .filterNot { "IntelliJIdeaRulezzz" in it }
-            .toSet()
+        symbolsBeside(element).map { it.text }.toSet()
 
     /** True when [symbol] is in the `:refer` list before. One that `#_` discards is no name of the list. */
     @JvmStatic

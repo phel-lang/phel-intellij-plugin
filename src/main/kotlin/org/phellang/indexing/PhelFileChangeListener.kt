@@ -97,7 +97,6 @@ class PhelFileChangeListener(private val project: Project) : BulkFileListener {
     private fun scheduleBackgroundRefresh(index: PhelProjectSymbolIndex, files: Collection<VirtualFile>) {
         ApplicationManager.getApplication().executeOnPooledThread {
             for (file in files) {
-                if (project.isDisposed) return@executeOnPooledThread
                 ApplicationManager.getApplication().runReadAction {
                     if (project.isDisposed || !file.isValid) return@runReadAction
                     val psiFile = PsiManager.getInstance(project).findFile(file) as? PhelFile
@@ -110,13 +109,10 @@ class PhelFileChangeListener(private val project: Project) : BulkFileListener {
     }
 
     private fun triggerRehighlight() {
-        if (project.isDisposed) return
-
         ApplicationManager.getApplication().invokeLater {
             if (project.isDisposed) return@invokeLater
 
             ApplicationManager.getApplication().runReadAction {
-                if (project.isDisposed) return@runReadAction
                 val fileEditorManager = FileEditorManager.getInstance(project)
                 val psiManager = PsiManager.getInstance(project)
                 val daemon = DaemonCodeAnalyzer.getInstance(project)

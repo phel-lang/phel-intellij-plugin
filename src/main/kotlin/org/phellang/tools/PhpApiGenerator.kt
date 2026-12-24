@@ -4,7 +4,6 @@ import org.phellang.tools.generator.PhpDocParser
 import org.phellang.tools.generator.PhpRegistryGenerator
 import org.phellang.tools.http.PhpDocFetcher
 import java.io.File
-import kotlin.system.exitProcess
 
 /**
  * Regenerates `registry/PhpNativeFunctions.kt` from the official PHP documentation (php/doc-en).
@@ -39,26 +38,20 @@ fun main() {
     println("PHP Native Function Registry Generator (php/doc-en)")
     println("=".repeat(60))
 
-    try {
-        val registryDir = registryDirectory()
+    val registryDir = registryDirectory()
 
-        val snapshot = PhpDocFetcher(CORE_EXTENSIONS + CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS.keys).fetch()
+    val snapshot = PhpDocFetcher(CORE_EXTENSIONS + CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS.keys).fetch()
 
-        val functions = PhpDocParser.parse(snapshot.pages)
-            .filter { CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS[it.extension]?.contains(it.name) ?: true }
-            .sortedBy { it.name }
-        println("Parsed ${functions.size} functions")
+    val functions = PhpDocParser.parse(snapshot.pages)
+        .filter { CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS[it.extension]?.contains(it.name) ?: true }
+        .sortedBy { it.name }
+    println("Parsed ${functions.size} functions")
 
-        PhpRegistryGenerator(registryDir).generate(functions, snapshot.ref)
+    PhpRegistryGenerator(registryDir).generate(functions, snapshot.ref)
 
-        println("=".repeat(60))
-        println("Done. ${functions.size} native PHP functions generated.")
-        println("=".repeat(60))
-    } catch (e: Exception) {
-        System.err.println("Error: ${e.message}")
-        e.printStackTrace()
-        exitProcess(1)
-    }
+    println("=".repeat(60))
+    println("Done. ${functions.size} native PHP functions generated.")
+    println("=".repeat(60))
 }
 
 private fun registryDirectory(): File {

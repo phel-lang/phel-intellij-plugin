@@ -109,16 +109,14 @@ class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val key = descriptor.psiElement as? PhelForm ?: return
-            if (!key.isValid) return
             val map = key.parent as? PhelMap ?: return
 
             val entries = PhelPsiUtils.activeForms(map)
             val index = entries.indexOfFirst { it === key }
             val value = entries.getOrNull(index + 1) ?: return
 
-            val file = map.containingFile ?: return
             val docManager = PsiDocumentManager.getInstance(project)
-            val document = file.fileDocument
+            val document = map.containingFile.fileDocument
 
             val keyRange = key.textRange
             val valueRange = value.textRange

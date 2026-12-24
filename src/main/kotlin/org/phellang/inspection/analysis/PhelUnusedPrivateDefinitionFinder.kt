@@ -43,7 +43,7 @@ internal object PhelUnusedPrivateDefinitionFinder {
         if (!PhelDefinitionPrivacy.isPrivateKeyword(keyword) && !PhelDefinitionPrivacy.isPrivate(forms)) return null
 
         val name = PhelPsiUtils.asSymbol(forms[1]) ?: return null
-        val nameText = name.text ?: return null
+        val nameText = name.text
 
         return if (isReferenced(name, nameText)) null else name
     }
@@ -58,11 +58,9 @@ internal object PhelUnusedPrivateDefinitionFinder {
      * staying quiet is the safer error.
      */
     private fun isReferenced(nameSymbol: PhelSymbol, name: String): Boolean {
-        val file = nameSymbol.containingFile ?: return true
-
         // Counted once per file rather than walked once per private definition. The defining name
         // is one of the counted symbols unless it is itself a tag, so it is taken back out.
-        val spellings = symbolCounts(file)[name] ?: 0
+        val spellings = symbolCounts(nameSymbol.containingFile)[name] ?: 0
         val ownName = if (PhelTypeTags.isTypeTag(nameSymbol)) 0 else 1
 
         return spellings - ownName > 0

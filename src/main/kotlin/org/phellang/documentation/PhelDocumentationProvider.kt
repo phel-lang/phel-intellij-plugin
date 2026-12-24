@@ -13,14 +13,12 @@ class PhelDocumentationProvider : AbstractDocumentationProvider() {
 
     override fun generateDoc(element: PsiElement?, originalElement: PsiElement?): String? {
         return documentationResolver.resolveDocumentation(element, originalElement)
-            ?: super.generateDoc(element, originalElement)
     }
 
     override fun getQuickNavigateInfo(element: PsiElement?, originalElement: PsiElement?): String? {
         val symbol = PhelPsiUtils.findTopmostSymbol(originalElement)
             ?: PhelPsiUtils.findTopmostSymbol(element)
         return quickNavigateInfoProvider.getQuickNavigateInfo(symbol)
-            ?: super.getQuickNavigateInfo(element, originalElement)
     }
 
     override fun getCustomDocumentationElement(

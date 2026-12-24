@@ -25,7 +25,7 @@ class PhelFixImportQuickFix(
     override fun getFamilyName(): String = "Phel namespace imports"
 
     override fun isAvailable(project: Project, editor: Editor?, element: PsiElement): Boolean {
-        return symbolPointer.element?.isValid == true
+        return symbolPointer.element != null
     }
 
     override fun invoke(project: Project, editor: Editor?, element: PsiElement) {

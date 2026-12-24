@@ -6,6 +6,6 @@ import org.phellang.language.psi.PhelMetadata
 
 abstract class PhelMetadataMixin(node: ASTNode) : ASTWrapperPsiElement(node), PhelMetadata {
     override fun toString(): String {
-        return text ?: ""
+        return text
     }
 }

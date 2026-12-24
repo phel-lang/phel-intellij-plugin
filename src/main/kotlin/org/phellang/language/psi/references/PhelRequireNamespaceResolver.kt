@@ -22,9 +22,7 @@ internal object PhelRequireNamespaceResolver {
     fun resolve(symbol: PhelSymbol): List<PsiElement> {
         if (!isRequireNamespaceHead(symbol)) return emptyList()
 
-        val written = symbol.text?.takeIf { it.isNotEmpty() } ?: return emptyList()
-
-        return PhelNamespaceFiles.filesOf(symbol.project, written)
+        return PhelNamespaceFiles.filesOf(symbol.project, symbol.text)
             .mapNotNull(::ownDeclaration)
             .map(::navigationTarget)
     }

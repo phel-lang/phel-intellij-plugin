@@ -27,7 +27,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 internal object PhelUnseenUseFinder {
 
     fun find(definition: PhelSymbol, isInsideDeleted: (PsiElement) -> Boolean): List<PhelSymbol> {
-        val name = PhelPsiUtils.getName(definition) ?: return emptyList()
+        val name = PhelPsiUtils.getName(definition)
         val project = definition.project
 
         return phelFiles(project, GlobalSearchScope.projectScope(project))

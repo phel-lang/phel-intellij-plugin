@@ -148,6 +148,11 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Completion no longer offers existing names for the new name of `(defn #_old ...)`.
 - **Extract Function** passes a local that the selection reads before it binds the name again, the outer `x` of
   `(let [x (+ x 1)] x)`. The new function used a name it did not have.
+- A test run whose report cannot be read says so in the console: `Could not read the test report: ...`. The test
+  results stayed empty without a reason.
+- An error inside code completion is reported by the IDE, like any other error of a plugin. It was only in the log.
+- Cancelling **Reformat Code** stops `phel fmt` and leaves the file as it is. It ran on, and its result was written to
+  the file all the same.
 
 ## [1.8.0] - 2026-12-23
 

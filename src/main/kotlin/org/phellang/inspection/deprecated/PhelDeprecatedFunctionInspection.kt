@@ -15,7 +15,7 @@ class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
-                val text = symbol.text ?: return
+                val text = symbol.text
 
                 // Skip binding occurrences and references to local bindings.
                 // A name introduced by a fn/defn parameter vector or a let-like

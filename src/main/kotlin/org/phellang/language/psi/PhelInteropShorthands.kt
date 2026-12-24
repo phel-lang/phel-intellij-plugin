@@ -91,7 +91,7 @@ object PhelInteropShorthands {
 
     /** Convenience overload that pulls the `(:use ...)` set from the symbol's file. */
     fun isInteropShorthand(symbol: PhelSymbol): Boolean {
-        val text = symbol.text ?: return false
+        val text = symbol.text
         val file = symbol.containingFile as? PhelFile
         val usedClasses = if (file != null) PhelNamespaceUtils.extractUsedClasses(file) else emptySet()
         return isInteropShorthand(text, usedClasses)

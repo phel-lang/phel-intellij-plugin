@@ -15,12 +15,12 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 
 object PhelFunctionReferenceValidator {
     fun validateFunctionReference(symbol: PhelSymbol): List<PhelValidationProblem> {
-        val text = symbol.text ?: return emptyList()
+        val text = symbol.text
         if (!text.contains("/")) return emptyList()
 
         // php/ interop resolves to PHP, whose functions this validator cannot check.
         val qualifier = PhelPsiUtils.getQualifier(symbol)?.takeIf { it != PhelNamespaceNames.PHP_INTEROP_QUALIFIER } ?: return emptyList()
-        val functionName = PhelPsiUtils.getName(symbol) ?: return emptyList()
+        val functionName = PhelPsiUtils.getName(symbol)
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
         if (PhelInteropShorthands.isInteropShorthand(symbol) || PhelFormWalker.isQuotedData(symbol)) return emptyList()

@@ -11,8 +11,8 @@ import javax.swing.Icon
 import kotlin.math.min
 
 class PhelItemPresentation(private val myElement: PhelSymbol) : ItemPresentation {
-    override fun getPresentableText(): String? {
-        val name = PhelPsiUtils.getName(myElement) ?: return null
+    override fun getPresentableText(): String {
+        val name = PhelPsiUtils.getName(myElement)
 
         if (PhelSymbolAnalyzer.isDefinition(myElement)) {
             val kind = PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(myElement))
@@ -35,7 +35,7 @@ class PhelItemPresentation(private val myElement: PhelSymbol) : ItemPresentation
     private val elementContext: String?
         get() {
             val containingList = PsiTreeUtil.getParentOfType(myElement, PhelList::class.java) ?: return null
-            val listText = containingList.text ?: return null
+            val listText = containingList.text
             return if (listText.length > 60) {
                 "(" + listText.substring(1, min(50, listText.length - 1)) + "...)"
             } else {

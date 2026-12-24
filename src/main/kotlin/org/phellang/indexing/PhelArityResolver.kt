@@ -40,11 +40,11 @@ object PhelArityResolver {
      * positional ones, as in a special form, when PHP takes them, or when a local of that name is what is called.
      */
     fun positionalArities(head: PhelSymbol): List<PhelArity>? {
-        val name = head.text ?: return null
+        val name = head.text
         if (name in PhelSpecialForms.VARIADIC_HEADS || PhelInteropShorthands.isInteropCall(name)) return null
         if (PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return null
 
-        return resolve(head, name)?.takeIf { it.isNotEmpty() }
+        return resolve(head, name)
     }
 
     /**

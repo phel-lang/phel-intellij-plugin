@@ -26,7 +26,6 @@ class PhelFoldingCollector {
             is PhelList -> addFold(psi, document, descriptors) { PhelPlaceholderGenerator.generateListPlaceholder(psi) }
             is PhelVec -> addFold(psi, document, descriptors) { "[...]" }
             is PhelMap -> addFold(psi, document, descriptors) { node.findChildByType(PhelTypes.NS_MAP_PREFIX)?.text.orEmpty() + "{...}" }
-            is PhelFormCommentMacro -> addFold(psi, document, descriptors) { "#_..." }
         }
 
         // Always process children - let individual handlers decide what to fold

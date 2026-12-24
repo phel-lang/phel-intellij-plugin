@@ -6,6 +6,6 @@ import org.phellang.language.psi.PhelForm
 
 abstract class PhelFormMixin(node: ASTNode) : ASTWrapperPsiElement(node), PhelForm {
     override fun toString(): String {
-        return text ?: ""
+        return text
     }
 }

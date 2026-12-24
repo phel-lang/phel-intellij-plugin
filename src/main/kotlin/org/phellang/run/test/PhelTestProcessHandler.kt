@@ -4,7 +4,9 @@ import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.process.KillableColoredProcessHandler
 import com.intellij.execution.process.ProcessOutputTypes
 import org.phellang.run.execution.PhelRunCommandLine
+import org.xml.sax.SAXException
 import java.io.File
+import java.io.IOException
 
 /**
  * Runs `phel test` and, once it exits, replays its report as service messages so the test tree is
@@ -28,17 +30,18 @@ class PhelTestProcessHandler(
         ?.let(::File)
 
     override fun notifyProcessTerminated(exitCode: Int) {
-        for (line in PhelTestServiceMessages.render(readReport())) {
-            notifyTextAvailable(line + "\n", ProcessOutputTypes.STDOUT)
+        try {
+            for (line in PhelTestServiceMessages.render(readReport())) {
+                notifyTextAvailable(line + "\n", ProcessOutputTypes.STDOUT)
+            }
+        } finally {
+            super.notifyProcessTerminated(exitCode)
         }
-
-        super.notifyProcessTerminated(exitCode)
     }
 
     /**
-     * A missing or unreadable report becomes no results rather than an error: the run may have been
-     * stopped, or `phel` may have failed before writing anything, and either way the console already
-     * shows what happened.
+     * A missing report is no error: the run may have been stopped, or `phel` may have failed before
+     * writing anything, and either way the console already shows what happened.
      */
     private fun readReport(): PhelTestReport {
         val report = reportFile ?: return PhelTestReport.EMPTY
@@ -46,10 +49,17 @@ class PhelTestProcessHandler(
 
         return try {
             PhelJUnitXmlParser.parse(report.readText())
-        } catch (e: Exception) {
-            PhelTestReport.EMPTY
+        } catch (e: IOException) {
+            reportUnreadable(e)
+        } catch (e: SAXException) {
+            reportUnreadable(e)
         } finally {
             report.delete()
         }
+    }
+
+    private fun reportUnreadable(cause: Exception): PhelTestReport {
+        notifyTextAvailable("Could not read the test report: ${cause.message}\n", ProcessOutputTypes.STDERR)
+        return PhelTestReport.EMPTY
     }
 }

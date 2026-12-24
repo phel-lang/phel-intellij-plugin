@@ -49,8 +49,6 @@ internal object PhelArityCallSite {
     fun shouldSkip(list: PhelList, head: PhelSymbol, name: String): Boolean {
         if (name in PhelSpecialForms.VARIADIC_HEADS && name !in SPECIAL_FORM_ARITIES) return true
         if (PhelInteropShorthands.isInteropCall(name)) return true
-        // The dummy identifier the platform injects at the caret mid-completion.
-        if (name.contains("IntelliJIdeaRulezzz")) return true
 
         if (PhelFormWalker.isInQuoteContext(list)) return true
         if (isMethodOfARemovedForm(list)) return true

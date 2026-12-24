@@ -15,7 +15,7 @@ internal object PhelStandardLibraryFunctions {
      * question.
      */
     fun namedBy(symbol: PhelSymbol): PhelFunction? {
-        val text = symbol.text ?: return null
+        val text = symbol.text
         if (PhelInteropShorthands.isPhpQualified(text)) return PhelFunctionRegistry.getFunction(text)
 
         val file = symbol.containingFile as? PhelFile

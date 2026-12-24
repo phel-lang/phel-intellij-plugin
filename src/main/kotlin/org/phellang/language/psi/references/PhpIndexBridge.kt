@@ -21,17 +21,16 @@ internal object PhpIndexBridge {
 
     const val CONSTRUCTOR_NAME = "__construct"
 
-    @Volatile
-    private var phpIndexClass: Class<*>? = null
-
-    @Volatile
-    private var checkedForPhpPlugin: Boolean = false
+    private val phpIndexClass: Class<*>? by lazy {
+        try {
+            Class.forName("com.jetbrains.php.PhpIndex", false, javaClass.classLoader)
+        } catch (_: ClassNotFoundException) {
+            null
+        }
+    }
 
     /** False when the PHP plugin isn't installed — callers should then return no PHP targets. */
-    fun isAvailable(): Boolean {
-        if (!checkedForPhpPlugin) loadPhpIndexClass()
-        return phpIndexClass != null
-    }
+    fun isAvailable(): Boolean = phpIndexClass != null
 
     /**
      * The PHP declarations for [fqn] — classes, interfaces, traits and enums alike. Every
@@ -55,47 +54,47 @@ internal object PhpIndexBridge {
     }
 
     /** The declaration(s) of [memberName] on [phpClass] — a method or a field/constant. */
-    fun findMemberInClass(phpClass: PsiElement, memberName: String): List<PsiElement> {
-        val results = mutableListOf<PsiElement>()
-
-        // Methods (including the constructor when memberName == "__construct").
-        membersOf(phpClass, "getMethods")
-            .filter { readStringProperty(it, "getName") == memberName }
-            .forEach { (it as? PsiElement)?.let(results::add) }
-
-        // Fields (which in the PHP plugin model also cover constants).
-        membersOf(phpClass, "getFields")
-            .filter { readStringProperty(it, "getName") == memberName }
-            .forEach { (it as? PsiElement)?.let(results::add) }
-
-        return results
-    }
+    fun findMemberInClass(phpClass: PsiElement, memberName: String): List<PsiElement> =
+        // In the PHP plugin's model the fields include the constants.
+        (membersOf(phpClass, "getMethods") + membersOf(phpClass, "getFields"))
+            .filter { nameOf(it) == memberName }
+            .filterIsInstance<PsiElement>()
 
     /** The public members of [phpClass] surfaced for completion — private/protected are excluded. */
     fun collectMembers(phpClass: PsiElement): List<PhpMemberInfo> {
         val out = mutableListOf<PhpMemberInfo>()
 
         membersOf(phpClass, "getMethods").forEach { method ->
-            val name = readStringProperty(method, "getName") ?: return@forEach
+            val name = nameOf(method) ?: return@forEach
             if (name == CONSTRUCTOR_NAME) return@forEach // surfaced via `Class.`, not `Class/`
             if (!isAccessible(method)) return@forEach
             val element = method as? PsiElement ?: return@forEach
-            val isStatic = readBoolProperty(method, "isStatic") ?: false
+            val isStatic = call(method, "isStatic") as? Boolean ?: false
             out += PhpMemberInfo(name, MemberKind.METHOD, isStatic, methodSignature(method, name), element)
         }
 
         membersOf(phpClass, "getFields").forEach { field ->
-            val name = readStringProperty(field, "getName") ?: return@forEach
+            val name = nameOf(field) ?: return@forEach
             if (!isAccessible(field)) return@forEach
             val element = field as? PsiElement ?: return@forEach
-            val isConstant = readBoolProperty(field, "isConstant") ?: false
-            val isStatic = readBoolProperty(field, "isStatic") ?: isConstant
+            val isConstant = call(field, "isConstant") as? Boolean ?: false
+            val isStatic = call(field, "isStatic") as? Boolean ?: isConstant
             val kind = if (isConstant) MemberKind.CONSTANT else MemberKind.FIELD
             out += PhpMemberInfo(name, kind, isStatic, name, element)
         }
 
         return out
     }
+
+    /** What [method] of [target] answers, or null when there is no such method or it fails. */
+    internal fun call(target: Any, method: String): Any? =
+        try {
+            target.javaClass.getMethod(method).invoke(target)
+        } catch (t: Throwable) {
+            rethrowIfPlatformControlFlow(t)
+            LOG.warn("Reflective call to PHP '$method()' failed", t)
+            null
+        }
 
     /**
      * Reflection wraps whatever the callee threw in an [InvocationTargetException], so a
@@ -111,80 +110,26 @@ internal object PhpIndexBridge {
         }
     }
 
-    private fun membersOf(phpClass: PsiElement, accessor: String): Collection<*> =
-        tryInvokeCollection(phpClass::class.java, phpClass, accessor) ?: emptyList<Any>()
+    private fun membersOf(phpClass: PsiElement, accessor: String): List<Any> =
+        (call(phpClass, accessor) as? Collection<*>).orEmpty().filterNotNull()
 
-    private fun methodSignature(method: Any?, name: String): String {
-        if (method == null) return "$name(...)"
-        return try {
-            val params = method.javaClass.getMethod("getParameters").invoke(method) as? Array<*>
-                ?: return "$name(...)"
-            val rendered = params.joinToString(", ") { p -> readStringProperty(p, "getName")?.let { "$$it" } ?: "?" }
-            "$name($rendered)"
-        } catch (t: Throwable) {
-            rethrowIfPlatformControlFlow(t)
-            LOG.warn("Could not read parameters of PHP method '$name'", t)
-            "$name(...)"
-        }
+    private fun nameOf(member: Any): String? = call(member, "getName") as? String
+
+    private fun methodSignature(method: Any, name: String): String {
+        val parameters = call(method, "getParameters") as? Array<*> ?: return "$name(...)"
+        val rendered = parameters.joinToString(", ") { parameter -> parameter?.let(::nameOf)?.let { "$$it" } ?: "?" }
+
+        return "$name($rendered)"
     }
 
-    /** Anything not explicitly private/protected is callable from Phel. */
-    private fun isAccessible(member: Any?): Boolean {
-        if (member == null) return false
-        return try {
-            val modifier = member.javaClass.getMethod("getModifier").invoke(member) ?: return true
-            val access = modifier.javaClass.getMethod("getAccess").invoke(modifier) ?: return true
-            val name = (access.javaClass.getMethod("name").invoke(access) as? String)?.uppercase()
-            name == null || name == "PUBLIC"
-        } catch (t: Throwable) {
-            rethrowIfPlatformControlFlow(t)
-            // Fail open: if the modifier API ever changes shape, offering a member we can't classify
-            // beats hiding every member of the class.
-            LOG.warn("Could not read PHP member accessibility; treating it as public", t)
-            true
-        }
-    }
+    /**
+     * Anything not explicitly private/protected is callable from Phel. A member whose modifier cannot be read
+     * counts as public: offering one we can't classify beats hiding every member of the class.
+     */
+    private fun isAccessible(member: Any): Boolean {
+        val access = call(member, "getModifier")?.let { call(it, "getAccess") } ?: return true
+        val name = call(access, "name") as? String ?: return true
 
-    private fun tryInvokeCollection(cls: Class<*>, target: Any, name: String): Collection<*>? {
-        return try {
-            val m = cls.methods.firstOrNull { it.name == name && it.parameterCount == 0 } ?: return null
-            m.invoke(target) as? Collection<*>
-        } catch (t: Throwable) {
-            rethrowIfPlatformControlFlow(t)
-            LOG.warn("Reflective call to PHP '$name()' failed", t)
-            null
-        }
-    }
-
-    private fun readStringProperty(target: Any?, methodName: String): String? =
-        readProperty(target, methodName) as? String
-
-    private fun readBoolProperty(target: Any?, methodName: String): Boolean? =
-        readProperty(target, methodName) as? Boolean
-
-    private fun readProperty(target: Any?, methodName: String): Any? {
-        if (target == null) return null
-        return try {
-            target.javaClass.getMethod(methodName).invoke(target)
-        } catch (t: Throwable) {
-            rethrowIfPlatformControlFlow(t)
-            LOG.warn("Reflective read of PHP '$methodName()' failed", t)
-            null
-        }
-    }
-
-    private fun loadPhpIndexClass() {
-        synchronized(this) {
-            if (checkedForPhpPlugin) return
-            checkedForPhpPlugin = true
-            phpIndexClass = try {
-                Class.forName("com.jetbrains.php.PhpIndex", false, javaClass.classLoader)
-            } catch (_: ClassNotFoundException) {
-                null
-            } catch (t: Throwable) {
-                LOG.debug("Unexpected error loading PhpIndex", t)
-                null
-            }
-        }
+        return name.uppercase() == "PUBLIC"
     }
 }

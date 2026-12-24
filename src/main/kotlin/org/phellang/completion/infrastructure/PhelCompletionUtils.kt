@@ -47,18 +47,14 @@ object PhelCompletionUtils {
         name: String,
         icon: Icon?,
         signature: String?,
-        description: String?,
+        description: String,
         bold: Boolean = false,
         fullNamespace: String? = null
     ): LookupElement {
-        var builder = LookupElementBuilder.create(name).withIcon(icon)
+        var builder = LookupElementBuilder.create(name).withIcon(icon).withTailText(" $description", true)
 
         if (signature != null) {
             builder = builder.withTypeText(signature)
-        }
-
-        if (description != null) {
-            builder = builder.withTailText(" $description", true)
         }
 
         if (bold) {

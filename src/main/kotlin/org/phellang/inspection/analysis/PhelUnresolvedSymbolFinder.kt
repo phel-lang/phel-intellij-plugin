@@ -49,7 +49,7 @@ internal object PhelUnresolvedSymbolFinder {
 
     /** The name [symbol] fails to resolve, or null when it resolves or is not a reference at all. */
     fun unresolvedName(symbol: PhelSymbol): String? {
-        val text = symbol.text?.takeIf { it.isNotBlank() } ?: return null
+        val text = symbol.text
         if (!isReferencePosition(symbol, text)) return null
         if (isBeyondStaticAnalysis(symbol)) return null
         if (resolves(symbol, text)) return null
@@ -134,7 +134,7 @@ internal object PhelUnresolvedSymbolFinder {
      * slot that introduces it.
      */
     private fun isCatchBinding(symbol: PhelSymbol): Boolean {
-        val name = symbol.text ?: return false
+        val name = symbol.text
 
         return PhelFormWalker.enclosingCalls(symbol)
             .filter { PhelFormWalker.headText(it) == "catch" }

@@ -25,7 +25,7 @@ class PhelBackslashNamespaceInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
-                val text = symbol.text ?: return
+                val text = symbol.text
                 if (!text.removePrefix("\\").contains('\\')) return
                 if (PhelInteropShorthands.isPhpQualified(text) || PhelTypeTags.isTypeTag(symbol)) return
                 if (PhelFormWalker.isQuotedData(symbol)) return

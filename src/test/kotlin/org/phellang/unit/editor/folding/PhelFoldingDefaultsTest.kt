@@ -16,7 +16,6 @@ class PhelFoldingDefaultsTest {
             PhelList::class.java to "(...)",
             PhelVec::class.java to "[...]",
             PhelMap::class.java to "{...}",
-            PhelFormCommentMacro::class.java to "#_...",
             PhelSymbol::class.java to "...",
             PhelForm::class.java to "..."
         )

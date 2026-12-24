@@ -15,10 +15,8 @@ import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
  */
 internal object PhelDefinitionSearcher {
 
-    fun findInCurrentFile(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
-        val file = symbol.containingFile ?: return emptyList()
-        return PhelDefinitionFinder.collectDefinitionsIn(file, symbolName)
-    }
+    fun findInCurrentFile(symbol: PhelSymbol, symbolName: String): List<PsiElement> =
+        PhelDefinitionFinder.collectDefinitionsIn(symbol.containingFile, symbolName)
 
     /**
      * The definitions of [symbolName] in the files of [namespace] other than [symbol]'s own.

@@ -42,7 +42,7 @@ class PhelReference(
     private val findUsages: Boolean
 ) : PsiReferenceBase<PhelSymbol>(element, calculateRangeInElement(element)), PsiPolyVariantReference {
 
-    private val symbolName: String? = PhelPsiUtils.getName(element)
+    private val symbolName: String = PhelPsiUtils.getName(element)
 
     /**
      * Cached, because the chain below is expensive and asked for constantly.
@@ -57,19 +57,15 @@ class PhelReference(
      * and is what a [PsiPolyVariantReference] is expected to route through.
      */
     override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
-        if (symbolName.isNullOrEmpty()) return ResolveResult.EMPTY_ARRAY
-
         return ResolveCache.getInstance(myElement.project)
             .resolveWithCaching(this, RESOLVER, /* needToPreventRecursion = */ true, incompleteCode)
     }
 
     private fun resolveUncached(): Array<ResolveResult> {
-        val name = symbolName?.takeIf { it.isNotEmpty() } ?: return ResolveResult.EMPTY_ARRAY
-
         val targets = when {
             PhelTypeTags.isTypeTag(myElement) -> resolveTypeTag()
-            findUsages -> PhelUsageFinder.findUsages(myElement, name)
-            else -> findDefinitions(name)
+            findUsages -> PhelUsageFinder.findUsages(myElement, symbolName)
+            else -> findDefinitions(symbolName)
         }
 
         return targets.map(::PsiElementResolveResult).toTypedArray()
@@ -198,15 +194,14 @@ class PhelReference(
         multiResolve(false).any { element == it.element }
 
     override fun getVariants(): Array<Any?> {
-        val name = symbolName ?: return emptyArray()
         if (PhelTypeTags.isTypeTag(myElement)) return emptyArray()
 
         val variants = mutableListOf<PsiElement>()
-        variants += listOfNotNull(PhelLocalScopeResolver.resolve(myElement, name))
-        variants += PhelDefinitionSearcher.findInCurrentFile(myElement, name)
+        variants += listOfNotNull(PhelLocalScopeResolver.resolve(myElement, symbolName))
+        variants += PhelDefinitionSearcher.findInCurrentFile(myElement, symbolName)
 
         if (variants.size < MAX_PROJECT_VARIANTS) {
-            variants += findInNamespaces(name, referSourceOf(name))
+            variants += findInNamespaces(symbolName, referSourceOf(symbolName))
         }
 
         return variants.toTypedArray()
@@ -214,7 +209,7 @@ class PhelReference(
 
     @Throws(IncorrectOperationException::class)
     override fun handleElementRename(newElementName: String): PsiElement {
-        val currentText = myElement.text ?: return myElement
+        val currentText = myElement.text
 
         // A qualified symbol renames only its name part: `str/join` -> `str/<new>`.
         val slashIndex = currentText.lastIndexOf('/')
@@ -245,7 +240,7 @@ class PhelReference(
 
         /** A qualified symbol references only the part after the `/`; an unqualified one, all of it. */
         private fun calculateRangeInElement(element: PhelSymbol): TextRange {
-            val text = element.text ?: return TextRange.EMPTY_RANGE
+            val text = element.text
 
             val slashIndex = text.lastIndexOf('/')
             if (slashIndex >= 0 && slashIndex < text.length - 1) {

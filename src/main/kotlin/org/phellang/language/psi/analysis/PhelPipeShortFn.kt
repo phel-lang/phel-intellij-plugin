@@ -42,11 +42,11 @@ object PhelPipeShortFn {
     /** The `$`, `$1` and `$&` placeholders of [body]'s own short function, not of one nested in it. */
     fun placeholdersOf(body: PhelList): List<PhelSymbol> =
         PsiTreeUtil.findChildrenOfType(body, PhelSymbol::class.java)
-            .filter { PLACEHOLDER.matches(it.text.orEmpty()) && enclosingShortFnBody(it) === body }
+            .filter { PLACEHOLDER.matches(it.text) && enclosingShortFnBody(it) === body }
 
     /** True when [symbol] is a `$` placeholder of the `|(...)` it sits in. */
     fun isPlaceholder(symbol: PhelSymbol): Boolean =
-        PLACEHOLDER.matches(symbol.text.orEmpty()) && enclosingShortFnBody(symbol) != null
+        PLACEHOLDER.matches(symbol.text) && enclosingShortFnBody(symbol) != null
 
     /**
      * The body of the innermost `|(...)` around [element], or null when the innermost function

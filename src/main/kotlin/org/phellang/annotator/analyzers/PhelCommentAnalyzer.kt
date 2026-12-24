@@ -22,8 +22,7 @@ object PhelCommentAnalyzer {
     fun isCommentedOutByFormComment(element: PsiElement): Boolean {
         // Fast path: a file with no `#_` marker anywhere can't comment out any form, so skip
         // the ancestor walk that otherwise runs for every element.
-        val file = element.containingFile ?: return false
-        if (!fileHasFormComment(file)) return false
+        if (!fileHasFormComment(element.containingFile)) return false
 
         return PhelPsiUtils.isDiscardedByFormComment(element)
     }

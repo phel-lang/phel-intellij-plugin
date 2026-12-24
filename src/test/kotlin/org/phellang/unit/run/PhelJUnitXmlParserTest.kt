@@ -1,11 +1,13 @@
 package org.phellang.unit.run
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.phellang.run.test.PhelJUnitXmlParser
 import org.phellang.run.test.PhelTestCase
 import org.phellang.run.test.PhelTestSuite
+import org.xml.sax.SAXException
 
 /**
  * The JUnit XML `phel test --reporter=junit-xml` writes.
@@ -130,8 +132,8 @@ class PhelJUnitXmlParserTest {
 
     /** Half-written XML from a killed process is likelier than a malformed reporter. */
     @Test
-    fun `malformed xml yields an empty report rather than throwing`() {
-        assertEquals(emptyList<PhelTestSuite>(), parse("<testsuite name=\"s\"><testcase ").suites)
+    fun `malformed xml is an error the caller can report`() {
+        assertThrows(SAXException::class.java) { parse("<testsuite name=\"s\"><testcase ") }
     }
 
     @Test
