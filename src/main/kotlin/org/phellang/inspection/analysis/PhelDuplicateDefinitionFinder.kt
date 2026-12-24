@@ -2,6 +2,7 @@ package org.phellang.inspection.analysis
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
@@ -10,6 +11,7 @@ import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
+import org.phellang.language.psi.analysis.PhelTopLevelForm
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.references.PhelDefinitionSearcher
@@ -51,16 +53,19 @@ internal object PhelDuplicateDefinitionFinder {
         if (PhelNamespaceForm.fileNamespace(file)?.let(PhelNamespaceNames::normalizeNamespace) == CORE_NAMESPACE) return emptyList()
 
         val namespaces = mutableListOf(mutableListOf<Definition>())
-        for (list in PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)) {
-            val head = PhelFormWalker.headText(list) ?: continue
-            if (head in NAMESPACE_FORMS && list.parent === file) namespaces += mutableListOf<Definition>()
-            if (head in PhelSpecialForms.DEFINITION_FORMS) namespaces.last() += definitionIn(list, head)
+        for (form in PsiTreeUtil.getChildrenOfTypeAsList(file, PhelForm::class.java)) {
+            val isNamespaceForm = form is PhelList && PhelFormWalker.headText(form) in NAMESPACE_FORMS
+            if (isNamespaceForm) namespaces += mutableListOf<Definition>()
+            PhelTopLevelForm.of(form).definitions.mapNotNullTo(namespaces.last(), ::definitionIn)
         }
 
         return namespaces.flatMap(::problemsAmong)
     }
 
-    private fun definitionIn(list: PhelList, head: String): Definition {
+    private fun definitionIn(list: PhelList): Definition? {
+        val head = PhelFormWalker.headText(list)
+        if (head == null || head !in PhelSpecialForms.DEFINITION_FORMS) return null
+
         val className = PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).getOrNull(1)).takeIf { head in CLASSES }
         return Definition(list, head, namesDefinedBy(list, head), className)
     }

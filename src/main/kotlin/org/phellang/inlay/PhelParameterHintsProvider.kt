@@ -41,7 +41,7 @@ class PhelParameterHintsProvider : InlayHintsProvider {
                 val paramName = paramNameAt(arity, i) ?: continue
                 if (paramName == "_") continue
                 // `(greet name)` needs no `name:` in front of the argument.
-                if (arg.text.trim() == paramName) continue
+                if (arg.textMatches(paramName)) continue
 
                 sink.addPresentation(
                     InlineInlayPosition(arg.textRange.startOffset, false),

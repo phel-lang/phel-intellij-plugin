@@ -1,6 +1,8 @@
 package org.phellang.integration.inspection
 
 import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.psi.PsiDocumentManager
 import org.phellang.inspection.PhelUnusedImportInspection
 import org.phellang.inspection.PhelUnusedParameterInspection
 import org.phellang.inspection.PhelUnusedPrivateDefinitionInspection
@@ -74,6 +76,21 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
 
         myFixture.addFileToProject("colour.phel", "(ns app.colour)\n(defn run [] (helper 1))\n")
         assertEmpty(privateDefinitions("(in-ns app.colour)\n(defn- helper [x] (* x 2))\n"))
+    }
+
+    fun testReportsAPrivateDefinitionOnceTheOtherFileNoLongerUsesIt() {
+        val other = myFixture.addFileToProject("shape/more.phel", "(in-ns app.shape)\n(defn run [] (helper 1))\n")
+        val file = myFixture.configureByText("shape.phel", "(ns app.shape)\n(defn- helper [x] (* x 2))\n")
+        val inspection = PhelUnusedPrivateDefinitionInspection()
+        assertEmpty(problemsIn(file, inspection))
+
+        val documents = PsiDocumentManager.getInstance(project)
+        WriteCommandAction.runWriteCommandAction(project) {
+            documents.getDocument(other)!!.setText("(in-ns app.shape)\n(defn run [] 1)\n")
+            documents.commitAllDocuments()
+        }
+
+        assertSize(1, problemsIn(file, inspection))
     }
 
     fun testReportsAPrivateDefinitionThatOnlyAnotherNamespaceMentions() {

@@ -10,6 +10,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
+import org.phellang.language.psi.analysis.PhelTopLevelForm
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
@@ -27,7 +28,8 @@ internal object PhelDefinitionFinder {
 
     private fun definitionsByName(file: PsiFile): Map<String, List<PsiElement>> =
         cachedPerPsi(file, DEFINITIONS_BY_NAME_KEY) {
-            PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
+            PhelTopLevelForm.allIn(file)
+                .flatMap(PhelTopLevelForm::definitions)
                 .flatMap(::definitionsIn)
                 .groupBy({ it.first }, { it.second })
         }

@@ -4,7 +4,6 @@ import com.intellij.openapi.util.Key
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelImportAnalysis
-import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
@@ -64,26 +63,21 @@ object PhelUnusedImportFinder {
         cachedPerPsi(file, USED_QUALIFIERS_KEY) { computeUsedNamespaceQualifiers(file) }
 
     private fun computeUsedNamespaceQualifiers(file: PhelFile): Set<String> {
-        val nsDeclaration = PhelNamespaceForm.findNamespaceDeclaration(file)
+        val declaration = PhelNamespaceForm.findNamespaceDeclaration(file)
         val qualifiers = HashSet<String>()
 
-        for (symbol in PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)) {
+        for (form in PhelTopLevelForm.allIn(file)) {
             // A name in the declaration is the import, not a use of it.
-            if (nsDeclaration != null && PsiTreeUtil.isAncestor(nsDeclaration, symbol, false)) continue
+            form.symbols
+                .filter { '/' in it.text && (declaration == null || !PsiTreeUtil.isAncestor(declaration, it, false)) }
+                .mapTo(qualifiers) { it.text.substringBefore('/') }
 
-            val text = symbol.text
-            if (text.contains("/")) {
-                qualifiers.add(text.substringBefore("/"))
-            }
+            // `::s/key` is a key in the namespace the alias `s` stands for.
+            form.keywords.map { it.text }
+                .filter { it.startsWith("::") && '/' in it }
+                .mapTo(qualifiers) { it.removePrefix("::").substringBefore('/') }
         }
-
-        // `::s/key` is a key in the namespace the alias `s` stands for.
-        PsiTreeUtil.findChildrenOfType(file, PhelKeyword::class.java)
-            .map { it.text }
-            .filter { it.startsWith("::") && it.contains("/") }
-            .mapTo(qualifiers) { it.removePrefix("::").substringBefore("/") }
 
         return qualifiers
     }
-
 }
