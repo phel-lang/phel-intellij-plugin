@@ -8,7 +8,7 @@ import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.analysis.PhelDocstringReader
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelReferUtils
 import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
@@ -67,8 +67,8 @@ class PhelSymbolDocumentationResolver {
         val namespace = PhelReferUtils.getReferNamespace(symbol) ?: return generateBasicDocumentation(symbol, symbolName)
 
         // The registry holds the stdlib only.
-        if (PhelProjectNamespaceFinder.isStandardLibrary(namespace)) {
-            PhelApiDocumentation.getDocumentation(PhelProjectNamespaceFinder.registryNameOf(namespace, symbolName))
+        if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) {
+            PhelApiDocumentation.getDocumentation(PhelStandardLibraryNamespaces.registryNameOf(namespace, symbolName))
                 ?.let { return it }
         }
 

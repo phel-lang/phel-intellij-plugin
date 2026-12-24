@@ -2,7 +2,7 @@ package org.phellang.annotator.validators
 
 import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.indexing.PhelProjectSymbolIndex
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelReferUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
@@ -40,7 +40,7 @@ object PhelReferSymbolValidator {
 
     /** A project's `app.string` refers its own names, not `phel.string`'s, so it has no registry namespace. */
     private fun existsInStandardLibrary(namespace: String, symbolName: String): Boolean {
-        val registryNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(namespace) ?: return false
+        val registryNamespace = PhelStandardLibraryNamespaces.registryNamespaceOf(namespace) ?: return false
 
         return PhelFunctionRegistry.getFunctionsIn(registryNamespace).any { function ->
             val functionName = function.name.substringAfter("/")

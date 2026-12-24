@@ -7,7 +7,7 @@ import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -44,7 +44,7 @@ object PhelNamespaceValidator {
         if (!PhelNamespaceNames.looksLikeNamespace(qualifier)) return false
         if (PhelNamespaceForm.fileNamespace(file)?.let { sameNamespace(it, qualifier) } == true) return true
 
-        val namespace = PhelProjectNamespaceFinder.standardLibraryNamespaceOf(qualifier) ?: return false
+        val namespace = PhelStandardLibraryNamespaces.standardLibraryNamespaceOf(qualifier) ?: return false
         return namespace == CORE_NAMESPACE || sameNamespace(namespace, qualifier)
     }
 
@@ -66,7 +66,7 @@ object PhelNamespaceValidator {
 
     /** Not imported. If the namespace resolves anyway, offer to add the import; otherwise it is a typo. */
     private fun reportNotImported(symbol: PhelSymbol, file: PhelFile, qualifier: String): List<PhelValidationProblem> {
-        val importable = PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(qualifier)
+        val importable = PhelStandardLibraryNamespaces.fullNameOf(qualifier)
             ?: PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
             ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }?.let(PhelNamespaceNames::normalizeNamespace)
 
@@ -87,7 +87,7 @@ object PhelNamespaceValidator {
 
     /** Whether requiring [namespace] loads [importable], or whatever there is when nothing can be imported. */
     private fun loads(namespace: String, importable: String?): Boolean =
-        importable == null || PhelProjectNamespaceFinder.declaredNameOf(namespace) == importable
+        importable == null || PhelStandardLibraryNamespaces.declaredNameOf(namespace) == importable
 
     private enum class ImportStatus { VALID, IMPORTED_BUT_NOT_EXISTS, NOT_IMPORTED }
 

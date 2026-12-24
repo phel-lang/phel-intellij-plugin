@@ -19,7 +19,7 @@ import org.phellang.completion.infrastructure.PhelUsedClassCompletionHelper
 import org.phellang.language.infrastructure.PhelIcons
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
@@ -135,7 +135,7 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
         PhelNamespaceUtils.extractImports(file)
             .mapNotNull { import ->
                 val alias = import.alias ?: return@mapNotNull null
-                PhelProjectNamespaceFinder.registryNamespaceOf(import.fullNamespace)
+                PhelStandardLibraryNamespaces.registryNamespaceOf(import.fullNamespace)
                     ?.takeUnless(PhelNamespaceNames::isCoreNamespace)
                     ?.let { alias to it }
             }

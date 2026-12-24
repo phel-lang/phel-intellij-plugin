@@ -22,7 +22,6 @@ import org.phellang.registry.PhelCompletionPriority
  *    plugin is available — silently no-ops otherwise).
  */
 object PhelUsedClassCompletionHelper {
-    @JvmStatic
     fun addUsedClassCompletions(result: CompletionResultSet, file: PhelFile) {
         val classes = PhelNamespaceUtils.extractUsedClasses(file)
         if (classes.isEmpty()) return

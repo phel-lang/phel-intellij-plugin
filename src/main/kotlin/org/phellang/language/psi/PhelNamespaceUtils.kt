@@ -66,10 +66,10 @@ object PhelNamespaceUtils {
 
     /** Whether a require of [nsDeclaration] loads [namespace], which `clojure.string` does for `phel.string`. */
     fun isNamespaceRequired(nsDeclaration: PhelList, namespace: String): Boolean {
-        val target = PhelProjectNamespaceFinder.declaredNameOf(namespace)
+        val target = PhelStandardLibraryNamespaces.declaredNameOf(namespace)
 
         return PhelRequireClauseAnalyzer.imports(nsDeclaration)
-            .any { PhelProjectNamespaceFinder.declaredNameOf(it.fullNamespace) == target }
+            .any { PhelStandardLibraryNamespaces.declaredNameOf(it.fullNamespace) == target }
     }
 
     /** The core names [file] cannot use unqualified, as a test on the name. */
@@ -112,11 +112,11 @@ object PhelNamespaceUtils {
      * claiming one alias: the compiler keeps the last (`GlobalEnvironment::addRequireAlias`), so this does too.
      */
     internal fun importedNamespaceFor(file: PhelFile, qualifier: String): String? {
-        val declaredName = PhelProjectNamespaceFinder.declaredNameOf(qualifier)
+        val declaredName = PhelStandardLibraryNamespaces.declaredNameOf(qualifier)
 
         return extractImports(file).lastOrNull { spec ->
             val byAlias = if (spec.alias != null) spec.alias == qualifier else spec.shortNamespace == qualifier
-            byAlias || PhelProjectNamespaceFinder.declaredNameOf(spec.fullNamespace) == declaredName
+            byAlias || PhelStandardLibraryNamespaces.declaredNameOf(spec.fullNamespace) == declaredName
         }?.fullNamespace
     }
 

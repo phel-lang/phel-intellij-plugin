@@ -41,7 +41,7 @@ internal object PhelNamespaceFiles {
 
     /** Whether [namespace], in either spelling, is one the plugin lists for the standard library or has files. */
     fun namespaceExists(project: Project, namespace: String): Boolean =
-        PhelProjectNamespaceFinder.isStandardLibrary(namespace) || filesOf(project, namespace).isNotEmpty()
+        PhelStandardLibraryNamespaces.isStandardLibrary(namespace) || filesOf(project, namespace).isNotEmpty()
 
     /** Whether a file of the project declares [namespace], in either spelling. */
     fun isDeclaredInProject(project: Project, namespace: String): Boolean =
@@ -53,9 +53,10 @@ internal object PhelNamespaceFiles {
      */
     private fun declaredNameOf(project: Project, namespace: String): String {
         val written = PhelNamespaceNames.normalizeNamespace(namespace)
-        val isOwn = !PhelProjectNamespaceFinder.isStandardLibrary(written) && written in snapshot(project).filesByNamespace
+        val isOwn = !PhelStandardLibraryNamespaces.isStandardLibrary(written) &&
+            written in snapshot(project).filesByNamespace
 
-        return if (isOwn) written else PhelProjectNamespaceFinder.declaredNameOf(written)
+        return if (isOwn) written else PhelStandardLibraryNamespaces.declaredNameOf(written)
     }
 
     /** The first project namespace whose short name is [shortNamespace], dot-separated, or null. */
@@ -71,7 +72,7 @@ internal object PhelNamespaceFiles {
     fun filesOf(project: Project, namespace: String): List<PhelFile> {
         val declaredName = declaredNameOf(project, namespace)
         val inProject = toPhelFiles(project, snapshot(project).filesByNamespace[declaredName].orEmpty())
-        if (!PhelProjectNamespaceFinder.isPhelNamespace(declaredName)) return inProject
+        if (!PhelStandardLibraryNamespaces.isPhelNamespace(declaredName)) return inProject
 
         // A stdlib folder holds sub-namespaces too (`schema/coercer.phel` is `phel.schema.coercer`), so a
         // vendor file counts only when it declares this namespace; `core/` buckets do, with `in-ns`.

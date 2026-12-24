@@ -5,7 +5,7 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelProjectSymbol
@@ -14,7 +14,6 @@ import org.phellang.registry.SymbolType
 /** Offers symbols defined elsewhere in the project, spelled the way they would have to be typed. */
 object PhelProjectCompletionHelper {
 
-    @JvmStatic
     fun addProjectCompletions(result: CompletionResultSet, file: PhelFile) {
         val index = PhelProjectSymbolIndex.getInstance(file.project)
         val current = CurrentFile(file)
@@ -41,7 +40,7 @@ object PhelProjectCompletionHelper {
             // A namespace required twice is offered once.
             if (!handled.add(namespace)) continue
             // The registry offers it, under this alias too.
-            if (PhelProjectNamespaceFinder.isStandardLibrary(namespace)) continue
+            if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) continue
 
             val qualifier = requiredQualifier(file, namespace)
             for (symbol in index.symbolsInNamespace(namespace)) {
@@ -70,7 +69,7 @@ object PhelProjectCompletionHelper {
         for ((namespace, symbols) in byNamespace) {
             // A stdlib namespace's functions come from the registry, documented and spelled the way it
             // spells them. A vendored copy in the index, `phel.core`'s `in-ns` buckets say, adds none.
-            if (namespace in handled || PhelProjectNamespaceFinder.isStandardLibrary(namespace)) continue
+            if (namespace in handled || PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) continue
 
             // Another file of the namespace being edited, an `in-ns` one say: its names need no qualifier.
             if (namespace == current.namespace) {

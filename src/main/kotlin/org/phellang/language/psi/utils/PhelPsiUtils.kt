@@ -6,7 +6,6 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.*
 
 object PhelPsiUtils {
-    @JvmStatic
     fun findTopmostSymbol(element: PsiElement?): PhelSymbol? {
         if (element == null) return null
 
@@ -31,7 +30,6 @@ object PhelPsiUtils {
      * Only what the form *is* counts, never what it contains: `((get spec :x) y)` has no head symbol,
      * and reading `get` as one checked `y` as an argument of `get`.
      */
-    @JvmStatic
     fun asSymbol(form: PsiElement?): PhelSymbol? {
         return when (form) {
             null -> null
@@ -52,7 +50,6 @@ object PhelPsiUtils {
      * what it is made `[{:id id}]` read as a metadata *map*, so a function whose first parameter
      * destructures a map had no parameter vector at all.
      */
-    @JvmStatic
     fun unwrapped(form: PsiElement): PsiElement {
         if (form.node?.elementType == PhelTypes.FORM) {
             form.children.firstOrNull { it is PhelForm }?.let { return unwrapped(it) }
@@ -65,7 +62,6 @@ object PhelPsiUtils {
      * Resolves a form to its [PhelKeyword], the keyword analog of [asSymbol]. A keyword may sit inside a
      * wrapper form, so a plain `as? PhelKeyword` cast misses it. `[phel.string :as s]` is none.
      */
-    @JvmStatic
     fun asKeyword(form: PsiElement?): PhelKeyword? {
         return when (form) {
             null -> null
@@ -84,7 +80,6 @@ object PhelPsiUtils {
      * [container] is any form container — a list, vector, map, or the file itself for a
      * top-level `#_`.
      */
-    @JvmStatic
     fun activeForms(container: PsiElement): List<PhelForm> {
         val result = mutableListOf<PhelForm>()
         forEachChildForm(container) { form, discarded -> if (!discarded) result.add(form) }
@@ -99,7 +94,6 @@ object PhelPsiUtils {
      * This is the same language rule as [activeForms] over the same PSI walk — the `#_` is a
      * leaf sibling of the form it discards, never its parent.
      */
-    @JvmStatic
     fun isDiscardedByFormComment(element: PsiElement): Boolean {
         var current: PsiElement? = element
         while (current != null && current !is PsiFile) {
@@ -133,7 +127,6 @@ object PhelPsiUtils {
         }
     }
 
-    @JvmStatic
     fun getName(symbol: PhelSymbol): String {
         val text = symbol.text
 
@@ -145,7 +138,6 @@ object PhelPsiUtils {
         }
     }
 
-    @JvmStatic
     fun getQualifier(symbol: PhelSymbol): String? {
         val text = symbol.text
 
@@ -153,7 +145,6 @@ object PhelPsiUtils {
         return if (slashIndex > 0) text.take(slashIndex) else null
     }
 
-    @JvmStatic
     fun getNameTextOffset(symbol: PhelSymbol): Int {
         val text = symbol.text
 
@@ -166,7 +157,6 @@ object PhelPsiUtils {
     }
 
     /** The first symbol inside the enclosing list — e.g. `defn` for `(defn foo [])`. */
-    @JvmStatic
     fun getDefiningKeyword(symbol: PhelSymbol): String? {
         val containingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return null
         val firstForm = PsiTreeUtil.findChildOfType(containingList, PhelForm::class.java) ?: return null
@@ -174,7 +164,6 @@ object PhelPsiUtils {
     }
 
     /** 1-based line number of [element] within its containing file. */
-    @JvmStatic
     fun getLineNumber(element: PsiElement): Int {
         val fileText = element.containingFile.text
         val offset = element.textOffset
@@ -188,7 +177,6 @@ object PhelPsiUtils {
     }
 
     /** `(file.phel:42)` location suffix. */
-    @JvmStatic
     fun getLocationString(element: PsiElement): String =
         "(${element.containingFile.name}:${getLineNumber(element)})"
 }

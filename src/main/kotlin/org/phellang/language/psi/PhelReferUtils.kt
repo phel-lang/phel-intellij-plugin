@@ -5,12 +5,10 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 object PhelReferUtils {
-    @JvmStatic
     fun isInsideReferVector(element: PsiElement): Boolean {
         return getReferNamespace(element) != null
     }
 
-    @JvmStatic
     fun getReferNamespace(element: PsiElement): String? {
         val containingVec = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return null
 
@@ -27,12 +25,10 @@ object PhelReferUtils {
         return PhelRequireClauseAnalyzer.namespaceReferringWith(requireForm, containingVec)
     }
 
-    @JvmStatic
     fun getAlreadyReferredSymbols(element: PsiElement): Set<String> =
         symbolsBeside(element).map { it.text }.toSet()
 
     /** True when [symbol] is in the `:refer` list before. One that `#_` discards is no name of the list. */
-    @JvmStatic
     fun isDuplicateInReferVector(symbol: PhelSymbol): Boolean {
         val symbols = symbolsBeside(symbol)
 

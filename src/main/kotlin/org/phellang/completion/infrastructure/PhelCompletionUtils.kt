@@ -10,13 +10,11 @@ import javax.swing.Icon
 import org.phellang.registry.PhelCompletionPriority
 
 object PhelCompletionUtils {
-    @JvmStatic
     fun addLocalSymbolCompletion(result: CompletionResultSet, name: String, kind: PhelLocalSymbolKind, icon: Icon?) {
         val element = createLookupElement(name, icon, null, kind.displayText, bold = true)
         result.addElement(PrioritizedLookupElement.withPriority(element, kind.priority.value))
     }
 
-    @JvmStatic
     fun addRankedCompletion(
         result: CompletionResultSet,
         name: String,
@@ -28,7 +26,6 @@ object PhelCompletionUtils {
         result.addElement(PrioritizedLookupElement.withPriority(element, priority.value))
     }
 
-    @JvmStatic
     fun addRankedCompletionWithNamespace(
         result: CompletionResultSet,
         name: String,
@@ -42,7 +39,6 @@ object PhelCompletionUtils {
         result.addElement(PrioritizedLookupElement.withPriority(element, priority.value))
     }
 
-    @JvmStatic
     private fun createLookupElement(
         name: String,
         icon: Icon?,

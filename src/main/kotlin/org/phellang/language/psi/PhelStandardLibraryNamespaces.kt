@@ -2,7 +2,7 @@ package org.phellang.language.psi
 
 import org.phellang.registry.Namespace
 
-object PhelProjectNamespaceFinder {
+object PhelStandardLibraryNamespaces {
 
     private const val STANDARD_LIBRARY_PREFIX = "phel."
     private const val CORE = "core"
@@ -10,7 +10,7 @@ object PhelProjectNamespaceFinder {
     private const val CLOJURE_PREFIX = "clojure."
     private const val CLOJURE_SET = "clojure.set"
 
-    val STANDARD_LIBRARY_NAMESPACES: Set<String> = Namespace.entries.map { it.registryName }
+    val ALL: Set<String> = Namespace.entries.map { it.registryName }
         .filter { it != PhelNamespaceNames.PHP_INTEROP_QUALIFIER }
         .mapTo(LinkedHashSet()) { STANDARD_LIBRARY_PREFIX + it }
 
@@ -18,7 +18,7 @@ object PhelProjectNamespaceFinder {
 
     /** The stdlib namespace [namespace] names, or null for any other. */
     fun standardLibraryNamespaceOf(namespace: String): String? =
-        declaredNameOf(namespace).takeIf { it in STANDARD_LIBRARY_NAMESPACES }
+        declaredNameOf(namespace).takeIf { it in ALL }
 
     /**
      * [namespace] as its files declare it, with dots. Clojure's names stand for Phel's
@@ -57,9 +57,9 @@ object PhelProjectNamespaceFinder {
     }
 
     /** `phel.string` for `string`. The sub-namespaces are left out: a bare `registry` is hardly `phel.schema.registry`. */
-    fun getStandardLibraryFullNamespace(shortName: String): String? {
+    fun fullNameOf(shortName: String): String? {
         if ('.' in shortName) return null
 
-        return (STANDARD_LIBRARY_PREFIX + shortName.lowercase()).takeIf { it in STANDARD_LIBRARY_NAMESPACES }
+        return (STANDARD_LIBRARY_PREFIX + shortName.lowercase()).takeIf { it in ALL }
     }
 }

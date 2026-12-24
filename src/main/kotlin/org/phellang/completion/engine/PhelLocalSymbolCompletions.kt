@@ -22,7 +22,6 @@ object PhelLocalSymbolCompletions {
      * Collectors run narrowest scope first. The sink keeps the first offer of each name, so that
      * order is what makes a parameter shadow a same-named top-level definition.
      */
-    @JvmStatic
     fun addLocalSymbols(result: CompletionResultSet, position: PsiElement) {
         val sink = PhelLocalSymbolSink(result)
 
