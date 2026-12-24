@@ -1,9 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.core.highlighting.PhelAnnotationConstants.DEPRECATED_SYMBOL
 import org.phellang.fixtures.PhelDeprecatedFunctionFixtures
 import org.phellang.integration.PhelIntegrationTestCase
@@ -123,14 +119,6 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
 
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelDeprecatedFunctionInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelDeprecatedFunctionInspection()).map { it.descriptionTemplate }
     }
 }

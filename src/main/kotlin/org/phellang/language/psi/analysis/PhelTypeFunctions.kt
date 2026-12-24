@@ -71,13 +71,13 @@ object PhelTypeFunctions {
     }
 
     private fun methodIn(form: PhelForm): TypeFunction? {
-        val signature = PhelPsiUtils.activeForms(PhelFormWalker.unwrapped(form) as? PhelList ?: return null)
+        val signature = PhelPsiUtils.activeForms(PhelPsiUtils.unwrapped(form) as? PhelList ?: return null)
         val method = PhelPsiUtils.asSymbol(signature.firstOrNull()) ?: return null
 
         return TypeFunction(method.text, method, signature.mapNotNull(::vectorIn).map(::entriesOf))
     }
 
-    private fun vectorIn(form: PhelForm): PhelVec? = PhelFormWalker.unwrapped(form) as? PhelVec
+    private fun vectorIn(form: PhelForm): PhelVec? = PhelPsiUtils.unwrapped(form) as? PhelVec
 
     private fun entriesOf(vector: PhelVec): List<String> = PhelPsiUtils.activeForms(vector).map { it.text }
 }

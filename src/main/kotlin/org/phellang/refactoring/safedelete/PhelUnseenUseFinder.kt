@@ -1,16 +1,13 @@
 package org.phellang.refactoring.safedelete
 
-import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiPolyVariantReference
-import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
-import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.files.phelFiles
 import org.phellang.language.psi.references.PhelUsageFinder
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -32,12 +29,8 @@ internal object PhelUnseenUseFinder {
     fun find(definition: PhelSymbol, isInsideDeleted: (PsiElement) -> Boolean): List<PhelSymbol> {
         val name = PhelPsiUtils.getName(definition) ?: return emptyList()
         val project = definition.project
-        val psiManager = PsiManager.getInstance(project)
 
-        return FilenameIndex.getAllFilesByExt(project, "phel", GlobalSearchScope.projectScope(project))
-            .asSequence()
-            .onEach { ProgressManager.checkCanceled() }
-            .mapNotNull { psiManager.findFile(it) as? PhelFile }
+        return phelFiles(project, GlobalSearchScope.projectScope(project))
             .filter { StringUtil.contains(it.viewProvider.contents, name) }
             // The symbols spelling the name, type tags left out: the usage search's own cached lookup.
             .flatMap { PhelUsageFinder.symbolsNamed(it, name).asSequence() }

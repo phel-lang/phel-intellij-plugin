@@ -19,7 +19,6 @@ internal object PhelParameterAnalyzer {
 
     private val FUNCTION_PARAMS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.functionParameters")
 
-
     /** The parameter names visible to [symbol] from the functions around it, empty when outside one. */
     fun parametersInScopeOf(symbol: PhelSymbol): Set<String> =
         PhelFormWalker.enclosingLists(symbol).filter(::declaresParameters).flatMapTo(mutableSetOf(), ::parameterNamesOf)
@@ -47,7 +46,7 @@ internal object PhelParameterAnalyzer {
 
     private fun vectorAt(forms: List<PhelForm>, index: Int): PhelVec? = forms.getOrNull(index)?.let(::vectorIn)
 
-    private fun vectorIn(form: PsiElement): PhelVec? = PhelFormWalker.unwrapped(form) as? PhelVec
+    private fun vectorIn(form: PsiElement): PhelVec? = PhelPsiUtils.unwrapped(form) as? PhelVec
 
     /**
      * A docstring or a metadata map may sit between the name and the parameter vector; nothing else
@@ -55,12 +54,12 @@ internal object PhelParameterAnalyzer {
      * library writes `{:see-also ["update-in" "assoc"]}` on most of its definitions — from being
      * taken for the parameter vector, or from ending the search before the real one is reached.
      *
-     * Only the form's own node is judged, through [PhelFormWalker.unwrapped]. Judging a form by
+     * Only the form's own node is judged, through [PhelPsiUtils.unwrapped]. Judging a form by
      * what it *contains* took `[{:id id}]`, a parameter vector whose first entry destructures a
      * map, for the metadata map, and the function lost its parameters.
      */
     private fun isSignaturePrelude(form: PsiElement): Boolean {
-        val node = PhelFormWalker.unwrapped(form)
+        val node = PhelPsiUtils.unwrapped(form)
         return node is PhelLiteral || node is PhelMap
     }
 
@@ -82,7 +81,7 @@ internal object PhelParameterAnalyzer {
         // An arity list's *head* must itself be the vector: a deep search would also claim the
         // parameter vector of a call like `((fn [x] x) m)` sitting in the body.
         return PhelPsiUtils.activeForms(functionList)
-            .mapNotNull { PhelFormWalker.unwrapped(it) as? PhelList }
+            .mapNotNull { PhelPsiUtils.unwrapped(it) as? PhelList }
             .mapNotNull { arity -> PhelPsiUtils.activeForms(arity).firstOrNull()?.let(::vectorIn) }
     }
 

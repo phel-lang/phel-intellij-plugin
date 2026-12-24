@@ -6,7 +6,9 @@ import org.phellang.completion.infrastructure.PhelLocalSymbolKind
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelNamedLocals
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * Offers the names bound by every enclosing binding form, and those a form such as `letfn` or `as->` introduces.
@@ -25,13 +27,13 @@ internal object PhelBindingCollector {
     )
 
     fun collect(position: PsiElement, sink: PhelLocalSymbolSink) {
-        for (form in PhelEnclosingForms.from(position)) {
-            for (local in PhelNamedLocals.of(form.list)) {
+        for (call in PhelFormWalker.enclosingCalls(position)) {
+            for (local in PhelNamedLocals.of(call)) {
                 sink.addScopedSymbol(local.text, PhelLocalSymbolKind.LOCAL_VARIABLE, ICON)
             }
 
-            val kind = kindFor(form.head) ?: continue
-            val vector = form.list.children.getOrNull(1) as? PhelVec ?: continue
+            val kind = PhelFormWalker.headText(call)?.let(::kindFor) ?: continue
+            val vector = PhelPsiUtils.activeForms(call).getOrNull(1) as? PhelVec ?: continue
 
             collectNames(vector, kind, sink)
         }

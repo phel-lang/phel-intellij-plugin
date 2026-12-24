@@ -1,6 +1,5 @@
 package org.phellang.language.psi
 
-import com.intellij.psi.PsiElement
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -73,7 +72,7 @@ internal object PhelRequireClauseAnalyzer {
      * namespace: `(:require a.b :as b c.d :refer [x])` refers `x` from `c.d`.
      */
     fun namespaceReferringWith(requireForm: PhelList, vector: PhelVec): String? =
-        specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { unwrapped(it) === vector } }?.namespace
+        specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { PhelPsiUtils.unwrapped(it) === vector } }?.namespace
 
     private fun specsOf(nsDeclaration: PhelList?): List<Spec> =
         nsDeclaration?.let(PhelNamespaceForm::findRequireForms).orEmpty().flatMap(::specsIn)
@@ -86,8 +85,8 @@ internal object PhelRequireClauseAnalyzer {
         var i = 1
         while (i < forms.size) {
             val form = forms[i]
-            if (unwrapped(form) is PhelVec) {
-                specAt(PhelPsiUtils.activeForms(unwrapped(form)), 0, vectorSpec = form)?.let { specs += it.first }
+            if (PhelPsiUtils.unwrapped(form) is PhelVec) {
+                specAt(PhelPsiUtils.activeForms(PhelPsiUtils.unwrapped(form)), 0, vectorSpec = form)?.let { specs += it.first }
                 i++
                 continue
             }
@@ -116,7 +115,7 @@ internal object PhelRequireClauseAnalyzer {
 
         var i = start + 1
         while (i < forms.size) {
-            when (keywordAt(forms, i)) {
+            when (PhelPsiUtils.asKeyword(forms[i])?.text) {
                 ":as" -> alias = namespaceAt(forms, i + 1) ?: alias
                 ":refer" -> forms.getOrNull(i + 1)?.let { referVectors += it }
                 else -> break
@@ -130,37 +129,19 @@ internal object PhelRequireClauseAnalyzer {
 
     /** The symbol at [index] when that form is a bare symbol, not a keyword or a collection. */
     private fun namespaceAt(forms: List<PhelForm>, index: Int): PhelSymbol? {
-        val form = unwrapped(forms.getOrNull(index) ?: return null)
+        val form = PhelPsiUtils.unwrapped(forms.getOrNull(index) ?: return null)
         if (form is PhelKeyword || form is PhelVec || form is PhelList || form is PhelMap) return null
 
         return PhelPsiUtils.asSymbol(form)
     }
 
-    /**
-     * The keyword text at [index] when that form *is* a keyword. `PhelPsiUtils.asKeyword` would also
-     * find one nested inside a vector spec, reading `[a.b :refer [x]]` as a bare `:refer`.
-     */
-    private fun keywordAt(forms: List<PhelForm>, index: Int): String? {
-        val form = forms.getOrNull(index) ?: return null
-        return (unwrapped(form) as? PhelKeyword)?.text
-    }
-
     /** The bare names in one `:refer [ …]` vector, `#_`-discarded ones left out. */
     private fun referredSymbolsIn(vector: PhelForm): List<PhelSymbol> {
-        val refers = unwrapped(vector) as? PhelVec ?: return emptyList()
+        val refers = PhelPsiUtils.unwrapped(vector) as? PhelVec ?: return emptyList()
 
         return PhelPsiUtils.activeForms(refers)
             .mapNotNull(PhelPsiUtils::asSymbol)
             // A qualified symbol or PHP FQN in a :refer vector is not a bare referred name.
             .filter { !it.text.contains('\\') && !it.text.contains('/') }
-    }
-
-    /** [form] with the reader's generic `form` wrapper (metadata, reader macros) peeled off. */
-    private fun unwrapped(form: PsiElement): PsiElement {
-        if (form.node?.elementType == PhelTypes.FORM) {
-            form.children.firstOrNull { it is PhelForm }?.let { return unwrapped(it) }
-        }
-
-        return form
     }
 }

@@ -28,39 +28,24 @@ object PhelReferUtils {
     }
 
     @JvmStatic
-    fun getAlreadyReferredSymbols(element: PsiElement): Set<String> {
-        val containingVec = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return emptySet()
+    fun getAlreadyReferredSymbols(element: PsiElement): Set<String> =
+        symbolsBeside(element).map { it.text }
+            // The name the caret is in, with IntelliJ's placeholder at the end.
+            .filterNot { "IntelliJIdeaRulezzz" in it }
+            .toSet()
 
-        val symbols = PsiTreeUtil.findChildrenOfType(containingVec, PhelSymbol::class.java)
-
-        return symbols.mapNotNull { symbol ->
-            val text = symbol.text
-            // Skip the dummy completion identifier (IntelliJIdeaRulezzz)
-            if (text != null && !text.contains("IntelliJIdeaRulezzz")) {
-                text
-            } else {
-                null
-            }
-        }.toSet()
-    }
-
+    /** True when [symbol] is in the `:refer` list before. One that `#_` discards is no name of the list. */
     @JvmStatic
     fun isDuplicateInReferVector(symbol: PhelSymbol): Boolean {
-        val symbolName = symbol.text ?: return false
-        val containingVec = PsiTreeUtil.getParentOfType(symbol, PhelVec::class.java) ?: return false
+        val symbols = symbolsBeside(symbol)
 
-        val allSymbols = PsiTreeUtil.findChildrenOfType(containingVec, PhelSymbol::class.java)
+        return symbols.take(symbols.indexOf(symbol).coerceAtLeast(0)).any { it.text == symbol.text }
+    }
 
-        for (otherSymbol in allSymbols) {
-            if (otherSymbol === symbol) {
-                return false
-            }
+    /** The symbols of the vector around [element]. */
+    private fun symbolsBeside(element: PsiElement): List<PhelSymbol> {
+        val vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return emptyList()
 
-            if (otherSymbol.text == symbolName) {
-                return true
-            }
-        }
-
-        return false
+        return PhelPsiUtils.activeForms(vector).mapNotNull(PhelPsiUtils::asSymbol)
     }
 }

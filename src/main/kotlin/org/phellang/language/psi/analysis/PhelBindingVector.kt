@@ -3,7 +3,6 @@ package org.phellang.language.psi.analysis
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
-import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -59,7 +58,7 @@ internal object PhelBindingVector {
             index < 0 -> entries
             entries[index].isReduction -> listOf(entries[index])
             entries[index].isPattern -> before + entries[index]
-            else -> before.dropLastWhile { keywordOf(it.form) in LOOP_VERBS }.dropLastWhile { it.isPattern }
+            else -> before.dropLastWhile { PhelPsiUtils.asKeyword(it.form)?.text in LOOP_VERBS }.dropLastWhile { it.isPattern }
         }
 
         return visible.filter { it.isPattern }.map { it.form }
@@ -85,12 +84,12 @@ internal object PhelBindingVector {
         var i = 0
 
         while (i < forms.size) {
-            val modifier = keywordOf(forms[i])
-            val size = if (modifier == null && keywordOf(forms.getOrNull(i + 1)) in LOOP_VERBS) 3 else 2
+            val modifier = PhelPsiUtils.asKeyword(forms[i])?.text
+            val size = if (modifier == null && PhelPsiUtils.asKeyword(forms.getOrNull(i + 1))?.text in LOOP_VERBS) 3 else 2
             entries += Entry(forms[i], isPattern = modifier == null)
 
             for (argument in forms.drop(i + 1).take(size - 1)) {
-                val nested = PhelFormWalker.unwrapped(argument) as? PhelVec
+                val nested = PhelPsiUtils.unwrapped(argument) as? PhelVec
                 if (modifier in BINDING_MODIFIERS && nested != null) {
                     entries += pairs(PhelPsiUtils.activeForms(nested)).map { it.copy(isReduction = modifier == REDUCE) }
                 } else {
@@ -102,6 +101,4 @@ internal object PhelBindingVector {
 
         return entries
     }
-
-    private fun keywordOf(form: PhelForm?): String? = (form?.let(PhelFormWalker::unwrapped) as? PhelKeyword)?.text
 }

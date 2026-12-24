@@ -47,6 +47,12 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
         assertEquals(myFixture.file.text.lastIndexOf("postwalk"), duplicates.single().startOffset)
     }
 
+    fun testANameTheListDiscardsIsNotReferredTwice() {
+        for (list in listOf("[#_postwalk postwalk]", "[postwalk #_postwalk]")) {
+            assertEmpty(warningsIn("phel.walk :refer $list").filter { it.description.orEmpty().endsWith("is already referred") })
+        }
+    }
+
     fun testCompletionOffersTheNamesOfItsNamespace() {
         myFixture.configureByText("refer.phel", "(ns app.main\n  (:require phel.walk :refer [<caret>]))\n")
         myFixture.completeBasic()

@@ -10,12 +10,11 @@ import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelReaderConditional
-import org.phellang.language.psi.PhelReaderConditionalSplice
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -164,7 +163,7 @@ internal object PhelPhpInteropRewrite {
     }
 
     private fun isHeadOfAList(call: PsiElement): Boolean {
-        val container = generateSequence(containerOf(call), ::containerOf).firstOrNull { !isReaderConditional(it) }
+        val container = generateSequence(containerOf(call), ::containerOf).firstOrNull { !PhelReadForms.isReaderConditional(it) }
         if (container !is PhelList && container !is PhelHashFn) return false
 
         return PhelPsiUtils.activeForms(container).firstOrNull()?.let { PsiTreeUtil.isAncestor(it, call, false) } == true
@@ -201,7 +200,7 @@ internal object PhelPhpInteropRewrite {
     private fun memberForms(call: PsiElement, forms: List<PhelForm>): List<PhelForm> {
         val macro = macroThreadingInto(call)
         if (macro != null) return forms.drop(1).takeIf { macro in THREADS_AS_OBJECT && it.size == 1 }.orEmpty()
-        if (isThreadedFromFurtherOut(call) || forms.getOrNull(1)?.let(::isOneForm) != true) return emptyList()
+        if (isThreadedFromFurtherOut(call) || forms.getOrNull(1)?.let(PhelReadForms::mayStandForSeveralForms) != false) return emptyList()
 
         return forms.drop(2)
     }
@@ -223,7 +222,7 @@ internal object PhelPhpInteropRewrite {
     /** In `(-> o (-> (php/-> x (m))))` and `(-> o #?(:phel (php/-> x (m))))`, `o` lands in the inner call. */
     private fun isThreadedFromFurtherOut(call: PsiElement): Boolean =
         generateSequence(containerOf(call)) { containerOf(it) }
-            .takeWhile { isReaderConditional(it) || it is PhelList && threadingHead(it) != null }
+            .takeWhile { PhelReadForms.isReaderConditional(it) || it is PhelList && threadingHead(it) != null }
             .any { macroThreadingInto(it) != null }
 
     private fun threadingHead(list: PhelList): String? =
@@ -231,13 +230,6 @@ internal object PhelPhpInteropRewrite {
 
     private fun containerOf(form: PsiElement): PsiElement? =
         generateSequence(form.parent) { it.parent }.firstOrNull { it.node?.elementType != PhelTypes.FORM }
-
-    /** `~@forms` and a reader conditional may stand for several forms, or for none. */
-    private fun isOneForm(form: PhelForm): Boolean =
-        !isReaderConditional(form) && form.children.none(::isReaderConditional) && form.readerMacros.none { it.text == "~@" }
-
-    private fun isReaderConditional(element: PsiElement): Boolean =
-        element is PhelReaderConditional || element is PhelReaderConditionalSplice
 
     /** Null for a computed member (`(~name 1)`), an unfinished one, or anything PHP would not take as a name. */
     private fun memberAt(form: PhelForm): Member? {

@@ -126,7 +126,7 @@ internal object PhelExtractVariable {
     private fun formsToWrap(call: PhelList, expression: PhelList): List<PhelForm> {
         argumentThatMayNotRun(call, expression)?.let { argument ->
             // A `let` around a step would get the value that the macro passes on.
-            return if (PhelThreadedSteps.isStep(PhelFormWalker.unwrapped(argument))) emptyList() else listOf(argument)
+            return if (PhelThreadedSteps.isStep(PhelPsiUtils.unwrapped(argument))) emptyList() else listOf(argument)
         }
 
         val vector = bindingVectorOf(call) ?: return emptyList()
@@ -156,14 +156,14 @@ internal object PhelExtractVariable {
 
     /** A function's `{:pre [...] :post [...]}` is checked only as the first form of its body. */
     private fun withoutConditions(call: PhelList, body: List<PhelForm>): List<PhelForm> =
-        if (body.size > 1 && !isLetLike(call) && PhelFormWalker.unwrapped(body.first()) is PhelMap) body.drop(1) else body
+        if (body.size > 1 && !isLetLike(call) && PhelPsiUtils.unwrapped(body.first()) is PhelMap) body.drop(1) else body
 
     private fun isBehind(vector: PhelVec, element: PsiElement): Boolean =
         element.textRange.startOffset >= vector.textRange.endOffset
 
     /** The bindings of a `let`, or the parameters of a function or of one of its arities. */
     private fun bindingVectorOf(call: PhelList): PhelVec? {
-        val forms = PhelPsiUtils.activeForms(call).map(PhelFormWalker::unwrapped)
+        val forms = PhelPsiUtils.activeForms(call).map(PhelPsiUtils::unwrapped)
         if (isLetLike(call)) return forms.getOrNull(1) as? PhelVec
 
         return forms.filterIsInstance<PhelVec>().firstOrNull(PhelParameterAnalyzer::isParameterVector)

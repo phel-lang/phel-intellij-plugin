@@ -1,20 +1,14 @@
 package org.phellang.integration.registry
 
-import com.intellij.codeInspection.InspectionManager
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelReferSymbolValidator
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelArityMismatchInspection
-import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
 /**
@@ -55,9 +49,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         index(file)
         return file
     }
-
-    private fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
-        PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!
 
     // The index
 
@@ -305,15 +296,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
 
     private fun arityWarnings(source: String): List<String> {
         val file = main(source)
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelArityMismatchInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
     }
 
     /** `count` is a one-argument stdlib function; `l/count` is lib.util's, which takes two. */

@@ -32,6 +32,11 @@ class PhelDiscardedBindingCompletionTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testBindingOfTheVectorAfterADiscardedOneIsOffered() {
+        assertLocalsOffered(binding = "#_[alpha 1] [beta 2]", expected = listOf("beta"))
+        assertDoesntContain(myFixture.lookupElementStrings.orEmpty(), "alpha")
+    }
+
     fun testDiscardedParameterIsNotOffered() {
         myFixture.configureByText(
             "discarded_param_test.phel",

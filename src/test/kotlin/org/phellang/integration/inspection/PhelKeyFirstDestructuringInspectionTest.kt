@@ -1,11 +1,7 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.inspection.deprecated.PhelKeyFirstDestructuringInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
@@ -20,15 +16,7 @@ class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
 
     private fun problems(source: String): List<ProblemDescriptor> {
         val file = myFixture.configureByText("k${fileIndex++}.phel", "(ns app\\m)\n$source") as PhelFile
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelKeyFirstDestructuringInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results
+        return problemsIn(file, PhelKeyFirstDestructuringInspection())
     }
 
     private fun inspect(source: String): List<String> = problems(source).map { it.descriptionTemplate }

@@ -120,6 +120,34 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - An `ns` form that Phel does not run is no longer taken for the file's own: a discarded `#_(ns old.name)`, a quoted
   one, or one inside another form, such as the `` `(ns ~name) `` of a macro. The requires of the real `ns` form were
   missed, so a correct `s/join` was reported.
+- Completing `string/join` in a file with `(:require clojure.string)` uses that require, which loads `phel.string`. It
+  offered `phel-string/join` instead and added a second require.
+- Completion and the import quick-fix add the `(:require ...)` that a call needs also when the `ns` form holds that
+  namespace discarded with `#_`. The require was missing.
+- Completion in `:refer [...]` offers a name that the list discards with `#_`, and that name no longer makes the next
+  one a duplicate.
+- The namespace of `(ns #_old.name app.main)` is `app.main`. The plugin took the discarded name.
+- Hover no longer shows a string from the value or the body of a definition as its documentation, such as the one of
+  `(def greeting "hello")` or `(defn f [x] "text" x)`, nor the string beside an argument, as in `(println x "hi")`. The
+  text of `{:doc "..."}` is shown.
+- The signature of a `def` is its name, such as `limit`. It was shown as a call, `(limit)`.
+- A call by the Clojure name of a required namespace, such as `clojure.string/join` with `(:require phel.string)`, is no
+  longer reported, and **Optimize Imports** no longer removes that require.
+- A definition whose old name is discarded, `(defn #_old new [x] x)`, defines `new`: go to declaration leads there, and
+  its calls are coloured as calls to a function of the file. The plugin took `old`.
+- Completion offers the names of a `let` inside `#(...)` and inside a macro's template, and those of the vector after a
+  discarded one, as in `(let #_[a 1] [b 2] ...)`.
+- `geometry/area` with `(:require app.geometry :as g)` is reported, since only `g/area` and the full name work. It was
+  accepted.
+- Parameter names and **Parameter Info** work on a call to the division function `/`. They showed nothing.
+- A definition with a map such as `{:kind :private :private true}` is private: other files are not offered it.
+- A double click on a test in the test results opens it also when its file joins the namespace with `(in-ns ...)`.
+- A `let` that hides a parameter is reported in every arity of a function, and no longer when the parameter belongs to
+  another arity. Only the first arity was read.
+- An unused parameter is reported also in a function with several arities.
+- Completion no longer offers existing names for the new name of `(defn #_old ...)`.
+- **Extract Function** passes a local that the selection reads before it binds the name again, the outer `x` of
+  `(let [x (+ x 1)] x)`. The new function used a name it did not have.
 
 ## [1.8.0] - 2026-12-23
 

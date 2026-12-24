@@ -21,7 +21,7 @@ internal object PhelThreadedSteps {
         val name = PhelFormWalker.headText(macro)
         if (name !in ADDS_IN_FRONT && name !in ADDS_AT_THE_END) return null
 
-        val written = PhelPsiUtils.activeForms(macro).indexOfFirst { PhelFormWalker.unwrapped(it) === call }
+        val written = PhelPsiUtils.activeForms(macro).indexOfFirst { PhelPsiUtils.unwrapped(it) === call }
         if (written < 1) return null
         val position = if (isCompletedInFront(macro)) written + 1 else written
         val isStep = if (name in PhelSpecialForms.CONDITIONAL_THREADING) position >= 3 && position % 2 == 1 else position >= 2

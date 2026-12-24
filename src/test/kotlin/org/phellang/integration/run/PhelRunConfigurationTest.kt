@@ -1,10 +1,12 @@
 package org.phellang.integration.run
 
 import com.intellij.execution.configurations.RuntimeConfigurationError
+import com.intellij.openapi.util.Disposer
 import org.jdom.Element
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.run.PhelRunConfiguration
 import org.phellang.run.PhelRunConfigurationType
+import org.phellang.run.settings.PhelRunConfigurationEditor
 import java.io.File
 
 class PhelRunConfigurationTest : PhelIntegrationTestCase() {
@@ -87,6 +89,27 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
 
         assertEquals("/project/src/main.phel", loaded.scriptPath)
         assertEmpty(loaded.arguments())
+    }
+
+    fun testTheEditorKeepsEveryField() {
+        val shown = newConfiguration().apply {
+            scriptPath = "/project/src/main.phel"
+            programArguments = "\"two words\" -v"
+            workingDirectory = "/project"
+        }
+        val saved = newConfiguration()
+
+        val editor = PhelRunConfigurationEditor(project)
+        try {
+            editor.resetFrom(shown)
+            editor.applyTo(saved)
+        } finally {
+            Disposer.dispose(editor)
+        }
+
+        assertEquals("/project/src/main.phel", saved.scriptPath)
+        assertEquals("\"two words\" -v", saved.programArguments)
+        assertEquals("/project", saved.workingDirectory)
     }
 
     fun testRejectsAnUnsetScript() {

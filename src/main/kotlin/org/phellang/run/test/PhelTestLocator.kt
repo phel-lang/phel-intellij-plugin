@@ -5,13 +5,12 @@ import com.intellij.execution.PsiLocation
 import com.intellij.execution.testframework.sm.runner.SMTestLocator
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiManager
-import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.files.phelFiles
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -51,25 +50,19 @@ object PhelTestLocator : SMTestLocator {
         val namespace = path.substringBeforeLast('/', missingDelimiterValue = path)
         val testName = path.substringAfterLast('/', missingDelimiterValue = "")
 
-        val file = findTestFile(project, scope, namespace) ?: return null
-        if (testName.isEmpty()) return file
+        val files = filesOf(project, scope, namespace)
+        if (testName.isNotEmpty()) return files.firstNotNullOfOrNull { findDeftest(it, testName) }
 
-        return findDeftest(file, testName)
+        return files.firstOrNull { PhelNamespaceForm.findNamespaceDeclaration(it) != null } ?: files.firstOrNull()
     }
 
-    private fun findTestFile(project: Project, scope: GlobalSearchScope, namespace: String): PhelFile? {
+    /** The files of [namespace], those that join it with `(in-ns ...)` included. */
+    private fun filesOf(project: Project, scope: GlobalSearchScope, namespace: String): Sequence<PhelFile> {
         val wanted = PhelNamespaceNames.normalizeNamespace(namespace)
-        val psiManager = PsiManager.getInstance(project)
 
-        return FilenameIndex.getAllFilesByExt(project, PHEL_EXTENSION, scope)
-            .asSequence()
-            .filter { it.isValid }
-            .mapNotNull { psiManager.findFile(it) as? PhelFile }
-            .firstOrNull { declaredNamespaceOf(it) == wanted }
+        return phelFiles(project, scope)
+            .filter { PhelNamespaceForm.fileNamespace(it)?.let(PhelNamespaceNames::normalizeNamespace) == wanted }
     }
-
-    private fun declaredNamespaceOf(file: PhelFile): String? =
-        PhelNamespaceForm.extractNamespaceFromFile(file)?.let(PhelNamespaceNames::normalizeNamespace)
 
     /**
      * The name symbol rather than the whole form, so navigation lands on the test's name the way
@@ -80,6 +73,4 @@ object PhelTestLocator : SMTestLocator {
             .filterIsInstance<PhelList>()
             .firstOrNull { PhelTestDetection.deftestName(it) == testName }
             ?.let { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).getOrNull(1)) }
-
-    private const val PHEL_EXTENSION = "phel"
 }

@@ -21,8 +21,9 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
 
     private val factorial = """
         (ns my\app)
-        (defn factorial [n]
+        (defn factorial
           "Calculates the factorial of n."
+          [n]
           (if (<= n 1)
             1
             (* n (factorial (dec n)))))
@@ -64,7 +65,7 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
     }
 
     fun testCallToASiblingDefinitionShowsItsDocumentation() {
-        val source = "(ns my\\app)\n(defn helper [x] \"Helps with x.\" x)\n(defn g [] (helper 1))"
+        val source = "(ns my\\app)\n(defn helper \"Helps with x.\" [x] x)\n(defn g [] (helper 1))"
 
         val doc = hoverAtLast(source, "helper")
 
@@ -72,7 +73,7 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
     }
 
     fun testCallToADefinitionNamedLikeACoreFunctionShowsItsDocumentation() {
-        val source = "(ns my.app\n  (:refer-clojure :exclude [update]))\n(defn update [x] \"Updates x.\" x)\n(defn g [] (update 1))"
+        val source = "(ns my.app\n  (:refer-clojure :exclude [update]))\n(defn update \"Updates x.\" [x] x)\n(defn g [] (update 1))"
 
         val doc = hoverAtLast(source, "update")
 

@@ -10,7 +10,6 @@ import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelSet
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
-import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelNamespacedMap
 import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -44,7 +43,7 @@ internal object PhelDuplicateKeyFinder {
     private fun constantOf(form: PhelForm, mapNamespace: String?): String? {
         if (form.readerMacros.isNotEmpty() || form.metas.isNotEmpty()) return null
 
-        return when (val node = PhelFormWalker.unwrapped(form).let { it.children.singleOrNull() as? PhelSet ?: it }) {
+        return when (val node = PhelPsiUtils.unwrapped(form).let { it.children.singleOrNull() as? PhelSet ?: it }) {
             is PhelSet -> constantsOf(node)?.sorted()?.joinToString(" ", "#{", "}")
             is PhelVec -> constantsOf(node)?.joinToString(" ", "[", "]")
             is PhelMap -> entriesOf(node)?.sorted()?.joinToString(" ", "{", "}")

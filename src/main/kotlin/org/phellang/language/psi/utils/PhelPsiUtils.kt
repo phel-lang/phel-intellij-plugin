@@ -43,6 +43,25 @@ object PhelPsiUtils {
     }
 
     /**
+     * [form] with the reader's generic `form` wrapper peeled off: the node that decides what the
+     * form *is*.
+     *
+     * A form carrying metadata or a reader macro (`^int x`, `'sym`) parses as a generic wrapper
+     * around the real node; a bare vector, map, symbol or literal is that node already. Only the
+     * wrapper is looked through, never a container: peeking into a vector's children to decide
+     * what it is made `[{:id id}]` read as a metadata *map*, so a function whose first parameter
+     * destructures a map had no parameter vector at all.
+     */
+    @JvmStatic
+    fun unwrapped(form: PsiElement): PsiElement {
+        if (form.node?.elementType == PhelTypes.FORM) {
+            form.children.firstOrNull { it is PhelForm }?.let { return unwrapped(it) }
+        }
+
+        return form
+    }
+
+    /**
      * Resolves a form to its [PhelKeyword], the keyword analog of [asSymbol]. A keyword may sit inside a
      * wrapper form, so a plain `as? PhelKeyword` cast misses it. `[phel.string :as s]` is none.
      */

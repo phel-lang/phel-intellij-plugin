@@ -95,7 +95,7 @@ object PhelProjectCompletionHelper {
         return PhelNamespaceUtils.extractImports(file)
             .filter { PhelNamespaceNames.normalizeNamespace(it.fullNamespace) == namespace }
             .map { it.alias ?: shortName }
-            .firstOrNull { namedBy(file, it) == namespace }
+            .firstOrNull { PhelNamespaceUtils.normalizedNamespaceFor(file, it) == namespace }
             ?: namespace
     }
 
@@ -107,14 +107,10 @@ object PhelProjectCompletionHelper {
      */
     private fun unrequiredQualifier(file: PhelFile, namespace: String): String? {
         val shortName = PhelNamespaceNames.extractShortNamespace(namespace)
-        if (namedBy(file, shortName) == null) return shortName
+        if (PhelNamespaceUtils.normalizedNamespaceFor(file, shortName) == null) return shortName
 
-        return namespace.replace('.', '-').takeIf { namedBy(file, it) == null }
+        return namespace.replace('.', '-').takeIf { PhelNamespaceUtils.normalizedNamespaceFor(file, it) == null }
     }
-
-    /** The namespace, normalized, that [qualifier] names through the file's requires. */
-    private fun namedBy(file: PhelFile, qualifier: String): String? =
-        PhelNamespaceUtils.importedNamespaceFor(file, qualifier)?.let(PhelNamespaceNames::normalizeNamespace)
 
     private fun addCompletion(result: CompletionResultSet, symbol: PhelProjectSymbol, displayName: String) {
         PhelCompletionUtils.addRankedCompletionWithNamespace(

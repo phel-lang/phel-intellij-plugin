@@ -56,16 +56,20 @@ class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
         assertEquals("(shape ...)", signatureOf("(definterface shape (area [this]))"))
     }
 
-    fun testDefRendersNameOnly() {
-        assertEquals("(answer)", signatureOf("(def answer 42)"))
+    fun testDefIsNoCall() {
+        assertEquals("answer", signatureOf("(def answer 42)"))
     }
 
     fun testDocstringInTheCanonicalSlot() {
         assertEquals("what it does", docstringOf("(defn f \"what it does\" [x] x)"))
     }
 
-    fun testDocstringAfterTheParameterVector() {
-        assertEquals("body doc", docstringOf("(defn f [x] \"body doc\" x)"))
+    /** Phel answers nil to `(:doc (meta (var f)))` for each of these. */
+    fun testAStringInTheBodyOrTheValueIsNoDocstring() {
+        assertNull(docstringOf("(defn f [x] \"not a doc\" x)"))
+        assertNull(docstringOf("(defn f [x] (println x) \"bye\")"))
+        assertNull(docstringOf("(def greeting \"hello\")"))
+        assertNull(docstringOf("(def config {:doc \"a value\"})"))
     }
 
     fun testDocstringFromAMetadataMap() {
@@ -76,7 +80,6 @@ class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
         assertNull(docstringOf("(defn f [x] x)"))
     }
 
-    /** A string in the body is the docstring; a numeric body is not a string and must not be read as one. */
     fun testNonStringBodyIsNotReadAsADocstring() {
         assertNull(docstringOf("(def x 42)"))
     }

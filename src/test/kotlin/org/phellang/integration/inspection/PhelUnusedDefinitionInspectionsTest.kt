@@ -1,10 +1,6 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.inspection.PhelUnusedImportInspection
 import org.phellang.inspection.PhelUnusedParameterInspection
 import org.phellang.inspection.PhelUnusedPrivateDefinitionInspection
@@ -26,16 +22,7 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         // #271 the index is cleared between classes, so this is no longer load-bearing for isolation.
         val file = myFixture.configureByText("u${fileIndex++}.phel", source) as PhelFile
 
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = tool.buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, tool).map { it.descriptionTemplate }
     }
 
     // ---- unused private definitions ----
@@ -155,6 +142,17 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
     /** No body means nothing reads anything; every parameter would otherwise look unused. */
     fun testDoesNotReportWhenThereIsNoBody() {
         assertEmpty(parameters("(defn greet [name])\n"))
+    }
+
+    fun testReportsAnUnusedParameterOfEachArity() {
+        val problems = parameters("(defn greet ([name] 1) ([name greeting] (println name)))\n")
+
+        assertEquals(listOf("Parameter 'name' is never used.", "Parameter 'greeting' is never used."), problems)
+    }
+
+    fun testDoesNotReportTheUsedParametersOfSeveralArities() {
+        assertEmpty(parameters("(defn greet ([name] (greet name 1)) ([name greeting] (println name greeting)))\n"))
+        assertEmpty(parameters("(defn greet ([name]) ([name greeting] (println name greeting)))\n"))
     }
 
     fun testReportsEveryUnusedParameterInOrder() {

@@ -8,10 +8,10 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
-import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
+import org.phellang.language.psi.files.phelFiles
 import org.phellang.registry.PhelProjectSymbol
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
@@ -199,16 +199,7 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
         var completed = false
         ApplicationManager.getApplication().runReadAction {
             if (project.isDisposed) return@runReadAction
-            val phelFiles = FilenameIndex.getAllFilesByExt(
-                project, "phel", GlobalSearchScope.projectScope(project)
-            )
-
-            val psiManager = PsiManager.getInstance(project)
-            val psiFiles = phelFiles.mapNotNull { vf ->
-                if (vf.isValid) psiManager.findFile(vf) as? PhelFile else null
-            }
-
-            indexFiles(psiFiles)
+            indexFiles(phelFiles(project, GlobalSearchScope.projectScope(project)).asIterable())
             completed = true
         }
         return completed
@@ -220,7 +211,7 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
      * file's prior entries via [refreshFileFromPsi], so re-running after a cancelled build is safe
      * and never duplicates. Caller must hold read access.
      */
-    internal fun indexFiles(files: List<PhelFile>) {
+    internal fun indexFiles(files: Iterable<PhelFile>) {
         for (file in files) {
             ProgressManager.checkCanceled()
             refreshFileFromPsi(file)

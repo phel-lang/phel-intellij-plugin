@@ -1,10 +1,6 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiPolyVariantReference
-import com.intellij.psi.PsiRecursiveElementVisitor
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
@@ -31,16 +27,7 @@ class PhelUnresolvedSymbolResolveCostTest : PhelIntegrationTestCase() {
     private fun inspect(source: String): Pair<PhelFile, List<String>> {
         val file = myFixture.configureByText("c${fileIndex++}.phel", "(ns my\\app)\n$source") as PhelFile
 
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelUnresolvedSymbolInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-
-        return file to holder.results.map { it.descriptionTemplate }
+        return file to problemsIn(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate }
     }
 
     /** The occurrences of [name] that read it, i.e. not the one that declares it. */

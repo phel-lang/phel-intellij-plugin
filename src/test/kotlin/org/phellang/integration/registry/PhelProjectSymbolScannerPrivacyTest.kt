@@ -21,7 +21,7 @@ class PhelProjectSymbolScannerPrivacyTest : PhelIntegrationTestCase() {
         assertIndexed("(defn parse-flags [] (get opts :private-mode))", "parse-flags")
 
     fun testDocstringMentioningPrivateStaysIndexed() =
-        assertIndexed("""(defn visibility-of [x] "Returns :public or :private for x." x)""", "visibility-of")
+        assertIndexed("""(defn visibility-of "Returns :public or :private for x." [x] x)""", "visibility-of")
 
     /** The map is the value here, not a metadata slot — there is no form after it. */
     fun testMapValueMentioningPrivateStaysIndexed() =
@@ -51,6 +51,12 @@ class PhelProjectSymbolScannerPrivacyTest : PhelIntegrationTestCase() {
 
     /** `(def name {:private true :doc "..."} value)` — the form phel core itself uses. */
     fun testPositionalMapFlagIsPrivate() = assertIndexed("""(def g {:private true :doc "d"} 1)""")
+
+    /** `:private` is the value of `:kind` first, and a key of its own after it. */
+    fun testAKeyThatIsAlsoAValueIsReadAsAKey() {
+        assertIndexed("(def i {:kind :private :private true} 1)")
+        assertIndexed("(def j {:kind :private :private false} 1)", "j")
+    }
 
     fun testPositionalMapFlagOnDefnIsPrivate() = assertIndexed("(defn h {:private true} [x] x)")
 

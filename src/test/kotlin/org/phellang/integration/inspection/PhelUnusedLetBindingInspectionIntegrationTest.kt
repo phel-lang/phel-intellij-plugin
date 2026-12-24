@@ -1,9 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelUnusedLetBindingInspection
 import org.phellang.language.psi.files.PhelFile
@@ -115,14 +111,6 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
     /** Runs the inspection's visitor over every element and returns the reported messages. */
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelUnusedLetBindingInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelUnusedLetBindingInspection()).map { it.descriptionTemplate }
     }
 }

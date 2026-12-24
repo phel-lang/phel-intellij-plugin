@@ -2,6 +2,7 @@ package org.phellang.language.psi.references
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
@@ -25,37 +26,41 @@ internal object PhelLocalScopeResolver {
 
     /** The nearest enclosing binding or parameter that declares [symbolName] where [symbol] is, or null. A quoted name reads none. */
     fun resolve(symbol: PhelSymbol, symbolName: String): PsiElement? =
-        PhelFormWalker.enclosingCalls(symbol).firstNotNullOfOrNull { call ->
-            findInLetBindings(call, symbol, symbolName) ?: findInFunction(call, symbol, symbolName)
-        }?.takeUnless { PhelFormWalker.isQuotedData(symbol) }
+        bindersOf(symbol, symbolName).firstOrNull { it is PhelSymbol }?.takeUnless { PhelFormWalker.isQuotedData(symbol) }
 
-    /**
-     * The binding named [symbolName] in [letForm]'s binding vector.
-     *
-     * Only forms whose second element is a `[name value …]` vector are relevant. `catch` was once
-     * listed here but its second element is the exception class, so it never matched; `when-let` was
-     * missing, so its bindings failed to resolve. The shared [PhelSpecialForms.LET_LIKE] set fixes both.
-     */
-    private fun findInLetBindings(letForm: PsiElement, symbol: PhelSymbol, symbolName: String): PsiElement? {
-        val head = PhelFormWalker.headText(letForm)
-        if (head !in PhelSpecialForms.LET_LIKE) return null
+    /** What binds [symbolName] where [symbol] is: as [resolve], or the keyword that names it in `{:keys [:id]}`. */
+    fun binderOf(symbol: PhelSymbol, symbolName: String): PsiElement? =
+        bindersOf(symbol, symbolName).firstOrNull()?.takeUnless { PhelFormWalker.isQuotedData(symbol) }
 
-        val forms = PhelPsiUtils.activeForms(letForm)
-        val bindingsVec = forms.getOrNull(1) as? PhelVec ?: return null
-        val otherwise = forms.getOrNull(ELSE_INDEX).takeIf { head in WITH_ELSE }
-        if (otherwise != null && PsiTreeUtil.isAncestor(otherwise, symbol, false)) return null
-
-        // A pattern may destructure, so every name it introduces is a candidate. Reading the first
-        // symbol found inside the entry used to resolve only `a` of `[a b]`. Of a name bound twice, the last counts.
-        return PhelBindingVector.patternsVisibleFrom(bindingsVec, symbol)
-            .flatMap(PhelDestructuringAnalyzer::boundSymbols)
-            .lastOrNull { symbolName == PhelDestructuringAnalyzer.localNameOf(it) }
+    /** Everything that binds [symbolName] around [symbol], the one it leads to first. */
+    private fun bindersOf(symbol: PhelSymbol, symbolName: String): Sequence<PsiElement> = sequence {
+        for (call in PhelFormWalker.enclosingCalls(symbol)) {
+            // Of a name bound twice in one vector, the last counts.
+            yieldAll(bindersIn(letPatternsAround(call, symbol), symbolName).asReversed())
+            // A parameter hides the function's own name, `(fn x [x] x)`, so the parameters are asked first.
+            yieldAll(bindersIn(parameterPatternsAround(call, symbol), symbolName))
+            yieldAll(PhelNamedLocals.visibleFrom(symbol, call).filter { it.text == symbolName })
+        }
     }
 
-    /** A parameter hides the function's own name, `(fn x [x] x)`, so the parameters are asked first. */
-    private fun findInFunction(call: PsiElement, symbol: PhelSymbol, symbolName: String): PsiElement? =
+    /** A pattern may destructure, so every name it introduces is a candidate. */
+    private fun bindersIn(patterns: List<PhelForm>, symbolName: String): List<PsiElement> =
+        patterns.flatMap(PhelDestructuringAnalyzer::binders).filter { symbolName == PhelDestructuringAnalyzer.nameBoundBy(it) }
+
+    /** The patterns in the binding vector of [letForm] whose names [symbol] sees. */
+    private fun letPatternsAround(letForm: PsiElement, symbol: PhelSymbol): List<PhelForm> {
+        val head = PhelFormWalker.headText(letForm)
+        if (head !in PhelSpecialForms.LET_LIKE) return emptyList()
+
+        val forms = PhelPsiUtils.activeForms(letForm)
+        val bindingsVec = forms.getOrNull(1) as? PhelVec ?: return emptyList()
+        val otherwise = forms.getOrNull(ELSE_INDEX).takeIf { head in WITH_ELSE }
+        if (otherwise != null && PsiTreeUtil.isAncestor(otherwise, symbol, false)) return emptyList()
+
+        return PhelBindingVector.patternsVisibleFrom(bindingsVec, symbol)
+    }
+
+    private fun parameterPatternsAround(call: PsiElement, symbol: PhelSymbol): List<PhelForm> =
         (call as? PhelList)?.let { PhelParameterAnalyzer.parameterVectorsAround(symbol, it) }.orEmpty()
-            .flatMap(PhelDestructuringAnalyzer::parameterSymbols)
-            .firstOrNull { symbolName == PhelDestructuringAnalyzer.localNameOf(it) }
-            ?: PhelNamedLocals.visibleFrom(symbol, call).firstOrNull { it.text == symbolName }
+            .flatMap(PhelDestructuringAnalyzer::parameterPatterns)
 }

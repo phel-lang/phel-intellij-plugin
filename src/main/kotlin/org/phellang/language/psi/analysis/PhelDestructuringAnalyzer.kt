@@ -58,13 +58,14 @@ internal object PhelDestructuringAnalyzer {
     /** Every symbol [pattern] binds, nested patterns included, in source order. */
     fun boundSymbols(pattern: PsiElement): List<PhelSymbol> = binders(pattern).filterIsInstance<PhelSymbol>()
 
-    /** The names [pattern] binds, those a keyword stands for included: `id` for `{:keys [:user/id]}`. */
-    private fun boundNames(pattern: PsiElement): List<String> = binders(pattern).map { binder ->
+    private fun boundNames(pattern: PsiElement): List<String> = binders(pattern).map(::nameBoundBy)
+
+    /** The local that [binder], one of [binders], introduces: `id` for the keyword of `{:keys [:user/id]}`. */
+    fun nameBoundBy(binder: PsiElement): String =
         if (binder is PhelSymbol) localNameOf(binder) else binder.text.trimStart(':').substringAfterLast('/')
-    }
 
     /** The symbols, and in a `:keys` vector the keywords, that name what [pattern] binds. */
-    private fun binders(pattern: PsiElement): List<PsiElement> = ArrayList<PsiElement>().also { collect(pattern, it) }
+    fun binders(pattern: PsiElement): List<PsiElement> = ArrayList<PsiElement>().also { collect(pattern, it) }
 
     /** The local [symbol], one that a pattern binds, introduces: `id` for the `user/id` of `{:keys [user/id]}`. */
     fun localNameOf(symbol: PhelSymbol): String = PhelPsiUtils.getName(symbol).orEmpty()
@@ -211,7 +212,7 @@ internal object PhelDestructuringAnalyzer {
      * read as a vector because of what it happens to contain, which is exactly how
      * `PhelPsiUtils.asSymbol` misread patterns before.
      */
-    private fun patternNode(form: PsiElement): PsiElement = PhelFormWalker.unwrapped(form)
+    private fun patternNode(form: PsiElement): PsiElement = PhelPsiUtils.unwrapped(form)
 
     /** The symbol [node] is, whether bare or behind the reader's access wrapper; null for anything else. */
     private fun symbolOf(node: PsiElement): PhelSymbol? = when (node) {

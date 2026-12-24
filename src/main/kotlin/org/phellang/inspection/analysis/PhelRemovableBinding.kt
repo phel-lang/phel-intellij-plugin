@@ -33,5 +33,5 @@ internal object PhelRemovableBinding {
     }
 
     private fun isPlainName(form: PhelForm, name: PhelSymbol): Boolean =
-        PhelPsiUtils.asSymbol(PhelFormWalker.unwrapped(form)) === name
+        PhelPsiUtils.asSymbol(PhelPsiUtils.unwrapped(form)) === name
 }

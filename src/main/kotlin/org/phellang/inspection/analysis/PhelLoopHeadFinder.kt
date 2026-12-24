@@ -1,10 +1,8 @@
 package org.phellang.inspection.analysis
 
 import org.phellang.language.psi.PhelForm
-import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelBindingVector
-import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Finds what is wrong in the vector of a `for`, `dofor` or `doseq` (`PHEL005`). */
@@ -22,8 +20,8 @@ internal object PhelLoopHeadFinder {
 
         while (i < forms.size) {
             val form = forms[i]
-            val keyword = keywordOf(form)
-            val next = keywordOf(forms.getOrNull(i + 1))
+            val keyword = PhelPsiUtils.asKeyword(form)?.text
+            val next = PhelPsiUtils.asKeyword(forms.getOrNull(i + 1))?.text
             val takesVerb = keyword == null && next in PhelBindingVector.LOOP_VERBS
 
             when {
@@ -44,6 +42,4 @@ internal object PhelLoopHeadFinder {
 
         return null
     }
-
-    private fun keywordOf(form: PhelForm?): String? = (form?.let(PhelFormWalker::unwrapped) as? PhelKeyword)?.text
 }

@@ -4,13 +4,16 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.scanner.PhelSignatureBuilder
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelLocalBindingScope
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.references.PhelDefinitionSearcher
@@ -33,12 +36,25 @@ object PhelArityResolver {
     private const val COMMENT = "comment"
 
     /**
+     * The arities to read the arguments of a call to [head] against, one by one. Null when they are not plain
+     * positional ones, as in a special form, when PHP takes them, or when a local of that name is what is called.
+     */
+    fun positionalArities(head: PhelSymbol): List<PhelArity>? {
+        val name = head.text ?: return null
+        if (name in PhelSpecialForms.VARIADIC_HEADS || PhelInteropShorthands.isInteropCall(name)) return null
+        if (PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return null
+
+        return resolve(head, name)?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
      * Arities for [name], the call head [head] spells, or null when the name is unknown or its
      * definition declares no parameters. Locals are ruled out by the callers.
      */
     fun resolve(head: PhelSymbol, name: String): List<PhelArity>? {
+        // A slash in front separates nothing: `/` is the division function.
         val slash = name.lastIndexOf('/')
-        val shortName = if (slash >= 0) name.substring(slash + 1) else name
+        val shortName = if (slash > 0) name.substring(slash + 1) else name
         val qualifier = if (slash > 0) name.substring(0, slash) else null
 
         val file = head.containingFile as? PhelFile ?: return if (qualifier == null) registryArities(shortName) else null

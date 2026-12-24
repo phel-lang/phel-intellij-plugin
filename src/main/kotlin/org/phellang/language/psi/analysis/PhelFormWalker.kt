@@ -8,7 +8,6 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -39,9 +38,6 @@ internal object PhelFormWalker {
 
     /** The symbol text of [element], whether it is a symbol, an access wrapper, or a form around one. */
     fun symbolTextOf(element: PsiElement): String? = PhelPsiUtils.asSymbol(element)?.text
-
-    /** True when [element] can name a symbol — i.e. it is a symbol or the access wrapper around one. */
-    fun isSymbolLike(element: PsiElement): Boolean = element is PhelSymbol || element is PhelAccess
 
     /**
      * True when [list] is data the compiler never evaluates: under a `'` or `` ` `` reader macro,
@@ -98,23 +94,5 @@ internal object PhelFormWalker {
 
     /** True when [candidate] either IS [target] or is the form wrapper around it. */
     fun isSameOrWrapperOf(candidate: PsiElement?, target: PhelVec): Boolean =
-        candidate != null && unwrapped(candidate) === target
-
-    /**
-     * [form] with the reader's generic `form` wrapper peeled off: the node that decides what the
-     * form *is*.
-     *
-     * A form carrying metadata or a reader macro (`^int x`, `'sym`) parses as a generic wrapper
-     * around the real node; a bare vector, map, symbol or literal is that node already. Only the
-     * wrapper is looked through, never a container: peeking into a vector's children to decide
-     * what it is made `[{:id id}]` read as a metadata *map*, so a function whose first parameter
-     * destructures a map had no parameter vector at all.
-     */
-    fun unwrapped(form: PsiElement): PsiElement {
-        if (form.node?.elementType == PhelTypes.FORM) {
-            form.children.firstOrNull { it is PhelForm }?.let { return unwrapped(it) }
-        }
-
-        return form
-    }
+        candidate != null && PhelPsiUtils.unwrapped(candidate) === target
 }

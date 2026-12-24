@@ -1,11 +1,9 @@
 package org.phellang.integration.registry
 
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
 /**
@@ -63,9 +61,6 @@ class PhelStdlibInterfaceTest : PhelIntegrationTestCase() {
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
         return file
     }
-
-    private fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
-        PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!
 
     private fun unresolved(): List<String> = myFixture.doHighlighting()
         .filter { it.severity >= HighlightSeverity.WARNING }

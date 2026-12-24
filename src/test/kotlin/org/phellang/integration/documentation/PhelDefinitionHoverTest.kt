@@ -56,4 +56,45 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
         }
         assertEquals("Let Binding", PhelBasicDocumentation.generateBasicDocForElement(zebraIn("(let [zebra 1] 1)")))
     }
+
+    private fun hoverOn(definition: String): String {
+        val zebra = zebraIn("(ns app.hover)\n$definition\n")
+
+        return PhelSymbolDocumentationResolver().resolveDocumentation(zebra, zebra).orEmpty()
+    }
+
+    fun testADocstringIsShownFromEveryPlaceItCanBeIn() {
+        val definitions = listOf(
+            "(def- zebra \"Has stripes.\" 1)",
+            "(def- zebra {:doc \"Has stripes.\"} 1)",
+            "(defn- zebra \"Has stripes.\" [x] x)",
+            "(defn- #_horse zebra \"Has stripes.\" [x] x)",
+        )
+
+        for (definition in definitions) {
+            val doc = hoverOn(definition)
+            assertTrue("$definition: $doc", doc.contains("Has stripes."))
+        }
+    }
+
+    fun testAStringOfTheValueIsNoDocstring() {
+        for (definition in listOf("(def- zebra [\"localhost\"])", "(def- zebra \"localhost\")")) {
+            val doc = hoverOn(definition)
+
+            assertFalse(doc, doc.contains("localhost"))
+            assertTrue(doc, doc.contains("Variable Definition"))
+        }
+    }
+
+    fun testAStringOfTheBodyIsNoDocstring() {
+        val doc = hoverOn("(defn- zebra [x] \"localhost\" x)")
+
+        assertFalse(doc, doc.contains("localhost"))
+    }
+
+    fun testAStringBesideAnArgumentIsNoDocstring() {
+        val doc = hoverOn("(println zebra \"localhost\")")
+
+        assertFalse(doc, doc.contains("localhost"))
+    }
 }

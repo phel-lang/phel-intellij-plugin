@@ -2,11 +2,11 @@ package org.phellang.language.psi.analysis
 
 import com.intellij.openapi.util.Key
 import com.intellij.psi.util.CachedValue
-import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
 /** The names of functions a file defines, used to paint a call to one of them as a local reference. */
@@ -14,13 +14,9 @@ internal object PhelLocalFunctionIndex {
 
     private val LOCAL_FUNCTION_NAMES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.localFunctionNames")
 
-    /** True when [symbolText] calls a function this file defines — and [symbol] is not that definition. */
-    fun isReferenceToLocalFunction(symbol: PhelSymbol, symbolText: String, definitionForms: Set<String>): Boolean {
-        if (isFunctionName(symbol, definitionForms)) return false
-
-        val file = symbol.containingFile as? PhelFile ?: return false
-        return symbolText in namesDefinedIn(file)
-    }
+    /** True when [symbol] has the name of a function its file defines. */
+    fun namesLocalFunction(symbol: PhelSymbol): Boolean =
+        (symbol.containingFile as? PhelFile)?.let { symbol.text in namesDefinedIn(it) } == true
 
     /**
      * Top-level `fn`/`defn`-family names in [file].
@@ -34,24 +30,6 @@ internal object PhelLocalFunctionIndex {
     private fun computeNames(file: PhelFile): Set<String> = file.children
         .filterIsInstance<PhelList>()
         .filter { PhelFormWalker.headText(it) in PhelSpecialForms.FUNCTION_DEFINING }
-        .mapNotNull { it.children.getOrNull(1) }
-        .filter(PhelFormWalker::isSymbolLike)
-        .mapNotNull { it.text }
+        .mapNotNull { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).getOrNull(1))?.text }
         .toSet()
-
-    /** True when [symbol] is the *name* in `(defn <symbol> …)` rather than a call to it. */
-    private fun isFunctionName(symbol: PhelSymbol, definitionForms: Set<String>): Boolean {
-        val parent = symbol.parent
-
-        // The name may be wrapped in a PhelAccess, in which case the list is one level further up.
-        val list = if (parent is PhelAccess) parent.parent as? PhelList else parent as? PhelList
-        list ?: return false
-
-        val children = list.children
-        if (children.size < 2) return false
-        if (PhelFormWalker.headText(list) !in definitionForms) return false
-
-        val second = children[1]
-        return second === symbol || (second is PhelAccess && second === parent)
-    }
 }

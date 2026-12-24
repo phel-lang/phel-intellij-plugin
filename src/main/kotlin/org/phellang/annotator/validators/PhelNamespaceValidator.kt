@@ -27,21 +27,14 @@ object PhelNamespaceValidator {
         if (PhelNamespaceNames.isNeverRequired(qualifier)) return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
-        if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
+        if (PhelInteropShorthands.isInteropShorthand(symbol) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
         if (needsNoRequire(file, qualifier)) return emptyList()
 
         val status = importStatus(file, qualifier)
         if (status == ImportStatus.VALID || !PhelReadForms.isRead(symbol)) return emptyList()
 
-        return if (status == ImportStatus.NOT_IMPORTED) reportNotImported(symbol, qualifier) else reportMissingImportTarget(symbol, qualifier)
+        return if (status == ImportStatus.NOT_IMPORTED) reportNotImported(symbol, file, qualifier) else reportMissingImportTarget(symbol, qualifier)
     }
-
-    /**
-     * `DateTime/createFromFormat` and `\Foo\Bar/CONST` look namespaced, but the qualifier is a PHP
-     * class rather than a Phel namespace, so the import lookup would always fail.
-     */
-    private fun isPhpClassInterop(text: String, file: PhelFile): Boolean =
-        PhelInteropShorthands.isInteropShorthand(text, PhelNamespaceUtils.extractUsedClasses(file))
 
     /**
      * A full name the compiler resolves on its own: the file's namespace, and any of Phel's, which it loads
@@ -72,11 +65,17 @@ object PhelNamespaceValidator {
     }
 
     /** Not imported. If the namespace resolves anyway, offer to add the import; otherwise it is a typo. */
-    private fun reportNotImported(symbol: PhelSymbol, qualifier: String): List<PhelValidationProblem> {
+    private fun reportNotImported(symbol: PhelSymbol, file: PhelFile, qualifier: String): List<PhelValidationProblem> {
         val importable = PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(qualifier)
             ?: PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
             ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }?.let(PhelNamespaceNames::normalizeNamespace)
-            ?: return listOf(PhelValidationProblem("Namespace '$qualifier' does not exist"))
+
+        // An `:as` takes the place of the short name, so there is nothing to import.
+        PhelNamespaceUtils.extractImports(file)
+            .lastOrNull { it.alias != null && it.shortNamespace == qualifier && loads(it.fullNamespace, importable) }
+            ?.let { return listOf(PhelValidationProblem("Namespace '${it.fullNamespace}' is required as '${it.alias}'")) }
+
+        if (importable == null) return listOf(PhelValidationProblem("Namespace '$qualifier' does not exist"))
 
         return listOf(
             PhelValidationProblem(
@@ -86,19 +85,16 @@ object PhelNamespaceValidator {
         )
     }
 
+    /** Whether requiring [namespace] loads [importable], or whatever there is when nothing can be imported. */
+    private fun loads(namespace: String, importable: String?): Boolean =
+        importable == null || PhelProjectNamespaceFinder.declaredNameOf(namespace) == importable
+
     private enum class ImportStatus { VALID, IMPORTED_BUT_NOT_EXISTS, NOT_IMPORTED }
 
     private fun importStatus(file: PhelFile, qualifier: String): ImportStatus {
-        val imports = PhelNamespaceUtils.extractImports(file)
+        val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier) ?: return ImportStatus.NOT_IMPORTED
 
-        // An `:as` alias takes priority; otherwise match the import's short namespace, or its full name:
-        // a qualifier that is no alias names the namespace itself (`SymbolResolver::resolveWithAlias`).
-        val import = imports.firstOrNull { it.alias == qualifier }
-            ?: imports.firstOrNull { it.shortNamespace == qualifier }
-            ?: imports.firstOrNull { sameNamespace(it.fullNamespace, qualifier) }
-            ?: return ImportStatus.NOT_IMPORTED
-
-        return if (PhelNamespaceFiles.namespaceExists(file.project, import.fullNamespace)) {
+        return if (PhelNamespaceFiles.namespaceExists(file.project, imported)) {
             ImportStatus.VALID
         } else {
             ImportStatus.IMPORTED_BUT_NOT_EXISTS
