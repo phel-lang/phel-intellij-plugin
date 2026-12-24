@@ -160,6 +160,14 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
         assertMeansNoLocal("(fn [x y] (case y (a <caret>x) 1 :default))")
         assertMeansNoLocal("'(let [x 1] <caret>x)")
         assertMeans(Kind.PARAMETER, "(fn [<at>x y] (case y (a x) <caret>x :default))")
+
+        // `->` and `->>` add the value that the `case` compares, or its default.
+        assertMeansNoLocal("(fn [x y] (-> y (case <caret>x 1 0)))")
+        assertMeans(Kind.PARAMETER, "(fn [<at>x y] (-> y (case 1 <caret>x 0)))")
+        assertMeans(Kind.PARAMETER, "(fn [<at>x y] (-> y #?(:phel (case 1 <caret>x 0))))")
+        assertMeans(Kind.PARAMETER, "(fn [<at>x y] (-> y (case 1 0 <caret>x)))")
+        assertMeansNoLocal("(fn [x y] (->> 0 (case y 1 2 <caret>x 3)))")
+        assertMeans(Kind.PARAMETER, "(fn [<at>x y] (->> 0 (case y 1 <caret>x 2 3)))")
         assertMeans(Kind.PARAMETER, "(fn [<at>x] '(a ~<caret>x))")
         assertMeans(Kind.PARAMETER, "(fn [<at>x] `(a <caret>x))")
     }

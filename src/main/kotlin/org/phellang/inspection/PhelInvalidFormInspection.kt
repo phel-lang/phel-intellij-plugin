@@ -67,13 +67,13 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 if (name !in CHECKED_HEADS || PhelLocals.of(head) != null) return
                 if (name in PhelSpecialForms.DEFINITION_FORMS) checkDefinedNames(name, forms)
 
-                val isThreaded = PhelThreadedSteps.isStep(list)
+                val isThreaded = PhelThreadedSteps.isCompleted(list)
                 if (name in PhelSpecialForms.CONDITIONAL_THREADING) checkClauses(head, if (isThreaded) forms.size else forms.size - 1)
+                if (name == PhelFormWalker.CASE) checkCaseConstants(list)
                 if (isThreaded) return
 
                 when (name) {
                     RECUR -> checkRecur(list, head, forms.size - 1)
-                    CASE -> checkCaseConstants(forms)
                     NS -> for (problem in PhelNsClauseFinder.problemsIn(forms) + PhelAliasConflictFinder.problemsIn(forms)) {
                         report(problem.element, problem.code, problem.message)
                     }
@@ -152,9 +152,9 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 }
             }
 
-            /** `(case x 1 :a (2 3) :b :default)`: every other form is a constant or a list of them, a lone last one the default. */
-            private fun checkCaseConstants(forms: List<PhelForm>) {
-                val constants = forms.drop(2).chunked(2).filter { it.size == 2 }.flatMap { (constant, _) ->
+            /** In `(case x (1 2) :a 3 :b)` each of the `1 2` is a constant. */
+            private fun checkCaseConstants(case: PhelList) {
+                val constants = PhelFormWalker.caseConstantsIn(case).flatMap { constant ->
                     if (constant is PhelList && constant.readerMacros.isEmpty()) PhelPsiUtils.activeForms(constant) else listOf(constant)
                 }
                 for (constant in PhelDuplicateKeyFinder.repeated(constants)) {
@@ -222,7 +222,6 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
     private companion object {
         const val NS = "ns"
         const val RECUR = "recur"
-        const val CASE = "case"
         const val FOREACH = "foreach"
         const val DECLARE = "declare"
         const val PROTOCOL = "defprotocol"
@@ -231,6 +230,6 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
         val PAIRED_BY_MACRO = setOf("binding", "with-redefs", "with-open")
         val SINGLE_PAIR = setOf("if-let", "when-let", "if-some", "when-some", "when-first", "dotimes")
         val CHECKED_HEADS = PhelSpecialForms.DEFINITION_FORMS + PhelSpecialForms.CONDITIONAL_THREADING +
-                PAIRED + PAIRED_BY_MACRO + SINGLE_PAIR + setOf(NS, RECUR, CASE, FOREACH)
+                PAIRED + PAIRED_BY_MACRO + SINGLE_PAIR + setOf(NS, RECUR, PhelFormWalker.CASE, FOREACH)
     }
 }

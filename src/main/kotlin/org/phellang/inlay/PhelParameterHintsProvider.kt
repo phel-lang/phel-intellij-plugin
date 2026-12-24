@@ -14,10 +14,13 @@ import org.phellang.indexing.PhelArityResolver
 import org.phellang.registry.selectFor
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.analysis.PhelPipeShortFn
+import org.phellang.language.psi.analysis.PhelThreadedSteps
 import org.phellang.language.psi.references.PhelDefinitionSearcher
 
 class PhelParameterHintsProvider : InlayHintsProvider {
@@ -37,24 +40,31 @@ class PhelParameterHintsProvider : InlayHintsProvider {
 
             val head = PhelPsiUtils.asSymbol(forms[0]) ?: return
             val arities = aritiesFor(head) ?: return
-            val args = PhelPipeShortFn.withoutMarkers(forms).drop(1)
+            if (!PhelParameterAnalyzer.isCall(element)) return
 
-            emitHints(args, arities.selectFor(args.size) ?: return, sink)
+            val args = PhelPipeShortFn.withoutMarkers(forms).drop(1)
+            // `(-> x (f 1))` passes two arguments to `f`, and `1` is the second one.
+            val passed = if (PhelThreadedSteps.isCompleted(element)) args.size + 1 else args.size
+            val first = if (PhelThreadedSteps.isCompletedInFront(element)) 1 else 0
+
+            emitHints(args, first, arities.selectFor(passed) ?: return, sink)
         }
 
         private fun aritiesFor(head: PhelSymbol): List<PhelArity>? {
-            if (PhelLocals.of(head) != null) return null
+            val name = head.text
+            // `(defrecord name:Point fields:[x y])` would say nothing.
+            if (name in PhelSpecialForms.NAME_DECLARING || PhelLocals.of(head) != null) return null
             if (PhelDefinitionSearcher.dependsOnPosition(head)) return PhelArityResolver.positionalArities(head)
 
             // Not getOrPut: it would look up a name without hints each time.
-            val name = head.text
             if (name !in aritiesOf) aritiesOf[name] = PhelArityResolver.positionalArities(head)
             return aritiesOf[name]
         }
 
-        private fun emitHints(args: List<PhelForm>, arity: PhelArity, sink: InlayTreeSink) {
+        /** [first] is the position of the first of [args] among the arguments that the function gets. */
+        private fun emitHints(args: List<PhelForm>, first: Int, arity: PhelArity, sink: InlayTreeSink) {
             for ((i, arg) in args.withIndex()) {
-                val paramName = paramNameAt(arity, i) ?: continue
+                val paramName = paramNameAt(arity, first + i) ?: continue
                 if (paramName == "_") continue
                 // `(greet name)` needs no `name:` in front of the argument.
                 if (arg.textLength == paramName.length && arg.textMatches(paramName)) continue

@@ -40,6 +40,11 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Fixed
 
+- Parameter hints and the parameter popup (**Ctrl+P**) named the wrong parameters in a threading macro: in
+  `(-> user (assoc :name "Ann"))` they took `:name` for the first argument. Quoted lists and the methods of a protocol,
+  which are no calls, have no hints any more, and neither have definitions such as `(defrecord Point [x y])`.
+- In a `case` that is a step of a threading macro, such as `(-> x (case 1 y 0))`, the results were taken for the
+  constants: `y` was reported as never used, and a repeated constant was not reported.
 - **Optimize Imports**, **Remove unused import** and **Remove duplicate import** deleted the whole `(:require ...)`,
   with the namespaces in it that the file still used. They now remove only the one that is not needed.
 - **Remove unused let binding** could leave code that does not run: `(for [x :in xs] 1)` became `(for [xs] 1)`,

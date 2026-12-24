@@ -2,7 +2,6 @@ package org.phellang.language.psi.analysis
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
@@ -86,11 +85,26 @@ internal object PhelFormWalker {
         return false
     }
 
-    /** The constants that a `case` compares with, given its [forms]: the `(a b)` of `(case x (a b) 1 :default)`. */
-    fun caseConstantsIn(forms: List<PhelForm>): List<PhelForm> = (2 until forms.lastIndex step 2).map(forms::get)
+    /**
+     * The constants that [case] compares with: the `(a b)` of `(case x (a b) 1 :default)`. A threading macro adds the
+     * `x` or the default itself.
+     */
+    fun caseConstantsIn(case: PsiElement): List<PhelForm> {
+        val forms = PhelPsiUtils.activeForms(case)
+        val positions = when {
+            PhelThreadedSteps.isCompletedInFront(case) -> 1 until forms.lastIndex
+            PhelThreadedSteps.isCompleted(case) -> 2..forms.lastIndex
+            else -> 2 until forms.lastIndex
+        }
 
-    private fun isCaseConstant(element: PsiElement, case: PhelList): Boolean =
-        caseConstantsIn(PhelPsiUtils.activeForms(case)).any { PsiTreeUtil.isAncestor(it, element, false) }
+        return positions.step(2).map(forms::get)
+    }
+
+    private fun isCaseConstant(element: PsiElement, case: PhelList): Boolean {
+        val form = (sequenceOf(element) + ancestorsOf(element)).first { it.parent === case }
+
+        return caseConstantsIn(case).any { it === form }
+    }
 
     /** True for the `f` of `(defn f ...)`. The `~f` in the template of a macro reads a local instead. */
     fun isDefinedName(symbol: PhelSymbol): Boolean {

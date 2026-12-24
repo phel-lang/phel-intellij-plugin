@@ -68,6 +68,12 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
         assertTrue("v is used in the else branch: $warnings", warnings.isEmpty())
     }
 
+    /** What runs is `(case x 1 y 0)`. */
+    fun testABindingReadByTheResultOfACaseInAThreadingMacroIsNotFlagged() {
+        val warnings = inspect("(ns app.m)\n(defn f [x]\n  (let [y 1]\n    (-> x (case 1 y 0))))\n")
+        assertTrue("y is the result for 1: $warnings", warnings.isEmpty())
+    }
+
     fun testUnderscorePrefixedBindingIsIgnored() {
         val warnings = inspect("(ns app\\m)\n(defn f []\n  (let [_ignored 1]\n    42))\n")
         assertTrue("intentionally-unused _-prefixed binding should be ignored: $warnings", warnings.isEmpty())
