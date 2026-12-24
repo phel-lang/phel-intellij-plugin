@@ -8,6 +8,7 @@ import org.phellang.annotator.highlighters.rules.InteropShorthandRule
 import org.phellang.annotator.highlighters.rules.KnownFormRule
 import org.phellang.annotator.highlighters.rules.LocalBindingRule
 import org.phellang.annotator.highlighters.rules.NamespacePrefixRule
+import org.phellang.annotator.highlighters.rules.OwnFunctionRule
 import org.phellang.annotator.highlighters.rules.PhelHighlightDecision
 import org.phellang.annotator.highlighters.rules.PhelHighlightRule
 import org.phellang.annotator.highlighters.rules.PhelSymbolContext
@@ -23,7 +24,7 @@ import org.phellang.language.psi.PhelSymbol
  * Colours a symbol by the first rule of [RULES] that decides about it, so their order matters:
  *
  * - [TypeTagRule] comes first: `^map` is neither the `map` function nor a local called `map`.
- * - [LocalBindingRule] precedes [DeprecatedSymbolRule]: a local may share the name of a deprecated function.
+ * - [LocalBindingRule] and [OwnFunctionRule] precede the rules for the standard library, whose names they can hide.
  */
 object PhelSymbolHighlighter {
 
@@ -31,6 +32,7 @@ object PhelSymbolHighlighter {
         TypeTagRule,
         VariadicMarkerRule,
         LocalBindingRule,
+        OwnFunctionRule,
         DeprecatedSymbolRule,
         KnownFormRule,
         PhpQualifiedRule,
