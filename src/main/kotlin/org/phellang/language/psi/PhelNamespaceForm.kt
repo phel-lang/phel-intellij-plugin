@@ -3,6 +3,7 @@ package org.phellang.language.psi
 import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.files.PhelFile
@@ -28,13 +29,15 @@ object PhelNamespaceForm {
         }.orElse(null)
     }
 
+    /** A list inside another one is none: it belongs to a macro's template, for example. */
     private fun computeNamespaceDeclaration(file: PhelFile): PhelList? =
-        PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
-            .firstOrNull { list -> PhelPsiUtils.asSymbol(list.forms.firstOrNull())?.text == NS && isRunByTheFile(list) }
+        SyntaxTraverser.psiTraverser(file).expand { it !is PhelList }
+            .filter(PhelList::class.java)
+            .firstOrNull(::declaresNamespace)
 
-    /** False for a list inside another one, such as a macro's template, and for a quoted or `#_`-discarded one. */
-    private fun isRunByTheFile(list: PhelList): Boolean =
-        PsiTreeUtil.getParentOfType(list, PhelList::class.java) == null &&
+    /** False for a quoted or `#_`-discarded list. */
+    private fun declaresNamespace(list: PhelList): Boolean =
+        PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).firstOrNull())?.text == NS &&
                 !isQuoted(list) &&
                 !PhelPsiUtils.isDiscardedByFormComment(list)
 

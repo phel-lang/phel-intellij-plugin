@@ -19,6 +19,17 @@ object PhelUnusedImportFinder {
     private val USED_QUALIFIERS_KEY: Key<CachedValue<Set<String>>> =
         Key.create("phel.usedNamespaceQualifiers")
 
+    /** The names of the namespaces that [file] requires without a use. */
+    fun unusedImportsIn(file: PhelFile): List<PhelSymbol> {
+        val declaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return emptyList()
+
+        // Read as specs: the name of the file's own namespace and the alias in `:as my.walk` look alike.
+        return PhelNamespaceForm.findRequireForms(declaration)
+            .flatMap(PhelRequireClauseAnalyzer::specsIn)
+            .map { it.namespaceSymbol }
+            .filter(::isUnusedImport)
+    }
+
     fun isUnusedImport(namespaceSymbol: PhelSymbol): Boolean {
         val fullNamespace = namespaceSymbol.text
         if (!PhelNamespaceNames.looksLikeNamespace(fullNamespace)) return false
@@ -33,18 +44,18 @@ object PhelUnusedImportFinder {
 
         // Read as the compiler reads them: `u/x` uses the import with the alias `u`, not every `*.util`.
         val namespace = PhelNamespaceNames.normalizeNamespace(fullNamespace)
-        val qualifiers = usedNamespaceQualifiers(containingFile) +
-                filesSharingRequires(containingFile).flatMap(::usedNamespaceQualifiers)
 
-        return qualifiers.none { PhelNamespaceUtils.normalizedNamespaceFor(containingFile, it) == namespace }
+        return (sequenceOf(containingFile) + filesSharingRequires(containingFile))
+            .flatMap(::usedNamespaceQualifiers)
+            .none { PhelNamespaceUtils.normalizedNamespaceFor(containingFile, it) == namespace }
     }
 
     /** The files that call under [file]'s requires: those that join its namespace with `(in-ns ...)`. */
-    private fun filesSharingRequires(file: PhelFile): List<PhelFile> {
-        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
+    private fun filesSharingRequires(file: PhelFile): Sequence<PhelFile> = sequence {
+        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return@sequence
 
-        return PhelNamespaceFiles.filesOf(file.project, namespace).filter { other ->
-            other != file && PhelNamespaceUtils.environmentDeclaration(other)?.containingFile == file
+        for (other in PhelNamespaceFiles.filesOf(file.project, namespace)) {
+            if (other != file && PhelNamespaceUtils.environmentDeclaration(other)?.containingFile == file) yield(other)
         }
     }
 

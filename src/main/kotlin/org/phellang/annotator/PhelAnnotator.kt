@@ -13,6 +13,9 @@ import org.phellang.language.psi.*
 
 class PhelAnnotator : Annotator {
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
+        // *Inspect Code* asks too, but changes nothing in the editor.
+        if (!holder.isBatchMode) PhelChangeLocalityDetector.noteHighlighting(element)
+
         if (PhelCommentAnalyzer.isCommentedOutByFormComment(element)) {
             PhelAnnotationUtils.createAnnotation(holder, element, COMMENTED_OUT_FORM)
             return

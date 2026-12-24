@@ -13,6 +13,9 @@ internal object PhelLocalFunctionIndex {
 
     private val LOCAL_FUNCTION_NAMES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.localFunctionNames")
 
+    /** Only the function itself knows the name of a `(fn name [x] ...)`. */
+    private val DEFINING = PhelSpecialForms.FUNCTION_DEFINING - "fn"
+
     fun namesLocalFunction(symbol: PhelSymbol): Boolean =
         (symbol.containingFile as? PhelFile)?.let { symbol.text in namesDefinedIn(it) } == true
 
@@ -21,7 +24,7 @@ internal object PhelLocalFunctionIndex {
         cachedPerPsi(file, LOCAL_FUNCTION_NAMES_KEY) { computeNames(file) }
 
     private fun computeNames(file: PhelFile): Set<String> = PhelFormWalker.topLevelCalls(file)
-        .filter { PhelFormWalker.headText(it) in PhelSpecialForms.FUNCTION_DEFINING }
+        .filter { PhelFormWalker.headText(it) in DEFINING }
         .mapNotNull { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).getOrNull(1))?.text }
         .toSet()
 }

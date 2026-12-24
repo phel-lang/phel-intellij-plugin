@@ -45,6 +45,8 @@
         <annotator
                 language="Phel"
                 implementationClass="org.phellang.annotator.PhelAnnotator"/>
+        <daemon.changeLocalityDetector
+                implementation="org.phellang.annotator.PhelChangeLocalityDetector"/>
         <completion.contributor
                 language="Phel"
                 implementationClass="org.phellang.completion.PhelCompletionContributor"/>

@@ -32,6 +32,12 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Cannot resolve symbol 'stray'"), problems)
     }
 
+    fun testTheNameOfAnAnonymousFunctionIsReportedOutsideOfIt() {
+        val problems = inspect("(fn helper [x] (helper x))\n(helper 1)")
+
+        assertEquals(listOf("Cannot resolve symbol 'helper'"), problems)
+    }
+
     fun testNamesBoundByTheCallOfAShortFunctionAreSilent() {
         assertSilent("(defn f [] #(as-> % stray (inc stray)))")
         assertSilent("(defn f [] #(letfn [(twice-it [stray] (* 2 stray))] (twice-it %)))")

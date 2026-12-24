@@ -24,6 +24,12 @@ class PhelNamespaceFormTest : PhelIntegrationTestCase() {
 
     fun testADiscardedNsIsSkipped() = assertOwnNsIsBelow("#_(ns old.name)")
 
+    fun testADiscardedHeadMakesNoNsForm() {
+        val file = phel("(#_ns println (:require phel.string :as s))\n(println #_ns)\n(#_println ns app.main)\n")
+
+        assertEquals("(#_println ns app.main)", PhelNamespaceForm.findNamespaceDeclaration(file)?.text)
+    }
+
     fun testADiscardedNameIsNotTheNamespace() {
         assertEquals("app.main", PhelNamespaceForm.fileNamespace(phel("(ns #_old.name app.main)\n")))
     }
