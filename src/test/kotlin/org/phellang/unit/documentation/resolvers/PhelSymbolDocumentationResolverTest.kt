@@ -31,24 +31,6 @@ class PhelSymbolDocumentationResolverTest {
     }
 
     @Test
-    fun `should return null when symbol has null text`() {
-        val symbol = mock(PhelSymbol::class.java)
-        `when`(symbol.text).thenReturn(null)
-
-        val result = resolver.resolveDocumentation(symbol, symbol)
-        assertNull(result)
-    }
-
-    @Test
-    fun `should return null when symbol has empty text`() {
-        val symbol = mock(PhelSymbol::class.java)
-        `when`(symbol.text).thenReturn("")
-
-        val result = resolver.resolveDocumentation(symbol, symbol)
-        assertNull(result)
-    }
-
-    @Test
     fun `should return basic documentation for symbol not in API`() {
         val symbol = mock(PhelSymbol::class.java)
         `when`(symbol.text).thenReturn("my-custom-symbol")

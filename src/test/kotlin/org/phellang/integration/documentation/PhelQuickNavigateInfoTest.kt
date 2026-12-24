@@ -1,6 +1,7 @@
 package org.phellang.integration.documentation
 
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.documentation.PhelDocumentationProvider
 import org.phellang.documentation.providers.PhelQuickNavigateInfoProvider
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
@@ -31,6 +32,13 @@ class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
             val info = infoIn(source).orEmpty()
             assertTrue("$source: $info", info.startsWith(start))
         }
+    }
+
+    fun testWhatIsNoNameShowsNothing() {
+        val number = myFixture.configureByText("quick_info_number.phel", "(+ 1 2)").findElementAt("(+ ".length)
+
+        assertNull(PhelDocumentationProvider().getQuickNavigateInfo(number, number))
+        assertNull(PhelDocumentationProvider().getQuickNavigateInfo(null, null))
     }
 
     /** The popup reads HTML, where a plain `<` starts a tag. */

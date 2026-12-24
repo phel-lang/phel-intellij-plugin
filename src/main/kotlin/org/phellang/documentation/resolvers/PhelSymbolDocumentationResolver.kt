@@ -25,14 +25,8 @@ import org.phellang.registry.PhelFunctionRegistry
 
 class PhelSymbolDocumentationResolver {
     fun resolveDocumentation(element: PsiElement?, originalElement: PsiElement?): String? {
-        val symbol = PhelPsiUtils.findTopmostSymbol(originalElement)
-            ?: PhelPsiUtils.findTopmostSymbol(element)
-            ?: return null
-
+        val symbol = PhelPsiUtils.symbolAround(originalElement) ?: PhelPsiUtils.symbolAround(element) ?: return null
         val symbolName = symbol.text
-        if (symbolName.isNullOrEmpty()) {
-            return null
-        }
 
         val content = when {
             PhelTypeTags.isTypeTag(symbol) -> typeTagDocumentation(symbolName)

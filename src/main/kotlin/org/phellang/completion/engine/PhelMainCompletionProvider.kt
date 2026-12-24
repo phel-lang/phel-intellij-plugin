@@ -6,7 +6,6 @@ import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.completion.PlainPrefixMatcher
 import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.ProcessingContext
 import org.phellang.completion.engine.context.PhelCallPosition
 import org.phellang.completion.handlers.PhelTemplateInsertHandler
@@ -16,9 +15,9 @@ import org.phellang.completion.infrastructure.PhelRegistryCompletionHelper
 import org.phellang.completion.infrastructure.PhelTypeTagCompletionHelper
 import org.phellang.completion.infrastructure.PhelUsedClassCompletionHelper
 import org.phellang.language.infrastructure.PhelIcons
-import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
 
@@ -70,7 +69,7 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     }
 
     private fun isTypeTag(element: PsiElement): Boolean =
-        PsiTreeUtil.getParentOfType(element, PhelSymbol::class.java, false)?.let(PhelTypeTags::isTypeTag) == true
+        PhelPsiUtils.symbolAround(element)?.let(PhelTypeTags::isTypeTag) == true
 
     private fun addReferCompletions(completionContext: PhelCompletionContext, result: CompletionResultSet) {
         val namespace = completionContext.getReferNamespace() ?: return

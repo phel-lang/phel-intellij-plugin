@@ -112,16 +112,19 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
     fun testDoesNotTakeATypeTagAsAParameter() {
         val extracted = extracted("(ns app\\m)\n(defn f [] (let [atom 1] <selection>(fn [^atom x] x)</selection>))\n")
 
-        assertTrue(extracted, extracted.startsWith("(ns app\\m)\n(defn extracted []\n"))
-        assertTrue(extracted, extracted.endsWith("(defn f [] (let [atom 1] (extracted)))\n"))
+        assertEquals(
+            "(ns app\\m)\n(defn extracted []\n  (fn [^atom x] x))\n\n(defn f [] (let [atom 1] (extracted)))\n",
+            extracted,
+        )
     }
 
-    /** `^vector` on the argument vector wraps it in a metadata form; the parameters in it are still locals. */
     fun testTakesAParameterOfAFunctionWithATaggedArgumentVector() {
         val extracted = extracted("(ns app\\m)\n(defn f ^vector [x] <selection>(conj [] x)</selection>)\n")
 
-        assertTrue(extracted, extracted.startsWith("(ns app\\m)\n(defn extracted [x]\n"))
-        assertTrue(extracted, extracted.endsWith("(defn f ^vector [x] (extracted x))\n"))
+        assertEquals(
+            "(ns app\\m)\n(defn extracted [x]\n  (conj [] x))\n\n(defn f ^vector [x] (extracted x))\n",
+            extracted,
+        )
     }
 
     fun testPlacesTheNewFunctionAboveItsOrigin() {

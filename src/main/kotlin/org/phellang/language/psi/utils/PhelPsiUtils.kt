@@ -12,21 +12,9 @@ object PhelPsiUtils {
 
     private val TOP_LEVEL_FORMS_KEY: Key<CachedValue<List<PhelForm>>> = Key.create("phel.topLevelForms")
 
-    fun findTopmostSymbol(element: PsiElement?): PhelSymbol? {
-        if (element == null) return null
-
-        var symbol: PhelSymbol? = when (element) {
-            is PhelSymbol -> element
-            else -> PsiTreeUtil.getParentOfType(element, PhelSymbol::class.java)
-        }
-
-        while (symbol != null) {
-            val parentSymbol = PsiTreeUtil.getParentOfType(symbol, PhelSymbol::class.java) ?: break
-            symbol = parentSymbol
-        }
-
-        return symbol
-    }
+    /** The symbol that [element] is or stands in. */
+    fun symbolAround(element: PsiElement?): PhelSymbol? =
+        PsiTreeUtil.getParentOfType(element, PhelSymbol::class.java, /* strict = */ false)
 
     /**
      * The symbol that [form] is, or null. Never cast a form to [PhelSymbol]: with a prefix, as in `'x` and `^int x`, the
