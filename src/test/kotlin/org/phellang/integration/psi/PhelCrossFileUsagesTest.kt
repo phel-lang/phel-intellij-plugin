@@ -1,5 +1,8 @@
 package org.phellang.integration.psi
 
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.PsiTreeUtil
@@ -53,6 +56,65 @@ class PhelCrossFileUsagesTest : PhelIntegrationTestCase() {
         val usages = (definitionIn(file, "opts").reference as PsiPolyVariantReference).multiResolve(false)
 
         assertEquals(1, usages.size)
+    }
+
+    private fun filesUsing(name: String, definedIn: PsiFile): List<String> =
+        (definitionIn(definedIn, name).reference as PsiPolyVariantReference).multiResolve(false)
+            .map { it.element!!.containingFile.name }
+
+    fun testANameOfSeveralWordsIsFoundInAnotherFile() {
+        val a = file("a", "(ns ${ns("a")})\n(defn make-map! [] 1)\n")
+        file("b", "(ns ${ns("b")}\n  (:require ${ns("a")} :as a))\n(defn g [] (a/make-map!))\n")
+        file("c", "(ns ${ns("c")}\n  (:require ${ns("a")} :as a))\n(defn make [map] map)\n")
+
+        assertEquals(listOf("b.phel"), filesUsing("make-map!", definedIn = a))
+    }
+
+    fun testANameWithoutLettersIsFoundInAnotherFile() {
+        val a = file("a", "(ns ${ns("a")})\n(defn <+> [x y] x)\n")
+        file("b", "(ns ${ns("b")}\n  (:require ${ns("a")} :as a))\n(defn g [] (a/<+> 1 2))\n")
+
+        assertEquals(listOf("b.phel"), filesUsing("<+>", definedIn = a))
+    }
+
+    /** The word index splits such a name in its own way. */
+    fun testANameWithAnEmojiIsFoundInAnotherFile() {
+        val a = file("a", "(ns ${ns("a")})\n(defn love-\u2764\uFE0F [] 1)\n")
+        file("b", "(ns ${ns("b")}\n  (:require ${ns("a")} :as a))\n(defn g [] (a/love-\u2764\uFE0F))\n")
+
+        assertEquals(listOf("b.phel"), filesUsing("love-\u2764\uFE0F", definedIn = a))
+    }
+
+    fun testAUseThatIsNotSavedYetIsFound() {
+        val a = file("a", "(ns ${ns("a")})\n(defn helper [] 1)\n")
+        val b = file("b", "(ns ${ns("b")}\n  (:require ${ns("a")} :as a))\n(defn g [] 1)\n")
+        assertEmpty(filesUsing("helper", definedIn = a))
+
+        val document = PsiDocumentManager.getInstance(project).getDocument(b)!!
+        WriteCommandAction.runWriteCommandAction(project) { document.insertString(document.textLength, "(a/helper)") }
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+
+        assertTrue(FileDocumentManager.getInstance().isDocumentUnsaved(document))
+        assertEquals(listOf("b.phel"), filesUsing("helper", definedIn = a))
+    }
+
+    /** No index knows the words of these files. */
+    fun testAUseInAnExcludedVendorFolderIsFound() {
+        val core = myFixture.addFileToProject(
+            "vendor/phel-lang/phel-lang/src/phel/core.phel", "(ns phel.core)\n(defn helper [] 1)\n",
+        )
+
+        withExcludedPhelFile("core/more.phel", "(in-ns phel.core)\n(defn more [] (helper))\n") {
+            assertEquals(listOf("more.phel"), filesUsing("helper", definedIn = core))
+        }
+    }
+
+    fun testAnImporterThatNeverSpellsTheNameIsNotRead() {
+        val a = file("a", "(ns ${ns("a")})\n(defn helper [] 1)\n")
+        val b = file("b", "(ns ${ns("b")}\n  (:require ${ns("a")} :as a))\n(defn g [] 1)\n")
+
+        assertEmpty(filesUsing("helper", definedIn = a))
+        assertNull(FileDocumentManager.getInstance().getCachedDocument(b.virtualFile))
     }
 
     /** Missing a vector-entry refer would let Safe Delete remove a function still called. */

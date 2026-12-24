@@ -1,7 +1,6 @@
 package org.phellang.language.psi.references
 
 import com.intellij.openapi.util.Key
-import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
@@ -13,6 +12,7 @@ import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.analysis.PhelTopLevelForm
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.files.filesSpelling
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
@@ -65,11 +65,12 @@ internal object PhelUsageFinder {
         val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
         val project = symbol.project
 
-        return (PhelNamespaceFiles.filesOf(project, namespace) + PhelNamespaceFiles.importersOf(project, namespace))
+        val reaching = (PhelNamespaceFiles.filesOf(project, namespace) + PhelNamespaceFiles.importersOf(project, namespace))
             .distinct()
             .filter { it != file }
-            // Without copying the text: a file that never spells the name cannot use it.
-            .filter { StringUtil.contains(it.viewProvider.contents, symbolName) }
+
+        return filesSpelling(project, reaching.asSequence(), symbolName)
             .flatMap { symbolsNamed(it, symbolName) }
+            .toList()
     }
 }

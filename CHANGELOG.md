@@ -34,6 +34,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
   file.
 - Opening a project no longer reads all of its Phel files. What they define is kept on disk, like the indexes of other
   languages, and only a changed file is read again.
+- With the caret on the name of a definition, the plugin no longer loads every file that requires its namespace.
 - The functions of Phel and PHP load faster and take less memory. The texts of their documentation are read when you
   hover over one.
 - Keywords have their color as soon as you type them, and in the diff view and the preview of the color settings too. It
