@@ -67,7 +67,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
         /** True for the `(map symbol names)` of a macro's `` `(ns ~name (:require ~@(map symbol names))) ``. */
         private fun isUnquotedIn(ns: PhelList, element: PsiElement): Boolean =
             generateSequence(element) { it.parent }.takeWhile { it !== ns }
-                .any { form -> form is PhelForm && form.readerMacros.any { it.text == "~" || it.text == "~@" } }
+                .any { it is PhelForm && PhelFormWalker.isUnquoted(it) }
 
         private fun optionsAt(clause: PhelList, element: PsiElement, clauseHead: String): List<NsKeyword>? {
             val options = OPTIONS_BY_CLAUSE[clauseHead] ?: return emptyList()

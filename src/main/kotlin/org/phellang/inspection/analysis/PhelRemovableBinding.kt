@@ -3,7 +3,7 @@ package org.phellang.inspection.analysis
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.analysis.PhelBindingSites
+import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelBindingVector
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -20,18 +20,18 @@ internal object PhelRemovableBinding {
      * name, a form other than `let`, a macro's template, or a vector whose pairs cannot be counted.
      */
     fun pairOf(name: PhelSymbol): Pair<PhelForm, PhelForm>? {
-        val vector = PhelBindingSites.enclosingBindingVector(name)?.takeIf { it.isLetLike }?.vector ?: return null
-        val let = PhelFormWalker.enclosingCalls(vector).firstOrNull() as? PhelList ?: return null
-        if (PhelFormWalker.headText(let) != LET || PhelFormWalker.isInQuoteContext(let)) return null
+        val form = name.parent
+        // A destructured name stands deeper.
+        val vector = form.parent as? PhelVec ?: return null
+        val let = vector.parent as? PhelList ?: return null
+        if (PhelFormWalker.headText(let) != LET || PhelPsiUtils.activeForms(let).getOrNull(1) !== vector) return null
+        if (PhelFormWalker.isInQuoteContext(let)) return null
 
         val entries = PhelBindingVector.entriesOf(vector)
         if (entries.any { PhelReadForms.mayStandForSeveralForms(it.form) }) return null
 
         return entries.zipWithNext()
-            .firstOrNull { (target, value) -> target.isPattern && !value.isPattern && isPlainName(target.form, name) }
+            .firstOrNull { (target, value) -> target.isPattern && !value.isPattern && target.form === form }
             ?.let { (target, value) -> target.form to value.form }
     }
-
-    private fun isPlainName(form: PhelForm, name: PhelSymbol): Boolean =
-        PhelPsiUtils.asSymbol(PhelPsiUtils.unwrapped(form)) === name
 }

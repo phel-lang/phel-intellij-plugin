@@ -7,6 +7,7 @@ import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
@@ -42,7 +43,7 @@ internal object PhelDefinitionFinder {
         val defKeyword = PhelPsiUtils.asSymbol(forms[0]) ?: return null
         if (!isDefiningKeyword(defKeyword.text)) return null
 
-        return PhelPsiUtils.asSymbol(forms[1])
+        return PhelFormWalker.nameIntroducedBy(forms[1])
     }
 
     fun isDefiningKeyword(keyword: String?): Boolean = keyword in PhelSpecialForms.NAME_DECLARING

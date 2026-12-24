@@ -6,7 +6,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
-import org.phellang.language.psi.analysis.PhelLocalBindingScope
+import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
@@ -45,9 +45,8 @@ internal object PhelArityCallSite {
         if (PhelFormWalker.isInQuoteContext(list)) return true
         if (isMethodOfARemovedForm(list)) return true
         if (isThreadedArgList(list) || PhelParameterAnalyzer.isNamedFunction(list)) return true
-        if (PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return true
 
-        return false
+        return PhelLocals.of(head) != null
     }
 
     /**

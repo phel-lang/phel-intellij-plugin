@@ -211,6 +211,20 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testRenamingAParameterThatATemplateDefines() {
+        assertFormRename(
+            source = "(defmacro m [x] `(def ~x (g ~x)))\n(def x 1)",
+            expected = "(defmacro m [y] `(def ~y (g ~y)))\n(def x 1)",
+        )
+    }
+
+    fun testRenamingAFieldThatAMethodReads() {
+        assertFormRename(
+            source = "(defstruct s [x] Shape (area [this] (* x x)) (width [x] x))\n(def x 1)",
+            expected = "(defstruct s [y] Shape (area [this] (* y y)) (width [x] x))\n(def x 1)",
+        )
+    }
+
     fun testADefinitionAndAParameterOfTheSameNameAreRenamedApart() {
         val source = "(def x 1)\n(defn f [x] x)\n(defn g [] x)"
 

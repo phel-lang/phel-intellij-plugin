@@ -151,6 +151,13 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Completion no longer offers existing names for the new name of `(defn #_old ...)`.
 - **Extract Function** passes a local that the selection reads before it binds the name again, the outer `x` of
   `(let [x (+ x 1)] x)`. The new function used a name it did not have.
+- The methods of a `defstruct`, `defrecord` or `deftype` know its fields: go to declaration, Find Usages, Rename, hover
+  and the colours work on them.
+- Renaming a parameter of a macro renames it also where the template defines or binds that name, as in
+  `` `(def ~name 1) `` and `` `(fn [~x] ~x) ``.
+- **Find Usages** and **Rename** call a parameter a parameter and a field a field. They said "function" and "struct".
+- Hover says what a function of a `letfn` or a caught exception is, and no longer shows the documentation of a core
+  function on a parameter that has the same name.
 - A test run whose report cannot be read says so in the console: `Could not read the test report: ...`. The test
   results stayed empty without a reason.
 - An error inside code completion is reported by the IDE, like any other error of a plugin. It was only in the log.
@@ -172,6 +179,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - A form that is discarded at the start of a list, as in `(#_when let [x 1] x)`, no longer hides the call behind it. The
   names it introduces were reported as unresolved.
 - Names inside a call to a macro of your own that is written as `#(with-it ...)` are no longer reported as unresolved.
+- A name used where the binding of the same name does not reach is reported as unresolved: the first `y` in
+  `(defn f ([x] y) ([y] y))`, the `x` in the `else` of `(if-let [x (g)] x (h x))`, and the first `b` in `[a b b 1]`.
 - A discarded definition, such as `#_(defn old [] 1)`, is no longer offered to other files.
 
 ## [1.8.0] - 2026-12-23

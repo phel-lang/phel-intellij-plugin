@@ -5,6 +5,7 @@ import org.phellang.documentation.resolvers.PhelBasicDocumentation
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.files.PhelFile
 
 class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
 
@@ -54,6 +55,27 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
             assertEquals(source, "Symbol", PhelBasicDocumentation.generateBasicDocForElement(zebraIn(source)))
         }
         assertEquals("Let Binding", PhelBasicDocumentation.generateBasicDocForElement(zebraIn("(let [zebra 1] 1)")))
+    }
+
+    /** The last `zebra` of each source is looked at. */
+    fun testALocalIsDescribedByWhatIntroducesIt() {
+        val descriptions = mapOf(
+            "(let [zebra 1] zebra)" to "Let Binding",
+            "(defn f [zebra] zebra)" to "Function Argument",
+            "(defn f [zebra] 1)" to "Function Parameter",
+            "(letfn [(zebra [x] x)] (zebra 1))" to "Local Function",
+            "(try 1 (catch Exception zebra zebra))" to "Local Name",
+            "(defstruct s [zebra] Shape (area [this] zebra))" to "Field",
+            "(defn zebra [] 1)\n(defn f [zebra] zebra)" to "Function Argument",
+        )
+
+        for ((source, description) in descriptions) {
+            val file = myFixture.configureByText("local_hover${fileIndex++}.phel", source) as PhelFile
+            val zebra = symbolAtLast(file, "zebra")
+            val doc = PhelSymbolDocumentationResolver().resolveDocumentation(zebra, zebra).orEmpty()
+
+            assertTrue("$source: $doc", doc.contains(description))
+        }
     }
 
     private fun hoverOn(definition: String): String {

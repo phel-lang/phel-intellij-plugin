@@ -102,6 +102,8 @@ internal object PhelDestructuringAnalyzer {
     }
 
     private fun collect(pattern: PsiElement, into: MutableList<PsiElement>) {
+        if (pattern is PhelForm && PhelFormWalker.isUnquoted(pattern)) return
+
         when (val node = patternNode(pattern)) {
             is PhelVec -> PhelPsiUtils.activeForms(node)
                 .filterNot { isRestMarker(it) }
@@ -122,7 +124,7 @@ internal object PhelDestructuringAnalyzer {
 
             when (directiveOf(left)) {
                 in DIRECTIVES_TAKING_SYMBOLS -> namesListedIn(right).forEach(into::add)
-                AS_DIRECTIVE -> symbolOf(patternNode(right))?.let(into::add)
+                AS_DIRECTIVE -> PhelFormWalker.nameIntroducedBy(right)?.let(into::add)
                 OR_DIRECTIVE -> Unit
                 else -> when (orderOf(left, right)) {
                     PairOrder.BINDING_FIRST -> collect(left, into)
@@ -181,7 +183,8 @@ internal object PhelDestructuringAnalyzer {
     private fun namesListedIn(form: PhelForm): List<PsiElement> {
         val vector = patternNode(form) as? PhelVec ?: return emptyList()
 
-        return PhelPsiUtils.activeForms(vector).mapNotNull { entry -> patternNode(entry).let { symbolOf(it) ?: it as? PhelKeyword } }
+        return PhelPsiUtils.activeForms(vector)
+            .mapNotNull { PhelFormWalker.nameIntroducedBy(it) ?: PhelPsiUtils.asKeyword(it) }
     }
 
     private fun isRestMarker(form: PhelForm): Boolean = symbolOf(patternNode(form))?.text == REST_MARKER

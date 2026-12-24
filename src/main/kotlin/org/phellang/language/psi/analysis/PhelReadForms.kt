@@ -12,7 +12,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 internal object PhelReadForms {
 
     private const val QUASIQUOTE = "`"
-    private val UNQUOTES = setOf("~", "~@")
 
     /** False for what the reader drops: a form after `#_`, and the branches a reader conditional does not take. */
     fun isRead(element: PsiElement): Boolean =
@@ -37,7 +36,7 @@ internal object PhelReadForms {
 
     private fun depthAddedBy(prefix: PhelReaderMacro): Int = when (prefix.text) {
         QUASIQUOTE -> 1
-        in UNQUOTES -> -1
+        in PhelFormWalker.UNQUOTES -> -1
         else -> 0
     }
 

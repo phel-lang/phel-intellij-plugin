@@ -6,21 +6,26 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 internal object PhelFormWalker {
 
-    private const val CASE = "case"
+    const val QUOTE = "quote"
+    const val CASE = "case"
+    val UNQUOTES = setOf("~", "~@")
+
+    /** Everything [element] is in, innermost first, without the file and its folders. */
+    fun ancestorsOf(element: PsiElement): Sequence<PsiElement> =
+        generateSequence(element.parent) { it.parent }.takeWhile { it !is PsiFile }
 
     /** The [PhelList] ancestors of [element], innermost first. */
-    fun enclosingLists(element: PsiElement): Sequence<PhelList> = generateSequence(element.parent) { it.parent }
-        .filterIsInstance<PhelList>()
+    fun enclosingLists(element: PsiElement): Sequence<PhelList> = ancestorsOf(element).filterIsInstance<PhelList>()
 
     /** The calls around [element], innermost first: `(let ...)`, and `#(let ...)` as well. */
-    fun enclosingCalls(element: PsiElement): Sequence<PsiElement> = generateSequence(element.parent) { it.parent }
-        .filter { it is PhelList || it is PhelHashFn }
+    fun enclosingCalls(element: PsiElement): Sequence<PsiElement> =
+        ancestorsOf(element).filter { it is PhelList || it is PhelHashFn }
 
     /** The first form in [call], the `defn` of `(defn foo [])`, or null when that is no symbol. */
     fun headSymbol(call: PsiElement): PhelSymbol? = PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(call).firstOrNull())
@@ -40,12 +45,12 @@ internal object PhelFormWalker {
      * whole.
      */
     fun isInsideQuote(element: PsiElement): Boolean {
-        for (form in generateSequence(element.parent) { it.parent }.takeWhile { it !is PsiFile }) {
+        for (form in ancestorsOf(element)) {
             if (form is PhelForm && isQuoted(form)) return true
             if (form !is PhelList) continue
 
             val head = headText(form)
-            if (head == "quote" || head == "var" || head == CASE && isCaseConstant(element, form)) return true
+            if (head == QUOTE || head == "var" || head == CASE && isCaseConstant(element, form)) return true
         }
 
         return false
@@ -58,17 +63,17 @@ internal object PhelFormWalker {
      * A `` ` `` template is not: the names in it have to exist. A `~` turns either back into code.
      */
     fun isQuotedData(element: PsiElement): Boolean {
-        for (form in generateSequence(element) { it.parent }) {
+        for (form in sequenceOf(element) + ancestorsOf(element)) {
             if (form is PhelList && form !== element) {
                 val head = headText(form)
-                if (head == "quote" || head == CASE && isCaseConstant(element, form)) return true
+                if (head == QUOTE || head == CASE && isCaseConstant(element, form)) return true
             }
             if (form !is PhelForm) continue
 
             for (prefix in form.readerMacros.asReversed()) {
                 when (prefix.text) {
                     "'" -> return true
-                    "~", "~@" -> return false
+                    in UNQUOTES -> return false
                 }
             }
         }
@@ -76,14 +81,25 @@ internal object PhelFormWalker {
         return false
     }
 
-    /** True in the `(a b)` of `(case x (a b) 1 :default)`: a constant, or a list of them, that [case] compares with. */
-    private fun isCaseConstant(element: PsiElement, case: PhelList): Boolean {
-        val forms = PhelPsiUtils.activeForms(case)
-        val index = forms.indexOfFirst { PsiTreeUtil.isAncestor(it, element, false) }
+    /** The constants that a `case` compares with, given its [forms]: the `(a b)` of `(case x (a b) 1 :default)`. */
+    fun caseConstantsIn(forms: List<PhelForm>): List<PhelForm> = (2 until forms.lastIndex step 2).map(forms::get)
 
-        return index >= 2 && index % 2 == 0 && index < forms.lastIndex
+    private fun isCaseConstant(element: PsiElement, case: PhelList): Boolean =
+        caseConstantsIn(PhelPsiUtils.activeForms(case)).any { PsiTreeUtil.isAncestor(it, element, false) }
+
+    /** True for the `f` of `(defn f ...)`. The `~f` in the template of a macro reads a local instead. */
+    fun isDefinedName(symbol: PhelSymbol): Boolean {
+        val forms = PhelPsiUtils.activeForms(enclosingLists(symbol).firstOrNull() ?: return false)
+        // `t/deftest` defines a name like a referred `deftest` does.
+        val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.let(PhelPsiUtils::getName)
+
+        return head in PhelSpecialForms.DEFINITION_FORMS && nameIntroducedBy(forms.getOrNull(1)) === symbol
     }
 
-    fun isSameOrWrapperOf(candidate: PsiElement?, target: PhelVec): Boolean =
-        candidate != null && PhelPsiUtils.unwrapped(candidate) === target
+    /** The symbol that [form] is, where the code introduces a name. Null for a `~name`, which reads one instead. */
+    fun nameIntroducedBy(form: PhelForm?): PhelSymbol? =
+        if (form == null || isUnquoted(form)) null else PhelPsiUtils.asSymbol(form)
+
+    /** True for the `~name` and `~@names` of a template: what they stand for is known only when the macro runs. */
+    fun isUnquoted(form: PhelForm): Boolean = form.readerMacros.any { it.text in UNQUOTES }
 }

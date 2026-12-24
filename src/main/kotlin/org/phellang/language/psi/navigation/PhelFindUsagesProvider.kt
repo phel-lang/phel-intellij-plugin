@@ -9,11 +9,9 @@ import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.lexer.PhelLexerAdapter
-import org.phellang.language.psi.PhelDefinitionKind
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypes
-import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.elements.PhelTokenSets
 import kotlin.math.min
 
@@ -31,23 +29,14 @@ class PhelFindUsagesProvider : FindUsagesProvider {
 
     override fun getHelpId(psiElement: PsiElement): String? = null
 
-    override fun getType(element: PsiElement): String {
-        if (element is PhelSymbol) {
-            if (PhelSymbolAnalyzer.isDefinition(element)) {
-                return PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(element))?.noun ?: "symbol"
-            }
-            return "symbol"
-        }
-        return "element"
-    }
+    override fun getType(element: PsiElement): String =
+        if (element is PhelSymbol) nounOf(element) ?: "symbol" else "element"
 
     override fun getDescriptiveName(element: PsiElement): String {
-        if (element is PhelSymbol) {
-            val name = PhelPsiUtils.getName(element)
-            val type = getType(element)
-            return if (!"symbol".equals(type, ignoreCase = true)) "$name [$type]" else name
-        }
-        return element.toString()
+        if (element !is PhelSymbol) return element.toString()
+
+        val name = PhelPsiUtils.getName(element)
+        return nounOf(element)?.let { "$name [$it]" } ?: name
     }
 
     override fun getNodeText(element: PsiElement, useFullName: Boolean): String {

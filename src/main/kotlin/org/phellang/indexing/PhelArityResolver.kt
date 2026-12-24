@@ -13,7 +13,7 @@ import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
-import org.phellang.language.psi.analysis.PhelLocalBindingScope
+import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.references.PhelDefinitionSearcher
@@ -38,7 +38,7 @@ object PhelArityResolver {
     fun positionalArities(head: PhelSymbol): List<PhelArity>? {
         val name = head.text
         if (name in PhelSpecialForms.VARIADIC_HEADS || PhelInteropShorthands.isInteropCall(name)) return null
-        if (PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return null
+        if (PhelLocals.of(head) != null) return null
 
         return resolve(head, name)
     }

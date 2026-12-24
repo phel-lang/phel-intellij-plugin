@@ -4,7 +4,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
-import org.phellang.language.psi.references.PhelLocalScopeResolver
+import org.phellang.language.psi.analysis.PhelLocals
 
 /**
  * The locals an expression uses but does not bind: the parameters of a function extracted from it. In
@@ -21,7 +21,7 @@ internal object PhelFreeVariables {
         .distinct()
 
     private fun isBoundOutside(expression: PhelForm, symbol: PhelSymbol): Boolean {
-        val binder = PhelLocalScopeResolver.binderOf(symbol, symbol.text) ?: return false
+        val binder = PhelLocals.of(symbol)?.binder ?: return false
 
         return !PsiTreeUtil.isAncestor(expression, binder, false)
     }

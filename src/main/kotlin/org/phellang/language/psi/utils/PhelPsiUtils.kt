@@ -119,11 +119,8 @@ object PhelPsiUtils {
     }
 
     /** The head of the list around [symbol]: `defn` for the `foo` of `(defn foo [])`. */
-    fun getDefiningKeyword(symbol: PhelSymbol): String? {
-        val containingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return null
-        val firstForm = PsiTreeUtil.findChildOfType(containingList, PhelForm::class.java) ?: return null
-        return PsiTreeUtil.findChildOfType(firstForm, PhelSymbol::class.java)?.text
-    }
+    fun getDefiningKeyword(symbol: PhelSymbol): String? =
+        PsiTreeUtil.getParentOfType(symbol, PhelList::class.java)?.let { asSymbol(activeForms(it).firstOrNull())?.text }
 
     /** Counted from 1. */
     fun getLineNumber(element: PsiElement): Int {
