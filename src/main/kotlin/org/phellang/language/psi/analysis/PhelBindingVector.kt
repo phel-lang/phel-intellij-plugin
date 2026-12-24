@@ -1,5 +1,7 @@
 package org.phellang.language.psi.analysis
 
+import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelVec
@@ -18,14 +20,18 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 internal object PhelBindingVector {
 
-    /** One entry, with the entries of a loop's `:let` and `:reduce` vectors listed like the loop's own. */
-    data class Entry(val form: PhelForm, val isPattern: Boolean)
+    /**
+     * One entry, with the entries of a loop's `:let` and `:reduce` vectors listed like the loop's own.
+     * [isReduction] marks the two of `:reduce [acc init]`.
+     */
+    data class Entry(val form: PhelForm, val isPattern: Boolean, val isReduction: Boolean = false)
 
     private val REBINDING = setOf("binding", "with-redefs")
     private const val FOREACH = "foreach"
     val LOOPS = setOf("for", "dofor", "doseq")
     private val LOOP_VERBS = setOf(":in", ":range", ":keys", ":pairs")
-    private val BINDING_MODIFIERS = setOf(":let", ":reduce")
+    private const val REDUCE = ":reduce"
+    private val BINDING_MODIFIERS = setOf(":let", REDUCE)
 
     /**
      * The entries of [vector] in the order they are evaluated, `#_`-discarded ones left out. In a macro's
@@ -37,6 +43,26 @@ internal object PhelBindingVector {
 
         return entriesOf(vector, certain).map { if (hasPrefix(it.form, "~")) it.copy(isPattern = false) else it } +
                 forms.drop(certain.size).map { Entry(it, isPattern = false) }
+    }
+
+    /**
+     * The patterns of [vector] whose names [element] sees. The body of the form sees them all. In the vector, a
+     * pattern sees itself and the ones before it, and a value those before the pattern it is bound to:
+     * the `x` in `(inc x)` of `[x (inc x)]` is an outer one. The start value of a `:reduce` runs in front
+     * of the loop, and only the body sees its name.
+     */
+    fun patternsVisibleFrom(vector: PhelVec, element: PsiElement): List<PhelForm> {
+        val entries = entriesOf(vector)
+        val index = entries.indexOfFirst { PsiTreeUtil.isAncestor(it.form, element, false) }
+        val before = entries.take(maxOf(index, 0)).filterNot { it.isReduction }
+        val visible = when {
+            index < 0 -> entries
+            entries[index].isReduction -> listOf(entries[index])
+            entries[index].isPattern -> before + entries[index]
+            else -> before.dropLastWhile { keywordOf(it.form) in LOOP_VERBS }.dropLastWhile { it.isPattern }
+        }
+
+        return visible.filter { it.isPattern }.map { it.form }
     }
 
     private fun hasPrefix(form: PhelForm, prefix: String): Boolean = form.readerMacros.any { it.text == prefix }
@@ -65,8 +91,11 @@ internal object PhelBindingVector {
 
             for (argument in forms.drop(i + 1).take(size - 1)) {
                 val nested = PhelFormWalker.unwrapped(argument) as? PhelVec
-                if (modifier in BINDING_MODIFIERS && nested != null) entries += pairs(PhelPsiUtils.activeForms(nested))
-                else entries += Entry(argument, isPattern = false)
+                if (modifier in BINDING_MODIFIERS && nested != null) {
+                    entries += pairs(PhelPsiUtils.activeForms(nested)).map { it.copy(isReduction = modifier == REDUCE) }
+                } else {
+                    entries += Entry(argument, isPattern = false)
+                }
             }
             i += size
         }

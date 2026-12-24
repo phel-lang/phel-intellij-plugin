@@ -16,6 +16,8 @@ import org.phellang.language.psi.files.PhelFile
  */
 class PhelRenameTest : PhelIntegrationTestCase() {
 
+    private var fileIndex = 0
+
     fun testQualifiedSymbolRenamesOnlyTheNamePart() {
         assertRename(
             source = "(ns app\\main)\n(defn f [] (math/square 5))\n",
@@ -85,12 +87,12 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** Renames the first occurrence of [symbolText], which in every source here is its definition. */
-    private fun assertFullRename(source: String, symbolText: String, newName: String, expected: String) {
-        val file = myFixture.configureByText("rename_full_${name}.phel", source) as PhelFile
+    /** Renames the [occurrence]th [symbolText], which in every source here is a definition. */
+    private fun assertFullRename(source: String, symbolText: String, newName: String, expected: String, occurrence: Int = 0) {
+        val file = myFixture.configureByText("rename_full_${name}_${fileIndex++}.phel", source) as PhelFile
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
 
-        val definition = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).first { it.text == symbolText }
+        val definition = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).filter { it.text == symbolText }[occurrence]
         myFixture.renameElement(definition, newName)
 
         assertEquals(expected, file.text)
@@ -155,5 +157,82 @@ class PhelRenameTest : PhelIntegrationTestCase() {
             newName = "double",
             expected = "(ns app.main)\n(letfn [(double [x] (* 2 x))] (double 1))\n",
         )
+    }
+
+    fun testRenamingAParameterLeavesOtherFunctionsAlone() {
+        assertFormRename(
+            source = "(defn f [x] x)\n(defn g [] (let [x 1] x))",
+            expected = "(defn f [y] y)\n(defn g [] (let [x 1] x))",
+        )
+    }
+
+    /** `:reduce [acc init]` evaluates `init` in front of the loop, so its `x` is the parameter. */
+    fun testRenamingAParameterThatTheStartOfAReduceReads() {
+        assertFormRename(
+            source = "(defn f [x xs] (for [x :in xs :reduce [acc x]] (+ acc x)))",
+            expected = "(defn f [y xs] (for [x :in xs :reduce [acc y]] (+ acc x)))",
+        )
+    }
+
+    fun testRenamingAParameterLeavesTheOtherAritiesAlone() {
+        assertFormRename(source = "(defn f ([x] x) ([x z] (+ x z)))", expected = "(defn f ([y] y) ([x z] (+ x z)))")
+    }
+
+    /** The value of a binding is evaluated before its name exists, so `(inc x)` reads the parameter. */
+    fun testRenamingAParameterThatALetShadows() {
+        val source = "(defn f [x] (let [x (inc x)] x))"
+
+        assertFormRename(source, expected = "(defn f [y] (let [x (inc y)] x))")
+        assertFormRename(source, expected = "(defn f [x] (let [y (inc x)] y))", occurrence = 1)
+    }
+
+    fun testRenamingANameThatTheSameLetBindsAgain() {
+        val source = "(defn f [] (let [x 1 x (inc x)] x))"
+
+        assertFormRename(source, expected = "(defn f [] (let [y 1 x (inc y)] x))")
+        assertFormRename(source, expected = "(defn f [] (let [x 1 y (inc x)] y))", occurrence = 1)
+    }
+
+    fun testRenamingAParameterThatALoopShadows() {
+        assertFormRename(
+            source = "(defn f [x] (for [x :in x :let [z x] :when x] x))",
+            expected = "(defn f [y] (for [x :in y :let [z x] :when x] x))",
+        )
+        assertFormRename(source = "(defn f [x] (foreach [k x x] x))", expected = "(defn f [y] (foreach [k x y] x))")
+    }
+
+    /** The `else` of an `if-let` runs without the binding. */
+    fun testRenamingAParameterThatAnIfLetShadows() {
+        for (form in listOf("if-let", "if-some")) {
+            assertFormRename(
+                source = "(defn f [x] ($form [x (first x)] x (count x)))",
+                expected = "(defn f [y] ($form [x (first y)] x (count y)))",
+            )
+        }
+    }
+
+    fun testRenamingAParameterThatAThreadedNameShadows() {
+        assertFormRename(source = "(defn f [x] (as-> x x (inc x)))", expected = "(defn f [y] (as-> y x (inc x)))")
+    }
+
+    fun testRenamingACaughtExceptionLeavesTheOtherCatchAlone() {
+        assertFormRename(
+            source = "(defn f [] (try 1 (catch Exception x x)) (try 2 (catch Exception x x)))",
+            expected = "(defn f [] (try 1 (catch Exception y y)) (try 2 (catch Exception x x)))",
+        )
+    }
+
+    fun testADefinitionAndAParameterOfTheSameNameAreRenamedApart() {
+        val source = "(def x 1)\n(defn f [x] x)\n(defn g [] x)"
+
+        assertFormRename(source, expected = "(def y 1)\n(defn f [x] x)\n(defn g [] y)")
+        assertFormRename(source, expected = "(def x 1)\n(defn f [y] y)\n(defn g [] x)", occurrence = 1)
+    }
+
+    /** Renames the [occurrence]th `x` to `y`. */
+    private fun assertFormRename(source: String, expected: String, occurrence: Int = 0) {
+        val ns = "(ns app.rename$fileIndex)"
+
+        assertFullRename("$ns\n$source\n", "x", "y", "$ns\n$expected\n", occurrence)
     }
 }

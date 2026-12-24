@@ -100,15 +100,18 @@ class PhelReference(
     }
 
     /**
-     * Every scope an unqualified name can be declared in, in the Phel compiler's order
+     * What an unqualified name can mean, in the Phel compiler's order
      * (`SymbolResolver::resolveWithoutAlias`), de-duplicated by PSI identity.
      *
-     * After locals, a `:refer`'d name is looked up only in the namespace it is referred from, and
-     * only among its public definitions; the current namespace is not consulted. Any other name is
-     * looked up in this file, then in the other files of this file's namespace, private definitions
-     * included. Neither ever reaches a namespace the file does not refer from.
+     * A local hides everything else of its name. After locals, a `:refer`'d name is looked up only in
+     * the namespace it is referred from, and only among its public definitions; the current namespace
+     * is not consulted. Any other name is looked up in this file, then in the other files of this
+     * file's namespace, private definitions included. Neither ever reaches a namespace the file does
+     * not refer from.
      */
     private fun findUnqualifiedDefinitions(name: String): List<PsiElement> {
+        PhelLocalScopeResolver.resolve(myElement, name)?.let { return listOf(it) }
+
         val seen = Collections.newSetFromMap(IdentityHashMap<PsiElement, Boolean>())
         val results = mutableListOf<PsiElement>()
 
@@ -116,9 +119,7 @@ class PhelReference(
 
         val referredFrom = referSourceOf(name)
 
-        addAll(listOfNotNull(PhelLocalScopeResolver.resolve(myElement, name)))
         if (referredFrom == null) addAll(PhelDefinitionSearcher.findInCurrentFile(myElement, name))
-        myElement.containingFile?.let { addAll(PhelLocalScopeResolver.findAllParametersIn(it, name)) }
         addAll(findInNamespaces(name, referredFrom))
 
         // The standard library is only consulted when nothing else matched, as in the compiler: a

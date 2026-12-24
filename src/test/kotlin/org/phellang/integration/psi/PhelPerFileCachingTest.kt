@@ -12,10 +12,7 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.PhelVendorUtils
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
-import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.references.PhelDefinitionFinder
-import org.phellang.language.psi.references.PhelLocalScopeResolver
 import org.phellang.language.psi.references.PhelUsageFinder
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -95,45 +92,6 @@ class PhelPerFileCachingTest : PhelIntegrationTestCase() {
             assertEquals("definitions of '$name'", walked, PhelDefinitionFinder.collectDefinitionsIn(file, name))
         }
         assertEquals(4, PhelDefinitionFinder.collectDefinitionsIn(file, "x").size)
-    }
-
-    fun testTheParametersOfAFileAreCollectedOnce() {
-        val file = phelFile("src/params.phel", "(ns app.params)\n(defn f [x] x)\n")
-
-        assertSame(
-            PhelLocalScopeResolver.findAllParametersIn(file, "x"),
-            PhelLocalScopeResolver.findAllParametersIn(file, "x"),
-        )
-    }
-
-    /** Destructured and nested parameters too, in document order, exactly as the full walk found them. */
-    fun testTheCachedParameterLookupMatchesTheFullWalk() {
-        val file = phelFile(
-            "src/paramwalk.phel",
-            "(ns app.paramwalk)\n(defn f [x {:keys [y]}] (fn [x z] x))\n(defn g [[x & more]] more)\n(def h 1)\n",
-        )
-
-        for (name in listOf("x", "y", "z", "more", "h", "missing")) {
-            val walked = PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
-                .flatMap { list ->
-                    PhelParameterAnalyzer.findParameterVector(list)
-                        ?.let(PhelDestructuringAnalyzer::parameterSymbols)
-                        .orEmpty()
-                }
-                .filter { name == it.text }
-
-            assertEquals("parameters named '$name'", walked, PhelLocalScopeResolver.findAllParametersIn(file, name))
-        }
-        assertEquals(3, PhelLocalScopeResolver.findAllParametersIn(file, "x").size)
-    }
-
-    fun testAParameterAddedByAnEditIsFound() {
-        val file = phelFile("src/paramedit.phel", "(ns app.paramedit)\n(defn f [x] x)\n")
-        assertEmpty(PhelLocalScopeResolver.findAllParametersIn(file, "fresh"))
-
-        edit(file) { it.insertString(it.textLength, "(defn g [fresh] fresh)\n") }
-
-        assertEquals(listOf("fresh"), PhelLocalScopeResolver.findAllParametersIn(file, "fresh").map { it.text })
     }
 
     fun testTheSymbolsOfANameInAFileAreCollectedOnce() {

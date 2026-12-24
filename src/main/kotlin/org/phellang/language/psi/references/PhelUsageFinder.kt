@@ -6,24 +6,21 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelForm
-import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
-import org.phellang.language.psi.PhelVec
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
-import org.phellang.language.psi.utils.SymbolCategory
 import org.phellang.language.psi.utils.cachedPerPsi
 
 /**
  * Finds the usages of a definition — the reverse direction of [PhelReference], taken when the
  * clicked symbol *is* the definition.
  *
- * A local binding (a parameter or `let` name) can only be used inside the form that introduces it,
- * so its search stops there. A top-level definition is searched for in the files that can reach it.
+ * The usages of a local binding (a parameter or `let` name) are the symbols that [PhelLocalScopeResolver]
+ * leads to it. A top-level definition is searched for in the files that can reach it.
  *
  * Usages are matched by name, so every walk drops type tags: `^map` spells `map` but names a type, and is
  * never a usage of a definition or binding called `map`.
@@ -32,27 +29,29 @@ internal object PhelUsageFinder {
 
     private val SYMBOLS_BY_NAME_KEY: Key<CachedValue<Map<String, List<PhelSymbol>>>> = Key.create("phel.usages.symbolsByName")
 
-    fun findUsages(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
-        if (isLocalBinding(symbol)) {
-            val localUsages = findInLocalScope(symbol, symbolName)
-            if (localUsages.isNotEmpty()) return localUsages
-        }
+    fun findUsages(symbol: PhelSymbol, symbolName: String): List<PsiElement> =
+        if (PhelSymbolAnalyzer.isLocalBinding(symbol)) usagesOfLocal(symbol, symbolName)
+        else findInCurrentFile(symbol, symbolName) + findAcrossProject(symbol, symbolName)
 
-        val usages = mutableListOf<PsiElement>()
-        usages += findInCurrentFile(symbol, symbolName)
+    /** Usages only: another declaration of the name, such as a `let` that hides [symbol], is not one. */
+    private fun usagesOfLocal(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
+        // The form that introduces a local holds all its uses: for the name of a `letfn` function the second one around it.
+        val scope = PhelFormWalker.enclosingCalls(symbol).take(2).lastOrNull() ?: return emptyList()
 
-        if (!isLocalBinding(symbol)) {
-            usages += findAcrossProject(symbol, symbolName)
-        }
-
-        return usages
+        return symbolsNamed(symbol.containingFile, symbolName)
+            .filter { PsiTreeUtil.isAncestor(scope, it, true) && localNamedBy(it, symbolName) === symbol }
+            .filterNot(PhelSymbolAnalyzer::isDefinition)
     }
 
-    /** Both usages *and* other definitions in this file — but never the symbol that was clicked. */
+    /** The local that [symbol] reads or declares, or null. A qualified name never reads one. */
+    private fun localNamedBy(symbol: PhelSymbol, symbolName: String): PsiElement? =
+        if (PhelPsiUtils.getQualifier(symbol) == null) PhelLocalScopeResolver.resolve(symbol, symbolName) else null
+
+    /** Both usages *and* other definitions in this file, but neither the symbol that was clicked nor a local that hides it. */
     private fun findInCurrentFile(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
         val containingFile = symbol.containingFile as? PhelFile ?: return emptyList()
 
-        return symbolsNamed(containingFile, symbolName).filter { it !== symbol }
+        return symbolsNamed(containingFile, symbolName).filter { it !== symbol && localNamedBy(it, symbolName) == null }
     }
 
     /**
@@ -93,47 +92,5 @@ internal object PhelUsageFinder {
             // Fast reject without copying the text: a file that never spells the name cannot use it.
             .filter { StringUtil.contains(it.viewProvider.contents, symbolName) }
             .flatMap { symbolsNamed(it, symbolName) }
-    }
-
-    /** Usages only — other definitions of the same name in scope are not usages of this one. */
-    private fun findInLocalScope(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
-        val containingForm = findContainingForm(symbol) ?: return emptyList()
-
-        return PsiTreeUtil.findChildrenOfType(containingForm, PhelSymbol::class.java)
-            .filter { it !== symbol }
-            .filter { isUsageNamed(it, symbolName) }
-            .filterNot { PhelSymbolAnalyzer.isDefinition(it) }
-    }
-
-    private fun isUsageNamed(candidate: PhelSymbol, symbolName: String): Boolean =
-        symbolName == PhelPsiUtils.getName(candidate) && !PhelTypeTags.isTypeTag(candidate)
-
-    /** The nearest enclosing special form or control-flow form — the scope a binding is confined to. */
-    private fun findContainingForm(symbol: PhelSymbol): PhelList? {
-        var current = symbol.parent
-
-        while (current != null) {
-            if (current is PhelList && introducesScope(current)) return current
-            current = current.parent
-        }
-
-        return null
-    }
-
-    private fun introducesScope(list: PhelList): Boolean {
-        val firstForm = PsiTreeUtil.findChildOfType(list, PhelForm::class.java) ?: return false
-        val keyword = PsiTreeUtil.findChildOfType(firstForm, PhelSymbol::class.java)?.text ?: return false
-
-        return PhelSymbolAnalyzer.isSymbolType(keyword, SymbolCategory.SPECIAL_FORMS) ||
-                PhelSymbolAnalyzer.isSymbolType(keyword, SymbolCategory.CONTROL_FLOW)
-    }
-
-    /**
-     * A definition sitting inside a vector is a parameter or a `let` name — i.e. local. A top-level
-     * `(def x …)` has no enclosing vector.
-     */
-    private fun isLocalBinding(symbol: PhelSymbol): Boolean {
-        if (!PhelSymbolAnalyzer.isDefinition(symbol)) return false
-        return PsiTreeUtil.getParentOfType(symbol, PhelVec::class.java) != null
     }
 }
