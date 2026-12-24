@@ -1,5 +1,6 @@
 package org.phellang.language.psi.analysis
 
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.utils.PhelFormReader
@@ -22,7 +23,7 @@ internal object PhelDocstringReader {
         val string = behindName.firstOrNull()?.let(PhelFormReader::stringLiteralOf)
         val map = behindName.getOrNull(if (string == null) 0 else 1)
 
-        val doc = name.metas.firstNotNullOfOrNull { docIn(it.form) } ?: docIn(map)
+        val doc = name.metas.firstNotNullOfOrNull { docIn(PsiTreeUtil.getChildOfType(it, PhelMap::class.java)) } ?: docIn(map)
         return (if (doc == null) string else PhelFormReader.stringLiteralOf(doc))?.let(::unescape)
     }
 
