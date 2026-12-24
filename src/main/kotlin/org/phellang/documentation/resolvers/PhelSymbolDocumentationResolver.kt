@@ -6,6 +6,7 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.analysis.PhelDocstringReader
+import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
@@ -29,7 +30,7 @@ class PhelSymbolDocumentationResolver {
 
         val content = when {
             PhelTypeTags.isTypeTag(symbol) -> typeTagDocumentation(symbolName)
-            isLocalSymbol(symbol) -> generateLocalSymbolDoc(symbol, symbolName)
+            PhelLocals.of(symbol) != null -> generateLocalSymbolDoc(symbol, symbolName)
             isInsideReferVector(symbol) -> resolveReferSymbolDocumentation(symbol, symbolName)
             else -> resolveApiDocumentation(symbol, symbolName)
         }
@@ -71,13 +72,6 @@ class PhelSymbolDocumentationResolver {
         if (projectDoc != null) return projectDoc
 
         return generateBasicDocumentation(symbol, symbolName)
-    }
-
-    private fun isLocalSymbol(symbol: PhelSymbol): Boolean {
-        // A function defined in this file has documentation of its own.
-        if (PhelSymbolAnalyzer.isLocalFunctionReference(symbol)) return false
-
-        return PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)
     }
 
     private fun generateLocalSymbolDoc(symbol: PhelSymbol, symbolName: String): String =

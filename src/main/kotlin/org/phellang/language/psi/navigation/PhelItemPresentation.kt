@@ -3,10 +3,8 @@ package org.phellang.language.psi.navigation
 import com.intellij.navigation.ItemPresentation
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.utils.PhelPsiUtils
-import org.phellang.language.psi.PhelDefinitionKind
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import javax.swing.Icon
 import kotlin.math.min
 
@@ -14,14 +12,7 @@ class PhelItemPresentation(private val myElement: PhelSymbol) : ItemPresentation
     override fun getPresentableText(): String {
         val name = PhelPsiUtils.getName(myElement)
 
-        if (PhelSymbolAnalyzer.isDefinition(myElement)) {
-            val kind = PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(myElement))
-            if (kind != null) {
-                return "$name [${kind.noun}]"
-            }
-        }
-
-        return name
+        return nounOf(myElement)?.let { "$name [$it]" } ?: name
     }
 
     override fun getLocationString(): String {

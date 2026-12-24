@@ -27,7 +27,7 @@ import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelBindingVector
 import org.phellang.language.psi.analysis.PhelFormWalker
-import org.phellang.language.psi.analysis.PhelLocalBindingScope
+import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.analysis.PhelThreadedSteps
 import org.phellang.language.psi.files.PhelFile
@@ -64,7 +64,7 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
 
                 if (name in PhelBindingVector.LOOPS && isBrokenLoop(name, forms)) return
                 for (problem in PhelPatternProblemFinder.problemsIn(list)) report(problem.element, "PHEL008", problem.message)
-                if (name !in CHECKED_HEADS || PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return
+                if (name !in CHECKED_HEADS || PhelLocals.of(head) != null) return
                 if (name in PhelSpecialForms.DEFINITION_FORMS) checkDefinedNames(name, forms)
 
                 val isThreaded = PhelThreadedSteps.isStep(list)

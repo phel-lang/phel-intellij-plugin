@@ -1,9 +1,7 @@
 package org.phellang.language.psi.analysis
 
-import com.intellij.openapi.util.Key
-import com.intellij.psi.util.CachedValue
-import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelLiteral
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelForm
@@ -12,30 +10,29 @@ import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
-import org.phellang.language.psi.utils.cachedPerPsi
 
 internal object PhelParameterAnalyzer {
 
-    private val FUNCTION_PARAMS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.functionParameters")
+    private const val DEFMETHOD = "defmethod"
+    private const val ARE = "are"
 
-    /** The parameter names of the functions around [symbol], of every arity. */
-    fun parametersInScopeOf(symbol: PhelSymbol): Set<String> =
-        PhelFormWalker.enclosingLists(symbol).filter(::declaresParameters).flatMapTo(mutableSetOf(), ::parameterNamesOf)
+    /** The heads of the lists that take parameters. `are` is the table of a test. */
+    val WITH_PARAMETERS: Set<String> = PhelSpecialForms.FUNCTION_DEFINING + DEFMETHOD + ARE
 
     /**
-     * The parameter vector that stands directly in [functionList]: `(fn [x] ...)`, `(fn self [x] ...)`,
+     * The parameter vector that stands directly in [function]: `(fn [x] ...)`, `(fn self [x] ...)`,
      * `(defn f "doc" {:meta 1} [x] ...)`, `(defmethod area :circle [x] ...)`. Null for a function with several arities.
      */
-    fun findParameterVector(functionList: PhelList): PhelVec? {
-        val children = PhelPsiUtils.activeForms(functionList)
+    fun findParameterVector(function: PsiElement): PhelVec? {
+        val children = PhelPsiUtils.activeForms(function)
         val functionType = children.firstOrNull()?.let(PhelFormWalker::symbolTextOf) ?: return null
 
         return when (functionType) {
-            "fn" -> vectorAt(children, if (PhelNamedLocals.selfNameOf(functionList) == null) 1 else 2)
+            "fn" -> vectorAt(children, if (PhelPsiUtils.asSymbol(children.getOrNull(1)) == null) 1 else 2)
             in PhelSpecialForms.FUNCTION_DEFINING -> children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(::vectorIn)
             DEFMETHOD -> vectorAt(children, 3)
             ARE -> vectorAt(children, 1)
-            else -> if (isNamedFunction(functionList)) vectorAt(children, 1) else null
+            else -> if (function is PhelList && isNamedFunction(function)) vectorAt(children, 1) else null
         }
     }
 
@@ -52,13 +49,6 @@ internal object PhelParameterAnalyzer {
         return node is PhelLiteral || node is PhelMap
     }
 
-    /** Cached, because highlighting asks once per symbol. */
-    private fun parameterNamesOf(functionList: PhelList): Set<String> =
-        cachedPerPsi(functionList, FUNCTION_PARAMS_KEY) { computeParameterNames(functionList) }
-
-    private fun computeParameterNames(functionList: PhelList): Set<String> =
-        parameterVectorsOf(functionList).flatMapTo(mutableSetOf()) { namesIn(it) }
-
     /**
      * The parameter vector directly in [functionList], or else the first form of each `([params] body)` arity.
      * A function has one or the other, so `([1 2] 0)` in the body of the first kind is a call.
@@ -66,10 +56,14 @@ internal object PhelParameterAnalyzer {
     fun parameterVectorsOf(functionList: PhelList): List<PhelVec> {
         findParameterVector(functionList)?.let { return listOf(it) }
 
-        // Only the head of an arity: the body can hold a call such as `((fn [x] x) m)`.
-        return PhelPsiUtils.activeForms(functionList)
-            .mapNotNull { PhelPsiUtils.unwrapped(it) as? PhelList }
-            .mapNotNull { arity -> PhelPsiUtils.activeForms(arity).firstOrNull()?.let(::vectorIn) }
+        return PhelPsiUtils.activeForms(functionList).mapNotNull(::parametersOfArity)
+    }
+
+    /** The `[x]` of `([x] body)`. Only the first form counts: the body can hold a call such as `((fn [x] x) m)`. */
+    fun parametersOfArity(form: PsiElement): PhelVec? {
+        val arity = PhelPsiUtils.unwrapped(form) as? PhelList ?: return null
+
+        return PhelPsiUtils.activeForms(arity).firstOrNull()?.let(::vectorIn)
     }
 
     /** The parameter vectors of [functionList] whose names [element] sees: of several arities, only that of its own. */
@@ -80,12 +74,6 @@ internal object PhelParameterAnalyzer {
             PsiTreeUtil.isAncestor(PhelFormWalker.enclosingLists(vector).first(), element, false)
         }
     }
-
-    private fun namesIn(paramVec: PhelVec): List<String> =
-        PhelDestructuringAnalyzer.parameterNames(paramVec).filter { it.isNotEmpty() }
-
-    private const val DEFMETHOD = "defmethod"
-    private const val ARE = "are"
 
     /**
      * True for a function's parameter vector, also that of one arity of several: `(defn name ([] body) ([x] body))`.
@@ -99,11 +87,13 @@ internal object PhelParameterAnalyzer {
         return declaresParameters(function) && parameterVectorsOf(function).any { it === paramVec }
     }
 
+    /** True anywhere in a parameter vector, as for the `&` of `(fn [[x & more]] ...)`. */
+    fun isInParameterVector(symbol: PhelSymbol): Boolean =
+        PhelFormWalker.ancestorsOf(symbol).takeWhile { it !is PhelList }.any { it is PhelVec && isParameterVector(it) }
+
     /** True for a list that takes parameters: a function, a `defmethod`, or the `are` of a test. */
-    fun declaresParameters(list: PhelList): Boolean = when (PhelFormWalker.headText(list)) {
-        in PhelSpecialForms.FUNCTION_DEFINING, DEFMETHOD, ARE -> true
-        else -> isNamedFunction(list)
-    }
+    fun declaresParameters(list: PhelList): Boolean =
+        PhelFormWalker.headText(list) in WITH_PARAMETERS || isNamedFunction(list)
 
     /** `(area [this] ...)` in a type and `(twice [x] ...)` in a `letfn` read like calls, and declare a function. */
     fun isNamedFunction(list: PhelList): Boolean {

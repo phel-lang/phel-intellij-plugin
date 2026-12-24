@@ -9,6 +9,7 @@ import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.util.IncorrectOperationException
 import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -73,7 +74,7 @@ class PhelReference(
      * from. Any other is a definition of the file's own namespace, private ones included. `phel.core` comes last.
      */
     private fun findUnqualifiedDefinitions(name: String): List<PsiElement> {
-        PhelLocalScopeResolver.resolve(myElement, name)?.let { return listOf(it) }
+        PhelLocals.of(myElement)?.let { return listOf(it.binder) }
 
         val seen = Collections.newSetFromMap(IdentityHashMap<PsiElement, Boolean>())
         val results = mutableListOf<PsiElement>()
@@ -153,7 +154,7 @@ class PhelReference(
         if (PhelTypeTags.isTypeTag(myElement)) return emptyArray()
 
         val variants = mutableListOf<PsiElement>()
-        variants += listOfNotNull(PhelLocalScopeResolver.resolve(myElement, symbolName))
+        variants += listOfNotNull(PhelLocals.of(myElement)?.binder)
         variants += PhelDefinitionSearcher.findInCurrentFile(myElement, symbolName)
 
         if (variants.size < MAX_PROJECT_VARIANTS) {
