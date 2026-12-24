@@ -4,31 +4,27 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Reads the `(:use ...)` clauses of a file's `(ns ...)` form. Phel's `:use` brings PHP *classes*
- * (not Phel namespaces) into scope under their short name or the one `:as` gives: after
- * `(:use Doctrine.ORM.EntityManager DateTime :as Date)` one writes `EntityManager/create` and `(Date. ...)`.
- * A `\` between the parts of a name is the older spelling of the dot.
+ * Reads `(:use ...)` clauses, which import PHP classes and no Phel namespaces.
  *
- * Pure computation: [PhelNamespaceUtils] owns the per-file caching and delegates here.
+ * After `(:use Doctrine.ORM.EntityManager DateTime :as Date)` one writes `EntityManager/create` and `(Date. ...)`.
+ * A `\` is the older spelling of the dot.
  */
 internal object PhelUseClauseAnalyzer {
-    /** One class of a `:use` clause. [nameSource] is what gives it its [shortName]: the alias, or the class itself. */
+    /**
+     * One class of a clause. [nameSource] is the symbol that [shortName] comes from: the alias, or the class itself.
+     */
     class Import(classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
         val className: String = classSymbol.text
     }
 
-    /** The names the classes of the file's `(:use ...)` clauses are written with. */
     fun computeUsedClasses(nsDeclaration: PhelList?): Set<String> = imports(nsDeclaration).mapTo(mutableSetOf()) { it.shortName }
 
     /** `Phel.Compiler.CompilerFacade` -> `CompilerFacade`. Null when [text] has no class name. */
     fun extractShortClassName(text: String): String? = text.split('.', '\\').last().ifEmpty { null }
 
     /**
-     * The file's `(:use ...)` entries indexed as short class name -> fully-qualified name, the way PHP
-     * writes it (`Foo.Bar` -> `\Foo\Bar`).
-     *
-     * First entry wins on a duplicate short name: that case is already broken, and first-wins
-     * keeps this agreeing with go-to-definition.
+     * The name PHP has for each short name: `\Foo\Bar` for the `Bar` of `(:use Foo.Bar)`.
+     * Of two classes with one short name the first wins.
      */
     fun buildUseFqnIndex(nsDeclaration: PhelList?): Map<String, String> {
         val index = mutableMapOf<String, String>()
@@ -38,10 +34,7 @@ internal object PhelUseClauseAnalyzer {
         return index
     }
 
-    /**
-     * True when [symbol] is one of the names in a `(:use ...)` clause, not the `:use`
-     * keyword itself. Wires go-to-definition from the imported class name to its PHP declaration.
-     */
+    /** True for a symbol in a `(:use ...)` clause. */
     fun isUseClassSymbol(symbol: PhelSymbol): Boolean {
         val clause = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
         val forms = clause.forms

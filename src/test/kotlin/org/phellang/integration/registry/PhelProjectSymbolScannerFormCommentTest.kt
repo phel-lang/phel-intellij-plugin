@@ -4,11 +4,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.indexing.PhelProjectSymbolScanner
 
-/**
- * The scanner must read a definition's forms with `#_`-discarded forms stripped. Reading the raw
- * list shifts every positional slot, so a discarded form before the name indexes the wrong symbol
- * and misreads the signature — a silent wrong answer.
- */
+/** A `#_` form before the name would shift every positional slot the scanner reads. */
 class PhelProjectSymbolScannerFormCommentTest : PhelIntegrationTestCase() {
 
     private fun scan(def: String): List<PhelProjectSymbolLite> {

@@ -37,8 +37,7 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     private fun complete(parameters: CompletionParameters, result: CompletionResultSet) {
         val element = parameters.position
 
-        // Ahead of the suppression below: a tag usually sits in a parameter vector or on a binding, the
-        // very positions that suppression silences because a name is being introduced there.
+        // Before the check below: a tag usually sits on a new name, where completion is suppressed.
         if (isTypeTag(element)) {
             PhelTypeTagCompletionHelper.addTypeTagCompletions(result, element.containingFile as? PhelFile)
             return
@@ -48,8 +47,6 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
 
         if (completionContext.shouldSuppressCompletions()) return
 
-        // Inside an ns form the keyword suggestions are the only relevant ones, so general function
-        // completions are suppressed rather than merged in.
         if (PhelNsKeywordCompletionProvider.addNsKeywordCompletions(element, result)) return
 
         when {
@@ -60,17 +57,10 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     }
 
     /**
-     * Re-derives the completion prefix using Phel's identifier alphabet.
+     * Completes with the whole Phel symbol in front of the caret as the prefix. The platform's own prefix stops at
+     * the first character Java does not allow in a name: at `(s/|)` it is empty, so everything would be offered.
      *
-     * The platform computes the initial prefix with Java's rules, so it stops at the first character
-     * that is not a Java identifier part. In Phel that severs a symbol at `/`, `-`, `?`, `!` and the
-     * rest of [PhelCompletionCharFilter]'s alphabet: invoking completion at `(s/|)` yields an *empty*
-     * prefix, so nothing filters on `s/` and the whole registry is offered. Typing the same text
-     * works only because the char filter widens the prefix while a lookup is already open — which is
-     * why this is invisible until you ask for completion at an existing symbol.
-     *
-     * [PlainPrefixMatcher] rather than the default: `s/upper-case` must match the literal prefix
-     * `s/`, and camel-hump matching has nothing to offer kebab-case Phel names anyway.
+     * [PlainPrefixMatcher], as the prefix `s/` must match literally.
      */
     private fun CompletionResultSet.withPhelPrefix(parameters: CompletionParameters): CompletionResultSet {
         val position = parameters.position
@@ -86,7 +76,6 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     private fun isTypeTag(element: PsiElement): Boolean =
         PsiTreeUtil.getParentOfType(element, PhelSymbol::class.java, false)?.let(PhelTypeTags::isTypeTag) == true
 
-    /** Inside a `:refer` vector, only the required namespace's own symbols make sense. */
     private fun addReferCompletions(completionContext: PhelCompletionContext, result: CompletionResultSet) {
         val namespace = completionContext.getReferNamespace() ?: return
         val psiFile = completionContext.element.containingFile as? PhelFile
@@ -111,8 +100,6 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
         val psiFile = element.containingFile as? PhelFile
         val aliasMap = psiFile?.let(::standardLibraryAliases) ?: emptyMap()
 
-        // In Lisp the head of a form is what gets called and the rest are values, so the two
-        // positions accept different things — see PhelCallPosition.
         val position = PhelCallPosition.of(element)
 
         PhelLocalSymbolCompletions.addLocalSymbols(result, element)
@@ -127,9 +114,9 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     }
 
     /**
-     * alias -> registry namespace, for the stdlib requires only. A project namespace's alias spells that
-     * namespace's own names: with `(:require app.string :as s)`, `s/split` is no `phel.string/split`.
-     * Core's functions stay bare whatever its alias, or typing `map` would not find `c/map`.
+     * Alias to registry namespace, for the requires of the standard library: `s` to `string`. In
+     * `(:require app.string :as s)`, `s/split` is no `phel.string/split`. An alias of core is left out: its
+     * functions are always offered bare, or typing `map` would not find `c/map`.
      */
     private fun standardLibraryAliases(file: PhelFile): Map<String, String> =
         PhelNamespaceUtils.extractImports(file)
@@ -141,7 +128,6 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
             }
             .toMap()
 
-    /** A structural suggestion offered at top level, where there is no form to complete against. */
     private class FormTemplate(
         val lookupString: String,
         val preview: String,

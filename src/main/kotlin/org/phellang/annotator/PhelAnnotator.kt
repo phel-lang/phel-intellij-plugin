@@ -15,12 +15,10 @@ class PhelAnnotator : Annotator {
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
         if (PhelCommentAnalyzer.isCommentedOutByFormComment(element)) {
             PhelAnnotationUtils.createAnnotation(holder, element, COMMENTED_OUT_FORM)
-            return  // Don't apply other highlighting to commented-out forms
+            return
         }
 
-        // The anonymous-function check (an ancestor walk) only matters for the element types
-        // handled below, so it runs inside the dispatch rather than for every PSI element
-        // (whitespace, punctuation, literals, lists, …), which are the majority.
+        // The ancestor walk of isInsideAnonFunction runs per branch, not for every whitespace, literal or list.
         when (element) {
             is PhelKeyword -> {
                 if (PhelCommentAnalyzer.isInsideAnonFunction(element)) return
@@ -31,7 +29,7 @@ class PhelAnnotator : Annotator {
                 if (PhelCommentAnalyzer.isInsideAnonFunction(element)) return
                 val text = element.text
                 if (PhelRequireHighlighter.annotateRequireNamespace(element, holder)) {
-                    return  // Handled as require namespace
+                    return
                 }
                 PhelSymbolHighlighter.annotateSymbol(element, text, holder)
             }

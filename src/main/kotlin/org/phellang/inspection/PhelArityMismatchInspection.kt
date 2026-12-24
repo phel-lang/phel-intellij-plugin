@@ -12,13 +12,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelPipeShortFn
 
-/**
- * Warns when a call passes the wrong number of arguments to a known function.
- *
- * Whether a list is even a checkable call site — not a quoted form, a threading argument, a
- * shadowing local binding, or a variadic special form — is decided by [PhelArityCallSite]; this
- * class only compares the argument count against the resolved arities.
- */
+/** Warns when a call passes the wrong number of arguments to a known function. */
 class PhelArityMismatchInspection : LocalInspectionTool() {
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {

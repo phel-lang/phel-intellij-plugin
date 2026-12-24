@@ -11,11 +11,10 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * The `|(...)` short function, which Phel 0.50 removed in favor of `#(...)` (phel-lang #2827).
+ * Its placeholders are `$` (the first argument), `$1`, `$2` and so on, and `$&` (the rest).
  *
- * The grammar never had it: `|` lexes as a symbol and the list after it as a form of its own, which
- * is how Phel 0.50 and later read it too. So it is found by shape, a `|` symbol with a list right
- * after it, no space between, as the old reader's `|(` token was. Its placeholders were `$` (the
- * first argument), `$1`, `$2`, ... and `$&` (the rest), which `#(...)` spells with `%`.
+ * The grammar does not know it: `|` is a symbol, and the list right behind it, with no space between, a form of its
+ * own.
  */
 object PhelPipeShortFn {
 
@@ -32,10 +31,7 @@ object PhelPipeShortFn {
 
     fun isMarker(symbol: PhelSymbol): Boolean = bodyOf(symbol) != null
 
-    /**
-     * [forms] without the `|` of each `|(...)` among them, so the short function counts as the one
-     * argument it was written as: `(f a |(g $))` passes two, not three.
-     */
+    /** [forms] without the `|` of each `|(...)` among them: `(f a |(g $))` passes two arguments, not three. */
     fun withoutMarkers(forms: List<PhelForm>): List<PhelForm> =
         forms.filterNot { form -> PhelPsiUtils.asSymbol(form)?.let(::isMarker) == true }
 
@@ -44,14 +40,10 @@ object PhelPipeShortFn {
         PsiTreeUtil.findChildrenOfType(body, PhelSymbol::class.java)
             .filter { PLACEHOLDER.matches(it.text) && enclosingShortFnBody(it) === body }
 
-    /** True when [symbol] is a `$` placeholder of the `|(...)` it sits in. */
     fun isPlaceholder(symbol: PhelSymbol): Boolean =
         PLACEHOLDER.matches(symbol.text) && enclosingShortFnBody(symbol) != null
 
-    /**
-     * The body of the innermost `|(...)` around [element], or null when the innermost function
-     * literal is a `#(...)`, whose own placeholders are `%`, or there is none.
-     */
+    /** The body of the innermost `|(...)` around [element], or null when there is none or a `#(...)` is nearer. */
     private fun enclosingShortFnBody(element: PsiElement): PhelList? {
         var current = element.parent
         while (current != null && current !is PsiFile) {
@@ -69,7 +61,7 @@ object PhelPipeShortFn {
         return marker.text == MARKER && previous.textLength == MARKER.length
     }
 
-    /** [element] with any wrapper of the same extent around it (an access form, a form node). */
+    /** The outermost node with the same extent as [element], such as the `PhelAccess` around a symbol. */
     private fun outermostForm(element: PsiElement): PsiElement {
         var form = element
         while (true) {

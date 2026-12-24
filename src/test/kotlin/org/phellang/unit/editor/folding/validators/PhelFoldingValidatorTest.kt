@@ -30,9 +30,9 @@ class PhelFoldingValidatorTest {
 
     @Test
     fun `isValidFoldingRange should return false for single-line ranges`() {
-        val singleLineRange = TextRange(0, 20) // Meets length requirement
+        val singleLineRange = TextRange(0, 20)
         `when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        `when`(mockDocument.getLineNumber(20)).thenReturn(0) // Same line
+        `when`(mockDocument.getLineNumber(20)).thenReturn(0)
 
         val result = PhelFoldingValidator.isValidFoldingRange(singleLineRange, mockDocument)
 
@@ -41,9 +41,9 @@ class PhelFoldingValidatorTest {
 
     @Test
     fun `isValidFoldingRange should return true for multi-line ranges meeting minimum length`() {
-        val validRange = TextRange(0, 20) // Meets length requirement
+        val validRange = TextRange(0, 20)
         `when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        `when`(mockDocument.getLineNumber(20)).thenReturn(2) // Different line
+        `when`(mockDocument.getLineNumber(20)).thenReturn(2)
 
         val result = PhelFoldingValidator.isValidFoldingRange(validRange, mockDocument)
 
@@ -84,6 +84,6 @@ class PhelFoldingValidatorTest {
 
         val result = PhelFoldingValidator.isValidFoldingRange(zeroRange, mockDocument)
 
-        assertFalse(result) // Zero length should be invalid
+        assertFalse(result)
     }
 }

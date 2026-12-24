@@ -9,21 +9,15 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
-/** The names of functions a file defines, used to paint a call to one of them as a local reference. */
+/** The names of the functions a file defines at its top level. */
 internal object PhelLocalFunctionIndex {
 
     private val LOCAL_FUNCTION_NAMES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.localFunctionNames")
 
-    /** True when [symbol] has the name of a function its file defines. */
     fun namesLocalFunction(symbol: PhelSymbol): Boolean =
         (symbol.containingFile as? PhelFile)?.let { symbol.text in namesDefinedIn(it) } == true
 
-    /**
-     * Top-level `fn`/`defn`-family names in [file].
-     *
-     * Cached: highlighting probes this once per regular symbol, and re-walking every top-level form
-     * each time would make the scan quadratic in the size of the file.
-     */
+    /** Cached, because highlighting asks once per symbol. */
     private fun namesDefinedIn(file: PhelFile): Set<String> =
         cachedPerPsi(file, LOCAL_FUNCTION_NAMES_KEY) { computeNames(file) }
 

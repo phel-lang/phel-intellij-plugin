@@ -6,18 +6,9 @@ import org.junit.jupiter.api.Test
 import org.phellang.editor.colorsettings.PhelDemoTextProvider
 import java.io.File
 
-/**
- * The Phel snippets this plugin shows to users must be valid, current Phel.
- *
- * They are plain string constants and HTML files, so nothing compiles or parses them — which is how
- * the Code Style preview came to use `(ns app\example …)` with `(:require phel\str :as str)`: a
- * separator deprecated since Phel 0.35, a namespace that does not exist, and a `str/trim` call that
- * therefore resolved to nothing. The plugin ships an inspection reporting exactly that separator, so
- * its own preview would have been flagged by its own inspection.
- */
+/** The Phel snippets the plugin shows are plain strings and HTML files, so nothing else parses them. */
 class PhelShippedSamplesTest {
 
-    /** `(ns a\b)`, `(:require x\y)` and `(:use A\B)`, which are the deprecated spellings. */
     private val deprecatedSeparator =
         Regex("""(\(ns|:require|:use)\s+\\?[A-Za-z][\w-]*\\""")
 
@@ -38,7 +29,6 @@ class PhelShippedSamplesTest {
         assertTrue(sample.contains("string/trim")) { "should call string/trim, got:\n$sample" }
     }
 
-    /** `str` is core's string-building function; `str/…` is not a namespace the registry knows. */
     @Test
     fun `the code style preview does not use the non-existent str namespace`() {
         assertFalse(codeStyleSample().contains("str/")) {
@@ -51,10 +41,7 @@ class PhelShippedSamplesTest {
         assertNoBackslashNamespace("The Color Scheme demo text", PhelDemoTextProvider().getDemoText())
     }
 
-    /**
-     * Every inspection description except the one whose whole subject is the deprecated form —
-     * `PhelBackslashNamespace.html` shows `(ns my-app\core …)` on purpose, as the "before" example.
-     */
+    /** `PhelBackslashNamespace.html` shows the deprecated form on purpose, as its "before" example. */
     @Test
     fun `inspection descriptions use current Phel`() {
         val descriptions = File("src/main/resources/inspectionDescriptions")
@@ -66,7 +53,6 @@ class PhelShippedSamplesTest {
         descriptions.forEach { assertNoBackslashNamespace(it.name, it.readText()) }
     }
 
-    /** The one file that is meant to contain it, so the exclusion above cannot quietly stop mattering. */
     @Test
     fun `the backslash inspection still documents the deprecated form it reports`() {
         val description = File("src/main/resources/inspectionDescriptions/PhelBackslashNamespace.html").readText()

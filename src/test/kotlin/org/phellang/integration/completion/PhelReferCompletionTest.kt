@@ -4,7 +4,6 @@ import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupElementPresentation
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** What a `:refer` list may name, in both spellings of a require. */
 class PhelReferCompletionTest : PhelIntegrationTestCase() {
 
     private fun itemsIn(ns: String): List<LookupElement> {

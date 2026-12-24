@@ -7,18 +7,12 @@ import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.references.PhelLocalScopeResolver
 
 /**
- * The locals an expression uses but does not itself bind: the parameter list a function extracted
- * from it must take.
- *
- * A name qualifies when the binding it leads to lies outside the expression. So the second `x` of
- * `(let [x (+ x 1)] x)`, which reads the `x` around the `let`, makes one of it.
- *
- * Globals, stdlib names and `(:require)`d functions are not free variables: they resolve the same
- * from anywhere in the file, so the extracted function reaches them without help.
+ * The locals an expression uses but does not bind: the parameters of a function extracted from it. In
+ * `(let [x (+ x 1)] x)` the second `x` is one, since it reads an `x` around the `let`.
  */
 internal object PhelFreeVariables {
 
-    /** In first-appearance order, so the generated parameter list reads like the expression does. */
+    /** In the order of first appearance. */
     fun of(expression: PhelForm): List<String> = PsiTreeUtil.findChildrenOfType(expression, PhelSymbol::class.java)
         // `^atom` names a type, not the `atom` binding it spells, so it needs no parameter.
         .filterNot(PhelTypeTags::isTypeTag)

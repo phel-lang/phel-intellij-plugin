@@ -16,8 +16,7 @@ class PhelUnusedPrivateDefinitionInspection : LocalInspectionTool() {
             override fun visitList(o: PhelList) {
                 val name = PhelUnusedPrivateDefinitionFinder.unusedPrivateDefinition(o) ?: return
 
-                // No quick fix: deleting a definition is a bigger step than deleting a binding, and
-                // a name reached only through a macro would be gone before the user noticed.
+                // No quick fix: a macro may still build the name, which this inspection does not see.
                 holder.registerProblem(
                     name,
                     "Private definition '${name.text}' is never used.",

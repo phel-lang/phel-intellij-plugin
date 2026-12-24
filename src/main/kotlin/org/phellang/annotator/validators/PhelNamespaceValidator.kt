@@ -14,7 +14,7 @@ import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/** Checks that the namespace qualifying a `ns/name` symbol is both imported and real. */
+/** Checks that the namespace of an `ns/name` symbol is imported and exists. */
 object PhelNamespaceValidator {
 
     private const val CORE_NAMESPACE = "phel.core"
@@ -37,8 +37,8 @@ object PhelNamespaceValidator {
     }
 
     /**
-     * A full name the compiler resolves on its own: the file's namespace, and any of Phel's, which it loads
-     * when they are named. Of the Clojure names for those only the ones that stand for core work like that.
+     * A full name the compiler resolves without a require: the file's own namespace, and one of the standard library,
+     * which it loads when it is named. Of the `clojure.*` names only those that stand for `phel.core` work like that.
      */
     private fun needsNoRequire(file: PhelFile, qualifier: String): Boolean {
         if (!PhelNamespaceNames.looksLikeNamespace(qualifier)) return false
@@ -48,10 +48,6 @@ object PhelNamespaceValidator {
         return namespace == CORE_NAMESPACE || sameNamespace(namespace, qualifier)
     }
 
-    /**
-     * The namespace is imported but nothing resolves it. A fix is only offered when a project file
-     * with a matching short namespace exists — otherwise there is nothing to point the import at.
-     */
     private fun reportMissingImportTarget(symbol: PhelSymbol, qualifier: String): List<PhelValidationProblem> {
         val suggestion = PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
             ?: return listOf(PhelValidationProblem("Imported namespace does not exist"))
@@ -64,13 +60,11 @@ object PhelNamespaceValidator {
         )
     }
 
-    /** Not imported. If the namespace resolves anyway, offer to add the import; otherwise it is a typo. */
     private fun reportNotImported(symbol: PhelSymbol, file: PhelFile, qualifier: String): List<PhelValidationProblem> {
         val importable = PhelStandardLibraryNamespaces.fullNameOf(qualifier)
             ?: PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
             ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }?.let(PhelNamespaceNames::normalizeNamespace)
 
-        // An `:as` takes the place of the short name, so there is nothing to import.
         PhelNamespaceUtils.extractImports(file)
             .lastOrNull { it.alias != null && it.shortNamespace == qualifier && loads(it.fullNamespace, importable) }
             ?.let { return listOf(PhelValidationProblem("Namespace '${it.fullNamespace}' is required as '${it.alias}'")) }
@@ -85,7 +79,7 @@ object PhelNamespaceValidator {
         )
     }
 
-    /** Whether requiring [namespace] loads [importable], or whatever there is when nothing can be imported. */
+    /** Whether requiring [namespace] loads [importable]. True when nothing can be imported. */
     private fun loads(namespace: String, importable: String?): Boolean =
         importable == null || PhelStandardLibraryNamespaces.declaredNameOf(namespace) == importable
 
@@ -104,7 +98,7 @@ object PhelNamespaceValidator {
     private fun sameNamespace(namespace: String, qualifier: String): Boolean =
         PhelNamespaceNames.normalizeNamespace(namespace) == PhelNamespaceNames.normalizeNamespace(qualifier)
 
-    /** `app.util/helper` with no require: the full name of a namespace that exists, so it can be required. */
+    /** `app.util/helper` with no require, when `app.util` exists. */
     private fun isFullNamespace(project: Project, qualifier: String): Boolean =
         PhelNamespaceNames.looksLikeNamespace(qualifier) && PhelNamespaceFiles.namespaceExists(project, qualifier)
 }

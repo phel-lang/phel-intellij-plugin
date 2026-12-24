@@ -10,11 +10,8 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
 
 /**
- * Reports a bare symbol that names nothing in scope.
- *
- * Phel's analyzer throws `PHEL001 Cannot resolve symbol` for these, so the code does not compile —
- * the message deliberately matches the compiler's wording. The plugin already reports the qualified
- * form of this (`ns/name`); this closes the gap for unqualified names.
+ * Reports a bare symbol that names nothing in scope, which the compiler rejects with `PHEL001 Cannot resolve symbol`.
+ * The annotator reports qualified ones (`ns/name`).
  */
 class PhelUnresolvedSymbolInspection : LocalInspectionTool() {
 
@@ -23,8 +20,7 @@ class PhelUnresolvedSymbolInspection : LocalInspectionTool() {
             override fun visitSymbol(o: PhelSymbol) {
                 val name = PhelUnresolvedSymbolFinder.unresolvedName(o) ?: return
 
-                // Offer to create it only where it is being called: elsewhere the name could just
-                // as well want a `def`, and the fix would generate the wrong kind of definition.
+                // Only a called name is surely a function: any other could also want a `def`.
                 val fixes = if (PhelUnresolvedSymbolFinder.isCalled(o)) {
                     arrayOf(PhelCreateFunctionQuickFix(name))
                 } else {

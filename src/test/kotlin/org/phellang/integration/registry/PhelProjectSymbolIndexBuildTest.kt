@@ -8,13 +8,8 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.indexing.PhelProjectSymbolIndex
 
 /**
- * The lazy full-project scan must be cancellable and idempotent: a scan abandoned mid-way (the user
- * keeps typing) has to leave the index in a state a later call rebuilds cleanly, never duplicating
- * the files it already visited.
- *
- * The scan loop is exercised directly via [PhelProjectSymbolIndex.indexFiles] because the
- * FilenameIndex-driven discovery in `buildIndex` finds nothing under the light test fixture — which
- * is exactly why the rest of the suite primes the index with `refreshFileFromPsi`.
+ * Calls [PhelProjectSymbolIndex.indexFiles] directly: the `FilenameIndex` scan in `buildIndex` finds nothing
+ * under the light test fixture.
  */
 class PhelProjectSymbolIndexBuildTest : PhelIntegrationTestCase() {
 
@@ -38,7 +33,6 @@ class PhelProjectSymbolIndexBuildTest : PhelIntegrationTestCase() {
         assertEquals("re-scanning must replace, not append", 1, index().findByName("foo").size)
     }
 
-    /** Underpins safe rebuild-after-cancel: a single file's re-scan is idempotent. */
     fun testRefreshingTheSameFileIsIdempotent() {
         val file = myFixture.addFileToProject("src/a.phel", "(ns app\\a)\n(defn foo [] 1)\n") as PhelFile
 
@@ -57,10 +51,9 @@ class PhelProjectSymbolIndexBuildTest : PhelIntegrationTestCase() {
             ProgressManager.getInstance().runProcess({ index().indexFiles(listOf(a, b)) }, cancelled)
             fail("the scan must honor cancellation")
         } catch (expected: ProcessCanceledException) {
-            // expected: checkCanceled aborted before touching any file
+            // checkCanceled aborts before any file is touched.
         }
 
-        // A later, uncancelled scan rebuilds the whole set without duplication.
         index().indexFiles(listOf(a, b))
         assertEquals(listOf("bar", "foo"), index().getAllSymbols().map { it.name }.sorted())
         assertEquals(1, index().findByName("foo").size)

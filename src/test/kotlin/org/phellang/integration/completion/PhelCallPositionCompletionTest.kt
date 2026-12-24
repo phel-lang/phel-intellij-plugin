@@ -2,14 +2,7 @@ package org.phellang.integration.completion
 
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Completion respects what a position can actually hold.
- *
- * In Lisp the head of a form is what gets called and the rest are values. Functions are values, so
- * `(map inc xs)` must keep offering `inc` — but macros and special forms are compile-time
- * constructs, so `(println let)` is not expressible and offering `let` there is always wrong.
- * Everything used to be offered in both positions, byte-identically.
- */
+/** Macros and special forms cannot be passed as values, so only the head of a form offers them. */
 class PhelCallPositionCompletionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -37,7 +30,6 @@ class PhelCallPositionCompletionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** The whole point of higher-order functions — functions are values. */
     fun testFunctionsAreStillOfferedAsArguments() {
         val completions = completionsAt("(defn f [xs] (map i<caret> xs))")
 
@@ -58,10 +50,7 @@ class PhelCallPositionCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected when-let in $completions", completions.contains("when-let"))
     }
 
-    /**
-     * A threading macro's textual arguments become heads once it expands, so macros stay valid
-     * there — `(-> x (when-let [y v] y))`.
-     */
+    /** A threading macro's arguments become heads once it expands: `(-> x (when-let [y v] y))`. */
     fun testMacrosAreOfferedInsideThreadingMacros() {
         val completions = completionsAt("(defn f [x] (-> x (w<caret>)))")
 
@@ -74,7 +63,6 @@ class PhelCallPositionCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected when inside doto in $completions", completions.contains("when"))
     }
 
-    /** Definition forms sink in head position: inside a body you are calling something. */
     fun testDefinitionFormsDoNotDominateHeadPosition() {
         val top = completionsAt("(defn f [] (<caret>))").take(12)
 
@@ -83,10 +71,7 @@ class PhelCallPositionCompletionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /**
-     * Demoted, not removed — nesting a definition inside a body is legal. An unfiltered lookup is
-     * capped long before rank 979, so a prefix is how a low-ranked entry is actually reached.
-     */
+    /** An unfiltered lookup is capped before it reaches so low a rank, so the test types a prefix. */
     fun testDefinitionFormsRemainReachableByPrefix() {
         val completions = completionsAt("(defn f [] (defs<caret>))")
 

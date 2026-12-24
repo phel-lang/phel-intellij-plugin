@@ -9,15 +9,11 @@ import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Validates (:require ...) statements to ensure imported namespaces exist.
- */
 object PhelImportValidator {
 
     fun validateImport(namespaceSymbol: PhelSymbol): List<PhelValidationProblem> {
         val fullNamespace = namespaceSymbol.text
 
-        // Must look like a namespace: dot-separated (Phel 0.35+ canonical) or legacy backslash.
         if (!looksLikeNamespace(fullNamespace)) {
             return emptyList()
         }
@@ -25,8 +21,7 @@ object PhelImportValidator {
         val project = namespaceSymbol.project
         val containingFile = namespaceSymbol.containingFile as? PhelFile
 
-        // A duplicate is reported on its own: it is trivially also "unused", and saying so twice
-        // on the same symbol is noise.
+        // Reported alone: a duplicate of a missing namespace would get two warnings on one symbol.
         if (containingFile != null && PhelImportAnalysis.isDuplicateImport(containingFile, namespaceSymbol, fullNamespace)) {
             return listOf(
                 PhelValidationProblem(
@@ -36,12 +31,11 @@ object PhelImportValidator {
             )
         }
 
-        // An unused import is reported by PhelUnusedImportInspection, not here: it is switchable
-        // from Settings, and reporting it in both places would flag every one of them twice.
+        // PhelUnusedImportInspection reports unused imports.
         return listOfNotNull(missingNamespaceProblem(project, namespaceSymbol, fullNamespace))
     }
 
-    /** Null when the namespace resolves — to the standard library or to a project file. */
+    /** Null when the namespace exists. */
     private fun missingNamespaceProblem(
         project: Project, namespaceSymbol: PhelSymbol, fullNamespace: String
     ): PhelValidationProblem? {

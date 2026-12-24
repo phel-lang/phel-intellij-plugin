@@ -40,10 +40,7 @@ object PhelSymbolPositionAnalyzer {
         return text.contains("\\") && !text.startsWith("\\") && !text.endsWith("\\")
     }
 
-    /**
-     * Returns true when [symbol] is the class in `(new ClassName ...)`. Used to colour the
-     * class name itself as PHP interop even when it isn't a `:use`-d short class.
-     */
+    /** Whether [symbol] is the class in `(new ClassName ...)`. */
     fun isConstructorClassArgument(symbol: PhelSymbol): Boolean {
         var current: PsiElement? = symbol.parent
         while (current != null && current !is PhelList) {

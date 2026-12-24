@@ -10,10 +10,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
 
 object PhelRequireHighlighter {
-    /**
-     * Checks if a symbol is a namespace in a (:require ...) form and validates it.
-     * Returns true if the symbol was handled (valid or invalid require), false otherwise.
-     */
+    /** Reports what is wrong with a name in a `(:require ...)`. False when [symbol] is no such name. */
     fun annotateRequireNamespace(symbol: PhelSymbol, holder: AnnotationHolder): Boolean {
         if (annotateReferSymbol(symbol, holder)) {
             return true
@@ -23,7 +20,6 @@ object PhelRequireHighlighter {
             return false
         }
 
-        // Duplicate-vs-unused precedence is the validator's call, not ours; we just render.
         PhelImportValidator.validateImport(symbol).forEach { problem ->
             PhelAnnotationUtils.report(holder, symbol, problem)
         }
@@ -46,7 +42,7 @@ object PhelRequireHighlighter {
     private fun isNamespaceInRequireForm(symbol: PhelSymbol): Boolean {
         val text = symbol.text
 
-        // Must look like a namespace: dot-separated (Phel 0.35+) or legacy backslash.
+        // `app.util`, or `app\util` as older Phel writes it.
         if (!text.contains('.') && !text.contains('\\')) {
             return false
         }

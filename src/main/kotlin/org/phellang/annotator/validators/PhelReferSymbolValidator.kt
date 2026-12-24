@@ -11,7 +11,7 @@ object PhelReferSymbolValidator {
     fun validateReferSymbol(symbol: PhelSymbol): List<PhelValidationProblem> {
         val symbolName = symbol.text
 
-        // Skip symbols that look like namespaces (contain backslash)
+        // `phel\string` is a namespace, not a name to refer.
         if (symbolName.contains("\\")) {
             return emptyList()
         }
@@ -23,12 +23,12 @@ object PhelReferSymbolValidator {
         }
 
         if (existsInStandardLibrary(namespace, symbolName)) {
-            return emptyList() // Valid
+            return emptyList()
         }
 
         val containingFile = symbol.containingFile as? PhelFile
         if (containingFile != null && existsInProject(containingFile, namespace, symbolName)) {
-            return emptyList() // Valid
+            return emptyList()
         }
 
         return listOf(PhelValidationProblem("Cannot resolve '$symbolName' in namespace '$namespace'"))
@@ -38,7 +38,7 @@ object PhelReferSymbolValidator {
         return PhelReferUtils.isInsideReferVector(symbol)
     }
 
-    /** A project's `app.string` refers its own names, not `phel.string`'s, so it has no registry namespace. */
+    /** `app.string` of a project has no registry namespace: it refers its own names, not those of `phel.string`. */
     private fun existsInStandardLibrary(namespace: String, symbolName: String): Boolean {
         val registryNamespace = PhelStandardLibraryNamespaces.registryNamespaceOf(namespace) ?: return false
 

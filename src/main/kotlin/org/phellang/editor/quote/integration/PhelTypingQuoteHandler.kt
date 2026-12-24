@@ -11,7 +11,7 @@ object PhelTypingQuoteHandler {
     fun handleQuoteCharacter(editor: Editor, document: Document, offset: Int): TypedHandlerDelegate.Result {
         val text = document.charsSequence
 
-        // If we're at a quote, skip over it instead of inserting a new pair
+        // Typing the closing quote moves over it.
         if (PhelQuotePositionAnalyzer.isAtQuoteCharacter(text, offset)) {
             editor.caretModel.moveToOffset(offset + 1)
             return TypedHandlerDelegate.Result.STOP

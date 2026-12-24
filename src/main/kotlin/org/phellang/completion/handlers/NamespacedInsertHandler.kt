@@ -25,7 +25,6 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
 
         while (symbolStart > 0) {
             val c = text[symbolStart - 1]
-            // Stop at whitespace, opening parenthesis, or other delimiters
             if (Character.isWhitespace(c) || c == '(' || c == '[' || c == '{') {
                 break
             }
@@ -34,7 +33,6 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
 
         val symbolEnd = context.tailOffset
 
-        // Already aliased at suggestion time if applicable.
         document.replaceString(symbolStart, symbolEnd, item.lookupString)
         editor.caretModel.moveToOffset(symbolStart + item.lookupString.length)
 
@@ -48,8 +46,7 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
         val lookupString = item.lookupString
         val qualifier = PhelNamespaceNames.extractNamespace(lookupString) ?: return
 
-        // Guards both branches below: `php/` is an interop prefix, not a namespace, so neither the
-        // full-name nor the short-name path may import it.
+        // `php/` is no namespace.
         if (PhelNamespaceNames.isNeverRequired(qualifier)) return
 
         // An alias names a namespace the file requires already.
@@ -66,9 +63,9 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
     }
 
     /**
-     * The `:as` the new require needs for [qualifier] to name [fullNamespace]: none when it is the
-     * namespace's short name, the default alias, or its full name. Completion picks another alias
-     * (`app-util/`) when the short name already means a different namespace in the file.
+     * The `:as` a new require needs for [qualifier] to name [fullNamespace]. Null when it is the full name or the
+     * short one, which is the default alias. Completion picks an alias such as `app-util` when the short name
+     * already means another namespace in the file.
      */
     private fun aliasFor(qualifier: String, fullNamespace: String): String? =
         qualifier.takeUnless {

@@ -15,8 +15,7 @@ class PhelUnusedParameterInspection : LocalInspectionTool() {
         return object : PhelVisitor() {
             override fun visitList(o: PhelList) {
                 for (parameter in PhelUnusedParameterFinder.unusedParameters(o)) {
-                    // No quick fix: removing a parameter changes the function's arity, so every
-                    // call site would have to change with it.
+                    // No quick fix: without the parameter, every call site would have to change.
                     holder.registerProblem(
                         parameter,
                         "Parameter '${parameter.text}' is never used.",

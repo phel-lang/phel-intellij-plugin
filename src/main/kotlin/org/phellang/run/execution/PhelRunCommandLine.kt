@@ -4,26 +4,12 @@ import com.intellij.execution.configurations.GeneralCommandLine
 import org.phellang.core.cli.PhelCliCommand
 import java.io.File
 
-/**
- * Builds the `phel` invocations the run configurations need.
- *
- * Kept apart from the configurations so a command can be asserted on without constructing a project:
- * the subcommand, the argument order and the inherited environment are the parts that actually
- * break.
- *
- * Subcommand names are verified against
- * https://phel-lang.org/documentation/tooling/cli-commands/ — `run [options] [--] <path> [<argv>...]`,
- * `repl`, and `test [options] [--] [<paths>...]`.
- */
+/** The `phel` command lines, as documented at https://phel-lang.org/documentation/tooling/cli-commands/ */
 object PhelRunCommandLine {
 
     /**
-     * `phel run [options] [--] <path> [<argv>...]`, so [arguments] follow the script.
-     *
-     * The `--` is emitted only when there are arguments, and it is what makes them safe: an argument
-     * of `-v` would otherwise be read as an option to `phel` itself rather than passed through to the
-     * script. With no arguments there is nothing to guard, and the command stays as short as the one
-     * a user already reads in the console.
+     * `phel run [options] [--] <path> [<argv>...]`. Without the `--`, `phel` would read an argument such as `-v` as
+     * its own option.
      */
     fun run(
         binary: File,
@@ -40,20 +26,13 @@ object PhelRunCommandLine {
         PhelCliCommand.of(binary, "repl", emptyList(), workingDirectory)
 
     /**
-     * With no paths, `phel test` runs the whole suite as configured by `phel-config.php`.
+     * `phel test [options] [--] [<paths>...]`. Without paths it runs the whole suite.
      *
-     * Both reporters are requested when [reportFile] is given: `default` keeps the console output
-     * the user watches during the run, and `junit-xml` writes the machine-readable report the test
-     * tree is built from once the process exits. `--reporter` is documented as repeatable.
+     * With a [reportFile], the `default` reporter still writes to the console. A [filter] has to be anchored, see
+     * [exactNameFilter].
      *
-     * [filter] narrows the run to a single test; see [exactNameFilter] for why it has to arrive
-     * already anchored.
-     *
-     * There is deliberately no `--ns` companion. Pinning the namespace would close the small hole
-     * where a same-named `deftest` in a dependency also matches, but the namespace `phel` matches
-     * against is derived from the file's location, not from its `(ns …)` form, and the two differ
-     * freely: `tests/html.phel` declaring `(ns test.html …)` is matched as `tests.html`. A wrong pin
-     * silently selects nothing, which is a worse failure than the over-match it was guarding.
+     * Do not add `--ns`: `phel` compares it with a namespace derived from the file's location, not its `(ns ...)` form.
+     * `tests/html.phel` with `(ns test.html)` counts as `tests.html`, and a wrong namespace silently selects nothing.
      */
     fun test(
         binary: File,
@@ -74,17 +53,12 @@ object PhelRunCommandLine {
     }
 
     /**
-     * An anchored PCRE selecting [testName] and nothing else.
+     * A pattern for `--filter` that selects [testName] only. `phel` takes a bare name as a substring, so `basic-tags`
+     * would also run `basic-tags-extended`. Text between slashes is used as a PCRE pattern (`compile-filter-regex` in
+     * `phel/test/selector.phel`).
      *
-     * `--filter` treats a bare fragment as an *unanchored substring*: `compile-filter-regex` in
-     * `phel/test/selector.phel` runs it through `preg_quote` and wraps it in `/.../`, so the bare
-     * name `basic-tags` would also select `basic-tags-extended`. Only a pattern that already opens
-     * and closes with `/` is passed through as raw PCRE, so anchoring means delimiting it here.
-     *
-     * The escaping is done character by character rather than with [Regex.escape], which emits
-     * `\Q...\E`: PCRE resolves the `/` delimiter before it honours `\Q`, so a `/` inside the name
-     * would still cut the pattern short. Characters above ASCII are left alone — they carry no
-     * special meaning in PCRE, and it is backslash-escaping them that is unsafe.
+     * Not [Regex.escape]: a `/` inside its `\Q...\E` would still end the pattern. Characters above ASCII have no
+     * special meaning in PCRE, and a backslash before one is unsafe.
      */
     fun exactNameFilter(testName: String): String =
         testName.map { char ->
@@ -95,7 +69,7 @@ object PhelRunCommandLine {
             }
         }.joinToString("", prefix = "/^", postfix = "$/")
 
-    /** Where `junit-xml` writes. Read back off the command line rather than passed around beside it. */
+    /** Where `junit-xml` writes. The process handler reads it back from the command line. */
     const val OUTPUT_OPTION = "--output="
 
     private const val FILTER_OPTION = "--filter="

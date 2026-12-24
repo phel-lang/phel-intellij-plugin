@@ -30,7 +30,7 @@ internal object PhelReadForms {
     /** True when the reader itself puts several forms, or none, in the place of [form]. */
     fun holdsReaderConditional(form: PhelForm): Boolean = isReaderConditional(form) || form.children.any(::isReaderConditional)
 
-    /** How many quasiquotes [marker] is read under, each `~` and `~@` around it leaving one of them. */
+    /** How many quasiquotes [marker] is under, less one for each `~` and `~@` around it. */
     fun quasiquoteDepth(marker: PhelReaderMacro): Int = pathToFile(marker)
         .flatMap { (parent, child) -> (parent as? PhelForm)?.readerMacros.orEmpty().takeWhile { it.textOffset < child.textOffset } }
         .sumOf(::depthAddedBy)

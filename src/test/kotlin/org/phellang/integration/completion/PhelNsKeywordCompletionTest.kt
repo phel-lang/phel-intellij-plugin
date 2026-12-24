@@ -2,7 +2,6 @@ package org.phellang.integration.completion
 
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** The clauses of `ns`, and the options of each, that Phel 1.0 accepts. */
 class PhelNsKeywordCompletionTest : PhelIntegrationTestCase() {
 
     private fun keywordsOfferedIn(ns: String): Set<String> {
@@ -50,7 +49,6 @@ class PhelNsKeywordCompletionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** `(:use [DateTime :as D])` is no way to write it. */
     fun testAUseTakesNoVector() {
         assertEquals(emptySet<String>(), keywordsOfferedIn("(ns app.main\n  (:use [DateTime :<caret>]))"))
     }

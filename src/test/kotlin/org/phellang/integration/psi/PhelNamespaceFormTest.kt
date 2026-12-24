@@ -8,7 +8,6 @@ import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/** Which `(ns ...)` in a file is the file's own: the one Phel runs. */
 class PhelNamespaceFormTest : PhelIntegrationTestCase() {
 
     private fun phel(text: String): PhelFile = myFixture.configureByText("${getTestName(true)}.phel", text) as PhelFile

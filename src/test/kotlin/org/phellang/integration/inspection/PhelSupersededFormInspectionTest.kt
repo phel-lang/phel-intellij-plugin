@@ -4,10 +4,7 @@ import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The forms Phel v0.52.0 removed as source (#2859, #2877, #2888), and — just as important — the
- * rest of the `php/` family, which it deliberately kept and which must stay silent.
- */
+/** Phel 0.52.0 removed these forms as source (#2859, #2877, #2888) and kept the rest of the `php/` family. */
 class PhelSupersededFormInspectionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -24,8 +21,7 @@ class PhelSupersededFormInspectionTest : PhelIntegrationTestCase() {
     }
 
     fun testTheMessageReportsARemovalRatherThanADeprecation() {
-        // Phel 0.52.0 stopped accepting these, so the message has to say so: a reader who is told
-        // "deprecated" will reasonably assume the file still compiles, and it does not.
+        // The message must say the file no longer compiles, which "deprecated" would not.
         val warnings = inspect("(php/new Foo 1)")
         assertTrue("should name the error code: $warnings", warnings.any { it.contains("[PHEL012]") })
         assertTrue("should say removed: $warnings", warnings.any { it.contains("removed as source in Phel 0.52") })
@@ -49,7 +45,6 @@ class PhelSupersededFormInspectionTest : PhelIntegrationTestCase() {
     }
 
     fun testInteropFormsWithNoClojureSpellingStaySilent() {
-        // Each of these reaches a PHP capability Phel has no other word for, so none is superseded.
         for (form in listOf(
             "(php/aget arr 0)",
             "(php/aset arr 0 1)",

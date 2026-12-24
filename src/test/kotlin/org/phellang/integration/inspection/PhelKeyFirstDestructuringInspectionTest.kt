@@ -6,10 +6,6 @@ import org.phellang.inspection.deprecated.PhelKeyFirstDestructuringInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The key-first map destructuring order Phel 0.51 deprecated (phel-lang #3115), and — just as
- * important — everything that looks like it but is not a pattern, which must stay silent.
- */
 class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -44,7 +40,6 @@ class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
     }
 
     fun testNestedKeyFirstPairIsFlagged() {
-        // The outer pair is binding-first; the inner one is not.
         val warnings = inspect("(defn f [m] (let [{{:city c} :address} m] c))")
         assertEquals(1, warnings.size)
         assertTrue(warnings[0].contains("{:city c}"))
@@ -65,12 +60,10 @@ class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
         assertTrue(inspect("(defn f [m] (let [{:keys [a b] :strs [c] :syms [d] :as all} m] (str a b c d all)))").isEmpty())
     }
 
-    /** The `:or` map pairs a bound name with a default expression; it is not a pattern. */
     fun testOrDefaultsAreSilent() {
         assertTrue(inspect("(defn f [m] (let [{:keys [a] :or {a 1}} m] a))").isEmpty())
     }
 
-    /** A map literal in a value slot, an argument, a definition or metadata is never a pattern. */
     fun testOrdinaryMapLiteralsAreSilent() {
         assertTrue(inspect("(defn f [n] (let [m {:name n}] m))").isEmpty())
         assertTrue(inspect("(defn f [n] (g {:name n}))").isEmpty())
@@ -78,23 +71,16 @@ class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
         assertTrue(inspect("(defn f {:private true} [x] x)").isEmpty())
     }
 
-    /**
-     * `for`, `dofor` and `foreach` heads are not pattern/value pairs, so a map literal in their even
-     * slots is the collection being iterated, never a pattern. A warning there would come with a
-     * quick fix that corrupts working code.
-     */
     fun testIteratedMapLiteralsInLoopHeadsAreSilent() {
         assertTrue(inspect("(defn f [x y] (for [[k v] :pairs {:a x :b y}] k))").isEmpty())
         assertTrue(inspect("(defn f [x] (dofor [[k v] :pairs {:a x}] k))").isEmpty())
         assertTrue(inspect("(defn f [x] (foreach [k v {:a x}] (println k v)))").isEmpty())
     }
 
-    /** A parameter vector of a call in the body is not an arity of the enclosing function; the pair is reported once. */
     fun testAnInnerFnInTheBodyIsNotReportedTwice() {
         assertEquals(1, inspect("(defn f [m] ((fn [{:id id}] id) m))").size)
     }
 
-    /** `{k v}` binds on both sides: reported without a fix, since a swap would change which side is looked up. */
     fun testAmbiguousPairIsReportedWithoutAQuickFix() {
         val found = problems("(defn f [m k] (let [{k v} m] v))")
         assertEquals(1, found.size)

@@ -3,14 +3,6 @@ package org.phellang.integration.completion
 import com.intellij.codeInsight.lookup.Lookup
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Completion for `phel.http-client`, the stdlib namespace whose name has a hyphen.
- *
- * The registry filed its functions as `http_client/get`, the spelling `api.json` used before Phel
- * 1.0.0-rc3. Completion compares that against what a require produces, `http-client`, so an `:as hc`
- * never rendered `hc/get`, the default qualifier `http-client/` matched nothing, and accepting
- * `http_client/get` required `phel.http_client`.
- */
 class PhelHyphenatedStdlibCompletionTest : PhelIntegrationTestCase() {
 
     fun testAnAliasOfTheNamespaceOffersItsFunctions() {
@@ -49,7 +41,7 @@ class PhelHyphenatedStdlibCompletionTest : PhelIntegrationTestCase() {
 
     private fun accepted(source: String, lookupString: String): String {
         myFixture.configureByText("hyphenated_accept.phel", source)
-        // Null when the platform inserted a sole candidate outright.
+        // Null when the platform inserted a sole candidate.
         val offered = myFixture.completeBasic()
         if (offered != null) {
             myFixture.lookup.currentItem = offered.firstOrNull { it.lookupString == lookupString }

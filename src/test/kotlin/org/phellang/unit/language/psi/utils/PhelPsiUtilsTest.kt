@@ -112,6 +112,6 @@ class PhelPsiUtilsTest {
 
         val result = PhelPsiUtils.getNameTextOffset(symbol)
 
-        assertEquals(20, result) // 10 + "namespace/".length
+        assertEquals(20, result)
     }
 }

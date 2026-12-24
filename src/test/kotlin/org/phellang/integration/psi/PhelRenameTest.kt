@@ -8,12 +8,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Ground-truth checks for [org.phellang.language.psi.references.PhelReference.handleElementRename].
- *
- * The rule the reference split had to preserve: renaming a qualified symbol changes only the name
- * part after the `/`, leaving the namespace qualifier intact. An unqualified symbol is renamed whole.
- */
 class PhelRenameTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -46,7 +40,7 @@ class PhelRenameTest : PhelIntegrationTestCase() {
     }
 
     fun testBackslashPhpQualifierIsPreserved() {
-        // `\` is the PHP FQCN separator, not the name separator; only the tail after `/` renames.
+        // `\` separates the parts of a PHP class name; only the part after `/` renames.
         assertRename(
             source = "(ns app\\main (:use \\DateTime))\n(defn f [] (DateTime/createFromFormat))\n",
             symbolText = "DateTime/createFromFormat",
@@ -55,11 +49,7 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
-    /**
-     * A type tag names a type, not the var it spells, so renaming a definition or a binding that happens to
-     * share a tag's name must leave the tag alone. Runs the whole rename refactoring, not just
-     * `handleElementRename`, because which occurrences get renamed is decided by the reference search.
-     */
+    /** Runs the whole rename refactoring: the reference search decides which occurrences change. */
     fun testRenamingADefinitionLeavesATagOfTheSameNameAlone() {
         assertFullRename(
             source = "(ns app\\main)\n(defn map [] 1)\n(defn f [^map m] (map))\n",
@@ -87,7 +77,6 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** Renames the [occurrence]th [symbolText], which in every source here is a definition. */
     private fun assertFullRename(source: String, symbolText: String, newName: String, expected: String, occurrence: Int = 0) {
         val file = myFixture.configureByText("rename_full_${name}_${fileIndex++}.phel", source) as PhelFile
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
@@ -99,7 +88,7 @@ class PhelRenameTest : PhelIntegrationTestCase() {
     }
 
     private fun assertRename(source: String, symbolText: String, newName: String, expected: String) {
-        // Unique path per class: the shared test project does not reliably clean files between runs.
+        // One path per class: files of other classes stay in the shared light project.
         val vFile = myFixture.addFileToProject("src/rename_test.phel", source).virtualFile
         val phelFile = PsiManager.getInstance(project).findFile(vFile) as PhelFile
 
@@ -229,7 +218,6 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         assertFormRename(source, expected = "(def x 1)\n(defn f [y] y)\n(defn g [] x)", occurrence = 1)
     }
 
-    /** Renames the [occurrence]th `x` to `y`. */
     private fun assertFormRename(source: String, expected: String, occurrence: Int = 0) {
         val ns = "(ns app.rename$fileIndex)"
 

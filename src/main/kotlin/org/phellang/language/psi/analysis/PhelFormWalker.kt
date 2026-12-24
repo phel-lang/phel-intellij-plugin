@@ -3,21 +3,12 @@ package org.phellang.language.psi.analysis
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/**
- * Walking the enclosing forms of a symbol, and reading a form's head.
- *
- * Both are fiddly because a head or a parameter may be a bare [PhelSymbol] or the same symbol
- * wrapped in a [PhelAccess] (the reader's interop-access form), and because `.children` on a list
- * mixes forms with wrappers. Every analyzer needs this, and each used to re-derive it.
- */
 internal object PhelFormWalker {
 
     private const val CASE = "case"
@@ -26,7 +17,7 @@ internal object PhelFormWalker {
     fun enclosingLists(element: PsiElement): Sequence<PhelList> = generateSequence(element.parent) { it.parent }
         .filterIsInstance<PhelList>()
 
-    /** Every form around [element] that calls its first one, innermost first: `(let ...)`, and `#(let ...)` as well. */
+    /** The calls around [element], innermost first: `(let ...)`, and `#(let ...)` as well. */
     fun enclosingCalls(element: PsiElement): Sequence<PsiElement> = generateSequence(element.parent) { it.parent }
         .filter { it is PhelList || it is PhelHashFn }
 
@@ -36,17 +27,18 @@ internal object PhelFormWalker {
      */
     fun headText(call: PsiElement): String? = call.children.firstOrNull { it is PhelForm }?.let(::symbolTextOf)
 
-    /** The symbol text of [element], whether it is a symbol, an access wrapper, or a form around one. */
     fun symbolTextOf(element: PsiElement): String? = PhelPsiUtils.asSymbol(element)?.text
 
     /**
-     * True when [list] is data the compiler never evaluates: under a `'` or `` ` `` reader macro,
-     * inside a `(quote ...)` or `(var ...)` form, or a constant of a `case`. Not a call there, and not a definition either: a
-     * `` `(defn ~name [] ...) `` template defines nothing until the macro is expanded.
+     * True when the compiler does not evaluate [list]: it is under a `'` or `` ` ``, in a `(quote ...)` or `(var ...)`,
+     * or a constant of a `case`. It is no call then, and no definition: `` `(defn ~name [] ...) `` defines nothing.
      */
     fun isInQuoteContext(list: PhelList): Boolean = isQuoted(list) || isInsideQuote(list)
 
-    /** [isInQuoteContext], by a form around [element]: `'(a b)` as a whole is an expression, and the `(a)` of `'((a) b)` is none. */
+    /**
+     * Like [isInQuoteContext], but only for the forms around [element]: true for the `(a)` of `'((a) b)`, false for the
+     * whole.
+     */
     fun isInsideQuote(element: PsiElement): Boolean {
         for (form in generateSequence(element.parent) { it.parent }.takeWhile { it !is PsiFile }) {
             if (form is PhelForm && isQuoted(form)) return true
@@ -62,8 +54,8 @@ internal object PhelFormWalker {
     private fun isQuoted(form: PhelForm): Boolean = form.readerMacros.any { it.text == "'" || it.text == "`" }
 
     /**
-     * True when [element] is data that names nothing: under a `'`, in a `(quote ...)`, or a constant of a `case`. A `` ` `` template is
-     * code to be, whose names have to exist, and a `~` puts code back into either.
+     * True when [element] is data that names nothing: under a `'`, in a `(quote ...)`, or a constant of a `case`.
+     * A `` ` `` template is not: the names in it have to exist. A `~` turns either back into code.
      */
     fun isQuotedData(element: PsiElement): Boolean {
         for (form in generateSequence(element) { it.parent }) {
@@ -92,7 +84,6 @@ internal object PhelFormWalker {
         return index >= 2 && index % 2 == 0 && index < forms.lastIndex
     }
 
-    /** True when [candidate] either IS [target] or is the form wrapper around it. */
     fun isSameOrWrapperOf(candidate: PsiElement?, target: PhelVec): Boolean =
         candidate != null && PhelPsiUtils.unwrapped(candidate) === target
 }

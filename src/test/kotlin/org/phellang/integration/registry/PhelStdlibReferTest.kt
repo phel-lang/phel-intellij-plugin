@@ -8,12 +8,6 @@ import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * `:refer` from every stdlib namespace.
- *
- * Its lookup went through a hand-kept list of 15 namespaces, so `(:require phel.walk :refer [postwalk])`
- * was reported as "Cannot resolve 'postwalk'" and completion offered nothing there.
- */
 class PhelStdlibReferTest : PhelIntegrationTestCase() {
 
     fun testEveryStdlibNamespaceHasItsFunctions() {

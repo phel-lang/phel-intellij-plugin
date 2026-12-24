@@ -10,15 +10,10 @@ import org.phellang.registry.Namespace
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * The curated native-PHP seed ([org.phellang.registry.phpNativeFunctions]) as wired into the
- * registry under [Namespace.PHP_NATIVE]. Reads through the public registry so it also proves the
- * hand-wiring (kept outside the GENERATED regions) is in effect.
- */
+/** Reads through the public registry, so the hand wiring outside the GENERATED regions is checked too. */
 class PhpNativeFunctionsTest {
 
-    // The superglobals share this namespace but are variables, not functions: they carry no
-    // signature and link to php.net's reserved-variables page. See PhpSuperglobalsTest.
+    // The superglobals share this namespace but are variables, with no signature. See PhpSuperglobalsTest.
     private val functions = PhelFunctionRegistry.getFunctions(Namespace.PHP_NATIVE)
         .filterNot { it.name.startsWith("php/$") }
 
@@ -47,9 +42,7 @@ class PhpNativeFunctionsTest {
     @Test
     fun `the generated core set is comprehensive, covering functions absent from the original seed`() {
         assertTrue(functions.size >= 1100, "expected the generated core set, got ${functions.size}")
-        // str_decrement (PHP 8.3) was not in the hand-authored seed; the doc-en generator covers it.
         assertNotNull(PhelFunctionRegistry.getFunction("php/str_decrement"))
-        // mbstring and spl extensions are part of the core set.
         assertNotNull(PhelFunctionRegistry.getFunction("php/mb_strlen"))
         assertNotNull(PhelFunctionRegistry.getFunction("php/iterator_to_array"))
     }

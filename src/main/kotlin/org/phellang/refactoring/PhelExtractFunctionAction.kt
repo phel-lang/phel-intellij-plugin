@@ -7,14 +7,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.refactoring.extract.PhelExtractFunctionHandler
 
-/**
- * The Refactor menu entry for Extract Function.
- *
- * An action of its own because the platform has no language-agnostic extract-method extension point:
- * `RefactoringSupportProvider` offers hooks for introducing variables, constants, fields and
- * parameters, but the Extract Method action is Java's. Registering here gives Phel the same menu
- * position without pretending to be that.
- */
+/** The Refactor menu entry. The platform has an extension point for Extract Variable, but none for Extract Function. */
 class PhelExtractFunctionAction : AnAction() {
 
     private val handler = PhelExtractFunctionHandler()

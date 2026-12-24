@@ -10,11 +10,11 @@ import java.time.Duration
 import java.util.zip.ZipFile
 
 /**
- * Fetches the DocBook pages of PHP's functions and methods from the official php/doc-en repository.
+ * Fetches the pages of PHP's functions and methods from the php/doc-en repository, as one archive of `master`. Single
+ * requests would hit the limit of the GitHub API, 60 an hour without an account. GitHub labels the archive with its
+ * commit.
  *
- * Downloads `master` as one archive, which GitHub labels with its commit. That keeps the snapshot consistent and
- * stays clear of the GitHub API, whose anonymous limit is 60 requests an hour. The pages live at
- * `reference/<extension>/functions/<name>.xml` and `reference/<extension>/<class>/<method>.xml`.
+ * The pages are `reference/<extension>/functions/<name>.xml` and `reference/<extension>/<class>/<method>.xml`.
  */
 class PhpDocFetcher(private val extensions: Set<String>) {
 

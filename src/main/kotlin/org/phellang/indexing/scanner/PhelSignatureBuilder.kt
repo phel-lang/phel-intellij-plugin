@@ -7,10 +7,10 @@ import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.SymbolType
 
-/** Renders the call signature shown for an indexed definition, e.g. `(my-fn x & rest)`. */
+/** Renders the signature shown for an indexed definition: `(my-fn x & rest)`. */
 internal object PhelSignatureBuilder {
 
-    /** The signature shown for a definition, one line for each parameter list. A `def` is no call, so just its name. */
+    /** One line for each parameter list. A `def` is no call, so only its name. */
     fun signatureFor(type: SymbolType, name: String, parameterLists: List<List<String>>): String = when {
         type == SymbolType.VALUE -> name
         type == SymbolType.INTERFACE -> "($name ...)"
@@ -19,16 +19,10 @@ internal object PhelSignatureBuilder {
     }
 
     /**
-     * The parameters of each arity the definition writes out, in a vector or in `([params] body)`
-     * clauses. Empty for one that writes none, as an unfinished `(defn f` does, and for a kind whose
-     * calls are never checked, such as a `def`.
+     * The parameters of each arity, from a vector or from `([params] body)` clauses. Empty when the definition writes
+     * none, and for a kind whose calls are never checked, such as a `def`.
      *
-     * A `defn` is single-arity when it has a direct parameter vector and multi-arity only when the
-     * body is made of `([params] body)` clauses with no top-level vector.
-     *
-     * The direct vector is checked first on purpose: otherwise a single-arity body whose first form
-     * is a vector-headed list — `(defn idx [i] ([10 20 30] i))`, a vector used as a function — reads
-     * as a 3-arity clause.
+     * The vector is looked for first: the body of `(defn idx [i] ([10 20 30] i))` looks like a clause.
      */
     fun parameterListsOf(type: SymbolType, forms: List<PhelForm>): List<List<String>> = when (type) {
         SymbolType.FUNCTION, SymbolType.MACRO ->
@@ -39,11 +33,10 @@ internal object PhelSignatureBuilder {
         else -> emptyList()
     }
 
-    /** A method written without a vector still reads as taking no arguments. */
+    /** A method written without a vector takes no arguments. */
     fun parameterListsOf(function: PhelTypeFunctions.TypeFunction): List<List<String>> =
         function.parameters.ifEmpty { listOf(emptyList()) }
 
-    /** Each arity is a list whose first form is a parameter vector. */
     private fun arityClauseVectors(forms: List<PhelForm>): List<PhelVec> =
         forms.drop(2)
             .filterIsInstance<PhelList>()

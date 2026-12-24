@@ -11,14 +11,11 @@ import org.phellang.language.psi.utils.PhelFormReader
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Decides whether a definition is private: kept out of the project symbol index, and not reachable
- * from another namespace (Phel's analyzer rejects it there, `SymbolResolver::isPrivateDefinitionAllowed`).
+ * Tells whether a definition is private, so that another namespace cannot reach it
+ * (`SymbolResolver::isPrivateDefinitionAllowed`).
  *
- * Phel offers three spellings: the `defn-` family, a `^` flag on the name symbol, and a
- * keyword or map in the metadata slot between the name and the value.
- *
- * Lives in `language` rather than `indexing` because resolution needs it too, and `language` sits
- * below `indexing`.
+ * There are three spellings: `defn-` and its family, `^:private` on the name, and `:private` or `{:private true}`
+ * between the name and the value.
  */
 internal object PhelDefinitionPrivacy {
 
@@ -26,15 +23,9 @@ internal object PhelDefinitionPrivacy {
 
     private const val PRIVATE_KEY = ":private"
 
-    /** The `defn-` / `def-` / `defmacro-` family, private by virtue of the keyword alone. */
     fun isPrivateKeyword(keyword: String): Boolean = keyword in PRIVATE_KEYWORDS
 
-    /**
-     * Whether the definition that [nameSymbol] names is private, in any of the three spellings.
-     *
-     * [nameSymbol] is the defined name, as `PhelDefinitionFinder` returns it; its nearest enclosing
-     * list is the defining form. `#_`-discarded forms are skipped, as everywhere privacy is read.
-     */
+    /** [nameSymbol] is the defined name, so the nearest list around it is the defining form. */
     fun isPrivateDefinition(nameSymbol: PsiElement): Boolean {
         val list = PsiTreeUtil.getParentOfType(nameSymbol, PhelList::class.java) ?: return false
         val forms = PhelPsiUtils.activeForms(list)
@@ -44,14 +35,11 @@ internal object PhelDefinitionPrivacy {
         return isPrivateKeyword(keyword) || isPrivate(forms)
     }
 
-    /**
-     * The body is never consulted: a definition that merely mentions `:private` in its docstring or
-     * references a `:private-mode` keyword stays public.
-     */
+    /** [forms] are the forms of the definition, at least two. A `:private` in the body does not count. */
     fun isPrivate(forms: List<PhelForm>): Boolean =
         hasPrivateNameFlag(forms[1]) || hasPrivateMetadataSlot(forms)
 
-    /** `^:private` / `^{:private true}` attached to the name symbol. */
+    /** `^:private` or `^{:private true}` on the name. */
     private fun hasPrivateNameFlag(nameForm: PhelForm): Boolean {
         val metadata = PsiTreeUtil.getChildrenOfType(nameForm, PhelMetadata::class.java) ?: return false
 
@@ -62,9 +50,8 @@ internal object PhelDefinitionPrivacy {
     }
 
     /**
-     * The metadata slot sits between the name and the value, so the last form is always the value
-     * (or body) and never metadata — that is what keeps `(def defaults {:visibility :private-ish})`
-     * public while `(def x {:private true} 1)` is private.
+     * The last form is the value and never metadata: `(def x {:private true})` is public, `(def x {:private true} 1)`
+     * is private.
      */
     private fun hasPrivateMetadataSlot(forms: List<PhelForm>): Boolean {
         for (i in 2 until forms.size - 1) {
@@ -79,7 +66,7 @@ internal object PhelDefinitionPrivacy {
         return false
     }
 
-    /** True when [map] binds `:private` to `true`; `{:private false}` is explicitly public. */
+    /** `{:private false}` is public. */
     private fun declaresPrivate(map: PhelMap): Boolean =
         PhelFormReader.mapValueFor(map, PRIVATE_KEY)?.text == "true"
 }

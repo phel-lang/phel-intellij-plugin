@@ -4,13 +4,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Which namespace a bare name is `:refer`'d from.
- *
- * Resolution and hover docs both ask this. It returns the namespace spec whose `:refer [...]` lists
- * the name, within a clause that may hold several specs, so the clause's `:require` head is never
- * the answer.
- */
+/** The answer is the spec whose `:refer` lists the name, never the clause's `:require` head. */
 class PhelReferSourceTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -51,7 +45,6 @@ class PhelReferSourceTest : PhelIntegrationTestCase() {
         assertEquals("b.util", referSource("(ns a.main\n  (:require [b.util :refer [helper]]))", "helper"))
     }
 
-    /** A vector entry must not swallow the flat spec after it. */
     fun testAVectorEntryBeforeAFlatOne() {
         assertEquals("c.d", referSource("(ns a.main\n  (:require [a.b :as ab] c.d :refer [x]))", "x"))
     }

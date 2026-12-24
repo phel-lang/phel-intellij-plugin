@@ -5,12 +5,7 @@ import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelNamespaceValidator
 import org.phellang.core.highlighting.PhelAnnotationConstants.NAMESPACE_SYMBOL
 
-/**
- * `ns/name` symbols, the one classification that can fail.
- *
- * Both the namespace and the name it qualifies have to resolve, so this rule reports validator
- * findings when either check fails and only paints a symbol that survives both.
- */
+/** `ns/name` symbols: reported when the namespace or the name does not resolve, else coloured. */
 object QualifiedSymbolRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!isQualified(context.text)) return null
@@ -24,12 +19,12 @@ object QualifiedSymbolRule : PhelHighlightRule {
         return PhelHighlightDecision.Paint(NAMESPACE_SYMBOL)
     }
 
-    /** A leading or trailing `/` is the division function or a malformed symbol, not a qualifier. */
+    /** `/` alone is the division function. */
     private fun isQualified(text: String): Boolean =
         text.contains("/") && !text.startsWith("/") && !text.endsWith("/")
 }
 
-/** Backslash-separated namespace prefixes (`my-ns\func`), which carry no import validation. */
+/** `my-ns\func`. Its namespace is not checked. */
 object NamespacePrefixRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!PhelSymbolPositionAnalyzer.hasNamespacePrefix(context.text)) return null

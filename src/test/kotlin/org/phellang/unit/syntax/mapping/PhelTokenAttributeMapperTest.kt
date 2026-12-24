@@ -65,7 +65,6 @@ class PhelTokenAttributeMapperTest {
         val firstArray = PhelTokenAttributeMapper.getTextAttributes(category)
         val secondArray = PhelTokenAttributeMapper.getTextAttributes(category)
 
-        // Arrays should be the same reference (for performance)
         assertSame(firstArray, secondArray, "Should return same array reference for performance")
     }
 }

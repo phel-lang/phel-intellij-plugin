@@ -11,30 +11,18 @@ import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
-/**
- * Matches a name against the definitions a Phel file declares — `(def x …)`, `(defn f [..] …)` and
- * friends.
- *
- * Shared by every resolver: scanning a file's lists for a matching definition is the one operation
- * they all perform. Locating the parameter vector those forms introduce is a different question,
- * answered by `PhelParameterAnalyzer.findParameterVector`.
- */
 internal object PhelDefinitionFinder {
 
     private val DEFINITIONS_BY_NAME_KEY: Key<CachedValue<Map<String, List<PsiElement>>>> =
         Key.create("phel.definitionsByName")
 
     /**
-     * The definitions of [symbolName] declared anywhere in [file], in document order.
-     *
-     * Answered from [definitionsByName], built once per file version: every resolve
-     * asks this of the current file, every candidate project file and every `phel.core` file, and
-     * walking each one's lists per name was most of what a resolve cost.
+     * The definitions of [symbolName] anywhere in [file], in document order.
+     * Quoted and `#_`-discarded ones are among them, although the compiler never sees those.
      */
     fun collectDefinitionsIn(file: PsiFile, symbolName: String): List<PsiElement> =
         definitionsByName(file)[symbolName].orEmpty()
 
-    /** Every defined name in [file], mapped to its defining name symbols in document order. */
     private fun definitionsByName(file: PsiFile): Map<String, List<PsiElement>> =
         cachedPerPsi(file, DEFINITIONS_BY_NAME_KEY) {
             PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
@@ -42,12 +30,11 @@ internal object PhelDefinitionFinder {
                 .groupBy({ it.first }, { it.second })
         }
 
-    /** Every name [list] defines with the symbol that defines it: its own, and `->Person` for a `(defrecord Person …)`. */
+    /** Every name [list] defines, with the symbol that defines it: `->Person` too for a `(defrecord Person ...)`. */
     fun definitionsIn(list: PhelList): List<Pair<String, PsiElement>> =
         listOfNotNull(definedNameIn(list)?.let { it.text to it }) +
                 PhelTypeFunctions.definedBy(list).map { it.name to it.declaration }
 
-    /** The name symbol of `(def name …)` / `(defn name …)`, whatever the name, or null when [list] defines nothing. */
     private fun definedNameIn(list: PhelList): PsiElement? {
         val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return null
@@ -55,22 +42,8 @@ internal object PhelDefinitionFinder {
         val defKeyword = PhelPsiUtils.asSymbol(forms[0]) ?: return null
         if (!isDefiningKeyword(defKeyword.text)) return null
 
-        // asSymbol, not the first symbol under the form: in `(defn ^map build ...)` that is the tag, not the name.
         return PhelPsiUtils.asSymbol(forms[1])
     }
 
-    /**
-     * Whether [keyword] heads a form that declares a name in its second position.
-     *
-     * This used to be a short hand-written list plus a fallback onto the SPECIAL_FORMS and MACROS
-     * completion priorities. Those are *ranking* buckets: they hold `do`, `try`, `throw`, `recur`,
-     * `when`, `cond`, `and`, `or` and `->`, so `(do foo)` registered `foo` as a definition of
-     * itself and go-to-definition landed on whatever usage happened to sit inside such a form.
-     *
-     * The fallback did carry its weight — `defexception`, `declare`, `defrecord` and friends are
-     * MACROS and reached resolution only through it, while the hand-written list omitted them.
-     * [PhelSpecialForms.NAME_DECLARING] covers every one of those by name, and `defonce` besides,
-     * which the registry classifies CORE_FUNCTIONS and so neither route reached.
-     */
     fun isDefiningKeyword(keyword: String?): Boolean = keyword in PhelSpecialForms.NAME_DECLARING
 }

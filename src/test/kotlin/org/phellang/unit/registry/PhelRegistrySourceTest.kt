@@ -7,14 +7,7 @@ import org.phellang.registry.Namespace
 import org.phellang.registry.PhelFunction
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * The generated registry agrees with the Phel sources it documents.
- *
- * `updatePhelRegistry` rewrites only the namespaces `NamespaceConfig` knows, and deletes nothing. When
- * Phel 1.0.0-rc3 renamed `api.json`'s `http_client` to `http-client`, the generator skipped it with a
- * warning and the old file kept shipping: `http_client/get`, documented from v0.54.0, a spelling no
- * require of `phel.http-client` produces.
- */
+/** `updatePhelRegistry` deletes nothing: after an upstream rename, the old namespace file keeps shipping. */
 class PhelRegistrySourceTest {
 
     private val stdlibFunctions: List<PhelFunction> =
@@ -49,8 +42,7 @@ class PhelRegistrySourceTest {
     @Test
     fun `every callable function of phel test has a signature`() {
         val unsigned = PhelFunctionRegistry.getFunctions(Namespace.TEST)
-            // `-methods` and `-prefers` are multimethod dispatch/preference tables, not
-            // callables: api.json gives them no signature.
+            // `-methods` and `-prefers` are multimethod tables, not callables: api.json gives them no signature.
             .filterNot { "*" in it.name || it.name.endsWith("-methods") || it.name.endsWith("-prefers") }
             .filter { it.signature.isBlank() }
 

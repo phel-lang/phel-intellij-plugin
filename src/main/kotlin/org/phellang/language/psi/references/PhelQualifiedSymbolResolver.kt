@@ -8,12 +8,9 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * Resolves a namespace-qualified symbol — `utils/greet`, `m/square`, `string/join` — to its
- * definition, covering direct imports, `:as` aliases, namespaces that were never imported (matched
- * by short name), and the standard library.
+ * Resolves a qualified symbol, such as `string/join`, to its definition.
  *
- * PHP interop (`ClassName/method`) is *not* handled here: the caller tries [PhpClassResolver] first,
- * since a PHP class qualifier must never be matched against a Phel namespace.
+ * Try [PhpClassResolver] first: the `Foo` of `Foo/method` must never be taken for a namespace.
  */
 internal object PhelQualifiedSymbolResolver {
     fun resolve(symbol: PhelSymbol, qualifier: String, symbolName: String): List<PsiElement> {
@@ -24,11 +21,9 @@ internal object PhelQualifiedSymbolResolver {
     }
 
     /**
-     * The files of the qualifier's namespace: the imported namespace when [file] requires it. With no
-     * require to go by, the compiler reads the qualifier as the namespace itself
-     * (`SymbolResolver::resolveWithAlias`); the standard library's namespace of that name (`string` for
-     * `phel.string`) and a project namespace whose short name it is are also accepted, a leniency the
-     * plugin keeps.
+     * The files of the namespace that [qualifier] names in [file]'s requires. When none does, the compiler reads the
+     * qualifier as the namespace itself (`SymbolResolver::resolveWithAlias`). The plugin is more lenient there: it also
+     * takes `string` for `phel.string`, and the last part of a project namespace.
      */
     private fun filesNamedBy(file: PhelFile, qualifier: String): List<PhelFile> {
         val project = file.project

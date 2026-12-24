@@ -33,7 +33,6 @@ object PhelCharacterPairing {
                 return false
             }
             
-            // Don't auto-close if the next character is alphanumeric, dash, or underscore
             if (charAtOffset.isLetterOrDigit() || charAtOffset == '-' || charAtOffset == '_') {
                 return false
             }
@@ -51,7 +50,6 @@ object PhelCharacterPairing {
 
         val charAtOffset = text[offset]
 
-        // Skip if the same closing character is already at this position
         return charAtOffset == closingChar
     }
 }

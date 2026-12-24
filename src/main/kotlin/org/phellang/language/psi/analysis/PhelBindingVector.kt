@@ -33,8 +33,8 @@ internal object PhelBindingVector {
     private val BINDING_MODIFIERS = setOf(":let", REDUCE)
 
     /**
-     * The entries of [vector] in the order they are evaluated, `#_`-discarded ones left out. In a macro's
-     * template a `~name` is a value, whatever it stands for, and after a `~@names` nothing can be told apart.
+     * The entries of [vector] in the order they are evaluated. In a macro's template a `~name` is a value, whatever it
+     * stands for, and after a `~@names` nothing can be told apart, so all the rest are values.
      */
     fun entriesOf(vector: PhelVec): List<Entry> {
         val forms = PhelPsiUtils.activeForms(vector)
@@ -45,10 +45,9 @@ internal object PhelBindingVector {
     }
 
     /**
-     * The patterns of [vector] whose names [element] sees. The body of the form sees them all. In the vector, a
-     * pattern sees itself and the ones before it, and a value those before the pattern it is bound to:
-     * the `x` in `(inc x)` of `[x (inc x)]` is an outer one. The start value of a `:reduce` runs in front
-     * of the loop, and only the body sees its name.
+     * The patterns of [vector] whose names [element] sees. The body of the form sees them all. In the vector, a pattern
+     * sees itself and the ones before it, and a value only those before its own pattern: the `x` in the `(inc x)` of
+     * `[x (inc x)]` is an outer one. The start value of a `:reduce` is evaluated before the loop and sees none.
      */
     fun patternsVisibleFrom(vector: PhelVec, element: PsiElement): List<PhelForm> {
         val entries = entriesOf(vector)

@@ -9,7 +9,6 @@ object PhelStringContextAnalyzer {
             return false
         }
 
-        // Count unescaped quotes before this position
         var quoteCount = 0
         var i = 0
         while (i < offset && i < text.length) {
@@ -22,7 +21,6 @@ object PhelStringContextAnalyzer {
             i++
         }
 
-        // Odd number of quotes means we're inside a string
         return quoteCount % 2 == 1
     }
 
@@ -33,7 +31,6 @@ object PhelStringContextAnalyzer {
             backslashCount++
             j--
         }
-        // If odd number of backslashes, quote is escaped
         return backslashCount % 2 == 1
     }
 }

@@ -7,21 +7,10 @@ import org.phellang.completion.engine.locals.PhelFileDefinitionCollector
 import org.phellang.completion.engine.locals.PhelLocalSymbolSink
 import org.phellang.completion.engine.locals.PhelParameterCollector
 
-/**
- * Symbols bound in the file being edited: parameters, let/loop bindings, and its own top-level
- * definitions. All are legal to type unqualified, and all are found by walking PSI the user has
- * already parsed.
- *
- * Symbols from *other* files are deliberately not handled here — `PhelProjectCompletionHelper`
- * serves those from the symbol index, namespace-qualified and with auto-import, which is the only
- * spelling that actually compiles.
- */
+/** The names a file can use without a qualifier: parameters, bindings, and its own top-level definitions. */
 object PhelLocalSymbolCompletions {
 
-    /**
-     * Collectors run narrowest scope first. The sink keeps the first offer of each name, so that
-     * order is what makes a parameter shadow a same-named top-level definition.
-     */
+    /** Narrowest scope first: the sink keeps the first offer of a name, so a parameter hides a definition. */
     fun addLocalSymbols(result: CompletionResultSet, position: PsiElement) {
         val sink = PhelLocalSymbolSink(result)
 

@@ -6,12 +6,7 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * `phel.router`'s `Router`, the one stdlib interface.
- *
- * `api.json` lists runtime definitions, and `definterface` leaves none, so the registry never had it:
- * a struct implementing `router/Router` was reported as "Cannot resolve function 'Router'" (#350).
- */
+/** `api.json` lists runtime definitions and `definterface` leaves none, so `Router` is added by hand. */
 class PhelStdlibInterfaceTest : PhelIntegrationTestCase() {
 
     fun testAStructMayImplementIt() {

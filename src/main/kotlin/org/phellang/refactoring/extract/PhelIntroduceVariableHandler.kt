@@ -11,17 +11,7 @@ import com.intellij.refactoring.util.CommonRefactoringUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Extract Variable: binds the selected expression to a `let` name.
- *
- * The expression is whichever form the selection covers, or the form under the caret when nothing is
- * selected — so the refactoring works from a bare caret the way the rest of the IDE's introduce
- * actions do.
- *
- * A generated name is used, unique against what is already in scope, and the caret lands on it so it
- * can be typed over immediately. Only the selected occurrence is replaced; replacing every identical
- * one needs a prompt to be anything but surprising, and that is a separate decision.
- */
+/** Extract Variable: binds the selected call, or the one at the caret, to a `let` name. Replaces that one only. */
 class PhelIntroduceVariableHandler : RefactoringActionHandler {
 
     override fun invoke(project: Project, editor: Editor?, file: PsiFile?, dataContext: DataContext?) {
@@ -38,7 +28,7 @@ class PhelIntroduceVariableHandler : RefactoringActionHandler {
         introduced?.let { editor.caretModel.moveToOffset(it.textRange.startOffset) }
     }
 
-    /** Extract Variable is a caret/selection refactoring; the element-array entry point is not it. */
+    /** The platform's entry point without an editor. Extract Variable needs a selection or a caret. */
     override fun invoke(project: Project, elements: Array<out PsiElement>, dataContext: DataContext?) = Unit
 
     private fun topLevelTextAround(expression: PhelList): String =

@@ -5,15 +5,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Ground-truth checks that go-to-declaration on a function parameter resolves to the
- * parameter vector that introduces it.
- *
- * The vector's position varies by form: `fn` carries it at index 1, while `defn` and friends
- * carry it after the name and past any docstring or metadata, so the resolver scans rather
- * than indexes. Nothing pinned that scan before, which left the whole
- * `findParameterVector` path uncovered.
- */
 class PhelFunctionParameterReferenceTest : PhelIntegrationTestCase() {
 
     fun testDefnParameterResolves() {
@@ -71,8 +62,7 @@ class PhelFunctionParameterReferenceTest : PhelIntegrationTestCase() {
         paramMarker: String,
         paramMarkerOffset: Int = 1, // default: skip the '[' in "[name"
     ) {
-        // Unique path per class: the shared test project does not reliably clean files
-        // between classes, so a shared path lets stale content leak in.
+        // One path per class: files of other classes stay in the shared light project.
         val file = myFixture.addFileToProject("src/fn_param_test.phel", "(ns app\\main)\n$form\n")
         val phelFile = PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
         val text = phelFile.text

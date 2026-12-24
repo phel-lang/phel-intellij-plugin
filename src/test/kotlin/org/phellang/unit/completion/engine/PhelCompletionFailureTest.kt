@@ -12,7 +12,6 @@ import org.mockito.Mockito.`when`
 import org.phellang.completion.engine.PhelMainCompletionProvider
 import org.phellang.completion.engine.PhelNsKeywordCompletionProvider
 
-/** The IDE reports what a provider throws, so a provider must not keep it to itself. */
 class PhelCompletionFailureTest {
 
     @Test

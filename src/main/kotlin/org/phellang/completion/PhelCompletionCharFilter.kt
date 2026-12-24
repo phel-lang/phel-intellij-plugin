@@ -14,9 +14,7 @@ class PhelCompletionCharFilter : CharFilter() {
             return null
         }
 
-        // [PhelSymbolChars] rather than a list of its own: that list allowed `%` but not `.` or `\`,
-        // so the lookup closed on the `.` of `.method` and the `\` of `\DateTime` — both of which the
-        // completion offers in the first place.
+        // Without this the lookup closes on the `.` of `.method` or the `\` of `\DateTime`.
         if (PhelSymbolChars.isSymbolPart(c)) {
             return Result.ADD_TO_PREFIX
         }

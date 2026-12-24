@@ -6,12 +6,8 @@ import org.phellang.tools.transformer.StringEscaper
 import java.io.File
 
 /**
- * Emits `registry/PhpNativeFunctions.kt` from the parsed [PhpFunctionDoc]s.
- *
- * Functions are grouped into one private list per extension (keeping each generated method well under
- * the JVM's 64 KB bytecode limit), and `phpNativeFunctions()` concatenates them. The file sits at the
- * registry root, not `registry/data/`, so the api.json generator (`updatePhelRegistry`) never touches
- * it, and the `PHP_NATIVE` wiring in Namespace.kt / PhelFunctionRegistry.kt stays hand-maintained.
+ * Writes `registry/PhpNativeFunctions.kt`. It lies outside `registry/data/`, which `updatePhelRegistry` generates.
+ * One function per extension keeps each generated method under the JVM's limit of 64 KB of bytecode.
  */
 class PhpRegistryGenerator(private val registryDirectory: File) {
 

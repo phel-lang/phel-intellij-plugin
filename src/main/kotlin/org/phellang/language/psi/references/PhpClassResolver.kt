@@ -8,12 +8,7 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Resolves a Phel interop symbol to its underlying PHP class — or a specific member — so
- * go-to-definition jumps into the PHP source. This is the mapping half: turning a Phel symbol into
- * the PHP FQN and member name to look up. The reflective lookup itself lives in [PhpIndexBridge],
- * which also isolates the fact that the PHP plugin is an optional, reflectively-loaded dependency.
- */
+/** Turns a Phel symbol into the PHP class or member it names. [PhpIndexBridge] does the lookup. */
 object PhpClassResolver {
     fun resolveAsPhpClass(symbol: PhelSymbol): List<PsiElement> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
@@ -22,9 +17,8 @@ object PhpClassResolver {
     }
 
     /**
-     * Resolves to a specific member (`Foo/method`, `Foo/CONST`, `\Foo\Bar/m`) or to the constructor
-     * when the symbol is the `(Class. ...)` head. Empty when the PHP plugin isn't available or the
-     * member can't be found — callers should then try [resolveAsPhpClass] for the class-level fallback.
+     * The member that `Foo/method` or `Foo/CONST` names, or the constructor for `Foo.`.
+     * Empty when it is not found: try [resolveAsPhpClass] then.
      */
     fun resolveAsPhpMember(symbol: PhelSymbol): List<PsiElement> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
@@ -37,10 +31,7 @@ object PhpClassResolver {
             .flatMap { PhpIndexBridge.findMemberInClass(it, memberName) }
     }
 
-    /**
-     * The public, statically reachable members of [classFqn] for completion, inherited members
-     * included, deduplicated by kind+name. Empty when the PHP plugin isn't available.
-     */
+    /** The public members of [classFqn], inherited ones included, each kind and name once. */
     fun listMembers(project: Project, classFqn: String): List<PhpMemberInfo> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
 
@@ -50,24 +41,17 @@ object PhpClassResolver {
             .filter { seen.add("${it.kind}:${it.name}") }
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // FQN derivation (shared)
-    // ──────────────────────────────────────────────────────────────────────────
-
     /**
-     * Computes the PHP FQN we want to look up for [symbol]'s text.
+     * The full name of the PHP class that [symbol] names, or null when it is no PHP interop.
      *
-     * * `\Foo\Bar`     -> `\Foo\Bar`
-     * * `Foo` (in :use)-> the `:use` clause's full FQN
-     * * `Foo.`         -> same as `Foo`
-     * * `Foo/method`   -> same as `Foo` (class part of static member access)
-     * * any other      -> null (let Phel-only resolution stay authoritative)
+     * `\Foo\Bar` is one already. The `Foo` of `Foo.` and `Foo/method` is the class that `(:use ...)` imports under that
+     * name, or else `\Foo`.
      */
     private fun computeTargetFqn(symbol: PhelSymbol): String? {
         val text = symbol.text
         val file = symbol.containingFile as? PhelFile ?: return null
 
-        // A class entry inside `(:use ...)` — resolve its full path to the PHP class.
+        // An entry of the clause itself.
         if (PhelNamespaceUtils.isUseClassSymbol(symbol)) return findUseFqn(file, text) ?: phpFqnFromUseEntry(text)
 
         if (text.startsWith("\\") && !text.contains("/")) return text
@@ -90,16 +74,8 @@ object PhpClassResolver {
     }
 
     /**
-     * Normalises a `(:use ...)` class entry to its PHP fully-qualified name.
-     *
-     * Accepts the three spellings Phel allows and folds them to PHP's `\`-separated
-     * absolute FQN:
-     * * `Phel.Compiler.CompilerFacade`  -> `\Phel\Compiler\CompilerFacade` (modern dot form)
-     * * `Phel\Compiler\CompilerFacade`  -> `\Phel\Compiler\CompilerFacade` (legacy form)
-     * * `\Phel\Compiler\CompilerFacade` -> `\Phel\Compiler\CompilerFacade`
-     * * `Countable`                     -> `\Countable`
-     *
-     * Returns null for blank input.
+     * The full name PHP has for a class of a `(:use ...)` clause, or null for a blank [text]:
+     * `\Foo\Bar` for `Foo.Bar`, for the older `Foo\Bar`, and for `\Foo\Bar`.
      */
     fun phpFqnFromUseEntry(text: String): String? {
         val body = text.trim().trimStart('\\').replace('.', '\\')
@@ -108,14 +84,15 @@ object PhpClassResolver {
     }
 
     /**
-     * The PHP classes a type tag names, read the way upstream `TagResolver` reads one: each member of a union
-     * (`|`) or intersection (`&`), its `?` dropped.
-     * * a short value tag (`map`)  -> the class Phel backs it with
-     * * a dotted or rooted name    -> that class, as written
-     * * a bare name (`DateTime`)   -> the class [useFqnIndex] (the file's `(:use ...)` table) maps it to
+     * The PHP classes that a type tag names, read as upstream's `TagResolver` does. Each member of a union or
+     * intersection is one of these:
      *
-     * A PHP type (`int`, `null`) names no class, and neither does a bare name nothing imports: Phel emits it as
-     * written, relative to the namespace, so there is nothing to point at.
+     * * a short tag (`map`): the class Phel backs it with
+     * * a dotted or rooted name: that class
+     * * a bare name (`DateTime`): the class that [useFqnIndex], built from the file's `(:use ...)`, has for it
+     *
+     * A PHP type (`int`, `null`) names no class. Neither does a bare name that nothing imports: Phel emits it as
+     * written.
      */
     fun typeTagFqns(tag: String, useFqnIndex: Map<String, String>): List<String> =
         PhelTypeTags.members(tag).mapNotNull { typeTagMemberFqn(it.name, useFqnIndex) }.distinct()
@@ -128,11 +105,7 @@ object PhpClassResolver {
         return useFqnIndex[name]?.let(::phpFqnFromUseEntry)
     }
 
-    /**
-     * For `Foo/method` returns `method`; for `Foo.` returns `__construct` (the
-     * canonical PHP constructor name). Returns null when the text doesn't address
-     * a specific member.
-     */
+    /** `method` for `Foo/method`, `__construct` for `Foo.`, or null when [text] names no member. */
     private fun extractMemberName(text: String): String? {
         if (text.endsWith(".") && text.length > 1) return PhpIndexBridge.CONSTRUCTOR_NAME
         if (!text.contains("/")) return null

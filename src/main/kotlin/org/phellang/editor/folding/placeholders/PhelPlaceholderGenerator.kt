@@ -21,7 +21,6 @@ object PhelPlaceholderGenerator {
                 generateDefiningFormPlaceholder(firstText, forms[1])
             }
 
-            // Generic forms - show first symbol
             else -> "($firstText..."
         }
     }

@@ -78,7 +78,7 @@ class PhelCharacterPairingTest {
         val text = "hello"
         `when`(mockDocument.charsSequence).thenReturn(text)
 
-        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 0) // Next char is 'h'
+        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 0)
 
         assertFalse(result)
     }
@@ -88,7 +88,7 @@ class PhelCharacterPairingTest {
         val text = "test-symbol"
         `when`(mockDocument.charsSequence).thenReturn(text)
 
-        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 4) // Next char is '-'
+        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 4)
 
         assertFalse(result)
     }
@@ -98,7 +98,7 @@ class PhelCharacterPairingTest {
         val text = "test_symbol"
         `when`(mockDocument.charsSequence).thenReturn(text)
 
-        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 4) // Next char is '_'
+        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 4)
 
         assertFalse(result)
     }
@@ -108,7 +108,7 @@ class PhelCharacterPairingTest {
         val text = "hello world"
         `when`(mockDocument.charsSequence).thenReturn(text)
 
-        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 5) // Next char is ' '
+        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 5)
 
         assertTrue(result)
     }
@@ -118,7 +118,7 @@ class PhelCharacterPairingTest {
         val text = "hello"
         `when`(mockDocument.charsSequence).thenReturn(text)
 
-        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 5) // At end
+        val result = PhelCharacterPairing.shouldAutoClose(mockDocument, 5)
 
         assertTrue(result)
     }

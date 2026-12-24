@@ -65,7 +65,7 @@ class RegistryWiringGeneratorTest {
         RegistryWiringGenerator(tempDir).generate()
 
         val enumText = File(tempDir, "Namespace.kt").readText()
-        // php config key maps to the PHP_INTEROP enum constant via the function name.
+        // The `php` config key maps to `PHP_INTEROP` through the function name.
         assertTrue(enumText.contains("    PHP_INTEROP(\"php\"),"), "expected derived PHP_INTEROP constant")
         assertTrue(enumText.contains("    HTTP_CLIENT(\"http-client\"),"), "expected derived HTTP_CLIENT constant")
         assertTrue(enumText.contains("    SCHEMA_COERCER(\"schema.coercer\"),"), "expected derived SCHEMA_COERCER constant")
@@ -82,8 +82,7 @@ class RegistryWiringGeneratorTest {
         val registryText = File(tempDir, "PhelFunctionRegistry.kt").readText()
         assertTrue(registryText.contains("functions[Namespace.CORE] = registerCoreFunctions()"))
 
-        // The generated payload lives in `registry/data`, below the model package, so the registry
-        // needs an import for *every* namespace — including flat (non-subfolder) ones.
+        // The generated data is in `registry/data`, below the model package: flat namespaces need an import too.
         assertTrue(
             registryText.contains("import org.phellang.registry.data.registerCoreFunctions"),
             "a flat namespace needs an import from the data package"

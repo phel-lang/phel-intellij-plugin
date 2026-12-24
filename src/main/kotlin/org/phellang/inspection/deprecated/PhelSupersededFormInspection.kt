@@ -16,28 +16,16 @@ import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 
 /**
- * Flags the source forms Phel v0.52.0 removed, mirroring the compiler's own `PHEL012` error in
- * the IDE. v0.50.0 deprecated all four; v0.52.0 stopped accepting them, so a file holding one no
- * longer compiles and the report is no longer conditional on `--warn-deprecations`.
+ * Flags the source forms Phel 0.52 removed, which the compiler rejects with `PHEL012`, and a class member behind
+ * `php/`, such as `php/PDO::ATTR_ERRMODE`, which Phel 1.0 rejects with `PHEL007`.
  *
- * One rule drives the interop entries: `php/` means host access, and is never a second spelling
- * for something Phel already says the Clojure way. The three interop forms in
- * [PhelSpecialForms.SUPERSEDED] each have a Clojure-style spelling that is now the only spelling;
- * they remain as the compilation target the shorthand expands to, which is why they still appear in
- * the registry. Completion no longer offers them (#350).
+ * The rest of the `php/` family is still valid: `php/aget`, `php/aset`, `php/apush`, `php/aunset`, `php/oset`,
+ * `php/ref` and `php/callable` have no other spelling.
  *
- * The rest of the `php/` family is deliberately absent: `php/aget`, `php/aset`, `php/apush`,
- * `php/aunset`, `php/oset`, `php/ref` and `php/callable` each reach a PHP capability Phel has no
- * other word for, so they are current, not superseded.
+ * An interop form has a fix only where [PhelPhpInteropRewrite] can tell what the call means. `set-var` has none:
+ * its replacement depends on what the call is for.
  *
- * A fix that mangles a working call is worse than none, and most replacements here re-nest the
- * call's arguments. So the interop forms have one only where [PhelPhpInteropRewrite] can tell what the
- * call means, and `set-var` has none: its replacement depends on what the call is for. Without a fix,
- * the message names the replacement.
- *
- * Phel 1.0 also stopped reading a class member behind `php/`: `php/PDO::ATTR_ERRMODE` is a `PHEL007`.
- *
- * Sources: phel-lang ADR 0018 and `docs/errors/analyzer.md`, and phel-lang #2859 / #2877 / #2888.
+ * Sources: phel-lang ADR 0018, `docs/errors/analyzer.md`, #2859, #2877 and #2888.
  */
 class PhelSupersededFormInspection : LocalInspectionTool() {
 
@@ -48,7 +36,6 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
                 if (PhelPhpInteropRewrite.isClassMember(symbol)) return reportClassMember(symbol)
                 val superseded = PhelSpecialForms.SUPERSEDED[text] ?: return
 
-                // A local binding or a definition that happens to share the name is not the form.
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
                 // The compiler takes the name as data, as in `(special-symbol? 'php/new)`.

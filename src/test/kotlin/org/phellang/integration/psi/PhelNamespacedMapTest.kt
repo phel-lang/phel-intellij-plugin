@@ -7,7 +7,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.analysis.PhelNamespacedMap
 
-/** `#:foo{...}` parses as the map it reads as. */
 class PhelNamespacedMapTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0

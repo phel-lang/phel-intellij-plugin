@@ -6,12 +6,8 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
 
 /**
- * Finds unqualified definitions of a name: in the file being edited, and in the other files of one
- * namespace.
- *
- * Which namespace is the caller's question, answered the way the Phel compiler does: the current one,
- * or the one the name is `:refer`'d from. There is no project-wide search. An unqualified name never
- * reaches a namespace the file neither belongs to nor refers from.
+ * Finds the definitions of an unqualified name. As in the compiler, that is never a search of the whole project: only
+ * the file's own namespace, or the one the name is `:refer`'d from, can have it.
  */
 internal object PhelDefinitionSearcher {
 
@@ -19,11 +15,8 @@ internal object PhelDefinitionSearcher {
         PhelDefinitionFinder.collectDefinitionsIn(symbol.containingFile, symbolName)
 
     /**
-     * The definitions of [symbolName] in the files of [namespace] other than [symbol]'s own.
-     *
-     * [publicOnly] is for a name reached from another namespace through `:refer`: the compiler
-     * rejects a private definition there (`SymbolResolver::isPrivateDefinitionAllowed`), so it is no
-     * target.
+     * The definitions in the files of [namespace] other than [symbol]'s own. [publicOnly] is for a name from another
+     * namespace: the compiler rejects a private one there (`SymbolResolver::isPrivateDefinitionAllowed`).
      */
     fun findInNamespace(symbol: PhelSymbol, namespace: String, symbolName: String, publicOnly: Boolean): List<PsiElement> {
         val currentFile = symbol.containingFile

@@ -5,12 +5,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.run.test.PhelTestLocator
 
-/**
- * Turning a `locationHint` back into the `deftest` it names.
- *
- * The report carries no file or line, only a suite name and a test name, so navigation depends
- * entirely on resolving that pair. Without it a test node in the tree goes nowhere.
- */
 class PhelTestLocatorTest : PhelIntegrationTestCase() {
 
     private val testFile = """
@@ -38,14 +32,12 @@ class PhelTestLocatorTest : PhelIntegrationTestCase() {
         assertEquals("adds", element.text)
     }
 
-    /** The right test, not merely the first one in the file. */
     fun testLocatesTheNamedTestRatherThanTheFirst() {
         myFixture.addFileToProject("tests/core_test.phel", testFile)
 
         assertEquals("subtracts", locate("app\\core-test/subtracts").single().psiElement?.text)
     }
 
-    /** A suite node names only its namespace, and navigates to the file. */
     fun testLocatesTheFileForASuiteWithNoTestName() {
         val file = myFixture.addFileToProject("tests/core_test.phel", testFile)
 
@@ -79,7 +71,6 @@ class PhelTestLocatorTest : PhelIntegrationTestCase() {
         assertEmpty(locate("app\\nowhere/adds"))
     }
 
-    /** The locator is registered for one protocol and must decline anything else. */
     fun testDeclinesAnotherProtocol() {
         myFixture.addFileToProject("tests/core_test.phel", testFile)
 

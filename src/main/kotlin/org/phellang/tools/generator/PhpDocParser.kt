@@ -5,13 +5,8 @@ import org.phellang.tools.model.PhpDocPage
 import org.phellang.tools.model.PhpFunctionDoc
 
 /**
- * Extracts the [PhpFunctionDoc]s from php/doc-en function and method pages.
- *
- * The DocBook files reference external DTD entities (`&reftitle.description;`, `&true;`, ...) that a
- * validating XML parser chokes on, and those live in the description/examples sections we do not need.
- * So this pulls the three self-contained pieces near the top of the file by pattern:
- * `<refname>` (the function name), `<refpurpose>` (the summary), and each `<methodsynopsis>` of the
- * function itself (the parameter lists). No DTD, no entity resolution.
+ * Reads the [PhpFunctionDoc]s from the DocBook pages of php/doc-en. By pattern, because an XML parser fails on their
+ * entities (`&true;`), which are defined in a DTD elsewhere.
  *
  * A method's page also documents the function that does the same (`DateTime::add` and `date_add`). An alias
  * has a page that only names its function or method, which gives it the summary and the parameter lists.
@@ -44,7 +39,7 @@ object PhpDocParser {
     private val TAG = Regex("<[^>]+>")
     private val WHITESPACE = Regex("\\s+")
 
-    // Bare global function names only: skips class methods (Foo::bar), operators and other odd refnames.
+    // Leaves out methods (Foo::bar), operators and other names that are no function.
     private val FUNCTION_NAME = Regex("[a-z_][a-z0-9_]*", RegexOption.IGNORE_CASE)
 
     // Documented, but __halt_compiler is a syntax error in the code Phel compiles to, and PHP no longer has
@@ -141,12 +136,10 @@ object PhpDocParser {
 
     private fun stripTags(text: String): String = TAG.replace(text, "")
 
-    // DocBook type/keyword entities (&array;, &true;, &null;, ...) expand to their own name; the doc-en
-    // DTD is not loaded, so resolve them to that name. Runs after the standard entities so a decoded
-    // `&amp;` is a bare ampersand by the time this sees the text.
+    // Entities such as &array; and &null; stand for their own name. Applied last, after `&amp;` is decoded.
     private val CUSTOM_ENTITY = Regex("&([A-Za-z][\\w.:-]*);")
 
-    /** Tag-stripped, whitespace-collapsed, with the XML and DocBook entities that appear in prose decoded. */
+    /** Without tags, with whitespace collapsed and entities decoded. */
     private fun plainText(raw: String): String =
         WHITESPACE.replace(stripTags(raw), " ").trim()
             .replace("&amp;", "&")

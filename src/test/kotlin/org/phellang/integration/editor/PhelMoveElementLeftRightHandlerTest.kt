@@ -9,12 +9,6 @@ import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The sub-elements Move Element Left/Right is allowed to swap.
- *
- * Asserts what the handler exposes rather than driving the action: the platform owns the swap
- * itself, and what this plugin decides is only which elements are movable.
- */
 class PhelMoveElementLeftRightHandlerTest : PhelIntegrationTestCase() {
 
     private val handler = PhelMoveElementLeftRightHandler()
@@ -45,7 +39,6 @@ class PhelMoveElementLeftRightHandlerTest : PhelIntegrationTestCase() {
         assertEquals(listOf(":a", "1", ":b", "2"), movable)
     }
 
-    /** Nothing to reorder, and the platform would otherwise still offer the action. */
     fun testOffersNothingForASingleForm() {
         assertEmpty(movableTextsOf(firstOf<PhelList>("(println)\n")))
     }

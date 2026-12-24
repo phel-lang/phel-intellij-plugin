@@ -19,13 +19,7 @@ import org.jdom.Element
 import org.phellang.core.cli.PhelCliLocator
 import java.io.File
 
-/**
- * What every `phel` invocation launched from the IDE has in common: finding the binary, choosing a
- * working directory, and running it in a killable console.
- *
- * Subclasses supply only the command line. Without this the run, REPL and test configurations would
- * each carry their own copy of the binary lookup and process wiring, and the three would drift.
- */
+/** A `phel` command launched from the IDE: finds the binary, picks the working directory, runs it in a console. */
 abstract class PhelCliRunConfiguration(
     project: Project,
     factory: ConfigurationFactory,
@@ -36,7 +30,7 @@ abstract class PhelCliRunConfiguration(
 
     protected abstract fun commandLine(binary: File): GeneralCommandLine
 
-    /** Falls back to the project root, which is where `phel` resolves `phel-config.php`. */
+    /** Falls back to the project root, where `phel` finds `phel-config.php`. */
     fun effectiveWorkingDirectory(): String = workingDirectory.ifBlank { project.basePath.orEmpty() }
 
     override fun checkConfiguration() {
@@ -46,19 +40,13 @@ abstract class PhelCliRunConfiguration(
         }
     }
 
-    /**
-     * Resolved again at launch rather than carried over from [checkConfiguration]: a `composer
-     * install` between validating the dialog and pressing Run is exactly when this changes.
-     */
+    /** Looked up again at launch: a `composer install` may have run since [checkConfiguration]. */
     protected fun requireBinary(): File {
         val basePath = project.basePath ?: throw ExecutionException("No project base path available")
         return PhelCliLocator.locate(basePath) ?: throw ExecutionException(PhelCliLocator.NOT_FOUND_MESSAGE)
     }
 
-    /**
-     * Killable so Stop terminates a long-running script or a REPL waiting on input, rather than
-     * detaching from it. Subclasses that need to watch the process override this.
-     */
+    /** Killable, so that Stop ends a long script or a REPL that waits for input. */
     protected open fun createProcessHandler(commandLine: GeneralCommandLine): ProcessHandler =
         KillableColoredProcessHandler(commandLine)
 
@@ -88,7 +76,7 @@ abstract class PhelCliRunConfiguration(
     }
 
     protected companion object {
-        // Field names are persisted in workspace.xml; changing one silently drops the saved value.
+        // Saved in workspace.xml: a changed name loses the stored value.
         const val WORKING_DIRECTORY_FIELD = "WORKING_DIRECTORY"
     }
 }

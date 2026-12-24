@@ -4,13 +4,6 @@ import com.intellij.refactoring.util.CommonRefactoringUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.refactoring.extract.PhelExtractFunctionHandler
 
-/**
- * Extract Function.
- *
- * The interesting part is the **parameter list**, which is derived rather than asked for: the locals
- * the expression uses but does not bind become its parameters, and everything else it references —
- * globals, stdlib, required names — resolves the same from the new function's position.
- */
 class PhelExtractFunctionTest : PhelIntegrationTestCase() {
 
     private val handler = PhelExtractFunctionHandler()
@@ -23,16 +16,12 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         return myFixture.editor.document.text
     }
 
-    // ---- the parameter list ----
-
-    /** Nothing local is used, so the function takes nothing. */
     fun testTakesNoParametersWhenTheExpressionIsSelfContained() {
         val extracted = extracted("(ns app\\m)\n(defn f [] <selection>(* 2 3)</selection>)\n")
 
         assertEquals("(ns app\\m)\n(defn extracted []\n  (* 2 3))\n\n(defn f [] (extracted))\n", extracted)
     }
 
-    /** A parameter of the enclosing function is a local the expression does not bind. */
     fun testTakesAnEnclosingParameterAsAParameter() {
         val extracted = extracted("(ns app\\m)\n(defn f [n] <selection>(* n 2)</selection>)\n")
 
@@ -45,14 +34,12 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertEquals("(ns app\\m)\n(defn extracted [a]\n  (+ a 2))\n\n(defn f [] (let [a 1] (extracted a)))\n", extracted)
     }
 
-    /** In first-appearance order, so the signature reads like the expression does. */
     fun testTakesSeveralLocalsInTheOrderTheyAppear() {
         val extracted = extracted("(ns app\\m)\n(defn f [a b] <selection>(+ b a)</selection>)\n")
 
         assertEquals("(ns app\\m)\n(defn extracted [b a]\n  (+ b a))\n\n(defn f [a b] (extracted b a))\n", extracted)
     }
 
-    /** A name bound *inside* the selection travels with it and is not passed in. */
     fun testDoesNotTakeALetBoundInsideTheSelection() {
         val extracted = extracted("(ns app\\m)\n(defn f [] <selection>(let [a 1] (+ a 2))</selection>)\n")
 
@@ -75,7 +62,6 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.m)\n(defn extracted [x]\n  (+ x ((fn [x] x) 1)))\n\n(defn f [x] (extracted x))\n", extracted)
     }
 
-    /** The value of the inner `x` reads the outer one. */
     fun testTakesALocalThatTheSelectionBindsAgainFromItsOwnValue() {
         val extracted = extracted("(ns app.m)\n(defn f [x] <selection>(let [x (+ x 1)] x)</selection>)\n")
 
@@ -110,25 +96,19 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** A stdlib call resolves from anywhere; passing it in would be nonsense. */
     fun testDoesNotTakeStdlibNamesAsParameters() {
         val extracted = extracted("(ns app\\m)\n(defn f [xs] <selection>(map inc xs)</selection>)\n")
 
         assertEquals("(ns app\\m)\n(defn extracted [xs]\n  (map inc xs))\n\n(defn f [xs] (extracted xs))\n", extracted)
     }
 
-    /** So does another top-level definition in the same file. */
     fun testDoesNotTakeATopLevelDefinitionAsAParameter() {
         val extracted = extracted("(ns app\\m)\n(defn helper [] 1)\n(defn f [] <selection>(+ (helper) 2)</selection>)\n")
 
         assertTrue("helper must not become a parameter: $extracted", extracted.contains("(defn extracted []"))
     }
 
-    /**
-     * `^atom` names a type; the `atom` binding outside the selection is not what it reads. Only the
-     * signature and the call are asserted: the extracted body goes through Reformat, which currently puts
-     * a space after every reader prefix (`^ atom`), a formatter issue of its own.
-     */
+    /** `^atom` names a type, not the `atom` binding outside the selection. */
     fun testDoesNotTakeATypeTagAsAParameter() {
         val extracted = extracted("(ns app\\m)\n(defn f [] (let [atom 1] <selection>(fn [^atom x] x)</selection>))\n")
 
@@ -136,10 +116,7 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertTrue(extracted, extracted.endsWith("(defn f [] (let [atom 1] (extracted)))\n"))
     }
 
-    /**
-     * `^vector` on the argument vector is the function's return type (upstream's spelling), which wraps the
-     * vector in a metadata form. The parameters inside it are still locals of the selection.
-     */
+    /** `^vector` on the argument vector wraps it in a metadata form; the parameters in it are still locals. */
     fun testTakesAParameterOfAFunctionWithATaggedArgumentVector() {
         val extracted = extracted("(ns app\\m)\n(defn f ^vector [x] <selection>(conj [] x)</selection>)\n")
 
@@ -147,9 +124,6 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertTrue(extracted, extracted.endsWith("(defn f ^vector [x] (extracted x))\n"))
     }
 
-    // ---- placement ----
-
-    /** Immediately above the form it came from, which is where a reader looks for it. */
     fun testPlacesTheNewFunctionAboveItsOrigin() {
         val extracted = extracted("(ns app\\m)\n(defn first-fn [] 1)\n(defn f [n] <selection>(* n 2)</selection>)\n")
 
@@ -165,23 +139,18 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertTrue("expected a fresh name: $extracted", extracted.contains("(defn extracted2 [n]"))
     }
 
-    // ---- declining ----
-
     fun testDeclinesABareSymbol() =
         assertDeclined("(defn f [n] (+ n <selection>n</selection>))", "Select an expression to extract into a function.")
 
-    /** A whole top-level form is already a function; there is nothing to lift it out of. */
     fun testDeclinesAWholeTopLevelForm() =
         assertDeclined("<selection>(defn f [] 1)</selection>", "This expression is already a top-level form.")
 
-    /** `%` means nothing in a `defn`. */
     fun testDeclinesAnExpressionThatUsesAnArgumentOfAShortFunction() =
         assertDeclined(
             "(defn f [xs] (map #(+ 1 <selection>(* % 2)</selection>) xs))",
             "This expression uses an argument of the #(...) around it.",
         )
 
-    /** Outside of a `#(...)` it is the remainder function. */
     fun testExtractsACallOfTheRemainderFunction() {
         val extracted = extracted("(ns app.m)\n(defn f [n] (if (= 0 <selection>(% n 2)</selection>) 1 2))\n")
 
@@ -206,7 +175,6 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.m)\n(defn extracted [xs]\n  (map #(* % 2) xs))\n\n(defn f [xs] (extracted xs))\n", extracted)
     }
 
-    /** In a function of its own, the `recur` would start that function again. */
     fun testDeclinesAnExpressionThatJumpsOutOfItself() =
         assertDeclined(
             "(defn f [i] (if (< i 3) <selection>(recur (inc i))</selection> i))",

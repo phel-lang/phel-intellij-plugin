@@ -7,25 +7,15 @@ import org.phellang.inspection.PhelUnusedPrivateDefinitionInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The three "never used" inspections.
- *
- * All three ship at WEAK WARNING because a false report here is worse than a missed one: it teaches
- * the user to ignore the plugin. The silent cases below outnumber the reported ones for that reason.
- */
 class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
     private fun inspect(tool: LocalInspectionTool, source: String): List<String> {
-        // Does not prime the project index: everything here resolves from the file's own PSI. Since
-        // #271 the index is cleared between classes, so this is no longer load-bearing for isolation.
         val file = myFixture.configureByText("u${fileIndex++}.phel", source) as PhelFile
 
         return problemsIn(file, tool).map { it.descriptionTemplate }
     }
-
-    // ---- unused private definitions ----
 
     private fun privateDefinitions(source: String) = inspect(PhelUnusedPrivateDefinitionInspection(), source)
 
@@ -39,7 +29,7 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn- helper [x] (* x 2))\n(defn run [] (helper 1))\n"))
     }
 
-    /** Each definition's name is another symbol spelling the other's, which counts as a use, as it always has. */
+    /** Each definition's name is another symbol spelling the other's, which counts as a use. */
     fun testDoesNotReportAPrivateDefinitionDeclaredTwice() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(def- x 1)\n(def- x 2)\n"))
     }
@@ -52,8 +42,7 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
     }
 
     /**
-     * A return tag on the name, upstream's own spelling (`docs/examples/04_functions-recursion.phel`). The name
-     * is `shout`, not the tag in front of it, so the call counts and nothing is reported.
+     * A return tag on the name, as in phel-lang's `docs/examples/04_functions-recursion.phel`: the name is `shout`.
      */
     fun testDoesNotReportACalledPrivateDefinitionWhoseNameCarriesATag() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn- ^string shout [^string m] (str m \"!\"))\n(defn run [] (shout \"hi\"))\n"))
@@ -65,7 +54,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Private definition 'shout' is never used."), problems)
     }
 
-    /** A public definition may be called from another namespace, so its own file cannot judge it. */
     fun testDoesNotReportAPublicDefinition() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn helper [x] (* x 2))\n"))
     }
@@ -76,7 +64,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Private definition 'limit' is never used."), problems)
     }
 
-    /** Reporting a recursive helper as unused would be wrong more often than the reverse. */
     fun testDoesNotReportARecursivePrivateDefinition() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn- countdown [n] (if (zero? n) 0 (countdown (dec n))))\n"))
     }
@@ -84,8 +71,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
     fun testDoesNotReportANestedDefinition() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn run [] (let [helper 1] helper))\n"))
     }
-
-    // ---- unused parameters ----
 
     private fun parameters(source: String) = inspect(PhelUnusedParameterInspection(), source)
 
@@ -139,7 +124,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Parameter 'y' is never used."), problems)
     }
 
-    /** No body means nothing reads anything; every parameter would otherwise look unused. */
     fun testDoesNotReportWhenThereIsNoBody() {
         assertEmpty(parameters("(defn greet [name])\n"))
     }
@@ -164,8 +148,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         )
     }
 
-    // ---- unused imports, now an inspection rather than an annotation ----
-
     private fun imports(source: String) = inspect(PhelUnusedImportInspection(), source)
 
     fun testReportsAnUnusedImport() {
@@ -178,7 +160,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEmpty(imports("(ns app\\a\n  (:require phel\\str))\n(str/join \", \" [1 2])\n"))
     }
 
-    /** A namespace-shaped symbol in ordinary code is not an import. */
     fun testDoesNotReportOutsideTheNamespaceDeclaration() {
         assertEmpty(imports("(ns app\\a)\n(println \"phel\\str\")\n"))
     }

@@ -5,11 +5,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Ground-truth checks that go-to-declaration on a symbol bound by a let-like form
- * resolves to its binding. Covers `when-let`, whose bindings previously failed to
- * resolve because the resolver's binding-form list omitted it.
- */
 class PhelLocalBindingReferenceTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -47,14 +42,12 @@ class PhelLocalBindingReferenceTest : PhelIntegrationTestCase() {
     }
 
     private fun assertResolvesToBinding(body: String, usageMarker: String, bindingMarker: String, last: Boolean = false) {
-        // Unique path per class: the shared test project does not reliably clean files
-        // between classes, so a shared path (src/main.phel) lets stale content leak in.
+        // One path per test: files stay in the shared light project.
         val file = myFixture.addFileToProject("src/local_binding_test${fileIndex++}.phel", "(ns app\\main)\n(defn f []\n  $body)\n")
         val phelFile = PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
         val text = phelFile.text
 
-        // Resolve at the symbol used in the body (the word after the last space in the marker,
-        // e.g. the `foo` in `(println foo)`), or after a parenthesis when it is called.
+        // The word after the last space of the marker, or after its parenthesis: `foo` in `(println foo)`.
         val resolveOffset = text.indexOf(usageMarker) + usageMarker.indexOfLast { it in " (" } + 1
         val resolved = phelFile.findReferenceAt(resolveOffset)?.resolve()
 
@@ -99,7 +92,6 @@ class PhelLocalBindingReferenceTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** The innermost one counts, whether a `let` or a function binds it. */
     fun testAnInnerBindingHidesAnOuterOne() {
         assertResolvesToBinding("(fn [x] (let [x 1] (println x)))", usageMarker = "println x", bindingMarker = "[x", last = true)
         assertResolvesToBinding("(let [y 1] (fn [y] (println y)))", usageMarker = "println y", bindingMarker = "[y", last = true)

@@ -6,23 +6,13 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * What go-to-definition treats as a definition.
- *
- * Both directions are load-bearing. `PhelDefinitionFinder` used to fall back onto the SPECIAL_FORMS
- * and MACROS completion priorities, which are *ranking* buckets holding `do`, `try`, `throw`,
- * `when`, `cond`, `and`, `or` and `->` — so a bare symbol argued to one of those registered as a
- * definition of itself, and navigation landed on an arbitrary usage. Narrowing the gate has to keep
- * every real definition form resolving, which is why the first test enumerates all of them.
- */
+/** `do`, `when`, `->` and the like share a completion priority with `def` forms, and define nothing. */
 class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    /** The line the last occurrence of [needle] resolves to, or null when it resolves nowhere. */
     private fun resolvedLineOf(text: String, needle: String): Int? {
-        // A fresh file per call: reusing one name across configureByText leaves a later file with
-        // empty PSI, which reads as "unresolved" and would pass or fail for the wrong reason.
+        // One file name per call: reusing a name across configureByText calls leaves the later file with empty PSI.
         myFixture.configureByText("r${fileIndex++}.phel", text)
 
         val reference = myFixture.file.findReferenceAt(myFixture.file.text.lastIndexOf(needle)) ?: return null
@@ -56,11 +46,7 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /**
-     * `defonce` is the one that needed the named set rather than the fallback: the generated
-     * registry classifies it CORE_FUNCTIONS while every other `def*` form is MACROS, so neither
-     * the hand-written list nor the priority fallback reached it.
-     */
+    /** The registry ranks `defonce` as CORE_FUNCTIONS, unlike the other `def` forms. */
     fun testDefonceResolves() {
         val line = resolvedLineOf("(ns my\\app)\n(defonce cached 1)\n(defn user [] (cached))", "cached")
 
@@ -75,14 +61,12 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** Narrowing the definition gate must not disturb the scope-based resolvers beside it. */
     fun testLocalAndSameFileResolutionAreUnaffected() {
         assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn f [prm] (prm))", "prm"))
         assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn f [] (let [lb 1] (lb)))", "lb"))
         assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn helper [] 1)\n(defn g [] (helper))", "helper"))
     }
 
-    /** The functions a type defines, which lead to the name they come from. */
     fun testFunctionsOfATypeResolve() {
         val cases = listOf(
             "(defrecord Person [name])" to "->Person",

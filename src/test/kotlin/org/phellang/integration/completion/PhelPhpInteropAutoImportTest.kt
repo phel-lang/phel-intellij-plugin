@@ -4,12 +4,7 @@ import com.intellij.psi.PsiManager
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * `php/` is the PHP interop prefix the compiler understands directly, not a namespace: there is no
- * `phel.php` to require. Completing a `php/` name used to auto-import `(:require phel.php)`, which
- * the namespace validator then flagged as non-existent, so a correct completion produced a broken
- * file and an error on hover.
- */
+/** `php/` is the compiler's interop prefix: there is no `phel.php` to require. */
 class PhelPhpInteropAutoImportTest : PhelIntegrationTestCase() {
 
     fun testCompletingPhpNativeFunctionAddsNoRequire() {
@@ -32,7 +27,6 @@ class PhelPhpInteropAutoImportTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.main)\n(/ 6 3)\n", currentText())
     }
 
-    /** Control: the guard must exempt `php` only, leaving real namespaces auto-importing. */
     fun testCompletingRealNamespaceStillImports() {
         myFixture.configureByText("php_interop_positive.phel", "(ns app\\main)\n(json/enco<caret>\n")
         myFixture.completeBasic()

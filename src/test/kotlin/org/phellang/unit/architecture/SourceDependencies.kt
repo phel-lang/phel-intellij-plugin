@@ -3,11 +3,9 @@ package org.phellang.unit.architecture
 import java.io.File
 
 /**
- * Which hand-written source file depends on which, read from the text of the files under [root].
- *
- * A file depends on what it imports, and on what it names of its own package. A type that is only
- * inferred is written nowhere, so that dependency is not seen. Generated code is left out: the PSI types
- * refer to each other by design, and share the package `language.psi` with the code built on them.
+ * Which hand-written file under [root] depends on which: what it imports and what it names of its own package.
+ * A type that is only inferred is not seen. Generated code is left out: its PSI types share `language.psi` with
+ * the code built on them.
  */
 internal class SourceDependencies(root: File) {
 
@@ -39,11 +37,10 @@ internal class SourceDependencies(root: File) {
         return (imported + namedBy(file, file.packageName)).toSet() - file
     }
 
-    /** The files of [packageName] with a declaration that [file] names. */
     private fun namedBy(file: SourceFile, packageName: String): List<SourceFile> =
         files.filter { it.packageName == packageName && it.visible.any(file.words::contains) }
 
-    /** The files that declare [name], which may be a member of a type: `a.b.Type.member`. */
+    /** [name] may be a member of a type: `a.b.Type.member`. */
     private fun ownersOf(name: String): List<SourceFile> = generateSequence(name) { it.substringBeforeLast('.', "") }
         .takeWhile { it.isNotEmpty() }
         .firstNotNullOfOrNull(owners::get)

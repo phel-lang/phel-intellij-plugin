@@ -4,23 +4,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * CHANGELOG.md is the single source of the draft release notes and the Marketplace "What's new"
- * (`patchPluginXml` renders the current version's section into `<change-notes>`), so a defect in it
- * ships to users.
- *
- * The 1.1.0 section carried ten entries twice: #262 reordered the Added block and left the
- * pre-reorder copies behind. Nothing caught it, and it stayed invisible until `patchChangelog` —
- * which deduplicates on rewrite — appeared to be "losing" entries at release time.
- *
- * A plain file scan, no platform fixture, mirroring ArchitectureBoundaryTest and
- * InspectionDescriptionsTest.
- */
+/** `patchPluginXml` publishes CHANGELOG.md to the Marketplace, and `patchChangelog` drops duplicate entries. */
 class ChangelogIntegrityTest {
 
     private val changelog = File("CHANGELOG.md")
 
-    /** One logical entry per bullet, continuation lines folded in, keyed by the version heading. */
     private fun entriesByVersion(): Map<String, List<String>> {
         val byVersion = linkedMapOf<String, MutableList<String>>()
         var version = "(preamble)"
@@ -70,7 +58,7 @@ class ChangelogIntegrityTest {
         val byVersion = entriesByVersion().filterKeys { it.startsWith("[") }
 
         assertTrue(byVersion.isNotEmpty(), "expected version sections in CHANGELOG.md")
-        // Unreleased is legitimately empty between releases; every published version is not.
+        // Unreleased is empty between releases.
         val empty = byVersion.filterKeys { !it.startsWith("[Unreleased]") }.filterValues { it.isEmpty() }
         assertTrue(empty.isEmpty(), "released versions with no entries: ${empty.keys}")
     }

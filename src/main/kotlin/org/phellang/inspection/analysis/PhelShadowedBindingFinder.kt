@@ -13,10 +13,8 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 /** Finds bindings that reuse a name already bound by an enclosing form. */
 internal object PhelShadowedBindingFinder {
 
-    /** The binding targets of [list] that shadow an outer binding, in source order. */
+    /** In source order. */
     fun shadowedBindings(list: PhelList): List<PhelSymbol> {
-        // activeForms, not forms: a `#_`-discarded form must not shift the head/binding-vector reads
-        // or the name/value pairing inside the binding vector.
         val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return emptyList()
 
@@ -32,10 +30,9 @@ internal object PhelShadowedBindingFinder {
     private fun declaredNames(bindingVector: PhelVec): List<PhelSymbol> =
         PhelDestructuringAnalyzer.letBoundSymbols(bindingVector).filter { isReportable(it.text) }
 
-    /** `_` is a deliberate discard and `&` introduces a rest parameter; neither is a real shadow. */
+    /** `_` discards a value, and `&` introduces a rest parameter. */
     private fun isReportable(name: String): Boolean = name != "_" && !name.startsWith("&")
 
-    /** The nearest enclosing binding or parameter that already uses [name], or null. */
     private fun findOuterBinding(innerForm: PhelList, name: String): PsiElement? {
         var current: PsiElement? = innerForm.parent
 

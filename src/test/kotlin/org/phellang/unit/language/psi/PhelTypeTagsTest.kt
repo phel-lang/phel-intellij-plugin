@@ -11,7 +11,7 @@ import org.phellang.language.psi.PhelTypeTags.Member
 
 class PhelTypeTagsTest {
 
-    /** Phel 0.53.0's `TagResolver::TYPE_ALIASES`, the one table the compiler reads the short tags from. */
+    /** Phel 0.53.0's `TagResolver::TYPE_ALIASES`, the table the compiler reads the short tags from. */
     @Test
     fun `the seven value aliases name the classes Phel backs them with`() {
         assertEquals(

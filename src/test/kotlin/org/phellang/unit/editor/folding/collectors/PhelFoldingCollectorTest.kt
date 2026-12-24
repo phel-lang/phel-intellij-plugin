@@ -95,7 +95,7 @@ class PhelFoldingCollectorTest {
     @Test
     fun `collectFoldingDescriptors should not collect descriptor for short ranges`() {
         val mockList = mock(PhelList::class.java)
-        val mockNode = createMockNode(mockList, TextRange(0, 10)) // Below minimum length
+        val mockNode = createMockNode(mockList, TextRange(0, 10))
         `when`(mockNode.getChildren(null)).thenReturn(emptyArray())
 
         `when`(mockDocument.getLineNumber(0)).thenReturn(0)
@@ -119,12 +119,12 @@ class PhelFoldingCollectorTest {
 
         `when`(mockDocument.getLineNumber(anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
-            offset / 25 // Simple line calculation
+            offset / 25
         }
 
         val result = collector.collectFoldingDescriptors(parentNode, mockDocument)
 
-        assertEquals(2, result.size) // Both parent and child should be collected
+        assertEquals(2, result.size)
 
         val ranges = result.map { it.range }
         assertTrue(ranges.contains(TextRange(0, 100)))
@@ -147,12 +147,12 @@ class PhelFoldingCollectorTest {
 
         `when`(mockDocument.getLineNumber(anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
-            offset / 30 // Simple line calculation
+            offset / 30
         }
 
         val result = collector.collectFoldingDescriptors(parentNode, mockDocument)
 
-        assertEquals(3, result.size) // All elements should be collected
+        assertEquals(3, result.size)
 
         val placeholders = result.map { it.placeholderText }
         assertTrue(placeholders.contains("(...)"))
@@ -191,12 +191,12 @@ class PhelFoldingCollectorTest {
 
         `when`(mockDocument.getLineNumber(anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
-            offset / 20 // Simple line calculation
+            offset / 20
         }
 
         val result = collector.collectFoldingDescriptors(level1Node, mockDocument)
 
-        assertEquals(3, result.size) // All three levels should be collected
+        assertEquals(3, result.size)
 
         val ranges = result.map { it.range }
         assertTrue(ranges.contains(TextRange(0, 100)))
@@ -208,7 +208,6 @@ class PhelFoldingCollectorTest {
         val node = mock(ASTNode::class.java)
         `when`(node.psi).thenReturn(psiElement)
 
-        // Mock the textRange property and node property for PSI elements
         when (psiElement) {
             is PhelList -> {
                 `when`(psiElement.textRange).thenReturn(textRange)

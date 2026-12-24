@@ -4,7 +4,7 @@ import com.intellij.codeInsight.template.TemplateActionContext
 import com.intellij.codeInsight.template.TemplateContextType
 import org.phellang.language.psi.files.PhelFile
 
-/** Scopes the bundled live templates to Phel files, so they are not offered everywhere else. */
+/** Offers the bundled live templates in Phel files only. */
 class PhelTemplateContextType : TemplateContextType("Phel") {
 
     override fun isInContext(templateActionContext: TemplateActionContext): Boolean =

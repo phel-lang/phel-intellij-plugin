@@ -3,8 +3,8 @@ package org.phellang.language.psi
 /**
  * What PHP's regex engine rejects in the pattern of a `#"..."` literal, which Phel compiles as it reads it (`PHEL120`).
  *
- * It knows the mistakes that are always wrong. A pattern with a construct it does not follow, such as `\Q...\E` or
- * `(?x)`, is taken for valid.
+ * Only mistakes that are always wrong are found. A pattern with a construct this does not follow, such as `\Q...\E` or
+ * `(?x)`, counts as valid.
  */
 object PhelRegexSyntax {
 

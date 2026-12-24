@@ -3,15 +3,9 @@ package org.phellang.editor.format.blocks
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import org.phellang.language.infrastructure.PhelLanguage
 
-/**
- * The configurable part of the built-in formatter, resolved once per format request.
- *
- * These were constants inside the block, which meant the Code Style page could show a value the
- * formatter then ignored — the page offered only indentation precisely because nothing else was
- * wired to it.
- */
+/** The Code Style settings that the built-in formatter reads. */
 data class PhelFormattingRules(
-    /** Consecutive blank lines kept rather than collapsed. */
+    /** How many blank lines in a row are kept. */
     val keepBlankLines: Int,
     /** Blank lines forced between two top-level forms. Zero leaves the author's spacing alone. */
     val blankLinesBetweenTopLevelForms: Int,

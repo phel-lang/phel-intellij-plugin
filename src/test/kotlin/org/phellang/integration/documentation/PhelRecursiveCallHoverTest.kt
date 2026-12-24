@@ -8,13 +8,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * What hover says about a call to a function defined in the same file.
- *
- * `isLocalBindingOrReference` counts a same-file function reference as local, so the recursive
- * `factorial` in `(* n (factorial (dec n)))` took the local-symbol path and was described as a
- * "Function Argument" — hiding the very docstring the user hovered for.
- */
 class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
 
     private val indexed = mutableListOf<VirtualFile>()
@@ -29,7 +22,7 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
             (* n (factorial (dec n)))))
     """.trimIndent()
 
-    /** Removes what this class indexed: the light project is shared, and a later class scans it. */
+    /** The light project is shared, and a later class scans what this one indexed. */
     override fun tearDown() {
         try {
             val index = project.getServiceIfCreated(PhelProjectSymbolIndex::class.java)
@@ -80,7 +73,6 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
         assertTrue("expected the file's own docstring, got: $doc", doc.contains("Updates x."))
     }
 
-    /** The narrowing must not swallow real parameters. */
     fun testParameterStillReadsAsAnArgument() {
         val doc = hoverAtLast(factorial, "n 1")
 

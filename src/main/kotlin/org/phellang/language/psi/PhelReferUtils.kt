@@ -19,16 +19,14 @@ object PhelReferUtils {
 
         if (PhelPsiUtils.asKeyword(forms[0])?.text != ":require") return null
 
-        // One clause can require several namespaces, so the one that owns this vector is asked for.
-        // The clause's first namespace symbol is what this used to take: in
-        // `(:require app.util :as u lib.util :refer [count])` it checked `count` against `app.util`.
+        // One clause can require several namespaces, so ask for the one that owns this vector.
         return PhelRequireClauseAnalyzer.namespaceReferringWith(requireForm, containingVec)
     }
 
     fun getAlreadyReferredSymbols(element: PsiElement): Set<String> =
         symbolsBeside(element).map { it.text }.toSet()
 
-    /** True when [symbol] is in the `:refer` list before. One that `#_` discards is no name of the list. */
+    /** True when an earlier entry of the `:refer` vector has the same name. What `#_` discards is no entry. */
     fun isDuplicateInReferVector(symbol: PhelSymbol): Boolean {
         val symbols = symbolsBeside(symbol)
 

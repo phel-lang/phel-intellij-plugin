@@ -229,7 +229,6 @@ class ApiGeneratorIntegrationTest {
             generator.generate(functions)
 
             val content = File(tempDir, "registerJsonFunctions.kt").readText()
-            // Count PhelFunction occurrences
             val phelFunctionCount = content.split("PhelFunction(").size - 1
             assertEquals(2, phelFunctionCount)
         }

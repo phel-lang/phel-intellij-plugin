@@ -4,10 +4,8 @@ import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.inspection.PhelInvalidFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** Every source here was run through the released Phel 1.0.0, which rejects or accepts it the same way. */
 class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
 
-    /** What is reported in [source], as `text: message`. */
     private fun errors(source: String): List<String> {
         myFixture.enableInspections(PhelInvalidFormInspection())
         myFixture.configureByText("forms.phel", "(ns app.m)\n$source\n")
@@ -346,7 +344,6 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
         assertAccepted("(cond-> 1 true inc)", "(cond->> 1)", "(-> 1 (cond-> true inc))", "(cond-> 1 (cond-> true false nil) inc)")
     }
 
-    /** `(-> x (case 1 :a 2 :a))` puts `x` in front of the constants, so what is written is one form short. */
     fun testAFormCompletedByAThreadingMacroIsNotMiscounted() {
         assertAccepted("(-> 3 (case 1 :a 2 :a 3 :b))", "(cond-> 3 true (case 1 :a 2 :a 3 :b))", "(some-> 3 (case 1 :a 2 :a 3 :b))")
         assertReported("1: [PHEL005] Duplicate case constant: 1", "(-> (case 5 1 :a 1 :b) inc)")

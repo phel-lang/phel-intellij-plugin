@@ -21,11 +21,7 @@ class PhelRunConfigurationEditor(project: Project) :
         )
     }
 
-    /**
-     * The platform's own program-arguments component: a single line that expands, parsing and
-     * quoting with the same [com.intellij.util.execution.ParametersListUtil] encoding the
-     * configuration stores, so what is typed and what is stored cannot diverge.
-     */
+    /** Parses and quotes with the same encoding as [PhelRunConfiguration.programArguments]. */
     private val programArgumentsField = RawCommandLineEditor()
 
     override fun resetEditorFrom(configuration: PhelRunConfiguration) {

@@ -141,9 +141,7 @@ internal object PhelFunctionRenderer {
 
     fun render(apiFunction: ApiFunction): String {
         val priority = PriorityRules.determinePriority(apiFunction)
-        // Join every arity (newline-separated) so multi-arity fns like `conj` keep all
-        // their shapes: the arity-mismatch inspection parses these via PhelArity.parseAll,
-        // and the documentation provider renders the newlines as <br />.
+        // One line per arity: the arity inspection and the documentation popup rely on it.
         val signature = apiFunction.signatures.joinToString("\n")
         val tailText = TailTextGenerator.generate(apiFunction.description)
         val summary = MarkdownToHtmlTransformer.transform(apiFunction.description)

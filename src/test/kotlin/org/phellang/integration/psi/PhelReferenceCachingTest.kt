@@ -7,17 +7,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Resolution is cached, and the caching is invalidated by editing.
- *
- * Resolving one symbol walks local scope, the file's definitions, the project index, vendor
- * `phel/core` and the PHP index — around 1.3 ms each, paid by the annotator, the inspections and the
- * documentation provider on every highlighting pass. It now goes through `ResolveCache`.
- *
- * That only works because `getReference()` hands back the *same* reference instance each time:
- * `ResolveCache` keys on the reference, so rebuilding one per call left the cache permanently cold.
- * Both halves are pinned here, since either alone silently restores the original cost.
- */
+/** `ResolveCache` keys on the reference instance, so `getReference()` must return the same one every time. */
 class PhelReferenceCachingTest : PhelIntegrationTestCase() {
 
     private fun symbolNamed(file: PhelFile, name: String): PhelSymbol =
@@ -45,10 +35,6 @@ class PhelReferenceCachingTest : PhelIntegrationTestCase() {
         assertSame(first, second)
     }
 
-    /**
-     * The cache must not outlive the PSI it describes. Renaming the definition has to make the usage
-     * stop resolving to it, or a stale target survives every later edit.
-     */
     fun testEditingInvalidatesTheCachedResolution() {
         val file = myFixture.configureByText(
             "invalidate.phel", "(ns app\\invalidate)\n(defn helper [x] x)\n(defn caller [] (helper 1))\n"

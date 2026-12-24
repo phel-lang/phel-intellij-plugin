@@ -28,8 +28,7 @@ data class DocumentationInfo(
 ) {
     fun toHtml(signature: String): String = buildString {
         append("<br />")
-        // Multi-arity signatures are newline-separated (see KotlinCodeGenerator); render each
-        // arity on its own line, mirroring the project-symbol popup (PhelDocHtml.projectSymbol).
+        // One line per arity.
         signature.takeIf(String::isNotBlank)
             ?.let { append("<code>${it.replace("\n", "<br />")}</code><br /><br />") }
         deprecation?.let { appendDeprecationNotice(it) }
@@ -53,15 +52,11 @@ data class DocumentationInfo(
 }
 
 /**
- * This class consolidates all information needed for both:
- * - **Code Completion**: suggestions while typing (Ctrl+Space)
- * - **Quick Documentation**: hover/popup documentation (Ctrl+Q / F1)
+ * A function of the standard library or of PHP, for completion and hover.
  *
- * @property namespace The Phel namespace this function belongs to (e.g., "core", "string")
- * @property name The function name, bare for core (e.g., "map", "string/join")
- * @property signature The function signature in Phel syntax (e.g., "(map f xs)")
- * @property completion Data for the Code Completion popup
- * @property documentation Data for the Quick Documentation popup
+ * @property namespace as `api.json` names it: `core`, `string`
+ * @property name bare for core: `map`, but `string/join`
+ * @property signature `(map f xs)`, one line per arity, or empty for what is no call
  */
 data class PhelFunction(
     val namespace: String,
@@ -73,24 +68,13 @@ data class PhelFunction(
     val isDeprecated: Boolean
         get() = documentation.deprecation != null
 
-    /**
-     * The call shapes [signature] spells, parsed on first use and kept: inlay hints and the arity
-     * inspection ask for them at every call site on every highlighting pass.
-     */
+    /** Lazy, as inlay hints and the arity inspection ask for it at every call. */
     val arities: List<PhelArity> by lazy { PhelArity.parseAll(signature) }
 
     /**
-     * True when this can only ever *head* a form — a macro or a special form, never a value.
+     * True for a macro or a special form, which cannot be passed as a value: `(map if xs)` does not compile.
      *
-     * `(map inc xs)` is fine because `inc` is a function, but `(map if xs)` and `(println let)` are
-     * not expressible: macros are expanded at compile time and special forms are not first-class.
-     *
-     * Read off the completion priority, which is sound here only because of how the generator
-     * assigns it. `meta.macro` from `api.json` — Phel's own flag — is consulted before any name
-     * list, so [PhelCompletionPriority.MACROS] holds exactly the macros;
-     * [PhelCompletionPriority.SPECIAL_FORMS] is a curated list of genuine special forms.
-     * `CONTROL_FLOW` is deliberately *not* included: it is a ranking bucket holding `if`, `foreach`
-     * and `not`, and `not` is an ordinary function that `(map not xs)` may legitimately pass.
+     * `CONTROL_FLOW` does not count as a whole: it also holds `not`, an ordinary function.
      */
     val isCallOnly: Boolean
         get() = completion.priority == PhelCompletionPriority.MACROS ||
@@ -100,7 +84,6 @@ data class PhelFunction(
     fun toHtmlDocumentation(): String = documentation.toHtml(signature)
 
     private companion object {
-        /** The two CONTROL_FLOW members that are real special forms rather than functions. */
         val CALL_ONLY_CONTROL_FLOW = setOf("if", "foreach")
     }
 }

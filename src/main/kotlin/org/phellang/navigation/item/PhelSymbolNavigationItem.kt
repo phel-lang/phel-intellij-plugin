@@ -8,13 +8,7 @@ import org.phellang.language.infrastructure.PhelIcons
 import org.phellang.registry.PhelProjectSymbol
 import javax.swing.Icon
 
-/**
- * One row in the Go to Symbol popup, backed by an indexed project symbol.
- *
- * Deliberately not a PSI element: the index stores a file and an offset, and resolving every
- * candidate to PSI just to populate the list would parse every Phel file in the project on each
- * keystroke. Navigation resolves the offset only when a row is actually chosen.
- */
+/** A row of the Go to Symbol popup. Holds a file and an offset, not PSI, so that filling the list parses no file. */
 class PhelSymbolNavigationItem(
     private val project: Project,
     private val symbol: PhelProjectSymbol,
@@ -39,7 +33,7 @@ class PhelSymbolNavigationItem(
 
         override fun getPresentableText(): String = symbol.name
 
-        /** The namespace, so two definitions sharing a name can be told apart in the popup. */
+        /** Tells two definitions of the same name apart. */
         override fun getLocationString(): String = symbol.namespace
 
         override fun getIcon(unused: Boolean): Icon = PhelIcons.FILE

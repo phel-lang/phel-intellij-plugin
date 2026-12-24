@@ -6,12 +6,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 
-/**
- * Wraps the selected forms in a bracket pair.
- *
- * Distinct from the paredit wrap actions, which take the single form at the caret. This works on a
- * selection spanning several forms, which is what Surround With is for.
- */
+/** Wraps one or more selected forms in a bracket pair. */
 class PhelBracketSurrounder(
     private val open: String,
     private val close: String,
@@ -32,11 +27,11 @@ class PhelBracketSurrounder(
         val start = elements.first().textRange.startOffset
         val end = elements.last().textRange.endOffset
 
-        // End first: inserting at the start would shift the end offset out from under us.
+        // The end first: inserting at the start would move it.
         editor.document.insertString(end, close)
         editor.document.insertString(start, open)
 
-        // Caret just inside the new opening bracket, ready to type the head of the form.
+        // The caret goes behind the opening bracket, where the head of the form is typed.
         return TextRange.from(start + open.length, 0)
     }
 }

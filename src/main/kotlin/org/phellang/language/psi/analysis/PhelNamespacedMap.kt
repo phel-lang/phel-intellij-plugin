@@ -3,7 +3,7 @@ package org.phellang.language.psi.analysis
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelTypes
 
-/** `#:foo{:bar 1}`, which reads as `{:foo/bar 1}`. Phel 1.0.0 added it, as Clojure has it. */
+/** `#:foo{:bar 1}`, which reads as `{:foo/bar 1}`, since Phel 1.0.0. */
 object PhelNamespacedMap {
 
     /** The `foo` of `#:foo{...}`, or null for a plain map. */
@@ -11,8 +11,8 @@ object PhelNamespacedMap {
         map.node.findChildByType(PhelTypes.NS_MAP_PREFIX)?.text?.removePrefix("#:")
 
     /**
-     * How the key [text], a keyword or a symbol, reads in a map of [namespace]: one with no namespace takes it, the
-     * namespace `_` takes a key's own away, and any other stays. So does `::key`, whose namespace is the file's.
+     * How the key [text], a keyword or a symbol, reads in a map of [namespace]. A key without a namespace takes it,
+     * `_/key` loses its own, and any other keeps it. So does `::key`, whose namespace is the file's.
      */
     fun qualified(text: String, namespace: String?): String {
         if (namespace == null || text.startsWith("::")) return text

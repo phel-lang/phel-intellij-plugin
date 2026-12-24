@@ -10,11 +10,7 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.indexing.PhelFileChangeListener
 import org.phellang.indexing.PhelProjectSymbolIndex
 
-/**
- * VFS_CHANGES is an application-level topic, so the listener sees `.phel` events for files anywhere
- * on disk. Only files that belong to this project's content may feed its symbol index; a `.phel`
- * file elsewhere must not leak into completion or go-to-definition.
- */
+/** `VFS_CHANGES` covers the whole application: only files of this project's content may feed its index. */
 class PhelFileChangeListenerTest : PhelIntegrationTestCase() {
 
     private fun listener() = PhelFileChangeListener(project)
@@ -30,8 +26,7 @@ class PhelFileChangeListenerTest : PhelIntegrationTestCase() {
     }
 
     fun testPhelFileOutsideProjectContentIsExcluded() {
-        // Not attached to any content root — stands in for a .phel file in another project or a
-        // temp/scratch directory that VFS_CHANGES still delivers.
+        // Under no content root, like a file of another project or a scratch directory.
         val foreign = LightVirtualFile("foreign.phel", "(ns other)\n(defn bar [] 1)\n")
 
         assertFalse(read { listener().shouldIndex(foreign) })

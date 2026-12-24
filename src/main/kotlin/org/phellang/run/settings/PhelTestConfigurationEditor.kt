@@ -12,16 +12,9 @@ import javax.swing.JPanel
 class PhelTestConfigurationEditor(project: Project) :
     PhelWorkingDirectoryEditor<PhelTestConfiguration>(project, "Directory tests run in; defaults to the project root") {
 
-    /**
-     * Expandable, and encoded as a parameter list.
-     *
-     * Collapsed it is one line with quoting; expanded it is one path per line, which is how a path
-     * containing a space can be typed at all. The same pairing the platform's own program-argument
-     * fields use, so the quoting the configuration stores and the quoting shown here cannot diverge.
-     */
+    /** Quoted on one line, or one path per line when expanded. Same encoding as [PhelTestConfiguration.testPaths]. */
     private val pathsField = ExpandableTextField(ParametersListUtil::parse, ParametersListUtil::join)
 
-    /** Editable so a configuration created from a `deftest` gutter icon survives a trip through the dialog. */
     private val testNameField = JBTextField()
 
     override fun resetEditorFrom(configuration: PhelTestConfiguration) {

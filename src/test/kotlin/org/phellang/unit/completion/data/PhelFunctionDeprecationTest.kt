@@ -11,8 +11,6 @@ import org.phellang.registry.PhelFunctionRegistry
 
 class PhelFunctionDeprecationTest {
 
-    // Phel v0.50.0 removed every deprecated function from the stdlib, so the deprecation lookups
-    // are exercised against in-memory fixtures rather than whatever api.json ships this release.
     @BeforeEach
     fun installFixtures() {
         PhelFunctionRegistry.installTestFunctions(PhelDeprecatedFunctionFixtures.ALL)
@@ -28,13 +26,12 @@ class PhelFunctionDeprecationTest {
 
         @Test
         fun `should return true for deprecated functions`() {
-            // Installed fixtures, mirroring how these were generated while Phel still shipped them
             val deprecatedFunctions = listOf(
-                "put",     // core/put - deprecated in favor of assoc
-                "push",    // core/push - deprecated in favor of conj
-                "put-in",  // core/put-in - deprecated in favor of assoc-in
-                "unset",   // core/unset - deprecated in favor of dissoc
-                "unset-in" // core/unset-in - deprecated in favor of dissoc-in
+                "put",
+                "push",
+                "put-in",
+                "unset",
+                "unset-in"
             )
 
             deprecatedFunctions.forEach { name ->

@@ -12,9 +12,8 @@ internal object PhelBindingSites {
 
     private const val REST_MARKER = "&"
 
-    /** A vector that introduces names, and whether it pairs them with values. */
+    /** A vector that introduces names. [isLetLike] tells `[name value ...]` from a parameter vector. */
     data class BindingVector(val vector: PhelVec, val isLetLike: Boolean) {
-        /** The symbols the vector binds, in source order. */
         val boundSymbols: List<PhelSymbol>
             get() =
                 if (isLetLike) PhelDestructuringAnalyzer.letBoundSymbols(vector)
@@ -22,12 +21,8 @@ internal object PhelBindingSites {
     }
 
     /**
-     * True when [symbol] is declared in the parameter vector of a function-defining form, at any
-     * depth of destructuring: `x` in `(fn [x] …)`, `(fn [[x y]] …)` and `(fn [{x :x}] …)` alike.
-     *
-     * `&` is a marker rather than a name, so it is never *bound*; it still counts as being in the
-     * parameter vector unless [excludeSymbols] rules it out, which is how the variadic-marker
-     * highlighting finds it.
+     * True when [symbol] is declared in a function's parameter vector, at any depth: the `x` of `(fn [[x y]] ...)` is.
+     * So is the `&` in front of a rest parameter, unless [excludeSymbols] has it.
      */
     fun isFunctionParameter(symbol: PhelSymbol, excludeSymbols: Set<String>): Boolean {
         val text = symbol.text
@@ -40,13 +35,8 @@ internal object PhelBindingSites {
     }
 
     /**
-     * The innermost vector enclosing [element] that introduces names, or null when [element] is not
-     * inside one.
-     *
-     * A nested pattern is itself a vector, so the *nearest* `PhelVec` is the wrong one to ask: for
-     * `x` in `(fn [[x y]] …)` it is `[x y]`, which declares nothing on its own. The walk climbs
-     * until it reaches a vector that is a let-like form's binding vector or a function's parameter
-     * vector, passing through ordinary body vectors on the way.
+     * The innermost vector around [element] that introduces names, or null. The nearest vector can be a pattern in it:
+     * for the `x` of `(fn [[x y]] ...)` the result is `[[x y]]`.
      */
     fun enclosingBindingVector(element: PsiElement): BindingVector? {
         var vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java)
@@ -59,7 +49,7 @@ internal object PhelBindingSites {
         return null
     }
 
-    /** True when [symbol] is one of the names [vector] introduces: a declaration, not a read. */
+    /** True when [vector] introduces [symbol], false when [symbol] is only read in it. */
     fun declares(vector: BindingVector, symbol: PhelSymbol): Boolean = vector.boundSymbols.any { it === symbol }
 
     private fun classifyVector(vector: PhelVec): BindingVector? {

@@ -10,11 +10,8 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.navigation.PhelGotoSymbolContributor
 
 /**
- * Go to Symbol over the project index.
- *
- * The index is primed with `refreshFileFromPsi`: the FilenameIndex-driven discovery in `buildIndex`
- * finds nothing under the light test fixture, as [org.phellang.integration.registry.PhelProjectSymbolIndexBuildTest]
- * documents.
+ * The index is primed with `refreshFileFromPsi`: the `FilenameIndex` scan in `buildIndex` finds nothing
+ * under the light test fixture.
  */
 class PhelGotoSymbolContributorTest : PhelIntegrationTestCase() {
 
@@ -70,7 +67,6 @@ class PhelGotoSymbolContributorTest : PhelIntegrationTestCase() {
         assertEquals(expected, symbol.nameOffset)
     }
 
-    /** Two namespaces may define the same name; the popup has to show both, told apart by location. */
     fun testKeepsBothDefinitionsOfASharedName() {
         givenIndexed("src/dup-a.phel", "(ns app\\dupa)\n(defn dup-fn [] 1)\n")
         givenIndexed("src/dup-b.phel", "(ns app\\dupb)\n(defn dup-fn [] 2)\n")
@@ -90,14 +86,12 @@ class PhelGotoSymbolContributorTest : PhelIntegrationTestCase() {
         assertEmpty(itemsNamed("definitely-not-defined"))
     }
 
-    /** Private definitions are not indexed, so they must not surface in the popup either. */
     fun testOmitsPrivateDefinitions() {
         givenIndexed("src/privacy.phel", "(ns app\\privacy)\n(defn- privacy-hidden [] 1)\n(defn privacy-shown [] 2)\n")
 
         assertEquals(listOf("privacy-shown"), names().filter { it.startsWith("privacy-") })
     }
 
-    /** The name list is a set of names; the two definitions behind a shared one come from the lookup. */
     fun testListsASharedNameOnlyOnce() {
         givenIndexed("src/once-a.phel", "(ns app\\oncea)\n(defn once-fn [] 1)\n")
         givenIndexed("src/once-b.phel", "(ns app\\onceb)\n(defn once-fn [] 2)\n")

@@ -14,8 +14,6 @@ import javax.swing.Icon
 class PhelStructureViewElement(private val element: NavigatablePsiElement) :
     StructureViewTreeElement, SortableTreeElement {
 
-    // StructureViewTreeElement declares Object; narrowed here because the value is always the
-    // PSI element this node was built from.
     override fun getValue(): NavigatablePsiElement = element
 
     override fun navigate(requestFocus: Boolean) = element.navigate(requestFocus)
@@ -36,10 +34,8 @@ class PhelStructureViewElement(private val element: NavigatablePsiElement) :
         return PhelPsiUtils.activeForms(container)
             .filterIsInstance<PhelList>()
             .filter { PhelStructuralFormRecognizer.iconOf(it) != null && !PhelFormWalker.isInQuoteContext(it) }
-            // The generated PhelList interface only declares PsiElement, but every implementation
-            // descends from ASTWrapperPsiElement (PhelListImpl -> PhelListMixin -> ... ->
-            // PhelFormMixin), which is navigable. An unchecked cast rather than `as?`: if that ever
-            // stops holding we want it to fail loudly, not to quietly drop nodes from the tree.
+            // PhelList declares only PsiElement, but its implementation is navigable. A hard cast, so that a change
+            // to that fails here instead of dropping nodes from the tree.
             .map { PhelStructureViewElement(it as NavigatablePsiElement) }
             .toTypedArray()
     }

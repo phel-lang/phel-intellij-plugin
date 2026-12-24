@@ -43,7 +43,7 @@ class PhelTypedHandler : TypedHandlerDelegate() {
         if (closingChar != null && PhelCharacterPairing.shouldAutoClose(document, offset)) {
             document.insertString(offset, c.toString() + closingChar)
             editor.caretModel.moveToOffset(offset + 1)
-            return Result.STOP // Prevent other handlers from processing this character
+            return Result.STOP
         }
 
         if (c == '"') {

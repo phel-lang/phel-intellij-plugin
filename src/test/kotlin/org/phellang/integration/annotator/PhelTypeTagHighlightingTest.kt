@@ -9,10 +9,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 
-/**
- * A type tag is painted as metadata, the colour its `^` already has, whatever it spells. `^map` used to be
- * painted as a call to the `map` function it shares a name with.
- */
 class PhelTypeTagHighlightingTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -49,7 +45,6 @@ class PhelTypeTagHighlightingTest : PhelIntegrationTestCase() {
     private fun colourOfTag(source: String, tagText: String): TextAttributesKey? =
         coloursIn(source).single { (symbol, _) -> symbol.text == tagText && PhelTypeTags.isTypeTag(symbol) }.second
 
-    /** Every symbol in [source] with the attributes the annotator forced on exactly its range, if any. */
     private fun coloursIn(source: String): List<Pair<PhelSymbol, TextAttributesKey?>> {
         val file = myFixture.configureByText("tag_colour${fileIndex++}.phel", source)
         val highlights = myFixture.doHighlighting().filter { it.forcedTextAttributesKey != null }

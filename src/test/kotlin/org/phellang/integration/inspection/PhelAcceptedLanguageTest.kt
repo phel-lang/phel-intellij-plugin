@@ -18,10 +18,6 @@ import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
 import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Sources that the released Phel 1.0.0 runs without a warning. Nothing in the plugin may report anything on
- * them: neither the parser, nor an annotator, nor an inspection.
- */
 class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
 
     override fun setUp() {

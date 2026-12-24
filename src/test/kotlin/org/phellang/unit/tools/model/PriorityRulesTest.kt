@@ -256,7 +256,6 @@ class PriorityRulesTest {
         fun `should not return COLLECTION_FUNCTIONS for map in non-core namespace`() {
             val function = createApiFunction(namespace = "custom", name = "map")
             val priority = PriorityRules.determinePriority(function)
-            // Falls back to namespace priority (CORE_FUNCTIONS as default)
             assertEquals(PhelCompletionPriority.CORE_FUNCTIONS, priority)
         }
     }
@@ -305,7 +304,6 @@ class PriorityRulesTest {
 
         @Test
         fun `should extract short name from namespaced function`() {
-            // Test via priority detection
             val function = createApiFunction(namespace = "core", name = "core/map")
             val priority = PriorityRules.determinePriority(function)
             assertEquals(PhelCompletionPriority.COLLECTION_FUNCTIONS, priority)

@@ -7,15 +7,7 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Go-to-declaration on a name bound by a destructuring pattern resolves to the symbol inside the
- * pattern, in `let` and in parameter vectors alike.
- *
- * The map cases pin the Clojure order Phel 0.51 adopted (phel-lang #3115): in `{n :name}` the
- * *left* side is the binding and the right side is the lookup key. Before the destructuring
- * analyzer existed the resolver took the first symbol found inside an entry, so `[a b]` resolved
- * only `a`, and a map pattern resolved whichever symbol happened to come first in the text.
- */
+/** In `{n :name}` the left side is the binding, the order of Phel 0.51 (phel-lang #3115). */
 class PhelDestructuringReferenceTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -88,7 +80,7 @@ class PhelDestructuringReferenceTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** An `:or` default names a binding introduced elsewhere; the usage resolves to that binding, not to the default. */
+    /** An `:or` default names a binding introduced elsewhere; the usage resolves to the binding in the pattern. */
     fun testUsageResolvesToTheBindingNotToItsOrDefault() {
         assertResolvesTo(
             body = "(let [{:keys [port] :or {port 80}} m]\n    (println port))",
@@ -107,7 +99,7 @@ class PhelDestructuringReferenceTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** `{k v}` binds on both sides, so the compiler reads it key-first: `v` is the binding and `k` is evaluated. */
+    /** `{k v}` binds on both sides, so the compiler reads it key-first: `v` is bound and `k` is evaluated. */
     fun testAmbiguousPairBindsItsRightSide() {
         assertResolvesTo(
             body = "(let [{k v} m]\n    (println v))",
@@ -153,7 +145,7 @@ class PhelDestructuringReferenceTest : PhelIntegrationTestCase() {
     }
 
     private fun load(source: String): PhelFile {
-        // Unique path per test: the shared light project does not reliably clean files between tests.
+        // One path per test: files stay in the shared light project.
         val file = myFixture.addFileToProject("src/destructuring_${fileIndex++}.phel", "(ns app\\main)\n$source")
         return PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
     }

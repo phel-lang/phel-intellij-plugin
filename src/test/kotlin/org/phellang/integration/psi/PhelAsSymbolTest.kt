@@ -7,10 +7,8 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * Regression coverage for [PhelPsiUtils.asSymbol]. Simple symbols at a list head or a
- * binding position parse as a PhelAccess wrapper rather than a bare PhelSymbol; several
- * features (inspections, inlay hints) relied on a plain `as? PhelSymbol` cast and so
- * silently did nothing. asSymbol must unwrap those forms to their PhelSymbol.
+ * A simple symbol at a list head or a binding position parses as a `PhelAccess` around the `PhelSymbol`, so a
+ * plain `as? PhelSymbol` misses it.
  */
 class PhelAsSymbolTest : PhelIntegrationTestCase() {
 
@@ -35,9 +33,7 @@ class PhelAsSymbolTest : PhelIntegrationTestCase() {
     }
 
     private fun firstList(text: String, head: String): PhelList {
-        // Unique path per class: the shared BasePlatformTestCase project does not reliably
-        // clean files between classes, so sharing a path (e.g. src/main.phel) lets stale
-        // content from another test leak in and resolve incorrectly.
+        // One path per class: files of other classes stay in the shared light project.
         val vf = myFixture.addFileToProject("src/as_symbol_test.phel", text).virtualFile
         val phelFile = com.intellij.psi.PsiManager.getInstance(project).findFile(vf) as PhelFile
         return PsiTreeUtil.findChildrenOfType(phelFile, PhelList::class.java)

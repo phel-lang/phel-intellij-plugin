@@ -49,6 +49,6 @@ object NamespaceConfig {
 
     fun getInfo(namespace: String): NamespaceInfo? = config[namespace]
 
-    /** All configured namespaces, source of truth for registry/enum wiring. */
+    /** The registry and its enum are generated from these, so a new namespace needs an entry only here. */
     fun all(): Map<String, NamespaceInfo> = config
 }

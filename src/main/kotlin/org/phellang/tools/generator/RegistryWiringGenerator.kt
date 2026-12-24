@@ -2,13 +2,7 @@ package org.phellang.tools.generator
 
 import java.io.File
 
-/**
- * Regenerates the hand-maintained wiring in [Namespace.kt] and [PhelFunctionRegistry.kt] so that adding a
- * namespace to [NamespaceConfig] is enough — no manual edits, no compile-time bootstrap deadlock.
- *
- * Only the marked regions are rewritten; everything else (the native PHP entries, registry helper logic) is
- * left untouched. [NamespaceConfig] is the single source of truth.
- */
+/** Rewrites the marked regions of `Namespace.kt` and `PhelFunctionRegistry.kt` from [NamespaceConfig]. */
 class RegistryWiringGenerator(private val dataDirectory: File) {
 
     private data class Wiring(
@@ -55,9 +49,7 @@ class RegistryWiringGenerator(private val dataDirectory: File) {
         println("Updated PhelFunctionRegistry.kt (${wirings.size} namespaces)")
     }
 
-    /**
-     * Replaces the lines between `// region <marker>` and `// endregion <marker>` (markers kept) with [body].
-     */
+    /** Replaces the lines between `// region <marker>` and `// endregion <marker>` with [body]. */
     private fun replaceRegion(text: String, marker: String, body: String): String {
         val lines = text.lines()
         val start = lines.indexOfFirst { it.trimStart().startsWith("// region $marker") }

@@ -12,17 +12,8 @@ import org.phellang.language.psi.references.PhelUsageFinder
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Same-named symbols that resolve to nothing: possible uses of a definition that the plugin cannot see.
- *
- * Safe Delete counts as usages what resolution links to the definition, and resolution follows the
- * compiler's rules: same namespace, `:refer`, an alias or the full name. A use reached any other way
- * (an `in-ns` file relying on its namespace's refers, an import shape the plugin misreads) would be a
- * silent "no usages", and the function would be deleted while still called. A symbol of the same name
- * that resolves to *nothing* is the tell, so it is reported too. One that resolves to some other
- * definition is not: it plainly means something else.
- *
- * Runs only when Safe Delete is invoked, in its background usage search, and reads only files whose text
- * spells the name.
+ * Same-named symbols that resolve to nothing: possible uses of a definition that the plugin cannot link to it.
+ * One that resolves to another definition means something else, and is left out.
  */
 internal object PhelUnseenUseFinder {
 
@@ -32,7 +23,6 @@ internal object PhelUnseenUseFinder {
 
         return phelFiles(project, GlobalSearchScope.projectScope(project))
             .filter { StringUtil.contains(it.viewProvider.contents, name) }
-            // The symbols spelling the name, type tags left out: the usage search's own cached lookup.
             .flatMap { PhelUsageFinder.symbolsNamed(it, name).asSequence() }
             .filter { it !== definition }
             .filterNot { PhelSymbolAnalyzer.isDefinition(it) || isInsideDeleted(it) }

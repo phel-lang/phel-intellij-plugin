@@ -6,7 +6,6 @@ import org.phellang.annotator.validators.PhelValidationProblem
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
-/** What a `ns/name` call reports about its namespace. */
 class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -92,7 +91,6 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         assertEquals("Import 'clojure.string'", unrequired.quickFix?.text)
     }
 
-    /** The namespace that the short name means may be another one than the aliased. */
     fun testAnAliasOfAnotherNamespaceDoesNotHideTheMissingImport() {
         val problem = problemsOf("string/join", "(ns nsval.main\n  (:require app.string :as s))\n(string/join [1])\n").single()
 

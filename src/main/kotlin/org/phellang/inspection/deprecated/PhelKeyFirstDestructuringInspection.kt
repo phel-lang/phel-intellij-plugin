@@ -21,27 +21,16 @@ import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Flags map destructuring pairs still written key-first, `{:name n}`, which Phel 0.51.0 deprecated
- * in favour of the Clojure order, `{n :name}` (phel-lang #3115). The compiler reports the same
- * under `--warn-deprecations`; this mirrors it in the IDE, since the key-first order is announced
- * for removal in a future release.
+ * Flags map destructuring pairs written key-first, `{:name n}`, which Phel 0.51.0 deprecated in favour of the
+ * Clojure order, `{n :name}` (phel-lang #3115). An ordinary map literal is no pattern, and neither is the `:or` map.
  *
- * Only *patterns* are inspected: the name half of a let-like binding vector and the entries of a
- * function's parameter vector, nested patterns included. An ordinary map literal — a value, an
- * argument, a metadata map — is never a pattern, and neither is the `:or` map of defaults, whose
- * keys name bindings rather than introduce them.
+ * The two cases of `MapBindingDeconstructor::resolveNormalPair`:
  *
- * Two cases, told apart exactly as `MapBindingDeconstructor::resolveNormalPair` tells them apart:
+ * - `{:kw local}`, `{0 local}`, `{"str" local}`: only the value can be bound to, so the fix swaps the two.
+ * - `{k v}`: both can be bound to, and the compiler evaluates `k` as the lookup key. There is no fix, as a swap
+ *   would change which side is looked up.
  *
- * * `{:kw local}`, `{0 local}`, `{"str" local}`: the key cannot be bound to, the value can, so the
- *   pair is unambiguously key-first and the fix swaps the two forms.
- * * `{k v}`: both sides can be bound to, so the compiler reads it key-first and evaluates `k` as the
- *   lookup key. Flipping it would silently change which side is looked up, which is why the
- *   compiler refuses to suggest a spelling and why no quick fix is offered here either; the message
- *   says to write the key as a keyword or a string instead.
- *
- * A pair that binds on neither side (`{:a :b}`) is a compile error, not a deprecation, and is left
- * to the compiler.
+ * `PhelInvalidFormInspection` reports a pair that binds on neither side, such as `{:a :b}`.
  */
 class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
 
@@ -57,7 +46,6 @@ class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
         }
     }
 
-    /** The patterns [list] introduces: those of a binding vector, or every parameter. */
     private fun patternsDeclaredBy(list: PhelList): List<PhelForm> {
         val forms = PhelPsiUtils.activeForms(list)
         val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return emptyList()
@@ -97,13 +85,7 @@ class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
         }
     }
 
-    /**
-     * Rewrites `{:name n}` as `{n :name}` by swapping the two forms of the pair in the document,
-     * keeping whatever whitespace separated them.
-     *
-     * The problem is registered on the key, so the partner is the next active form of the map. Runs
-     * in the platform's write action: a failed document edit rolls back and is reported.
-     */
+    /** `{:name n}` becomes `{n :name}`, with the whitespace between them kept. The problem is on the key. */
     private class SwapToBindingFirstQuickFix : LocalQuickFix {
         override fun getFamilyName(): String = "Swap to binding-first destructuring"
 

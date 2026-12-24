@@ -18,7 +18,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
     }
 
     companion object {
-        /** Adds the `ns` keywords that belong at [element]; false when none do. */
+        /** Adds the keywords that fit at [element] in an `ns` form. False when none do. */
         fun addNsKeywordCompletions(element: PsiElement, result: CompletionResultSet): Boolean {
             val keywords = keywordsAt(element) ?: return false
 
@@ -39,13 +39,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
             return true
         }
 
-        /**
-         * Which set of `ns` keywords, if any, belongs at the caret.
-         *
-         * Two shapes reach here: the caret inside an import form that sits directly under `ns`
-         * (`(ns n (:require <caret>))`), and the caret one level deeper inside that form's own
-         * option (`(ns n (:require m :refer [<caret>]))`).
-         */
+        /** The caret is in `(ns n (:require <caret>))`, or one level deeper in `(ns n (:require (m <caret>)))`. */
         private fun keywordsAt(element: PsiElement): List<NsKeyword>? {
             val containingList = PsiTreeUtil.getParentOfType(element, PhelList::class.java) ?: return null
             val parentList = PsiTreeUtil.getParentOfType(containingList, PhelList::class.java) ?: return null
@@ -57,20 +51,17 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
             }
         }
 
-        /** The caret is inside an import form sitting directly under `ns`. */
         private fun keywordsInImportForm(importList: PhelList, element: PsiElement): List<NsKeyword>? {
             val firstFormText = getFirstFormText(importList, element)
 
-            // The head slot of the form, so the import keywords themselves belong here.
+            // The head of the form: `(<caret>)`.
             if (firstFormText == null || isElementAtFirstFormPosition(importList, element)) {
                 return NS_TOP_LEVEL_KEYWORDS
             }
 
-            // Past the head of a :require / :use / :refer-clojure, so the per-import options belong here.
             return optionsAt(importList, element, firstFormText)
         }
 
-        /** The caret is nested below an import form, e.g. inside its `:refer` vector. */
         private fun keywordsInNestedOption(importList: PhelList, element: PsiElement): List<NsKeyword>? {
             val grandparent = PsiTreeUtil.getParentOfType(importList, PhelList::class.java) ?: return null
             if (getFirstFormText(grandparent, element) != NS_FORM) return null
@@ -125,7 +116,7 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>
         private fun getFirstFormText(list: PhelList, completionElement: PsiElement): String? {
             val firstForm = PhelPsiUtils.activeForms(list).firstOrNull() ?: return null
 
-            // If the first form contains the completion element, it's being typed — no established first form
+            // The caret is in the first form, which is still being typed.
             if (PsiTreeUtil.isAncestor(firstForm, completionElement, false)) {
                 return null
             }

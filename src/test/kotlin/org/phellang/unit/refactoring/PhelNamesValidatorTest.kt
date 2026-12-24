@@ -57,7 +57,6 @@ class PhelNamesValidatorTest {
         assertFalse(validator.isIdentifier("(foo)", null))
     }
 
-    /** `%` and `%1` are the anonymous-function parameters; the old character list rejected them. */
     @Test
     fun `accepts the anonymous-function parameters`() {
         assertTrue(validator.isIdentifier("%", null))
@@ -79,11 +78,6 @@ class PhelNamesValidatorTest {
         assertFalse(validator.isKeyword("foo", null))
     }
 
-    /**
-     * The forms the hand-written reserved list had drifted away from. It carried `defstruct` but not
-     * `defstruct*`, and none of the binding or dispatch forms at all, so renaming a symbol to any of
-     * these was accepted in silence.
-     */
     @Test
     fun `marks the forms the old hand-written list was missing`() {
         val previouslyMissing = listOf(

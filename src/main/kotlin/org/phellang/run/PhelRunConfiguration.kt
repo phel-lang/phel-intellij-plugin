@@ -22,13 +22,7 @@ class PhelRunConfiguration(
 
     var scriptPath: String = ""
 
-    /**
-     * Arguments passed to the script, encoded as a parameter list.
-     *
-     * `phel run` forwards these to the script, where they arrive as `*argv*`. Encoded rather than
-     * split on spaces so an argument may contain one, the same way [PhelTestConfiguration] holds its
-     * paths.
-     */
+    /** What the script gets as `*argv*`, encoded with [ParametersListUtil] so that an argument may hold a space. */
     var programArguments: String = ""
 
     fun arguments(): List<String> = ParametersListUtil.parse(programArguments)
@@ -63,8 +57,7 @@ class PhelRunConfiguration(
     }
 
     private companion object {
-        // Persisted in workspace.xml; append-only, so a configuration saved before PROGRAM_ARGUMENTS
-        // existed still reads back as the plain script run it was.
+        // Saved in workspace.xml: a changed name loses the stored value.
         const val SCRIPT_PATH_FIELD = "SCRIPT_PATH"
         const val PROGRAM_ARGUMENTS_FIELD = "PROGRAM_ARGUMENTS"
     }

@@ -24,12 +24,8 @@ import org.phellang.registry.PhelProjectSymbol
 import org.phellang.registry.SymbolType
 
 /**
- * Resolves the call arities for a function name, used by both the arity-mismatch inspection
- * and the parameter-hint provider. Standard-library functions come from the generated
- * registry; project-defined functions come from their definitions.
- *
- * The arities are always those of the definition the compiler would call, never a same-named one
- * elsewhere: checking a call against another namespace's function reports the wrong thing.
+ * The arities a call is checked against: those of the definition the compiler would call, never of one with the same
+ * name in another namespace.
  */
 object PhelArityResolver {
 
@@ -48,11 +44,11 @@ object PhelArityResolver {
     }
 
     /**
-     * Arities for [name], the call head [head] spells, or null when the name is unknown or its
-     * definition declares no parameters. Locals are ruled out by the callers.
+     * Null when [name], as [head] spells it, is unknown or its definition declares no parameters. The caller has to
+     * rule out locals first.
      */
     fun resolve(head: PhelSymbol, name: String): List<PhelArity>? {
-        // A slash in front separates nothing: `/` is the division function.
+        // `/` itself is the division function.
         val slash = name.lastIndexOf('/')
         val shortName = if (slash > 0) name.substring(slash + 1) else name
         val qualifier = if (slash > 0) name.substring(0, slash) else null
@@ -66,29 +62,21 @@ object PhelArityResolver {
         }
     }
 
-    /**
-     * `qualifier/name` is checked against the namespace the qualifier names and nowhere else: a userland
-     * `u/count` binds to the `count` of the namespace `u` stands for, never to the stdlib's `count` or to
-     * another namespace's. Unless the qualifier names a required project namespace, the stdlib's by its
-     * registry name first (`string/join`; core functions are registered bare); else the project's
-     * definition there.
-     */
+    /** `u/count` is the `count` of the namespace `u` stands for, never one of another namespace. */
     private fun qualifiedArities(head: PhelSymbol, file: PhelFile, qualifier: String, name: String): List<PhelArity>? {
-        // The registry first for the stdlib: a vendored copy in the index, `phel.core`'s `in-ns`
-        // buckets say, must not change what completion and hover show for the same function.
+        // The registry first: the index may hold a vendored copy, and hover shows the registry's signature.
         PhelStandardLibraryFunctions.namedBy(head)?.let { return it.arities.ifEmpty { null } }
 
         return PhelProjectSymbolIndex.getInstance(head.project).findQualified(file, qualifier, name)?.let(::aritiesOf)
     }
 
     /**
-     * A bare name, in the compiler's order (`SymbolResolver::resolve`): the current namespace, this file
-     * first and private definitions included; then the namespace it is `:refer`'d from; then `phel.core`.
-     * A definition found decides, even one that declares no parameters: it shadows core's. Only a
-     * definition the compiler sees counts, see [isLive].
+     * A bare name, in the compiler's order (`SymbolResolver::resolve`): the current namespace, private definitions
+     * included; then the namespace it is `:refer`'d from; then `phel.core`. A definition found decides, even one
+     * without parameters: it shadows core's.
      */
     private fun unqualifiedArities(head: PhelSymbol, file: PhelFile, name: String): List<PhelArity>? {
-        // This file's own definition is enough; the namespace's other files are read only without one.
+        // The namespace's other files are read only when this one has no definition.
         val definitions = PhelDefinitionSearcher.findInCurrentFile(head, name).filter(::isLive)
             .ifEmpty { namespaceDefinitions(head, file, name).filter(::isLive) }
             .ifEmpty { referredDefinitions(head, file, name).filter(::isLive) }
@@ -98,7 +86,6 @@ object PhelArityResolver {
         return function.arities.ifEmpty { null }
     }
 
-    /** The project's definitions of [name] in the namespace that a `:refer` of [file] takes it from. */
     private fun referredDefinitions(head: PhelSymbol, file: PhelFile, name: String): List<PsiElement> {
         val namespace = PhelNamespaceUtils.findReferSource(file, name) ?: return emptyList()
         if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) return emptyList()
@@ -106,17 +93,14 @@ object PhelArityResolver {
         return PhelDefinitionSearcher.findInNamespace(head, namespace, name, publicOnly = true)
     }
 
-    /** The definitions of [name] in the other files of [file]'s namespace. */
     private fun namespaceDefinitions(head: PhelSymbol, file: PhelFile, name: String): List<PsiElement> {
         val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
         return PhelDefinitionSearcher.findInNamespace(head, namespace, name, publicOnly = false)
     }
 
     /**
-     * Whether the compiler ever sees the definition [nameSymbol] names. The definition finder also reads
-     * ones it never does, which navigation wants: a `#_`-discarded form, the body of a `(comment ...)`,
-     * a quoted form or `` ` `` template, and a template's `~name`. A call is checked against neither: an
-     * old `(comment (defn helper [a b c] ...))` draft above the real `helper` made every call wrong.
+     * Whether the compiler sees the definition [nameSymbol] names. The definition finder also returns those it does
+     * not see: a form after `#_`, the body of a `(comment ...)`, a quoted form, and the `~name` of a template.
      */
     private fun isLive(nameSymbol: PsiElement): Boolean {
         val list = definitionAround(nameSymbol) ?: return false
@@ -143,8 +127,8 @@ object PhelArityResolver {
     private fun aritiesOf(symbol: PhelProjectSymbol): List<PhelArity>? = symbol.arities.ifEmpty { null }
 
     /**
-     * The arities of [name], which [nameSymbol] defines, read the way the index reads them, or null for one
-     * that declares no parameters (`def`, `declare`, `defmulti`, ...).
+     * The arities of [name], which [nameSymbol] defines, or null for one that declares no parameters (`def`,
+     * `declare`, `defmulti`).
      */
     private fun aritiesOfDefinition(nameSymbol: PsiElement, name: String): List<PhelArity>? {
         val list = definitionAround(nameSymbol) ?: return null

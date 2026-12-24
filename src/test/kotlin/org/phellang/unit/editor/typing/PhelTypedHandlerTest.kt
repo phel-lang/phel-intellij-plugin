@@ -125,7 +125,7 @@ class PhelTypedHandlerTest {
         val result = typedHandler.beforeCharTyped(closingChar, mockProject, mockEditor, mockFile, phelFileType)
 
         assertEquals(TypedHandlerDelegate.Result.STOP, result)
-        verify(mockCaretModel).moveToOffset(6) // Skip over the closing character
+        verify(mockCaretModel).moveToOffset(6)
         verify(mockDocument, never()).insertString(anyInt(), anyString())
     }
 
@@ -145,7 +145,7 @@ class PhelTypedHandlerTest {
     fun `beforeCharTyped should not auto-close when next character is alphanumeric`() {
         val phelFileType = PhelFileType.INSTANCE
         val text = "hello"
-        `when`(mockCaretModel.offset).thenReturn(0) // At start, next char is 'h'
+        `when`(mockCaretModel.offset).thenReturn(0)
         `when`(mockDocument.charsSequence).thenReturn(text)
 
         val result = typedHandler.beforeCharTyped('(', mockProject, mockEditor, mockFile, phelFileType)
@@ -176,7 +176,7 @@ class PhelTypedHandlerTest {
         val result = typedHandler.beforeCharTyped('"', mockProject, mockEditor, mockFile, phelFileType)
 
         assertEquals(TypedHandlerDelegate.Result.STOP, result)
-        verify(mockCaretModel).moveToOffset(6) // Skip over the quote
+        verify(mockCaretModel).moveToOffset(6)
         verify(mockDocument, never()).insertString(anyInt(), anyString())
     }
 
@@ -196,7 +196,7 @@ class PhelTypedHandlerTest {
     fun `beforeCharTyped should handle complex scenarios correctly`() {
         val phelFileType = PhelFileType.INSTANCE
         val text = "\"first\" "
-        `when`(mockCaretModel.offset).thenReturn(8) // After space, at end
+        `when`(mockCaretModel.offset).thenReturn(8)
         `when`(mockDocument.charsSequence).thenReturn(text)
 
         val result = typedHandler.beforeCharTyped('(', mockProject, mockEditor, mockFile, phelFileType)
@@ -210,7 +210,7 @@ class PhelTypedHandlerTest {
     fun `beforeCharTyped should handle escaped quotes correctly`() {
         val phelFileType = PhelFileType.INSTANCE
         val text = "\"hello \\\"world\\\""
-        `when`(mockCaretModel.offset).thenReturn(10) // Inside string with escaped quotes
+        `when`(mockCaretModel.offset).thenReturn(10)
         `when`(mockDocument.charsSequence).thenReturn(text)
 
         val result = typedHandler.beforeCharTyped('(', mockProject, mockEditor, mockFile, phelFileType)

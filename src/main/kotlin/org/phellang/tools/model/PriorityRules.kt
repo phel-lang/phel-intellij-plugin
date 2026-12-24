@@ -243,15 +243,6 @@ object PriorityRules {
         "trace" to PhelCompletionPriority.DEBUG_FUNCTIONS
     )
 
-    /**
-     * Determines the appropriate completion priority for a function.
-     *
-     * Priority is determined in this order:
-     * 1. Deprecated functions get the lowest priority
-     * 2. Macros get MACROS priority
-     * 3. Pattern-based detection (arithmetic, special forms, control flow, etc.)
-     * 4. Namespace-based fallback
-     */
     fun determinePriority(apiFunction: ApiFunction): PhelCompletionPriority {
         val shortName = extractShortName(apiFunction.name)
         val namespace = apiFunction.namespace
@@ -291,10 +282,7 @@ object PriorityRules {
         return namespacePriority[namespace] ?: PhelCompletionPriority.CORE_FUNCTIONS
     }
 
-    /**
-     * Extracts the short name from a fully qualified function name.
-     * e.g., "core/map" -> "map", "str/join" -> "join"
-     */
+    /** `map` for `core/map`. */
     private fun extractShortName(fullName: String): String {
         return if (fullName.contains("/")) {
             fullName.substringAfter("/")

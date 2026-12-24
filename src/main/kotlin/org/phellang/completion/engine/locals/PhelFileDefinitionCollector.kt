@@ -8,7 +8,7 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelCompletionPriority
 
-/** How highly a definition of [kind] ranks, or null when code does not call it by its name. */
+/** Null for a kind that code does not call by its name. */
 private fun priorityOf(kind: PhelDefinitionKind): PhelCompletionPriority? = when (kind) {
     PhelDefinitionKind.FUNCTION, PhelDefinitionKind.MACRO, PhelDefinitionKind.MULTIMETHOD ->
         PhelCompletionPriority.RECENT_DEFINITIONS
@@ -20,13 +20,7 @@ private fun priorityOf(kind: PhelDefinitionKind): PhelCompletionPriority? = when
     PhelDefinitionKind.TEST, PhelDefinitionKind.BENCHMARK, PhelDefinitionKind.DECLARATION -> null
 }
 
-/**
- * Offers the edited file's own top-level definitions, which are legal to type unqualified.
- *
- * Definitions in *other* files deliberately do not come from here: `PhelProjectCompletionHelper`
- * serves those from the symbol index, namespace-qualified and with auto-import, which is the only
- * spelling that compiles.
- */
+/** Offers the top-level definitions of the edited file. */
 internal object PhelFileDefinitionCollector {
 
     fun collect(position: PsiElement, sink: PhelLocalSymbolSink) {
@@ -38,8 +32,7 @@ internal object PhelFileDefinitionCollector {
     }
 
     private fun offer(list: PhelList, sink: PhelLocalSymbolSink) {
-        // activeForms, not children: `#_` leaves the discarded form in the tree, so reading raw
-        // children would offer the discarded name of `(defn #_old new [x] x)` instead of `new`.
+        // Active forms only: `(defn #_old new [x] x)` defines `new`.
         val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return
 

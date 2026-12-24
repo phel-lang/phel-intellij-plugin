@@ -39,7 +39,6 @@ class PhelSurroundDescriptorTest : PhelIntegrationTestCase() {
         assertEquals(listOf("2"), elements.map(PsiElement::getText))
     }
 
-    /** A selection cutting through a form has no valid surround: wrapping would unbalance it. */
     fun testIgnoresAPartiallySelectedForm() {
         val elements = elementsIn("(f abc def)\n", "bc de")
 

@@ -5,19 +5,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Compiler-adjacent enforcement of the module boundaries this codebase relies on.
- *
- * Kotlin's `internal` is whole-Gradle-module (the entire plugin), so it cannot stop one package from
- * importing another's internals — these rules can. Each locks in an invariant that holds today and
- * fails the build the moment a new import crosses a line, with the offending `file:line` named.
- *
- * A plain source scan rather than a library (Konsist/ArchUnit): it needs no dependency on the
- * plugin's test classpath, and it mirrors how the repo's cycle-detector already reasons about imports.
- */
+/** Kotlin's `internal` spans the whole plugin, so only these source scans keep the packages apart. */
 class ArchitectureBoundaryTest {
 
-    /** The generated function data under `registry/data` is reached only through the registry's API. */
     @Test
     fun `registry data is not imported outside the registry package`() {
         val offenders = mainSources()
@@ -32,14 +22,8 @@ class ArchitectureBoundaryTest {
     }
 
     /**
-     * `registry` is the bottom of the graph: a catalogue generated from `api.json` plus the model
-     * types describing it. It may use the platform and nothing else under `org.phellang`.
-     *
-     * Stronger than "no feature package" on purpose. `registry` used to import `language.psi` for
-     * the project symbol index, which closed a `language -> registry -> language` loop once
-     * `PhelSymbolAnalyzer` moved into `language`. Anything needing PSI belongs in `indexing`, which
-     * sits above both; only a rule at this strength keeps that from being undone one import at a
-     * time.
+     * `registry` is the bottom of the graph: it may use the platform and nothing else of this plugin.
+     * Code that needs PSI belongs in `indexing`.
      */
     @Test
     fun `registry imports nothing outside itself`() {
@@ -60,12 +44,8 @@ class ArchitectureBoundaryTest {
     }
 
     /**
-     * A feature package reaches another only through its root — the module rule: entry points at a
-     * module's root, internals in subfolders. `editor` importing `syntax.PhelSyntaxHighlighter` is
-     * fine (the ColorSettingsPage API demands it); importing `syntax.attributes.*` would not be.
-     *
-     * Shared vocabulary belongs in a leaf (`core`, `registry`, `language`), not in another feature's
-     * subfolder — that is how the highlighting attribute keys came to live in `core.highlighting`.
+     * A feature package may import another's root, not its subpackages. Shared types belong in a leaf
+     * (`core`, `registry`, `language`).
      */
     @Test
     fun `no feature package imports another feature's internals`() {
@@ -86,7 +66,6 @@ class ArchitectureBoundaryTest {
         )
     }
 
-    /** `tools` is the build-time generator; runtime plugin code must not depend on it. */
     @Test
     fun `runtime code does not import the build-time tools package`() {
         val offenders = mainSources()
@@ -100,7 +79,6 @@ class ArchitectureBoundaryTest {
         )
     }
 
-    /** The generator must not reach into runtime feature packages. */
     @Test
     fun `the tools generator does not import feature packages`() {
         val offenders = mainSources()
@@ -110,15 +88,7 @@ class ArchitectureBoundaryTest {
         assertNoOffenders(offenders, "The build-time generator must not depend on runtime feature code.")
     }
 
-    /**
-     * `core` and `language` are both leaves: the substrate every feature package builds on. Two
-     * leaves that import each other are not leaves at all. `core.psi` held the PSI analysis while
-     * `language.psi.{impl,navigation,references}` imported it back, so neither package could be read
-     * without the other. That analysis now lives in `language.psi.analysis`, beside the PSI it walks,
-     * and `core` keeps only what needs no PSI: the highlighting keys and the error handler.
-     *
-     * The rules above each police one direction. A cycle needs two, so this one checks both.
-     */
+    /** The one-way rules above do not stop two leaves from importing each other. */
     @Test
     fun `core and language do not import each other`() {
         val sources = mainSources()
@@ -135,7 +105,6 @@ class ArchitectureBoundaryTest {
         )
     }
 
-    /** Files in a circle can only be read, and changed, together. */
     @Test
     fun `source files do not depend on each other in a circle`() {
         assertOnlyCycles(ACCEPTED_FILE_CYCLES, DEPENDENCIES.betweenFiles)
@@ -163,17 +132,12 @@ class ArchitectureBoundaryTest {
         assertEquals(accepted, found, "An accepted circle is gone. Take it off the list, unless the scan stopped reading the sources.")
     }
 
-    /**
-     * The rules above all read "no file in package X imports Y" — which passes vacuously if package
-     * X no longer exists (renamed, moved, emptied). This guards the guards: it fails loudly if the
-     * scan stops covering a package a rule polices, so a boundary can never silently stop enforcing.
-     */
+    /** The "no file in X imports Y" rules pass vacuously once X is renamed or emptied. */
     @Test
     fun `the scan actually covers the packages these rules police`() {
         val sources = mainSources()
 
-        // A plausible floor: the plugin is well over a hundred hand-written files. Catches a scan
-        // that finds the directory but somehow walks almost nothing.
+        // Catches a scan that finds the directory but walks almost nothing.
         assertTrue(sources.size >= 100, "expected the scan to find the plugin sources, found only ${sources.size}")
 
         assertPackagePopulated(sources, "$ROOT.registry", "the registry-leaf and registry-data rules")
@@ -196,11 +160,7 @@ class ArchitectureBoundaryTest {
         )
     }
 
-    /**
-     * True when [imp] names something below a feature package's root. The segment after the package
-     * tells us which: a lowercase one is a subpackage (`syntax.attributes.Foo`), an uppercase one is
-     * a class at the root (`syntax.PhelSyntaxHighlighter`, or a member/nested import of it).
-     */
+    /** After the package, a lowercase segment is a subpackage and an uppercase one a class at the root. */
     private fun reachesPastRoot(imp: Import): Boolean {
         val feature = FEATURE_PACKAGES.firstOrNull { imp.fqName.startsWith("$it.") } ?: return false
         val next = imp.fqName.removePrefix("$feature.").substringBefore('.')

@@ -4,18 +4,6 @@ import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.inspection.PhelUnusedImportInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * End-to-end checks for the `(:require ...)` warnings.
- *
- * These previously had *no* real coverage: the unit tests that claimed to test them built a local
- * data class and asserted on that, never invoking a validator. The precedence rules below are the
- * substance — a duplicate import must not also be reported as unused, while an import that is both
- * unknown and unused must produce both warnings.
- *
- * The unused-import half is now `PhelUnusedImportInspection` rather than an annotation, so it is
- * enabled explicitly below. Keeping these assertions end-to-end is the point: the precedence rule
- * now spans an annotator and an inspection, and only the rendered result proves it still holds.
- */
 class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
 
     fun testUnusedImportIsReported() {
@@ -57,14 +45,11 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
 
         assertTrue("expected a duplicate-import warning, got: $warnings", warnings.any { it.contains("Duplicate import") })
 
-        // The precedence rule: a duplicate is trivially also unused, but saying both on the same
-        // symbol is noise. The duplicate warning suppresses the unused one.
+        // A duplicate is also unused, but saying both on one symbol is noise: only the duplicate is reported.
         val duplicates = warnings.filter { it.contains("Duplicate import") }
         assertEquals("duplicate should be reported once: $warnings", 1, duplicates.size)
 
-        // The unused check lives in an inspection now, so this precedence spans two extension
-        // points. The duplicated copy must still be silent about being unused; the original above
-        // it is reported as unused exactly as before.
+        // The original, above the duplicate, is still reported as unused.
         val unused = warnings.filter { it.contains("Unused import") }
         assertEquals("the duplicate must not also be reported as unused: $warnings", 1, unused.size)
     }
@@ -95,7 +80,6 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("expected a missing-namespace warning, got: $warnings", warnings.any { it.contains("does not exist") })
     }
 
-    /** Every warning/weak-warning message the annotator produces for [text]. */
     private fun warningsFor(text: String): List<String> {
         myFixture.enableInspections(PhelUnusedImportInspection())
         myFixture.configureByText("a.phel", text)

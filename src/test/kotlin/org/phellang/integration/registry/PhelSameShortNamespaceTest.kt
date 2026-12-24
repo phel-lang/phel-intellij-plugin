@@ -11,15 +11,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Two namespaces that end in the same segment, `app.util` and `lib.util`, are two namespaces.
- *
- * The project symbol index filed both under `util`, and its callers shortened the full namespace they
- * held before asking. So `lib.util :refer [x]` was satisfied by `app.util`'s `x`, hover could show the
- * other namespace's docstring, completion offered one namespace's names under the other's alias, and an
- * aliased call was checked against whichever same-named function came first: a stdlib `count`, or the
- * namesake's `helper`.
- */
+/** `app.util` and `lib.util` share a last segment but are two namespaces. */
 class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -50,8 +42,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         return file
     }
 
-    // The index
-
     fun testEachNamespaceKeepsItsOwnSymbols() {
         val index = PhelProjectSymbolIndex.getInstance(project)
 
@@ -79,8 +69,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertEquals(listOf("moved"), index.symbolsInNamespace("new.place").map { it.name })
     }
 
-    // :refer
-
     fun testAReferIsCheckedAgainstTheNamespaceItNames() {
         val file = main("(ns app.main\n  (:require lib.util :refer [helper only-in-app]))\n")
 
@@ -102,7 +90,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** phel.string's `split`, `trim` and the rest are no names of `app.string`. */
     fun testReferCompletionOfAProjectNamespaceLeavesTheStdlibOut() {
         myFixture.configureByText("string_refer.phel", "(ns app.main\n  (:require app.string :refer [<caret>]))\n")
         myFixture.completeBasic()
@@ -119,7 +106,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertDoesntContain(offered, "only-in-app")
     }
 
-    /** One clause, several specs: `count` is referred from `lib.util`, not from the clause's first namespace. */
     fun testAReferIsCheckedAgainstItsOwnSpecInAClauseOfSeveral() {
         val file = main("(ns app.main\n  (:require app.util :as u lib.util :refer [count]))\n")
 
@@ -136,8 +122,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         )
     }
 
-    // Qualified names
-
     private fun highlightingProblems(source: String): List<String> {
         main(source)
         return myFixture.doHighlighting()
@@ -145,7 +129,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
             .mapNotNull { it.description }
     }
 
-    /** Completion writes a full name when the short one is taken; the editor must accept what it writes. */
+    /** Completion writes a full name when the short one is taken. */
     fun testAFullyQualifiedCallIntoARequiredNamespaceIsNotReported() {
         val problems = highlightingProblems("(ns app.main\n  (:require app.util lib.util))\n(app.util/helper 1)\n")
 
@@ -178,7 +162,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** A plain require is reached by its short name, Phel's default alias. */
     fun testADefaultAliasIsCheckedAgainstItsNamespace() {
         val file = main("(ns app.main\n  (:require lib.util))\n(util/only-in-app)\n")
 
@@ -212,10 +195,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertDoesntContain(offered, "l/only-in-app")
     }
 
-    /**
-     * `util` already names `lib.util` here. Phel keeps the last alias of a name, so a plain
-     * `(:require app.util)` would take `util` over and re-point the file's existing `util/` calls.
-     */
+    /** Phel keeps the last alias of a name, so a plain `(:require app.util)` would take `util` from `lib.util`. */
     fun testANamesakeOfARequiredNamespaceIsRequiredUnderAnAliasOfItsOwn() {
         myFixture.configureByText(
             "namesake_completion.phel",
@@ -242,7 +222,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertEquals(offered.toString(), 1, offered.count { it == "u/helper" })
     }
 
-    /** `phel.string`'s names are not `app.string`'s, whatever alias `app.string` goes by. */
     fun testStdlibCompletionUnderAProjectAliasLeavesTheStdlibOut() {
         myFixture.configureByText("project_alias.phel", "(ns app.main\n  (:require app.string :as s))\n(s/<caret>)\n")
         myFixture.completeBasic()
@@ -284,7 +263,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         myFixture.checkResult("(ns app.main\n  (:require tools.paint))\n(tools\\paint/brush)\n")
     }
 
-    /** Editing `x.util` used to hide every other `*.util` namespace from completion. */
     fun testAnotherNamespaceWithTheCurrentShortNameIsOffered() {
         myFixture.configureByText("x_util.phel", "(ns x.util)\n(util/only<caret>)\n")
         myFixture.completeBasic()
@@ -292,14 +270,12 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertTrue(myFixture.file.text, myFixture.file.text.contains("(util/only-in-app)"))
     }
 
-    // Arity
-
     private fun arityWarnings(source: String): List<String> {
         val file = main(source)
         return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
     }
 
-    /** `count` is a one-argument stdlib function; `l/count` is lib.util's, which takes two. */
+    /** `count` takes one argument in core; `l/count` is lib.util's, which takes two. */
     fun testAnAliasedCallUsesTheAliasedNamespacesArity() {
         assertEmpty(arityWarnings("(ns app.main\n  (:require lib.util :as l))\n(l/count 1 2)\n(l/helper 1 2 3)\n"))
     }
@@ -331,7 +307,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertTrue(warnings.toString(), warnings.single().contains("'s/join'"))
     }
 
-    /** Checking qualified stdlib calls is new: common, correct ones must stay quiet. */
     fun testCommonQualifiedStdlibCallsAreNotFlagged() {
         val source = """
             (ns app.main
@@ -353,12 +328,9 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertEmpty(arityWarnings(source))
     }
 
-    /** A name `lib.util` lacks: the validator reports it; arity must not borrow `app.util`'s. */
     fun testAQualifiedCallToAMissingNameTakesNoOtherNamespacesArity() {
         assertEmpty(arityWarnings("(ns app.main\n  (:require lib.util :as l))\n(l/only-in-app 1)\n"))
     }
-
-    // Hover
 
     private fun hover(file: PhelFile, needle: String): String {
         val symbol = symbolAtLast(file, needle)
@@ -410,7 +382,6 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertFalse(doc, doc.contains("Joins the elements of coll"))
     }
 
-    /** Another file of `lib.util` calling its own namespace's `helper`. */
     fun testHoverInTheSameNamespaceShowsItsOwnDocs() {
         val file = main("(ns lib.util)\n(defn g [] (helper 1 2 3))\n")
 

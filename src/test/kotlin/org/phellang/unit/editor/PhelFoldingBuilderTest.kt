@@ -64,12 +64,11 @@ class PhelFoldingBuilderTest {
 
         Mockito.`when`(mockDocument.getLineNumber(ArgumentMatchers.anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
-            offset / 25 // Simple line calculation
+            offset / 25
         }
 
         val result = foldingBuilder.buildFoldRegions(parentNode, mockDocument)
 
-        // Should prioritize outer list over inner vector
         Assertions.assertEquals(1, result.size)
         Assertions.assertEquals(TextRange(0, 100), result[0].range)
     }
@@ -87,12 +86,11 @@ class PhelFoldingBuilderTest {
 
         Mockito.`when`(mockDocument.getLineNumber(ArgumentMatchers.anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
-            offset / 25 // Simple line calculation
+            offset / 25
         }
 
         val result = foldingBuilder.buildFoldRegions(parentNode, mockDocument)
 
-        // Both should be kept as they don't conflict
         Assertions.assertEquals(2, result.size)
         val ranges = result.map { it.range }
         Assertions.assertTrue(ranges.contains(TextRange(0, 50)))
@@ -156,7 +154,7 @@ class PhelFoldingBuilderTest {
         Mockito.`when`(mockNode.getChildren(null)).thenReturn(emptyArray())
 
         Mockito.`when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        Mockito.`when`(mockDocument.getLineNumber(20)).thenReturn(0) // Same line
+        Mockito.`when`(mockDocument.getLineNumber(20)).thenReturn(0)
 
         val result = foldingBuilder.buildFoldRegions(mockNode, mockDocument)
 
@@ -182,12 +180,11 @@ class PhelFoldingBuilderTest {
 
         Mockito.`when`(mockDocument.getLineNumber(ArgumentMatchers.anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
-            offset / 30 // Simple line calculation
+            offset / 30
         }
 
         val result = foldingBuilder.buildFoldRegions(parentNode, mockDocument)
 
-        // Should prioritize the outer list over inner vectors/maps
         Assertions.assertEquals(1, result.size)
         Assertions.assertEquals(TextRange(0, 200), result[0].range)
     }
@@ -203,9 +200,6 @@ class PhelFoldingBuilderTest {
         Assertions.assertEquals(0, result.size)
     }
 
-    // `getTextRange()` and `getNode()` are declared on PsiElement itself, so the stubs are the same
-    // whatever Phel element the mock stands for. This used to be a five-branch `when` over
-    // PhelList/PhelVec/PhelMap/PhelFormCommentMacro/PhelSymbol whose arms were all identical.
     private fun createMockNode(psiElement: PsiElement, textRange: TextRange): ASTNode {
         val node = Mockito.mock(ASTNode::class.java)
         Mockito.`when`(node.psi).thenReturn(psiElement)

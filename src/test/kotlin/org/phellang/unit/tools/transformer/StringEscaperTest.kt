@@ -140,7 +140,7 @@ class StringEscaperTest {
 
         @Test
         fun `should escape dollar sign in triple quoted string`() {
-            // Use a string with HTML to force triple quotes
+            // HTML in the value forces triple quotes.
             val result = StringEscaper.toTripleQuotedString("<code>\$variable</code>")
             assertTrue(result.startsWith("\"\"\""))
             assertTrue(result.contains("\${'$'}"))

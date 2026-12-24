@@ -13,18 +13,7 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
-/**
- * Finds a private top-level definition that nothing in its own file references.
- *
- * Privacy is what makes this answerable at all: a public definition may be called from any other
- * namespace, so its own file cannot decide. A private one is reachable only from where it is
- * declared, so a file-local scan is the whole story.
- *
- * Privacy itself is delegated to [PhelDefinitionPrivacy], the same judgement the project symbol
- * index uses to decide what to leave out. It handles all three spellings, and the cases a textual
- * search for `:private` gets wrong: `{:private false}` is explicitly public, and a docstring that
- * happens to mention the word does not make a definition private.
- */
+/** Finds a private top-level definition that its own file, the only one that can use it, never mentions. */
 internal object PhelUnusedPrivateDefinitionFinder {
 
     private val SYMBOL_COUNTS_KEY: Key<CachedValue<Map<String, Int>>> = Key.create("phel.unusedPrivate.symbolCounts")
@@ -33,7 +22,6 @@ internal object PhelUnusedPrivateDefinitionFinder {
     fun unusedPrivateDefinition(list: PhelList): PhelSymbol? {
         if (list.parent !is PhelFile) return null
 
-        // activeForms: a `#_`-discarded form must not shift the head and name reads.
         val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return null
 
@@ -48,25 +36,16 @@ internal object PhelUnusedPrivateDefinitionFinder {
         return if (isReferenced(name, nameText)) null else name
     }
 
-    /**
-     * Any symbol with the same text other than the defining name itself, or a type tag: `^vector` spells
-     * `vector` but names a type, so it is no use of a private definition called `vector`.
-     *
-     * Only the name symbol is excluded, not the whole declaration, so a recursive call counts as a
-     * use. A private function that merely calls itself is arguably dead too, but telling that apart
-     * from a genuine use needs call-graph reachability; at this inspection's weak-warning level,
-     * staying quiet is the safer error.
-     */
+    /** A recursive call counts as a use, so a function that only calls itself is not reported. */
     private fun isReferenced(nameSymbol: PhelSymbol, name: String): Boolean {
-        // Counted once per file rather than walked once per private definition. The defining name
-        // is one of the counted symbols unless it is itself a tag, so it is taken back out.
+        // The defining name is one of the counted symbols, unless it is itself a tag.
         val spellings = symbolCounts(nameSymbol.containingFile)[name] ?: 0
         val ownName = if (PhelTypeTags.isTypeTag(nameSymbol)) 0 else 1
 
         return spellings - ownName > 0
     }
 
-    /** How many symbols in [file] spell each name, type tags left out. */
+    /** How many symbols in [file] spell each name. A type tag is no use: `^vector` names a type. */
     private fun symbolCounts(file: PsiFile): Map<String, Int> =
         cachedPerPsi(file, SYMBOL_COUNTS_KEY) {
             PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)

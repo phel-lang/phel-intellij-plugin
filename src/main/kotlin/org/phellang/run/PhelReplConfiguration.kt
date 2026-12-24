@@ -9,13 +9,7 @@ import org.phellang.run.execution.PhelRunCommandLine
 import org.phellang.run.settings.PhelWorkingDirectoryEditor
 import java.io.File
 
-/**
- * Runs `phel repl` in the Run console.
- *
- * The console the platform builds for a [com.intellij.execution.configurations.CommandLineState]
- * accepts typed input and forwards it to the process, which is what makes an interactive prompt work
- * here without a dedicated tool window.
- */
+/** Runs `phel repl` in the Run console, which passes typed input on to the process. */
 class PhelReplConfiguration(
     project: Project,
     factory: ConfigurationFactory,

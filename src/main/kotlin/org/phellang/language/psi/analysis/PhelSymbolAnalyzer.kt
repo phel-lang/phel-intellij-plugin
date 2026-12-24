@@ -6,53 +6,37 @@ import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/**
- * What a Phel symbol *is* — a special form, a definition, a parameter, a binding, or a reference to
- * one. The questions highlighting, completion and resolution all ask.
- *
- * The analysis itself lives in focused collaborators; this is the API they are reached through:
- *
- * * [PhelParameterAnalyzer]   — parameter vectors and the names they bind
- * * [PhelLetBindingAnalyzer]  — `let`-like binding vectors
- * * [PhelLocalFunctionIndex]  — functions defined in the current file
- * * [PhelFormWalker]          — walking enclosing forms and reading their heads
- */
+/** Tells what a symbol is: a definition, a parameter, a binding, or a reference to one. */
 object PhelSymbolAnalyzer {
 
-    /** True when [symbol] declares a name: a parameter, a `let` binding, or a top-level definition. */
+    /** True when [symbol] declares a name, local or top-level. */
     fun isDefinition(symbol: PhelSymbol): Boolean = isLocalBinding(symbol) || isDefinedName(symbol)
 
-    /** True when [symbol] declares a name that only its own form sees: a parameter, a `let` name, or the `e` of a `catch`. */
+    /**
+     * True when [symbol] declares a name that only its own form sees: a parameter, a `let` name, the `e` of a `catch`.
+     */
     fun isLocalBinding(symbol: PhelSymbol): Boolean =
         isFunctionParameter(symbol) || isLetBinding(symbol) || PhelNamedLocals.isIntroducedAt(symbol)
 
-    /** True when [symbol] is the name in `(def <symbol> …)` / `(defn <symbol> …)`. */
+    /** True for the `f` of `(defn f ...)`. */
     private fun isDefinedName(symbol: PhelSymbol): Boolean {
         val forms = PhelPsiUtils.activeForms(PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false)
         // `t/deftest` defines a name like a referred `deftest` does.
         val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.let(PhelPsiUtils::getName)
 
-        // asSymbol, not the first symbol under the form: in `(defn ^map build ...)` that is the tag, not the name.
         return head in PhelSpecialForms.DEFINITION_FORMS && PhelPsiUtils.asSymbol(forms.getOrNull(1)) === symbol
     }
 
     fun isInParameterVector(symbol: PhelSymbol): Boolean =
         PhelBindingSites.isFunctionParameter(symbol, excludeSymbols = emptySet())
 
-    /** `&` introduces a rest parameter rather than naming one, so it is excluded by default. */
+    /** `&` marks the rest parameter and names none, so it is left out by default. */
     fun isFunctionParameter(symbol: PhelSymbol, excludeSymbols: Set<String> = setOf("&")): Boolean =
         PhelBindingSites.isFunctionParameter(symbol, excludeSymbols)
 
     fun isLetBinding(symbol: PhelSymbol): Boolean = PhelLetBindingAnalyzer.isLetBinding(symbol)
 
-    /**
-     * True when [symbol] *uses* a parameter or a `let` binding — a binding's own declaration is not
-     * a reference.
-     *
-     * Deliberately narrower than [isLocalBindingOrReference], which also counts a reference to a
-     * function defined in the same file. That is a call, not an argument: the recursive `factorial`
-     * in `(* n (factorial (dec n)))` was being described as a "Function Argument" on hover.
-     */
+    /** True when [symbol] reads a parameter or a `let` name. The place that declares it is no reference. */
     fun isParameterReference(symbol: PhelSymbol): Boolean {
         val symbolText = symbol.text
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return false
@@ -61,17 +45,11 @@ object PhelSymbolAnalyzer {
                 PhelLetBindingAnalyzer.isReferenceToLetBinding(symbol, symbolText)
     }
 
-    /** True when [symbol] names a function defined at top level in the same file — a call, not a local. */
+    /** True when [symbol] has the name of a top-level function of its file, except where that is defined. */
     fun isLocalFunctionReference(symbol: PhelSymbol): Boolean =
         PhelLocalFunctionIndex.namesLocalFunction(symbol) && !isDefinedName(symbol)
 
-    /**
-     * True when [symbol] is a local binding *or* a reference to one — i.e. anything occurrence
-     * highlighting paints as local.
-     *
-     * Prefer this over calling [isParameterReference], [isFunctionParameter] and [isLetBinding]
-     * separately: it computes each underlying check once instead of re-walking the PSI for them.
-     */
+    /** True for a local, for a reference to one, and for a reference to a top-level function of the file. */
     fun isLocalBindingOrReference(symbol: PhelSymbol): Boolean {
         val symbolText = symbol.text
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return true
@@ -79,7 +57,7 @@ object PhelSymbolAnalyzer {
         return isLocalReference(symbol, symbolText)
     }
 
-    /** Assumes the caller has already ruled out [symbol] being a binding's own declaration. */
+    /** [symbol] must not be a declaration. */
     private fun isLocalReference(symbol: PhelSymbol, symbolText: String): Boolean {
         if (symbolText in PhelParameterAnalyzer.parametersInScopeOf(symbol)) return true
         if (PhelLetBindingAnalyzer.isReferenceToLetBinding(symbol, symbolText)) return true

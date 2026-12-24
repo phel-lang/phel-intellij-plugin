@@ -8,16 +8,9 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
 /**
- * Which file an unqualified or qualified name resolves into, across files.
- *
- * The plugin follows the Phel compiler (`SymbolResolver::resolveWithoutAlias`): a bare name is a
- * local, then a `:refer`'d definition, or else one from the current namespace, and otherwise
- * `phel.core`. It never reaches into a namespace the file did not refer from. It used to match the
- * name in every project file, which both cost a sweep per symbol and offered targets the compiler
- * rejects.
- *
- * Every test builds its own namespaces (prefixed by the test name) and paths, since the shared light
- * project does not reliably clean files between tests and the namespace lookup is project-wide.
+ * As `SymbolResolver::resolveWithoutAlias`: a bare name is a local, a `:refer`'d definition, one of the current
+ * namespace or one of `phel.core`. Fixtures prefix namespaces and paths with the test name, as tests share
+ * one light project and the namespace lookup is project-wide.
  */
 class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
 
@@ -33,7 +26,6 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         return myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$relative", text)
     }
 
-    /** The last occurrence of [text] in [file]: in every fixture here, the use rather than the definition. */
     private fun use(file: PsiFile, text: String): PhelSymbol =
         PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).last { it.text == text }
 
@@ -126,10 +118,7 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         assertEquals(main.virtualFile.path, fileOf(use(main, "helper").reference?.resolve()))
     }
 
-    /**
-     * A qualifier that is not an alias names the namespace literally (`SymbolResolver::resolveWithAlias`),
-     * so the full name works with or without a require, and next to an alias.
-     */
+    /** A qualifier that is no alias names the namespace literally (`SymbolResolver::resolveWithAlias`). */
     fun testAFullyQualifiedNameResolvesWithoutARequire() {
         val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
         val main = file("main", "(ns ${ns("main")})\n(defn f [] (${ns("util")}/helper))\n")
@@ -151,7 +140,6 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         assertEquals(util.virtualFile.path, fileOf(use(main, "${ns("util")}/helper").reference?.resolve()))
     }
 
-    /** `phel.string` ends in the same segment, but the alias names the project's namespace. */
     fun testAnAliasOfAProjectNamespaceNeverReachesTheStandardLibrary() {
         vendorFile("string.phel", "(ns phel.string)\n(defn join [sep xs] xs)\n")
         val own = file("string", "(ns ${ns("string")})\n(defn join [a b] a)\n")
@@ -187,7 +175,7 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         assertEquals(core.virtualFile.path, fileOf(use(main, "$prefix-fn").reference?.resolve()))
     }
 
-    /** No require: the qualifier is matched against short namespace names, as before (spec D2). */
+    /** Without a require, the qualifier is matched against short namespace names. */
     fun testAnUnrequiredQualifierStillResolvesByShortNamespace() {
         // A dot-free namespace, so its short name is unique to this test too.
         val lib = "${prefix}lib"

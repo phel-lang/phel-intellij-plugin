@@ -14,7 +14,6 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
-/** What the handler makes of the report once the process has ended. The process itself is any short command. */
 class PhelTestProcessHandlerTest : BasePlatformTestCase() {
 
     private class Run(val output: String, val errors: String, val outputAtTermination: String?)

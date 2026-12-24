@@ -12,14 +12,12 @@ import org.phellang.language.psi.references.PhpMemberInfo
 import org.phellang.registry.PhelCompletionPriority
 
 /**
- * Completion for PHP classes brought into scope via `(:use ...)` in the file's
- * `ns` declaration. For each used class `Foo` we offer:
+ * Completion for the PHP classes a file imports with `(:use ...)`. For a class `Foo`:
  *
- *  * `Foo`   — bare reference (catch targets, `(new Foo ...)`)
- *  * `Foo.`: constructor shorthand, the same as `(new Foo ...)`
- *  * `Foo/`  — static call/member prefix; the user types the member next
- *  * `Foo/name` for each public method/constant/field on `Foo` (when the PHP
- *    plugin is available — silently no-ops otherwise).
+ * - `Foo`, as in `(new Foo ...)` or a `catch`
+ * - `Foo.`, the same as `(new Foo ...)`
+ * - `Foo/`, to type a static member after it
+ * - `Foo/name` for each public member, when the PHP plugin is there to list them
  */
 object PhelUsedClassCompletionHelper {
     fun addUsedClassCompletions(result: CompletionResultSet, file: PhelFile) {
@@ -48,7 +46,7 @@ object PhelUsedClassCompletionHelper {
             .withIcon(PhelIcons.FILE)
             .withTypeText(memberTypeText(member), true)
             .withTailText(memberTailText(member), true),
-        // Concrete members beat the bare `Class/` prefix so they sort above it.
+        // Above the bare `Foo/`.
         PhelCompletionPriority.PHP_INTEROP.value + 0.1,
     )
 

@@ -4,10 +4,8 @@ import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.inspection.PhelReaderErrorInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** Every source here was run through the released Phel 1.0.0, which rejects or accepts it the same way. */
 class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
 
-    /** What is reported in [source], as `text: message`. */
     private fun errors(source: String): List<String> {
         myFixture.enableInspections(PhelReaderErrorInspection())
         myFixture.configureByText("reader.phel", "(ns app.m)\n$source\n")

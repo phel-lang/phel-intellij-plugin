@@ -3,7 +3,6 @@ package org.phellang.integration.inspection
 import org.phellang.inspection.deprecated.PhelBackslashNamespaceInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** Where the released Phel 1.0.0 warns about a `\` between the parts of a name, and what it tells to write. */
 class PhelBackslashNamespaceInspectionTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
@@ -38,7 +37,6 @@ class PhelBackslashNamespaceInspectionTest : PhelIntegrationTestCase() {
         assertConverted("(ns app)\n(try 1 (catch \\App<caret>\\Oops e 2))", "(ns app)\n(try 1 (catch App.Oops e 2))")
     }
 
-    /** `phpDocumentor.Reflection.DocBlock` is a Phel namespace outside `(:use ...)`, so there is no fix to offer. */
     fun testAClassInALowerCaseNamespaceHasNoReplacement() {
         val source = "(ns app)\n(\\phpDocumentor\\Reflection<caret>\\DocBlock/make)"
 

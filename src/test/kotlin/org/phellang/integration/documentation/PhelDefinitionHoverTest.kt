@@ -6,7 +6,6 @@ import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
-/** What hover says about a definition that has no documentation of its own. */
 class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0

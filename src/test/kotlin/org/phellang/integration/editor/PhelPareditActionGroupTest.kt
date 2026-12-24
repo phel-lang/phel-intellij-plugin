@@ -8,14 +8,7 @@ import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.testFramework.TestActionEvent
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * The Paredit submenu is registered, and appears only in Phel files.
- *
- * The group used to have no `<add-to-group>`, so its nine actions had no menu entry anywhere and
- * were reachable only by chord. Its own visibility check matters because a `popup="true"` group
- * renders its entry whatever its children report, so without one "Phel Paredit" would show up in
- * the right-click menu of every file type in the IDE.
- */
+/** A `popup="true"` group shows whatever its children report, so it must hide itself outside Phel files. */
 class PhelPareditActionGroupTest : PhelIntegrationTestCase() {
 
     private fun action(id: String): AnAction =
@@ -45,7 +38,6 @@ class PhelPareditActionGroupTest : PhelIntegrationTestCase() {
         assertFalse("Phel Paredit must not appear in every file type", isVisibleIn("a.txt", "plain<caret> text"))
     }
 
-    /** A submenu attached to no menu is what this fixed; the nine actions all hang off this group. */
     fun testTheGroupIsAttachedToTheEditorPopupMenuAndKeepsItsActions() {
         val popup = action(EDITOR_POPUP_ID) as DefaultActionGroup
         val ids = popup.getChildren(null).map { ActionManager.getInstance().getId(it) }

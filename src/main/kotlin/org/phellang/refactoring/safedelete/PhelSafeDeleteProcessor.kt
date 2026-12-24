@@ -13,52 +13,26 @@ import org.phellang.language.psi.PhelSymbol
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/**
- * Safe Delete for a Phel name: finds what still refers to it, and removes the whole form.
- *
- * The usage search is `ReferencesSearch`, which reaches `PhelReference` — so what counts as a usage
- * here is exactly what Find Usages and the unused-definition inspections already agree on, and it is
- * cheap now that resolution is cached.
- *
- * What gets deleted is the enclosing *definition form*, not the name alone. Deleting the name of
- * `(defn greet [name] …)` and stopping there would leave `(defn  [name] …)`, which is not what
- * anyone means by deleting a function. [PhelSafeDeleteTarget] works out that form.
- */
+/** Safe Delete for a top-level definition. It removes the whole form `(defn greet [name] ...)`, not only `greet`. */
 class PhelSafeDeleteProcessor : SafeDeleteProcessorDelegate {
 
-    /**
-     * Exactly what [PhelSafeDeleteTarget] can delete, so the action is never offered for a name it
-     * would then only half-remove.
-     */
     override fun handlesElement(element: PsiElement): Boolean = PhelSafeDeleteTarget.enclosingFormOf(element) != null
 
     /**
-     * A usage that sits inside something already being deleted is not a reason to stop.
-     *
-     * The whole definition form goes, so its own body refers to a name that is on its way out with
-     * it — a recursive `defn` is the obvious case, and without this it would always report itself as
-     * a blocking usage.
-     *
-     * Besides what resolves to the definition, every same-named symbol that resolves to *nothing* is
-     * reported as a blocking usage too ([PhelUnseenUseFinder]): it may be a use the plugin cannot
-     * link, and deleting a function that is still called is the one outcome Safe Delete exists to
-     * prevent. The user can still look and delete anyway.
+     * Reports what resolves to the definition, and same-named symbols that resolve to nothing ([PhelUnseenUseFinder]).
+     * A use inside the form being deleted, such as a recursive call, does not block.
      */
     override fun findUsages(
         element: PsiElement,
         allElementsToDelete: Array<out PsiElement>,
         result: MutableList<in UsageInfo>,
     ): NonCodeUsageSearchInfo {
-        // Against the *forms* being removed, not the names selected. At this point
-        // allElementsToDelete holds the name symbol alone — the enclosing form is contributed later,
-        // by getAdditionalElementsToDelete — so a test against it can never contain anything,
-        // and a recursive call was reported as a usage blocking its own definition's deletion.
+        // allElementsToDelete holds only the names here: getAdditionalElementsToDelete adds the forms later.
         val deletedForms = allElementsToDelete
             .filter { it.isValid }
             .map { PhelSafeDeleteTarget.enclosingFormOf(it) ?: it }
 
-        // By ancestry, not by text range: a range says nothing about which file it is in, and a use in
-        // another file whose offsets fell inside the form's range was counted as harmless.
+        // By ancestry: offsets alone would also match a use in another file.
         val insideDeleted = Condition<PsiElement> { candidate ->
             deletedForms.any { PsiTreeUtil.isAncestor(it, candidate, false) }
         }
@@ -84,12 +58,7 @@ class PhelSafeDeleteProcessor : SafeDeleteProcessorDelegate {
         allElementsToDelete: MutableCollection<out PsiElement>,
     ): MutableCollection<out PsiElement> = mutableListOf(element)
 
-    /**
-     * The rest of the form goes with the name.
-     *
-     * Returned as *additional* elements rather than deleted here: the platform owns the write action
-     * and the undo entry, and doing it early would invalidate the name before it had been searched.
-     */
+    /** The rest of the form. The platform deletes it, after the usage search and in its own write action. */
     override fun getAdditionalElementsToDelete(
         element: PsiElement,
         allElementsToDelete: MutableCollection<out PsiElement>,

@@ -27,7 +27,6 @@ class PhelRunLineMarkerContributorTest : PhelIntegrationTestCase() {
         assertEmpty(markedElements("(defn greet [] \"hi\")\n"))
     }
 
-    /** `ns` as an argument is not a namespace declaration, and running it would mean nothing. */
     fun testDoesNotMarkAnNsSymbolOutsideTheDeclaration() {
         val marked = markedElements("(defn describe [ns] ns)\n")
 
@@ -52,8 +51,6 @@ class PhelRunLineMarkerContributorTest : PhelIntegrationTestCase() {
         assertTrue("expected at least one executor action on the gutter marker", info.actions.isNotEmpty())
     }
 
-    // ---- tests ----
-
     private val testFile = """
         (ns test.html
           (:require phel.test :refer [deftest is]))
@@ -77,7 +74,6 @@ class PhelRunLineMarkerContributorTest : PhelIntegrationTestCase() {
         assertFalse("assertions are not independently runnable", marked.any { it.text == "is" })
     }
 
-    /** Without the `phel\test` require there is nothing for `phel test` to find, so no icon. */
     fun testDoesNotMarkTestsInAFileThatDoesNotRequirePhelTest() {
         val marked = markedElements("(ns app.html)\n\n(deftest basic-tags\n  (is true))\n")
 

@@ -7,13 +7,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Hover on a bare name that a `(:require ... :refer [...])` brought in.
- *
- * The docs come from the namespace it is referred from, which hover finds through the same
- * `findReferSource` resolution uses. That lookup returned the clause's `:require` head rather than the
- * referring spec, so it never matched, and a referred `join` showed no documentation at all.
- */
 class PhelReferHoverTest : PhelIntegrationTestCase() {
 
     private fun hoverAtLast(source: String, needle: String): String {
@@ -31,7 +24,7 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
         assertTrue("expected string/join's summary, got: $doc", doc.contains("Joins the elements of coll"))
     }
 
-    /** A project namespace that shares a stdlib short name (`xhover.string`) is not `phel.string`. */
+    /** `xhover.string` shares a short name with `phel.string`, and is another namespace. */
     fun testAReferredProjectFunctionShowsItsOwnDocumentation() {
         val util = myFixture.addFileToProject(
             "src/xhover/string.phel", "(ns xhover.string)\n(defn join \"Project join.\" [a b] a)\n"

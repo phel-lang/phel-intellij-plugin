@@ -16,13 +16,6 @@ import org.mockito.Mockito.`when`
 import org.mockito.junit.jupiter.MockitoExtension
 import org.phellang.editor.enter.PhelEnterHandlerDocumentProcessor
 
-/**
- * The processor *sets* the new line's indentation rather than adding to it.
- *
- * By the time it runs, the platform's enter handler has already copied the previous line's
- * indentation, so inserting could only ever indent further. Closing a form needs the opposite, which
- * is why enter after `(print "hello"))` used to leave the next line two spaces in.
- */
 @ExtendWith(MockitoExtension::class)
 class PhelEnterHandlerDocumentProcessorTest {
 
@@ -66,7 +59,6 @@ class PhelEnterHandlerDocumentProcessorTest {
         verify(mockCaretModel).moveToOffset(LINE_START + 2)
     }
 
-    /** The case the old insert-only contract could not express: dedent once the form is closed. */
     @Test
     fun `should remove the leading whitespace entirely when the target is empty`() {
         stubCaretLine(FOUR_SPACE_LINE)
@@ -98,7 +90,6 @@ class PhelEnterHandlerDocumentProcessorTest {
         verify(mockCaretModel).moveToOffset(LINE_START + 2)
     }
 
-    /** Only the leading run is replaced — text already on the line survives. */
     @Test
     fun `should keep text that follows the leading whitespace`() {
         stubCaretLine("(defn f []\n    (print 1)")

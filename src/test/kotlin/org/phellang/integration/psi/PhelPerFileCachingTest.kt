@@ -16,14 +16,6 @@ import org.phellang.language.psi.references.PhelDefinitionFinder
 import org.phellang.language.psi.references.PhelUsageFinder
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/**
- * What the per-file caches keep, and what invalidates them.
- *
- * Every per-file value used to depend on the global PSI modification count, so a keystroke in any
- * file threw away every other file's cached `ns` form, alias map and definitions, and the next
- * project-wide lookup rebuilt them all. They now depend on their own file only. These pin both
- * directions: another file's edit keeps the cache, the file's own edit refreshes it.
- */
 class PhelPerFileCachingTest : PhelIntegrationTestCase() {
 
     private fun phelFile(path: String, text: String): PhelFile = myFixture.addFileToProject(path, text) as PhelFile
@@ -77,7 +69,7 @@ class PhelPerFileCachingTest : PhelIntegrationTestCase() {
         assertEquals(listOf("later"), PhelDefinitionFinder.collectDefinitionsIn(file, "later").map { it.text })
     }
 
-    /** The cached lookup must answer exactly what walking every list did: nested forms too, in document order. */
+    /** The cached lookup must answer what walking every list does: nested forms too, in document order. */
     fun testTheCachedLookupMatchesTheFullWalk() {
         val file = phelFile(
             "src/walk.phel",
@@ -100,7 +92,7 @@ class PhelPerFileCachingTest : PhelIntegrationTestCase() {
         assertSame(PhelUsageFinder.symbolsNamed(file, "helper"), PhelUsageFinder.symbolsNamed(file, "helper"))
     }
 
-    /** What the full walk matched: a qualified use by its name part, no type tags, in document order. */
+    /** A full walk matches a qualified use by its name part, skips type tags and keeps document order. */
     fun testTheCachedUsageLookupMatchesTheFullWalk() {
         val file = phelFile(
             "src/usagewalk.phel",

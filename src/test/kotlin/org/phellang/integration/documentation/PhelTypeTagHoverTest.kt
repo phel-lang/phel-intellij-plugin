@@ -8,10 +8,6 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * What hovering a type tag shows. `^map` names a type, so neither the quick info (Ctrl-hover) nor the
- * documentation popup may describe the `map` function it happens to spell.
- */
 class PhelTypeTagHoverTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0

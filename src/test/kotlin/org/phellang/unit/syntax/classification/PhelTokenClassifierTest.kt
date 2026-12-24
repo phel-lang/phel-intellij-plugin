@@ -65,18 +65,15 @@ class PhelTokenClassifierTest {
 
     @Test
     fun `classifyToken should correctly classify delimiter tokens`() {
-        // Parentheses
         assertEquals(TokenCategory.PARENTHESES, PhelTokenClassifier.classifyToken(PhelTypes.PAREN1))
         assertEquals(TokenCategory.PARENTHESES, PhelTokenClassifier.classifyToken(PhelTypes.PAREN2))
         assertEquals(TokenCategory.PARENTHESES, PhelTokenClassifier.classifyToken(PhelTypes.HASH_PAREN))
         assertEquals(TokenCategory.PARENTHESES, PhelTokenClassifier.classifyToken(PhelTypes.READER_COND))
         assertEquals(TokenCategory.PARENTHESES, PhelTokenClassifier.classifyToken(PhelTypes.READER_COND_SPLICE))
 
-        // Brackets
         assertEquals(TokenCategory.BRACKETS, PhelTokenClassifier.classifyToken(PhelTypes.BRACKET1))
         assertEquals(TokenCategory.BRACKETS, PhelTokenClassifier.classifyToken(PhelTypes.BRACKET2))
 
-        // Braces
         assertEquals(TokenCategory.BRACES, PhelTokenClassifier.classifyToken(PhelTypes.BRACE1))
         assertEquals(TokenCategory.BRACES, PhelTokenClassifier.classifyToken(PhelTypes.BRACE2))
         assertEquals(TokenCategory.BRACES, PhelTokenClassifier.classifyToken(PhelTypes.HASH_BRACE))
@@ -137,7 +134,6 @@ class PhelTokenClassifierTest {
         }
     }
 
-    /** Each token type belongs to exactly one category, which is what makes the map lookup valid. */
     @Test
     fun `a token classifies into exactly one category`() {
         val sampled = listOf(
@@ -152,13 +148,7 @@ class PhelTokenClassifierTest {
         }
     }
 
-    /**
-     * `#{` opens a set, but for styling it is a brace like any other.
-     *
-     * There used to be a dedicated `isSetOpener` predicate alongside an `isBraces` that excluded
-     * `HASH_BRACE` — a second, disagreeing encoding of the category map. The map is the only answer
-     * now, and this pins the one it gives.
-     */
+    /** `#{` opens a set, but is styled as a brace. */
     @Test
     fun `the set opener is styled as a brace`() {
         assertEquals(TokenCategory.BRACES, PhelTokenClassifier.classifyToken(PhelTypes.HASH_BRACE))
@@ -169,7 +159,6 @@ class PhelTokenClassifierTest {
         assertEquals(TokenCategory.KEYWORD, PhelTokenClassifier.classifyToken(PhelTypes.NS_MAP_PREFIX))
     }
 
-    /** An unmapped token falls through to UNKNOWN rather than to a wrong category. */
     @Test
     fun `an unmapped token is unknown`() {
         assertEquals(TokenCategory.UNKNOWN, PhelTokenClassifier.classifyToken(TokenType.WHITE_SPACE))

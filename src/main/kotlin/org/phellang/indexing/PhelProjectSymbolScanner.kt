@@ -15,16 +15,11 @@ import org.phellang.registry.PhelArity
 import org.phellang.registry.PhelProjectSymbol
 import org.phellang.registry.SymbolType
 
-/**
- * Reads a file's public top-level definitions for the project symbol index.
- *
- * Privacy, signature rendering and docstring lookup each have their own rules and live beside this
- * in `scanner/`; what remains here is walking the top-level forms and assembling the symbol.
- */
+/** Reads the public top-level definitions of a file for the project symbol index. */
 object PhelProjectSymbolScanner {
 
     fun scanFile(psiFile: PhelFile): List<PhelProjectSymbol> {
-        // `in-ns` too: a file joining a namespace holds its definitions like the `ns` file does.
+        // `in-ns` too: such a file adds definitions to a namespace like its `ns` file does.
         val namespace = PhelNamespaceForm.fileNamespace(psiFile) ?: return emptyList()
         val virtualFile = psiFile.virtualFile ?: return emptyList()
         val topLevelLists = PsiTreeUtil.getChildrenOfType(psiFile, PhelList::class.java) ?: return emptyList()
@@ -60,8 +55,7 @@ object PhelProjectSymbolScanner {
         shortNamespace: String,
         virtualFile: VirtualFile,
     ): PhelProjectSymbol? {
-        // activeForms, not list.forms: a `#_`-discarded form must not shift the positional reads
-        // below. `(defn #_old new [x] …)` has to index `new`, not `old`.
+        // Active forms only: `(defn #_old new [x] ...)` defines `new`.
         val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return null
 

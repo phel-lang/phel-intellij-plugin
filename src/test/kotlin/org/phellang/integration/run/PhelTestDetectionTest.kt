@@ -6,10 +6,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.run.test.PhelTestDetection
 
-/**
- * Detection is what decides whether a file gets a green bar at all, so the cases that matter are the
- * spellings real projects use: `phel.test` with dots as often as `phel\test` with backslashes.
- */
 class PhelTestDetectionTest : PhelIntegrationTestCase() {
 
     private fun configure(text: String): PhelFile = myFixture.configureByText("html.phel", text) as PhelFile
@@ -72,7 +68,7 @@ class PhelTestDetectionTest : PhelIntegrationTestCase() {
         assertEquals(listOf("basic-tags"), headedTests(file))
     }
 
-    /** `#_` leaves the discarded form in the tree, so a naive `forms[1]` would report `old`. */
+    /** `#_` leaves the discarded form in the tree, so a plain `forms[1]` would report `old`. */
     fun testTakesTheNameAfterADiscardedForm() {
         val file = configure(
             "(ns test.html\n  (:require phel.test :refer [deftest is]))\n\n(deftest #_old new-name\n  (is true))\n"

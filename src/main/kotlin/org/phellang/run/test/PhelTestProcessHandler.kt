@@ -9,21 +9,13 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Runs `phel test` and, once it exits, replays its report as service messages so the test tree is
- * populated.
- *
- * `phel test` writes JUnit XML to a file rather than streaming events, so there is nothing to
- * publish until the process is done. The messages are emitted *before* termination is announced:
- * the runner stops accepting them afterwards, and the tree would stay empty.
+ * Runs `phel test` and turns its report into service messages, from which the platform builds the test tree. They have
+ * to go out before the termination is announced: the runner accepts none after it.
  */
 class PhelTestProcessHandler(
     commandLine: GeneralCommandLine,
 ) : KillableColoredProcessHandler(commandLine) {
 
-    /**
-     * Taken from the command line rather than passed alongside it, so the command stays the single
-     * place the report's location is decided.
-     */
     private val reportFile: File? = commandLine.parametersList.parameters
         .firstOrNull { it.startsWith(PhelRunCommandLine.OUTPUT_OPTION) }
         ?.removePrefix(PhelRunCommandLine.OUTPUT_OPTION)
@@ -39,10 +31,7 @@ class PhelTestProcessHandler(
         }
     }
 
-    /**
-     * A missing report is no error: the run may have been stopped, or `phel` may have failed before
-     * writing anything, and either way the console already shows what happened.
-     */
+    /** Empty without a report: the run was stopped or failed early, and the console shows what happened. */
     private fun readReport(): PhelTestReport {
         val report = reportFile ?: return PhelTestReport.EMPTY
         if (!report.isFile) return PhelTestReport.EMPTY

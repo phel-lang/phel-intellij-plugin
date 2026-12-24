@@ -7,16 +7,8 @@ import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunction
 
 /**
- * In-memory deprecated functions for the deprecation feature's tests.
- *
- * The registry holds few deprecations: one of Phel's own, `to-php-array`, since 0.51, and the ones PHP
- * deprecated. Which ones changes from release to release. These fixtures keep the tests independent of
- * that. They follow the entries as they were generated for Phel v0.49.0: a version, and a function to
- * call instead, which for [STR_CONTAINS] is in another namespace.
- *
- * Core functions are named without a `core/` prefix, matching how the generator emits them.
- *
- * Install with `PhelFunctionRegistry.installTestFunctions(...)` and always clear afterwards.
+ * The registry holds few deprecations, and which ones changes between Phel releases, so tests install these.
+ * Install with `PhelFunctionRegistry.installTestFunctions(...)` and clear afterwards.
  */
 object PhelDeprecatedFunctionFixtures {
 
@@ -70,7 +62,6 @@ object PhelDeprecatedFunctionFixtures {
         deprecation = DeprecationInfo(version = "0.49.0", replacement = "string/contains?"),
     )
 
-    /** Every fixture, for tests that just need the registry to report deprecations again. */
     val ALL = listOf(PUT, PUT_IN, PUSH, UNSET, UNSET_IN, FUNCTION_P, STR_CONTAINS)
 
     private fun deprecated(

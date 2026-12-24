@@ -4,7 +4,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
 
-/** What a class of `(:use ...)` is called in the file, and which PHP class that is. */
 class PhelUseClauseTest : PhelIntegrationTestCase() {
 
     private fun classesUsedBy(clauses: String): Map<String, String> {

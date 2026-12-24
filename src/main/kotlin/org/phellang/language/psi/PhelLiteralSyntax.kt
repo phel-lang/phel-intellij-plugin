@@ -5,8 +5,8 @@ import java.math.BigInteger
 /**
  * What Phel's reader rejects inside a single literal, in the words it uses (`PHEL120`).
  *
- * Phel 1.0 made the reader strict: anything that starts like a number has to be one, and a keyword needs a name.
- * The lexer hands such text over as the literal it was meant to be, and this tells whether it is a valid one.
+ * Since Phel 1.0 anything that starts like a number has to be one, and a keyword needs a name. The lexer gives such
+ * text the token it was meant to be, and this tells whether it is valid.
  */
 object PhelLiteralSyntax {
 
@@ -23,7 +23,7 @@ object PhelLiteralSyntax {
     private val RADIX = Regex("""[+-]?([2-9]|[12]\d|3[0-6])[rR]([0-9a-zA-Z]+(?:_[0-9a-zA-Z]+)*)""")
     private val RATIO = Regex("""[+-]?$DIGITS/($DIGITS)""")
 
-    /** A backslash and what it escapes, so that the second one of `\\400` is not taken for the start of an octal. */
+    /** A backslash with what it escapes, so that the second one of `\\400` does not start an octal. */
     private val STRING_ESCAPE = Regex("""\\(?:([0-7]{1,3})|u\{([0-9a-fA-F]+)}|.)""", RegexOption.DOT_MATCHES_ALL)
 
     private const val MAX_BYTE = 0xFF
@@ -68,7 +68,7 @@ object PhelLiteralSyntax {
         return if (text.startsWith("-")) magnitude.negate() else magnitude
     }
 
-    /** Why [text] is no keyword, or null when it is one. `:/` is, so is `:a/b/c`, the `b/c` of `a`, and so is `::/a`. */
+    /** Why [text] is no keyword, or null when it is one. `:/`, `::/a` and `:a/b/c` (the `b/c` of `a`) are keywords. */
     fun keywordProblem(text: String): String? {
         if (text == ":/") return null
         val name = text.removePrefix(":").removePrefix(":")

@@ -21,23 +21,18 @@ class PhelFoldingCollector {
         val psi = node.psi
 
         when (psi) {
-            // Lisp philosophy: fold any multi-line bracketed expression. Conflicts between an outer
-            // form and the vectors/maps inside it are resolved in post-processing, not here.
+            // PhelFoldingConflictResolver drops the vectors and maps inside a list.
             is PhelList -> addFold(psi, document, descriptors) { PhelPlaceholderGenerator.generateListPlaceholder(psi) }
             is PhelVec -> addFold(psi, document, descriptors) { "[...]" }
             is PhelMap -> addFold(psi, document, descriptors) { node.findChildByType(PhelTypes.NS_MAP_PREFIX)?.text.orEmpty() + "{...}" }
         }
 
-        // Always process children - let individual handlers decide what to fold
         for (child in node.getChildren(null)) {
             collectFoldingDescriptorsRecursive(child, document, descriptors)
         }
     }
 
-    /**
-     * Adds a fold for [element] when its range is foldable. [placeholder] is a lambda so the list
-     * placeholder is not built for a range that will be rejected.
-     */
+    /** [placeholder] is a lambda, so that none is built for a range that cannot be folded. */
     private fun addFold(
         element: PsiElement, document: Document, descriptors: MutableList<FoldingDescriptor>, placeholder: () -> String
     ) {

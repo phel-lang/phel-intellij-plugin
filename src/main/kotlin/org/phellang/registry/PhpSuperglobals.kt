@@ -1,16 +1,8 @@
 package org.phellang.registry
 
 /**
- * PHP's superglobals, reachable from Phel as `php/$_SERVER` and friends.
- *
- * Hand-curated rather than generated: `updatePhpRegistry` derives [PhpNativeFunctions] from
- * php/doc-en's `<methodsynopsis>` entries, and a superglobal is a *variable*, so it appears in no
- * function synopsis and no generator can find it. The set is fixed by the PHP language itself and
- * has not changed in years, so a static list carries no drift risk.
- *
- * Phel v0.50.0 added completion and hover for these to its own LSP and REPL (#3037); this is the
- * IntelliJ side of the same surface. They are values, not calls, so each carries an empty
- * signature — the same shape the generator emits for any non-callable entry.
+ * PHP's superglobals, written `php/$_SERVER` in Phel. Listed by hand: `updatePhpRegistry` reads functions
+ * only, and these are variables. For the same reason the signature is empty.
  */
 internal fun phpSuperglobals(): List<PhelFunction> = listOf(
     superglobal("\$GLOBALS", "References all variables available in global scope"),

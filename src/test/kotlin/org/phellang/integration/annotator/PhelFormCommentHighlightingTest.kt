@@ -6,11 +6,7 @@ import org.phellang.core.highlighting.PhelAnnotationConstants.COMMENTED_OUT_FORM
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
-/**
- * `#_` discards the next form. These cases pin the language rule across every container and
- * every form shape — compound forms, operator symbols and strings included, which the former
- * regex-over-raw-text implementation got wrong (it greyed out live code for `#_+` and `"#_"`).
- */
+/** `#_` discards the next form, whatever it is: an operator symbol or a `"#_"` string is no exception. */
 class PhelFormCommentHighlightingTest : PhelIntegrationTestCase() {
 
     fun testPlainSymbolIsDiscarded() = assertDiscarded("(list #_alpha beta)", "alpha")
@@ -27,13 +23,11 @@ class PhelFormCommentHighlightingTest : PhelIntegrationTestCase() {
 
     fun testSetFormIsDiscarded() = assertDiscarded("(list #_#{alpha} beta)", "alpha")
 
-    /** The whole anonymous function is discarded, operator symbol included. */
     fun testAnonFnFormIsDiscarded() = assertDiscarded("(list #_#(+ alpha) beta)", "+", "alpha")
 
-    /** `+` is not word-like; the regex tokenizer skipped it and greyed `beta` instead. */
+    /** `+` is not a word, yet it is the form that is discarded. */
     fun testOperatorSymbolIsDiscarded() = assertDiscarded("(list #_+ beta)", "+")
 
-    /** `#_` inside a string is data, not a discard marker. */
     fun testFormCommentInsideStringDiscardsNothing() = assertDiscarded("(list \"#_\" beta)")
 
     fun testQuotedFormIsDiscarded() = assertDiscarded("(list #_'alpha beta)", "alpha")
@@ -53,7 +47,6 @@ class PhelFormCommentHighlightingTest : PhelIntegrationTestCase() {
 
     fun testFileWithoutAnyDiscardGreysNothing() = assertDiscarded("(list alpha beta)")
 
-    /** Asserts exactly [expected] symbols are greyed, both via the analyzer and end to end. */
     private fun assertDiscarded(source: String, vararg expected: String) {
         val file = myFixture.configureByText("a.phel", source)
         val symbols = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)

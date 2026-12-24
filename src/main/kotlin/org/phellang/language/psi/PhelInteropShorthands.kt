@@ -3,44 +3,28 @@ package org.phellang.language.psi
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * Recogniser for the spellings of PHP interop documented at
- * https://phel-lang.org/documentation/php-interop/.
+ * The spellings of PHP interop, see https://phel-lang.org/documentation/php-interop/.
  *
- * | Written                                | Means                          |
- * |----------------------------------------|--------------------------------|
- * | `(Foo. args)`, `(new Foo args)`        | a new object                   |
- * | `(.method obj args)`                   | a method call                  |
- * | `(.-field obj)`                        | a field                        |
- * | `(Foo/method args)`                    | a static method call           |
- * | `Foo/CONST`, `Foo/$field`             | a constant, a static field     |
+ * | Written                         | Means                      |
+ * |---------------------------------|----------------------------|
+ * | `(Foo. args)`, `(new Foo args)` | a new object               |
+ * | `(.method obj args)`            | a method call              |
+ * | `(.-field obj)`                 | a field                    |
+ * | `(Foo/method args)`             | a static method call       |
+ * | `Foo/CONST`, `Foo/$field`       | a constant, a static field |
  *
- * The detector here works purely on a symbol's source text. We treat any qualifier
- * that (a) is `\`-prefixed, (b) starts with an ASCII uppercase letter, or (c) was
- * brought into scope via the file's `(:use ...)` clause as a PHP class — Phel
- * namespaces are conventionally lowercase + dot/backslash separated, so this
- * heuristic doesn't collide with real namespaces in practice.
+ * Only the text tells a class from a Phel namespace: it starts with a `\` or an uppercase letter, or the file's
+ * `(:use ...)` imports it.
  */
 object PhelInteropShorthands {
 
-    /** `(new Foo args)` is the long form of `(Foo. args)`. */
     private const val NEW_KEYWORD = "new"
 
-    /** The qualifier on what comes from PHP: `php/strlen`, `php/PHP_EOL`, `php/aget`. */
     const val PHP_QUALIFIER = "php/"
 
-    /** True when [text] is explicitly `php/`-qualified. */
     fun isPhpQualified(text: String): Boolean = text.startsWith(PHP_QUALIFIER)
 
-    /**
-     * True when a call to [name] reaches PHP rather than Phel, by any spelling.
-     *
-     * `php/foo`, the `.method` / `.-field` accessors, and the `php-` helper family. Anything reading a
-     * call's arguments must skip these: PHP is where the callee lives, so the registry has neither its
-     * arity nor its parameter names.
-     *
-     * Four callers asked this with their own copy of the prefixes, two of them character for
-     * character — the same drift `PhelSpecialForms` exists to prevent, in the set next door.
-     */
+    /** True for a call that goes to PHP, `php/foo`, `.method` or `.-field`, and for core's `php-` helpers. */
     fun isInteropCall(name: String): Boolean = INTEROP_CALL_PREFIXES.any { name.startsWith(it) }
 
     private val INTEROP_CALL_PREFIXES = listOf(PHP_QUALIFIER, ".", "php-")
@@ -52,10 +36,8 @@ object PhelInteropShorthands {
     }
 
     /**
-     * Returns true when [text] is one of the lexical shorthands listed above.
-     * [usedClasses] should be the file's `(:use ...)` short-name set (see
-     * [PhelNamespaceUtils.extractUsedClasses]); pass an empty set to rely on the
-     * uppercase-first / backslash-prefix heuristic alone.
+     * True when [text] is one of the spellings above, or a class with a leading `\`.
+     * [usedClasses] are the short names that the file's `(:use ...)` imports.
      */
     fun isInteropShorthand(text: String, usedClasses: Set<String> = emptySet()): Boolean {
         if (text.isEmpty()) return false
@@ -63,16 +45,15 @@ object PhelInteropShorthands {
         // (.-field obj)
         if (text.length > 2 && text.startsWith(".-")) return true
 
-        // (.method obj args) — `.` and `..` are not shorthands
+        // (.method obj args), but not `.` and `..`
         if (text.length > 1 && text[0] == '.' && text[1] != '.' && text[1] != '-') return true
 
-        // (ClassName. args) — trailing dot constructor
+        // (ClassName. args)
         if (text.length > 1 && text.endsWith(".")) {
             val prefix = text.dropLast(1)
             if (isInteropClassName(prefix) || prefix in usedClasses) return true
         }
 
-        // (new ClassName args)
         if (text == NEW_KEYWORD) return true
 
         // ClassName/method or ClassName/CONST
@@ -83,13 +64,12 @@ object PhelInteropShorthands {
             if (shortQualifier != null && shortQualifier in usedClasses) return true
         }
 
-        // \Foo or \Foo\Bar with no `/` — bare PHP class reference (e.g., catch target)
+        // \Foo or \Foo\Bar, a class on its own, as in a catch
         if (text.startsWith("\\") && !text.contains("/")) return true
 
         return false
     }
 
-    /** Convenience overload that pulls the `(:use ...)` set from the symbol's file. */
     fun isInteropShorthand(symbol: PhelSymbol): Boolean {
         val text = symbol.text
         val file = symbol.containingFile as? PhelFile

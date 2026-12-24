@@ -4,11 +4,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelShadowedLetBindingInspection
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Fixture-level checks for the shadowed-let-binding inspection. Guards against the
- * inspection silently doing nothing — simple symbols parse as PhelAccess, so the head
- * and binding casts have to unwrap them for the inspection to fire at all.
- */
 class PhelShadowedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() {
 
     fun testInnerLetShadowsOuterLet() {
@@ -26,13 +21,11 @@ class PhelShadowedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase(
         assertTrue("distinct names should not be flagged: $warnings", warnings.isEmpty())
     }
 
-    /** A `#_` before the real binding must not shift the pairing that finds the shadow. */
     fun testDiscardInBindingVectorStillDetectsShadow() {
         val warnings = inspect("(ns app\\m)\n(defn f []\n  (let [x 1]\n    (let [#_gap x 2]\n      x)))\n")
         assertEquals(listOf("Binding 'x' shadows an outer binding."), warnings)
     }
 
-    /** The outer scope is still recognized as a binding form when a `#_` precedes its vector. */
     fun testDiscardBeforeOuterBindingVectorStillShadows() {
         val warnings = inspect("(ns app\\m)\n(defn f []\n  (let #_junk [x 1]\n    (let [x 2]\n      x)))\n")
         assertEquals(listOf("Binding 'x' shadows an outer binding."), warnings)

@@ -17,10 +17,7 @@ class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
             override fun visitSymbol(symbol: PhelSymbol) {
                 val text = symbol.text
 
-                // Skip binding occurrences and references to local bindings.
-                // A name introduced by a fn/defn parameter vector or a let-like
-                // binding shadows any same-named core fn; usages of that local
-                // must not be flagged as a deprecated core-fn reference.
+                // A parameter or a let binding may have the name of a core function.
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
 

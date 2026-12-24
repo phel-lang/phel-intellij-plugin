@@ -2,11 +2,9 @@ package org.phellang.unit.language.psi
 
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.phellang.language.psi.PhelDefinitionKind
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.registry.SymbolType
 
-/** [SymbolType] and [PhelDefinitionKind] list the same kinds, except those that are not indexed on purpose. */
 class PhelDefinitionFormCoverageTest {
 
     /** Forward references, and test and benchmark entry points are declarations, but not indexable symbols. */

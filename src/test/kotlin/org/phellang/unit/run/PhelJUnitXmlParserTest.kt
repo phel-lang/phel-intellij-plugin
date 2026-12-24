@@ -9,12 +9,7 @@ import org.phellang.run.test.PhelTestCase
 import org.phellang.run.test.PhelTestSuite
 import org.xml.sax.SAXException
 
-/**
- * The JUnit XML `phel test --reporter=junit-xml` writes.
- *
- * Parsed rather than streamed, so this is where the test tree's accuracy is decided. Kept a pure
- * unit test: it needs no `phel` binary, which is exactly why this reporter was chosen over `tap`.
- */
+/** The JUnit XML that `phel test --reporter=junit-xml` writes. */
 class PhelJUnitXmlParserTest {
 
     private fun parse(xml: String) = PhelJUnitXmlParser.parse(xml)
@@ -123,14 +118,13 @@ class PhelJUnitXmlParserTest {
         assertTrue(report.suites.map { it.name }.containsAll(listOf("outer", "inner")))
     }
 
-    /** A run that crashed before writing anything must not surface as a parse error. */
     @Test
     fun `empty input yields an empty report`() {
         assertEquals(emptyList<PhelTestSuite>(), parse("").suites)
         assertEquals(emptyList<PhelTestSuite>(), parse("   ").suites)
     }
 
-    /** Half-written XML from a killed process is likelier than a malformed reporter. */
+    /** A killed process leaves half-written XML. */
     @Test
     fun `malformed xml is an error the caller can report`() {
         assertThrows(SAXException::class.java) { parse("<testsuite name=\"s\"><testcase ") }
@@ -154,11 +148,8 @@ class PhelJUnitXmlParserTest {
         assertEquals("bare detail", outcome.details)
     }
 
-    // ---- one node per test, not per assertion ----
-    //
-    // `phel` writes a <testcase> per `is` form, each named after the enclosing test, so these are
-    // the shapes a real report has. Verbatim from `phel test --reporter=junit-xml` on a `deftest`
-    // with four passing assertions and one with three failing ones.
+    // `phel` writes one <testcase> per `is` form, each named after its test. These are verbatim from
+    // `phel test --reporter=junit-xml`.
 
     @Test
     fun `folds the repeated cases of one test into a single node`() {
@@ -213,7 +204,6 @@ class PhelJUnitXmlParserTest {
         assertEquals("detail", outcome.details)
     }
 
-    /** A crash is not a comparison that came out false, so it outranks a failed assertion. */
     @Test
     fun `an error outranks a failure in the same test`() {
         val report = parse(
@@ -281,11 +271,10 @@ class PhelJUnitXmlParserTest {
             """.trimIndent()
         )
 
-        // Order follows the report, so the tree still follows the file.
         assertEquals(listOf("second", "first"), report.suites[0].cases.map { it.name })
     }
 
-    /** Same name, different suites: two namespaces may each define `basic-tags`. */
+    /** Two namespaces may each define `basic-tags`. */
     @Test
     fun `tests with the same name in different suites are not folded together`() {
         val report = parse(
