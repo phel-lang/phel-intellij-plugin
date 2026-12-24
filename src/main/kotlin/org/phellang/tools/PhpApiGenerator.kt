@@ -2,8 +2,8 @@ package org.phellang.tools
 
 import org.phellang.tools.generator.PhpDocParser
 import org.phellang.tools.generator.PhpRegistryGenerator
+import org.phellang.tools.generator.RegistryFile
 import org.phellang.tools.http.PhpDocFetcher
-import java.io.File
 
 /** The php/doc-en directories of the extensions in the official PHP Docker image. Add a name to cover another one. */
 private val CORE_EXTENSIONS = setOf(
@@ -25,30 +25,19 @@ private val CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS = mapOf(
     "sem" to setOf("ftok"),
 )
 
-/** Regenerates `registry/PhpNativeFunctions.kt` from the PHP documentation. Usage: `./gradlew updatePhpRegistry` */
+/** Regenerates `registry/php.tsv` from the PHP documentation. Usage: `./gradlew updatePhpRegistry` */
 fun main() {
-    println("=".repeat(60))
-    println("PHP Native Function Registry Generator (php/doc-en)")
-    println("=".repeat(60))
-
-    val registryDir = registryDirectory()
-
     val snapshot = PhpDocFetcher(CORE_EXTENSIONS + CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS.keys).fetch()
-
     val functions = PhpDocParser.parse(snapshot.pages)
         .filter { CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS[it.extension]?.contains(it.name) ?: true }
-        .sortedBy { it.name }
-    println("Parsed ${functions.size} functions")
 
-    PhpRegistryGenerator(registryDir).generate(functions, snapshot.ref)
-
-    println("=".repeat(60))
-    println("Done. ${functions.size} native PHP functions generated.")
-    println("=".repeat(60))
-}
-
-private fun registryDirectory(): File {
-    val dir = File("src/main/kotlin/org/phellang/registry")
-    check(dir.isDirectory) { "Run from the project root: ${dir.absolutePath} not found" }
-    return dir
+    RegistryFile("php.tsv").write(
+        source = listOf(
+            "Written by `./gradlew updatePhpRegistry`, do not edit by hand.",
+            "Summaries and signatures come from the PHP Documentation, https://github.com/php/doc-en, at commit",
+            "${snapshot.ref}, licensed under CC-BY 3.0,",
+            "https://creativecommons.org/licenses/by/3.0/legalcode. Hover links each function to its page on php.net.",
+        ),
+        lines = PhpRegistryGenerator.linesFor(functions),
+    )
 }

@@ -16,6 +16,10 @@ ij_kotlin_allow_trailing_comma_on_call_site = true
 [*.{flex,bnf}]
 trim_trailing_whitespace = false
 
+# A line ends with a tab when its last field is empty.
+[*.tsv]
+trim_trailing_whitespace = false
+
 [*.{xml,html}]
 indent_size = 2
 

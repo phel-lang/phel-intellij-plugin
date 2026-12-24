@@ -1,10 +1,5 @@
 package org.phellang.registry
 
-data class CompletionInfo(
-    val tailText: String,
-    val priority: PhelCompletionPriority,
-)
-
 /**
  * @property replacement a function to call instead with the same arguments, which the quick-fix writes
  * @property advice what to do when no function is a drop-in replacement, as a clause that follows the version
@@ -15,58 +10,24 @@ data class DeprecationInfo(
     val advice: String? = null,
 )
 
-data class DocumentationLinks(
-    val github: String = "",
-    val docs: String = "",
-)
-
-data class DocumentationInfo(
-    val summary: String,
-    val example: String? = null,
-    val deprecation: DeprecationInfo? = null,
-    val links: DocumentationLinks = DocumentationLinks(),
-) {
-    fun toHtml(signature: String): String = buildString {
-        append("<br />")
-        // One line per arity.
-        signature.takeIf(String::isNotBlank)
-            ?.let { append("<code>${it.replace("\n", "<br />")}</code><br /><br />") }
-        deprecation?.let { appendDeprecationNotice(it) }
-        append(summary)
-        append("<br />")
-
-        example?.let { code ->
-            append("<br /><pre><code>")
-            append(code)
-            append("</code></pre>")
-        }
-        append("<br />")
-    }
-
-    private fun StringBuilder.appendDeprecationNotice(deprecation: DeprecationInfo) {
-        append("<b>&#9888; Deprecated since ").append(deprecation.version).append("</b>")
-        deprecation.advice?.let { append(", ").append(it) }
-        deprecation.replacement?.let { append(". Use <code>").append(it).append("</code> instead") }
-        append(".<br /><br />")
-    }
-}
-
 /**
- * A function of the standard library or of PHP, for completion and hover.
+ * A function of the standard library or of PHP. Its [PhelFunctionDoc] is kept apart, as only hover needs it.
  *
  * @property namespace as `api.json` names it: `core`, `string`
  * @property name bare for core: `map`, but `string/join`
  * @property signature `(map f xs)`, one line per arity, or empty for what is no call
+ * @property tailText the short text beside the name in the completion list
  */
 data class PhelFunction(
     val namespace: String,
     val name: String,
     val signature: String,
-    val completion: CompletionInfo,
-    val documentation: DocumentationInfo,
+    val priority: PhelCompletionPriority,
+    val tailText: String,
+    val deprecation: DeprecationInfo? = null,
 ) {
     val isDeprecated: Boolean
-        get() = documentation.deprecation != null
+        get() = deprecation != null
 
     /** Lazy, as inlay hints and the arity inspection ask for it at every call. */
     val arities: List<PhelArity> by lazy { PhelArity.parseAll(signature) }
@@ -77,13 +38,24 @@ data class PhelFunction(
      * `CONTROL_FLOW` does not count as a whole: it also holds `not`, an ordinary function.
      */
     val isCallOnly: Boolean
-        get() = completion.priority == PhelCompletionPriority.MACROS ||
-                completion.priority == PhelCompletionPriority.SPECIAL_FORMS ||
+        get() = priority == PhelCompletionPriority.MACROS ||
+                priority == PhelCompletionPriority.SPECIAL_FORMS ||
                 name in CALL_ONLY_CONTROL_FLOW
-
-    fun toHtmlDocumentation(): String = documentation.toHtml(signature)
 
     private companion object {
         val CALL_ONLY_CONTROL_FLOW = setOf("if", "foreach")
     }
 }
+
+/**
+ * What hover says about a [PhelFunction].
+ *
+ * @property summary HTML
+ * @property example code, escaped for HTML
+ * @property phpPage the page of the PHP manual: `function.strlen`
+ */
+data class PhelFunctionDoc(
+    val summary: String,
+    val example: String? = null,
+    val phpPage: String? = null,
+)

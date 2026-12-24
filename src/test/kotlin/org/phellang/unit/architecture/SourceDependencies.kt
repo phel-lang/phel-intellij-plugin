@@ -10,7 +10,6 @@ import java.io.File
 internal class SourceDependencies(root: File) {
 
     private val files: List<SourceFile> = root.walkTopDown()
-        .onEnter { it != File(root, GENERATED) }
         .filter { it.extension == "kt" }
         .map { SourceFile(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
         .toList()
@@ -63,7 +62,6 @@ internal class SourceDependencies(root: File) {
     }
 
     private companion object {
-        const val GENERATED = "registry/data"
         const val PACKAGE = "package "
         const val IMPORT = "import "
 

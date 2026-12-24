@@ -5,17 +5,18 @@ description: Function registry and completion
 
 # Registry and completion
 
-The registry (900+ functions) lives in `org.phellang.registry`, a leaf package: platform imports only, no other `org.phellang` package (see `plugin-architecture.md`). Many packages consume it, so it is not under `completion/`.
+The registry (the functions of Phel's standard library and of PHP) lives in `org.phellang.registry`, a leaf package: platform imports only, no other `org.phellang` package (see `plugin-architecture.md`). Many packages consume it, so it is not under `completion/`.
 
-- Loader `PhelFunctionRegistry.kt`, model `PhelFunction.kt`, enum `Namespace.kt`; the project symbol index is in `indexing/`.
-- Completion offers every `Namespace` (`PhelRegistryCompletionHelper.addStandardLibraryFunctions` iterates `Namespace.entries`), so a new `NamespaceConfig` entry shows up automatically.
+- Data: `src/main/resources/registry/phel.tsv` (from api.json) and `php.tsv` (from php/doc-en), one function per line. `PhelRegistryLine.kt` writes and reads a line; it is compiled into the generator and into the plugin.
+- `PhelFunctionRegistry.kt` keeps in memory what completion, highlighting and the inspections ask for. The texts of hover stay in the files: `docOf` reads the one it needs. Model `PhelFunction.kt`; the index of the project's own definitions is in `indexing/`.
+- Completion offers every function of both files, so a namespace that is new in api.json shows up automatically.
 
 ## Updating
 
-`./gradlew updatePhelRegistry` fetches api.json, regenerates `register*Functions.kt`, and syncs the `// region GENERATED` blocks of `Namespace.kt` and `PhelFunctionRegistry.kt` from `NamespaceConfig`. Generator: `tools/ApiGeneratorKt`; `KotlinCodeGenerator` writes per-namespace files; `RegistryWiringGenerator` rewrites only the GENERATED regions (native PHP entries and helpers stay).
+`./gradlew updatePhelRegistry` fetches api.json and writes `phel.tsv`; `./gradlew updatePhpRegistry` writes `php.tsv`. Never edit these files by hand: change `tools/` and run the task again. The rank of a function in completion comes from `tools/model/PriorityRules.kt`.
 
-Add a namespace: add ONE entry to `NamespaceConfig.kt` (`functionName`, `fileName`, optional `subfolder`) and run `updatePhelRegistry`. The enum name derives from `functionName` (`registerPhpInteropFunctions` -> `PHP_INTEROP`).
+A new namespace needs one change: add it to the expected list in `PhelStandardLibraryNamespacesTest`.
 
-`api.json` lists runtime definitions only, so it leaves out interfaces (`definterface`). Add a public one to `tools/generator/ApiOmissions.kt`, never to a generated file, and drop it once `api.json` lists it: `updatePhelRegistry` prints a warning then.
+`api.json` lists runtime definitions only, so it leaves out interfaces (`definterface`). Add a public one to `tools/generator/ApiOmissions.kt` and drop it once `api.json` lists it: `updatePhelRegistry` prints a warning then.
 
 Completion order: parens `()`, templates (def/defn/let, with placeholders), ns-qualified (`string/split`), locals (let/params/loop), PHP interop.

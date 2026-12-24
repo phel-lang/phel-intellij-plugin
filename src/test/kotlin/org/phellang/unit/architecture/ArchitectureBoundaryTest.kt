@@ -8,19 +8,6 @@ import java.io.File
 /** Kotlin's `internal` spans the whole plugin, so only these source scans keep the packages apart. */
 class ArchitectureBoundaryTest {
 
-    @Test
-    fun `registry data is not imported outside the registry package`() {
-        val offenders = mainSources()
-            .filterNot { it.packageName.startsWith("$ROOT.registry") }
-            .flatMap { src -> src.importsMatching("$ROOT.registry.data").map { src to it } }
-
-        assertNoOffenders(
-            offenders,
-            "The generated registry data is private to `registry`. Reach it through PhelFunctionRegistry " +
-                    "/ PhelArityResolver, not by importing `registry.data.*`.",
-        )
-    }
-
     /**
      * `registry` is the bottom of the graph: it may use the platform and nothing else of this plugin.
      * Code that needs PSI belongs in `indexing`.
@@ -140,8 +127,7 @@ class ArchitectureBoundaryTest {
         // Catches a scan that finds the directory but walks almost nothing.
         assertTrue(sources.size >= 100, "expected the scan to find the plugin sources, found only ${sources.size}")
 
-        assertPackagePopulated(sources, "$ROOT.registry", "the registry-leaf and registry-data rules")
-        assertPackagePopulated(sources, "$ROOT.registry.data", "the registry-data encapsulation rule")
+        assertPackagePopulated(sources, "$ROOT.registry", "the registry-leaf rule")
         assertPackagePopulated(sources, "$ROOT.indexing", "the registry-leaf rule, which sends PSI-aware code here")
         assertPackagePopulated(sources, "$ROOT.tools", "the build-time-tools rules")
         assertPackagePopulated(sources, "$ROOT.core", "the core-and-language leaf rule")

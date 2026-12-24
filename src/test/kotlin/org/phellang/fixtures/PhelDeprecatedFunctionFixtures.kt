@@ -1,8 +1,6 @@
 package org.phellang.fixtures
 
-import org.phellang.registry.CompletionInfo
 import org.phellang.registry.DeprecationInfo
-import org.phellang.registry.DocumentationInfo
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunction
 
@@ -73,11 +71,9 @@ object PhelDeprecatedFunctionFixtures {
         namespace = "core",
         name = name,
         signature = signature,
-        completion = CompletionInfo(
-            tailText = summary,
-            // The generator routes any deprecated function here before any other rule.
-            priority = PhelCompletionPriority.DEPRECATED_FUNCTIONS,
-        ),
-        documentation = DocumentationInfo(summary = summary, deprecation = deprecation),
+        // The generator routes any deprecated function here before any other rule.
+        priority = PhelCompletionPriority.DEPRECATED_FUNCTIONS,
+        tailText = summary,
+        deprecation = deprecation,
     )
 }

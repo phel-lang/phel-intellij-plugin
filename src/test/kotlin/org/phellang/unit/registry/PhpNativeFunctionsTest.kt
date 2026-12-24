@@ -6,37 +6,55 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.phellang.registry.Namespace
+import org.phellang.fixtures.registryLines
 import org.phellang.registry.PhelCompletionPriority
+import org.phellang.registry.PhelFunctionDoc
 import org.phellang.registry.PhelFunctionRegistry
+import org.phellang.registry.PhelRegistryLine
 
-/** Reads through the public registry, so the hand wiring outside the GENERATED regions is checked too. */
 class PhpNativeFunctionsTest {
 
-    // The superglobals share this namespace but are variables, with no signature. See PhpSuperglobalsTest.
-    private val functions = PhelFunctionRegistry.getFunctions(Namespace.PHP_NATIVE)
-        .filterNot { it.name.startsWith("php/$") }
+    private val entries = registryLines("php.tsv")
+        .associate { PhelRegistryLine.readFunction(it) to PhelRegistryLine.readDoc(it) }
+
+    /** Variables, which are written like functions. */
+    private val superglobals = entries.keys.filter { it.name.startsWith("php/$") }
+
+    private val functions = entries.keys - superglobals.toSet()
+
+    private fun docOf(name: String): PhelFunctionDoc = entries.entries.single { it.key.name == name }.value
 
     @Test
-    fun `every entry is php-prefixed, ranked by whether it is deprecated, with a php_net link`() {
-        assertTrue(functions.isNotEmpty(), "expected native PHP functions to be registered")
-        functions.forEach { fn ->
-            assertTrue(fn.name.startsWith("php/"), "expected a php/ name, got: ${fn.name}")
-            val priority = if (fn.isDeprecated) PhelCompletionPriority.DEPRECATED_FUNCTIONS else PhelCompletionPriority.PHP_NATIVE_FUNCTIONS
-            assertEquals(priority, fn.completion.priority, fn.name)
-            val docs = fn.documentation.links.docs
-            assertTrue(
-                docs.startsWith("https://www.php.net/manual/en/") && docs.endsWith(".php"),
-                "expected a php.net link for ${fn.name}, got: $docs",
-            )
+    fun `every entry is ranked by whether it is deprecated, and has its page of the manual`() {
+        functions.forEach { function ->
+            val priority = if (function.isDeprecated) {
+                PhelCompletionPriority.DEPRECATED_FUNCTIONS
+            } else {
+                PhelCompletionPriority.PHP_NATIVE_FUNCTIONS
+            }
+            assertEquals(priority, function.priority, function.name)
         }
+        assertEquals(emptyList<String>(), entries.filterValues { it.phpPage == null }.map { it.key.name })
     }
 
     @Test
-    fun `strlen resolves with a signature and its php_net slug`() {
+    fun `strlen resolves with a signature and its page`() {
         val strlen = functions.single { it.name == "php/strlen" }
-        assertTrue(strlen.signature.startsWith("(php/strlen"), "unexpected signature: ${strlen.signature}")
-        assertEquals("https://www.php.net/manual/en/function.strlen.php", strlen.documentation.links.docs)
+        assertEquals("(php/strlen string)", strlen.signature)
+        assertEquals("function.strlen", docOf("php/strlen").phpPage)
+    }
+
+    @Test
+    fun `every PHP superglobal is registered as a value and not as a call`() {
+        val names = listOf("GLOBALS", "_SERVER", "_GET", "_POST", "_FILES", "_COOKIE", "_SESSION", "_REQUEST", "_ENV")
+        assertEquals(names.map { "php/$$it" }, superglobals.map { it.name })
+
+        superglobals.forEach {
+            assertEquals("", it.signature, it.name)
+            assertFalse(it.isCallOnly, it.name)
+            assertEquals(PhelCompletionPriority.PHP_INTEROP, it.priority, it.name)
+            assertTrue(docOf(it.name).summary.isNotBlank(), it.name)
+        }
     }
 
     @Test
@@ -58,7 +76,7 @@ class PhpNativeFunctionsTest {
 
     @Test
     fun `functions PHP deprecated say since when and what to do`() {
-        val strftime = PhelFunctionRegistry.getFunction("php/strftime")!!.documentation.deprecation!!
+        val strftime = PhelFunctionRegistry.getFunction("php/strftime")!!.deprecation!!
         assertEquals("PHP 8.1", strftime.version)
         assertEquals("use IntlDateFormatter::format() instead", strftime.advice)
         assertNull(strftime.replacement, "another function's arguments differ, so there is no safe rename")
@@ -69,7 +87,7 @@ class PhpNativeFunctionsTest {
 
     @Test
     fun `advice holds no HTML, as the warning shows it as text and hover as HTML`() {
-        functions.mapNotNull { it.documentation.deprecation?.advice }.forEach { advice ->
+        functions.mapNotNull { it.deprecation?.advice }.forEach { advice ->
             assertTrue(advice.none { it in "<>&" }, advice)
         }
     }
@@ -99,10 +117,8 @@ class PhpNativeFunctionsTest {
     }
 
     @Test
-    fun `underscores in the name become dashes in the php_net slug`() {
-        val arrayMap = functions.single { it.name == "php/array_map" }
-        assertEquals("https://www.php.net/manual/en/function.array-map.php", arrayMap.documentation.links.docs)
-        assertFalse(arrayMap.documentation.links.docs.contains("array_map"), "the slug must use a dash, not an underscore")
+    fun `underscores in the name become dashes in the name of the page`() {
+        assertEquals("function.array-map", docOf("php/array_map").phpPage)
     }
 
     @Test
@@ -115,7 +131,7 @@ class PhpNativeFunctionsTest {
     fun `an alias shows the forms of its function`() {
         val join = PhelFunctionRegistry.getFunction("php/join")!!
         assertEquals("(php/join separator array)\n(php/join array)", join.signature)
-        assertEquals("Alias of implode(): Join array elements with a string", join.documentation.summary)
+        assertEquals("Alias of implode(): Join array elements with a string", docOf("php/join").summary)
 
         listOf("chop", "sizeof", "pos", "key_exists", "fputs", "is_writeable", "strchr", "user_error", "session_commit")
             .forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
@@ -127,7 +143,7 @@ class PhpNativeFunctionsTest {
             "is_long" to "is_int", "is_integer" to "is_int", "is_double" to "is_float", "doubleval" to "floatval",
             "socket_set_timeout" to "stream_set_timeout",
         ).forEach { (alias, function) ->
-            val deprecation = PhelFunctionRegistry.getFunction("php/$alias")!!.documentation.deprecation!!
+            val deprecation = PhelFunctionRegistry.getFunction("php/$alias")!!.deprecation!!
             assertEquals("php/$function", deprecation.replacement, alias)
             assertNotNull(PhelFunctionRegistry.getFunction("php/$function"), function)
         }
@@ -137,7 +153,7 @@ class PhpNativeFunctionsTest {
     fun `functions documented on the page of a method link to that page`() {
         val dateAdd = PhelFunctionRegistry.getFunction("php/date_add")!!
         assertEquals("(php/date_add object interval)", dateAdd.signature)
-        assertEquals("https://www.php.net/manual/en/datetime.add.php", dateAdd.documentation.links.docs)
+        assertEquals("datetime.add", docOf("php/date_add").phpPage)
 
         listOf("date_format", "timezone_open", "date_interval_format", "xmlwriter_text", "curl_file_create", "pdo_drivers")
             .forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }

@@ -2,22 +2,19 @@ package org.phellang.tools.model
 
 import com.google.gson.annotations.SerializedName
 
+/** What the registry needs of an entry in `api.json`. */
 data class ApiFunction(
     val namespace: String,
     val name: String,
     val description: String,
-    val doc: String,
     val signatures: List<String>,
-    val githubUrl: String,
-    val docUrl: String,
-    val meta: ApiFunctionMeta?
+    val githubUrl: String = "",
+    val meta: ApiFunctionMeta? = null,
 )
 
 data class ApiFunctionMeta(
-    val doc: String? = null,
     val example: String? = null,
     val deprecated: String? = null,
     @SerializedName("superseded-by") val supersededBy: String? = null,
     val macro: Boolean? = null,
-    @SerializedName("min-arity") val minArity: Int? = null
 )

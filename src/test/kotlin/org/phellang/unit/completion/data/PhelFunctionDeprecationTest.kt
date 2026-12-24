@@ -73,7 +73,7 @@ class PhelFunctionDeprecationTest {
             val putFunction = PhelFunctionRegistry.getFunction("put")
             assertTrue(putFunction != null, "Function 'put' should exist in registry")
             assertTrue(putFunction!!.isDeprecated, "Function 'put' should be deprecated")
-            assertTrue(putFunction.documentation.deprecation != null, "Function 'put' should have deprecation info")
+            assertTrue(putFunction.deprecation != null, "Function 'put' should have deprecation info")
         }
 
         @Test
@@ -81,13 +81,13 @@ class PhelFunctionDeprecationTest {
             val mapFunction = PhelFunctionRegistry.getFunction("map")
             assertTrue(mapFunction != null, "Function 'map' should exist in registry")
             assertFalse(mapFunction!!.isDeprecated, "Function 'map' should not be deprecated")
-            assertTrue(mapFunction.documentation.deprecation == null, "Function 'map' should not have deprecation info")
+            assertTrue(mapFunction.deprecation == null, "Function 'map' should not have deprecation info")
         }
 
         @Test
         fun `deprecation info should include version`() {
             val putFunction = PhelFunctionRegistry.getFunction("put")
-            val deprecationInfo = putFunction?.documentation?.deprecation
+            val deprecationInfo = putFunction?.deprecation
             assertTrue(deprecationInfo != null, "Deprecation info should exist")
             assertTrue(deprecationInfo!!.version.isNotBlank(), "Version should not be blank")
         }
@@ -95,14 +95,14 @@ class PhelFunctionDeprecationTest {
         @Test
         fun `deprecation info should include replacement when available`() {
             val putFunction = PhelFunctionRegistry.getFunction("put")
-            val deprecationInfo = putFunction?.documentation?.deprecation
+            val deprecationInfo = putFunction?.deprecation
             assertTrue(deprecationInfo?.replacement == "assoc", "Replacement should be 'assoc'")
         }
 
         @Test
         fun `deprecated functions should have DEPRECATED_FUNCTIONS priority`() {
             val putFunction = PhelFunctionRegistry.getFunction("put")
-            assertTrue(putFunction?.completion?.priority?.name == "DEPRECATED_FUNCTIONS")
+            assertTrue(putFunction?.priority?.name == "DEPRECATED_FUNCTIONS")
         }
     }
 

@@ -10,37 +10,23 @@ import org.phellang.tools.model.ApiFunction
  */
 object ApiOmissions {
 
-    private data class Omission(val namespace: String, val name: String, val description: String)
-
+    /** Not callable, so no signature. */
     private val omissions = listOf(
-        Omission(
+        ApiFunction(
             namespace = "router",
             name = "router/Router",
             description = "Interface every router implements: `routes`, `match-by-path`, `match-by-name` and `generate`.",
+            signatures = emptyList(),
         ),
     )
 
     /** [apiFunctions] plus every omission it does not list, so a name Phel starts exporting keeps its own entry. */
     fun complete(apiFunctions: List<ApiFunction>): List<ApiFunction> {
-        val listed = apiFunctions.mapTo(HashSet()) { it.name }
-        val (exported, missing) = omissions.partition { it.name in listed }
+        val namespaces = apiFunctions.mapTo(HashSet()) { it.namespace }
+        val names = apiFunctions.mapTo(HashSet()) { it.name }
+        val (exported, missing) = omissions.filter { it.namespace in namespaces }.partition { it.name in names }
         exported.forEach { println("Warning: api.json now lists '${it.name}', remove it from ApiOmissions") }
 
-        return apiFunctions + missing.mapNotNull { omission ->
-            apiFunctions.firstOrNull { it.namespace == omission.namespace && it.githubUrl.isNotBlank() }
-                ?.let { sibling -> describe(omission, sibling) }
-        }
+        return apiFunctions + missing
     }
-
-    /** Not callable, so no signature. The link is the [sibling]'s source file, which names the same Phel release. */
-    private fun describe(omission: Omission, sibling: ApiFunction): ApiFunction = ApiFunction(
-        namespace = omission.namespace,
-        name = omission.name,
-        description = omission.description,
-        doc = omission.description,
-        signatures = emptyList(),
-        githubUrl = sibling.githubUrl.substringBefore('#'),
-        docUrl = "",
-        meta = null,
-    )
 }

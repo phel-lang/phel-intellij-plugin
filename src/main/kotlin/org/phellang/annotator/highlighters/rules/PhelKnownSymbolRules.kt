@@ -29,7 +29,7 @@ object DeprecatedSymbolRule : PhelHighlightRule {
 }
 
 object KnownFormRule : PhelHighlightRule {
-    private val PRIORITIES = listOf(
+    private val PRIORITIES = setOf(
         PhelCompletionPriority.SPECIAL_FORMS,
         PhelCompletionPriority.CONTROL_FLOW,
         PhelCompletionPriority.CORE_FUNCTIONS,
@@ -38,7 +38,7 @@ object KnownFormRule : PhelHighlightRule {
     )
 
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
-        if (PRIORITIES.none { PhelFunctionRegistry.hasFunctionWithName(it, context.text) }) return null
+        if (PhelFunctionRegistry.getFunction(context.text)?.priority !in PRIORITIES) return null
 
         return PhelHighlightDecision.Paint(FUNCTION_CALL)
     }

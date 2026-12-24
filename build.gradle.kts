@@ -41,14 +41,17 @@ sourceSets {
             srcDirs("src/test/kotlin")
         }
     }
-    // Compiles without the files it generates, so `updatePhelRegistry` works while they are missing or broken.
+    // Compiles apart from the plugin, which it writes the registry for, and needs no platform.
     create("generator") {
         kotlin {
             srcDirs("src/main/kotlin")
             include(
                 "org/phellang/tools/**",
-                // The only registry type the generator references.
+                // The lines that the generator writes and the plugin reads.
+                "org/phellang/registry/PhelArity.kt",
                 "org/phellang/registry/PhelCompletionPriority.kt",
+                "org/phellang/registry/PhelFunction.kt",
+                "org/phellang/registry/PhelRegistryLine.kt",
             )
         }
     }
@@ -152,9 +155,8 @@ val generatePhelParser = tasks.register<GenerateParserTask>("generatePhelParser"
 
 val updatePhelRegistry = tasks.register<JavaExec>("updatePhelRegistry") {
     group = "tools"
-    description = "Fetches Phel API from phel-lang.org and regenerates PhelFunctionRegistry files"
+    description = "Fetches the Phel API from phel-lang.org and regenerates registry/phel.tsv"
     mainClass.set("org.phellang.tools.ApiGeneratorKt")
-    // Not sourceSets["main"], which does not compile without the files this task generates.
     classpath = sourceSets["generator"].runtimeClasspath
     workingDir = projectDir
 
@@ -163,7 +165,7 @@ val updatePhelRegistry = tasks.register<JavaExec>("updatePhelRegistry") {
 
 val updatePhpRegistry = tasks.register<JavaExec>("updatePhpRegistry") {
     group = "tools"
-    description = "Fetches PHP function docs from github.com/php/doc-en and regenerates PhpNativeFunctions.kt"
+    description = "Fetches the PHP documentation from github.com/php/doc-en and regenerates registry/php.tsv"
     mainClass.set("org.phellang.tools.PhpApiGeneratorKt")
     classpath = sourceSets["generator"].runtimeClasspath
     workingDir = projectDir
