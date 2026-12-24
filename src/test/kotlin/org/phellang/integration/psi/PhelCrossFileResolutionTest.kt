@@ -4,7 +4,9 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
 
 /**
@@ -26,8 +28,10 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         return myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$relative", text)
     }
 
-    private fun use(file: PsiFile, text: String): PhelSymbol =
-        PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).last { it.text == text }
+    private fun use(file: PsiFile, text: String): PhelSymbol = symbols(file, text).last()
+
+    private fun symbols(file: PsiFile, text: String): List<PhelSymbol> =
+        PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).filter { it.text == text }
 
     private fun targets(symbol: PhelSymbol): List<PsiElement> =
         (symbol.reference as PsiPolyVariantReference).multiResolve(false).mapNotNull { it.element }
@@ -78,15 +82,126 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         assertEquals(core.virtualFile.path, fileOf(found.single()))
     }
 
-    /** The compiler checks refers before the current namespace (`SymbolResolver.php:273`). */
-    fun testAReferWinsOverASameFileDefinition() {
+    /** Phel 1.0 warns: "helper already refers to: #'util/helper, being replaced by: #'main/helper". */
+    fun testADefinitionOfTheFileWinsOverARefer() {
         val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
         val main = file(
             "main",
             "(ns ${ns("main")}\n  (:require ${ns("util")} :refer [helper]))\n(defn helper [] 2)\n(defn f [] (helper))\n",
         )
 
-        assertEquals(util.virtualFile.path, fileOf(use(main, "helper").reference?.resolve()))
+        assertEquals(listOf(main.virtualFile.path), targets(use(main, "helper")).map(::fileOf))
+
+        val inTheRefer = symbols(main, "helper").first()
+        assertEquals(listOf(util.virtualFile.path), targets(inTheRefer).map(::fileOf))
+    }
+
+    fun testADefinitionInAnotherFileOfTheNamespaceWinsOverARefer() {
+        file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
+        val main = file("main", "(ns ${ns("main")}\n  (:require ${ns("util")} :refer [helper]))\n(defn f [] (helper))\n")
+        val more = file("main_more", "(in-ns ${ns("main")})\n(defn helper [] 2)\n")
+
+        assertEquals(listOf(more.virtualFile.path), targets(use(main, "helper")).map(::fileOf))
+    }
+
+    fun testADefinitionTheCompilerNeverSeesHidesNothing() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn map [f xs] xs)\n")
+        val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
+        val wrappers =
+            listOf("#_%s", "(comment %s)", "(comment (do %s))", "'%s", "(defmacro m [] `%s)", "#?(:clj %s :phel nil)")
+
+        for ((i, wrapper) in wrappers.withIndex()) {
+            val main = file(
+                "main$i",
+                "(ns ${ns("main$i")}\n  (:require ${ns("util")} :refer [helper]))\n" +
+                    "${wrapper.format("(defn helper [] 2)")}\n${wrapper.format("(defn map [] 2)")}\n" +
+                    "(defn f [] (map helper []))\n",
+            )
+
+            assertEquals(wrapper, listOf(util.virtualFile.path), targets(use(main, "helper")).map(::fileOf))
+            assertEquals(wrapper, listOf(core.virtualFile.path), targets(use(main, "map")).map(::fileOf))
+        }
+    }
+
+    /** Phel reads a file from top to bottom. */
+    fun testADefinitionFurtherDownHidesNothing() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn map [f xs] xs)\n").virtualFile.path
+        val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n").virtualFile.path
+        val file = file(
+            "main",
+            "(ns ${ns("main")}\n  (:require ${ns("util")} :refer [helper]))\n(defn f [] (map helper later))\n" +
+                "(defn helper [] 2)\n(defn map [f xs] (map f xs))\n(def later [])\n",
+        )
+        val main = file.virtualFile.path
+        fun target(name: String, index: Int): String? = fileOf(targets(symbols(file, name)[index]).single())
+
+        assertEquals(util, target("helper", 1))
+        assertEquals(core, target("map", 0))
+        assertEquals("a function that calls itself", main, target("map", 2))
+        assertEquals("a name that only this file has", main, target("later", 0))
+    }
+
+    fun testADeclareAboveTheUseIsEnoughToHideACoreFunction() {
+        vendorFile("core.phel", "(ns phel.core)\n(defn count [xs] 1)\n")
+        val forms = listOf("(declare count)", "(defn f [] (count 1 2))", "(defn count [a b] a)")
+        val main = file("main", "(ns ${ns("main")})\n${forms.joinToString("\n")}\n")
+
+        val targets = targets(symbols(main, "count")[1]).map { PsiTreeUtil.getParentOfType(it, PhelList::class.java)?.text }
+
+        assertEquals(listOf(forms[0], forms[2]), targets)
+    }
+
+    fun testADefinitionHidesACoreFunctionInItsOwnMetadata() {
+        vendorFile("core.phel", "(ns phel.core)\n(defn count [xs] 1)\n")
+        val main = file("main", "(ns ${ns("main")})\n(def ^{:size (count [1 2])} count 5)\n")
+
+        assertEquals(listOf(main.virtualFile.path), targets(symbols(main, "count").first()).map(::fileOf))
+    }
+
+    fun testTheNameOfTheNamespaceIsNoDefinition() {
+        val util = file("util", "(ns ${ns("util")})\n(defn config [] 1)\n")
+        val config = file("config", "(ns config\n  (:require ${ns("util")} :refer [config]))\n(defn f [] (config))\n")
+
+        assertEquals(listOf(util.virtualFile.path), targets(use(config, "config")).map(::fileOf))
+    }
+
+    fun testTheNameOfAnNsFormLeadsToItself() {
+        val config = file("config", "(ns ${ns("config")})\n(defn f [] 1)\n")
+
+        assertEquals(listOf(use(config, ns("config"))), targets(use(config, ns("config"))))
+    }
+
+    fun testTheNameOfAnInNsFormLeadsToTheNsForm() {
+        val util = file("util", "(ns ${ns("util")})\n(defn base [] 1)\n")
+        val extra = file("util_extra", "(in-ns ${ns("util")})\n(defn extra [] 2)\n")
+
+        assertEquals(listOf(use(util, ns("util"))), targets(use(extra, ns("util"))))
+        assertEmpty(problemsIn(extra, PhelUnresolvedSymbolInspection()))
+    }
+
+    fun testTheNameThatAMacroGivesANamespaceIsALocal() {
+        val main = file("main", "(ns ${ns("main")})\n(defmacro in-new [title] `(ns ~title))\n")
+        val (parameter, use) = symbols(main, "title")
+
+        assertEquals(listOf(parameter), targets(use))
+    }
+
+    /** Without the sources of Phel in the project. */
+    fun testADefinitionInACommentIsNotFoundForAFunctionOfPhel() {
+        val main = file(
+            "main",
+            "(ns ${ns("main")}\n  (:require phel.string :refer [join]))\n" +
+                "(comment (defn map [] 1))\n#_(defn join [] 1)\n(defn f [] (map join []))\n",
+        )
+
+        assertEmpty(targets(use(main, "map")))
+        assertEmpty(targets(use(main, "join")))
+    }
+
+    fun testADefinitionInACommentIsFoundWhenNothingElseHasItsName() {
+        val main = file("main", "(ns ${ns("main")})\n(comment\n  (defn helper [] 1)\n  (helper))\n")
+
+        assertEquals(listOf(main.virtualFile.path), targets(use(main, "helper")).map(::fileOf))
     }
 
     fun testAQualifiedNameReachesAFileThatJoinsTheNamespaceWithInNs() {

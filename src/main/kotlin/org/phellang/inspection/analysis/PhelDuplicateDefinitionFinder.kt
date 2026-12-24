@@ -6,6 +6,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSpecialForms
+import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -24,7 +25,6 @@ internal object PhelDuplicateDefinitionFinder {
 
     data class Problem(val element: PsiElement, val name: String, val first: PsiElement, val isSameClassOnly: Boolean = false)
 
-    private const val CORE = "phel.core"
     private const val DECLARE = "declare"
     private const val DEFONCE = "defonce"
     private val VALUES = setOf("def", "def-", DEFONCE)
@@ -48,7 +48,7 @@ internal object PhelDuplicateDefinitionFinder {
 
     fun problemsIn(file: PhelFile): List<Problem> {
         // Core redefines names on purpose, and the compiler lets it.
-        if (PhelNamespaceForm.fileNamespace(file)?.let(PhelNamespaceNames::normalizeNamespace) == CORE) return emptyList()
+        if (PhelNamespaceForm.fileNamespace(file)?.let(PhelNamespaceNames::normalizeNamespace) == CORE_NAMESPACE) return emptyList()
 
         val namespaces = mutableListOf(mutableListOf<Definition>())
         for (list in PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)) {

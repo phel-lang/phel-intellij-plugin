@@ -41,6 +41,20 @@ class PhelCrossFileUsagesTest : PhelIntegrationTestCase() {
         assertFalse("c has its own helper: $usageFiles", files.c.virtualFile.path in usageFiles)
     }
 
+    fun testUsagesHoldTheNameInAReferVector() {
+        val files = fixture()
+        val usages = (definitionIn(files.a, "helper").reference as PsiPolyVariantReference).multiResolve(false)
+
+        assertEquals(2, usages.count { it.element?.containingFile == files.d })
+    }
+
+    fun testUsagesHoldTheArgumentOfAKeywordCall() {
+        val file = file("a", "(ns ${ns("a")})\n(def opts {:require 1})\n(println (:require opts))\n")
+        val usages = (definitionIn(file, "opts").reference as PsiPolyVariantReference).multiResolve(false)
+
+        assertEquals(1, usages.size)
+    }
+
     /** Missing a vector-entry refer would let Safe Delete remove a function still called. */
     fun testRenameReachesAVectorEntryRefer() {
         val a = file("a", "(ns ${ns("a")})\n(defn helper [] 1)\n")

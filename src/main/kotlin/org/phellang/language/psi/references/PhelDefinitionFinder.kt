@@ -5,9 +5,11 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
@@ -17,10 +19,9 @@ internal object PhelDefinitionFinder {
     private val DEFINITIONS_BY_NAME_KEY: Key<CachedValue<Map<String, List<PsiElement>>>> =
         Key.create("phel.definitionsByName")
 
-    /**
-     * The definitions of [symbolName] anywhere in [file], in document order.
-     * Quoted and `#_`-discarded ones are among them, although the compiler never sees those.
-     */
+    private const val COMMENT = "comment"
+
+    /** The definitions of [symbolName] anywhere in [file], in document order, those that are not [isLive] too. */
     fun collectDefinitionsIn(file: PsiFile, symbolName: String): List<PsiElement> =
         definitionsByName(file)[symbolName].orEmpty()
 
@@ -41,10 +42,32 @@ internal object PhelDefinitionFinder {
         if (forms.size < 2) return null
 
         val defKeyword = PhelPsiUtils.asSymbol(forms[0]) ?: return null
-        if (!isDefiningKeyword(defKeyword.text)) return null
+        if (defKeyword.text !in PhelSpecialForms.DEFINITION_FORMS) return null
 
         return PhelFormWalker.nameIntroducedBy(forms[1])
     }
 
-    fun isDefiningKeyword(keyword: String?): Boolean = keyword in PhelSpecialForms.NAME_DECLARING
+    /**
+     * Whether the compiler sees the definition that [name] is the name in. It does not see one after `#_`, in a
+     * `(comment ...)`, in a quoted form or in the `:clj` branch of a `#?(...)`, and the `~name` of a template is not the
+     * name itself.
+     */
+    fun isLive(name: PsiElement): Boolean {
+        val list = definitionAround(name) ?: return false
+        val nameForm = PsiTreeUtil.findFirstParent(name) { it.parent is PhelList } as? PhelForm ?: return false
+
+        if (PhelPsiUtils.asSymbol(nameForm) !== name || nameForm.readerMacros.isNotEmpty()) return false
+        if (!PhelReadForms.isRead(list) || PhelFormWalker.isInQuoteContext(list)) return false
+
+        return PhelFormWalker.enclosingLists(list).none { PhelFormWalker.headText(it) == COMMENT }
+    }
+
+    /** The form that [name] is the name in, or for a method the type it belongs to. */
+    fun definitionAround(name: PsiElement): PhelList? {
+        val lists = PhelFormWalker.enclosingLists(name).take(2).toList()
+        val list = lists.firstOrNull() ?: return null
+        if (PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).getOrNull(1)) === name) return list
+
+        return lists.getOrNull(1)?.takeIf { type -> PhelTypeFunctions.definedBy(type).any { it.declaration === name } }
+    }
 }

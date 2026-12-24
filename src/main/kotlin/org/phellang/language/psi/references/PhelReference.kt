@@ -8,7 +8,7 @@ import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.util.IncorrectOperationException
-import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.PhelNamespaceFiles
@@ -17,8 +17,6 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
-import java.util.Collections
-import java.util.IdentityHashMap
 
 /**
  * The reference of a symbol. It resolves to every match, because a name can be declared first and defined later, or
@@ -49,7 +47,7 @@ class PhelReference(
 
     /** The first resolver with a result wins, so the order matters. */
     private fun findDefinitions(name: String): List<PsiElement> {
-        PhelRequireNamespaceResolver.resolve(myElement)
+        PhelNamespaceResolver.resolve(myElement)
             .takeIf { it.isNotEmpty() }
             ?.let { return it }
 
@@ -68,53 +66,36 @@ class PhelReference(
     }
 
     /**
-     * What an unqualified name means, in the compiler's order (`SymbolResolver::resolveWithoutAlias`).
-     *
-     * A local hides everything else. A `:refer`'d name is one of the public definitions of the namespace it is referred
-     * from. Any other is a definition of the file's own namespace, private ones included. `phel.core` comes last.
+     * What an unqualified name means, in the compiler's order (`SymbolResolver::resolve`): a local, a definition of the
+     * file's own namespace, private ones included, a public one of the namespace that a `:refer` takes the name from,
+     * and at last one of `phel.core`.
      */
     private fun findUnqualifiedDefinitions(name: String): List<PsiElement> {
         PhelLocals.of(myElement)?.let { return listOf(it.binder) }
 
-        val seen = Collections.newSetFromMap(IdentityHashMap<PsiElement, Boolean>())
-        val results = mutableListOf<PsiElement>()
-
-        fun addAll(elements: List<PsiElement>) = elements.forEach { if (seen.add(it)) results.add(it) }
-
-        val referredFrom = referSourceOf(name)
-
-        if (referredFrom == null) addAll(PhelDefinitionSearcher.findInCurrentFile(myElement, name))
-        addAll(findInNamespaces(name, referredFrom))
-
-        if (results.isEmpty()) {
-            addAll(
-                PhelNamespaceFiles.filesOf(myElement.project, CORE_NAMESPACE)
-                    .flatMap { PhelDefinitionFinder.collectDefinitionsIn(it, name) }
-            )
-        }
-
-        // The PHP index is asked last, so that names of Phel do not pay for it.
-        if (results.isEmpty()) {
-            addAll(resolvePhpTargets())
-        }
-
-        return results
+        return PhelDefinitionSearcher.findOwnDefinitions(myElement)
+            .ifEmpty { findReferred(name) }
+            .ifEmpty { findInCore(name) }
+            .ifEmpty { findUnseen(name) }
+            // The PHP index is asked last, so that names of Phel do not pay for it.
+            .ifEmpty { resolvePhpTargets() }
     }
 
-    /** The namespace that a `:refer` takes [name] from, or null. */
-    private fun referSourceOf(name: String): String? =
-        (myElement.containingFile as? PhelFile)?.let { PhelNamespaceUtils.findReferSource(it, name) }
+    /** What a `(comment ...)` defines, for example, which is the best answer for the other names in it. */
+    private fun findUnseen(name: String): List<PsiElement> =
+        if (PhelDefinitionSearcher.isDefinedElsewhere(myElement)) emptyList()
+        else PhelDefinitionSearcher.findInOwnNamespace(myElement, name)
 
-    /** The public definitions in [referredFrom], or, without one, all in the other files of this file's namespace. */
-    private fun findInNamespaces(name: String, referredFrom: String?): List<PsiElement> {
-        if (referredFrom != null) {
-            return PhelDefinitionSearcher.findInNamespace(myElement, referredFrom, name, publicOnly = true)
-        }
-
+    private fun findReferred(name: String): List<PsiElement> {
         val file = myElement.containingFile as? PhelFile ?: return emptyList()
-        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
-        return PhelDefinitionSearcher.findInNamespace(myElement, namespace, name, publicOnly = false)
+        val namespace = PhelNamespaceUtils.findReferSource(file, name) ?: return emptyList()
+
+        return PhelDefinitionSearcher.findInNamespace(myElement, namespace, name, publicOnly = true)
     }
+
+    private fun findInCore(name: String): List<PsiElement> =
+        PhelNamespaceFiles.filesOf(myElement.project, CORE_NAMESPACE)
+            .flatMap { PhelDefinitionFinder.collectDefinitionsIn(it, name) }
 
     /**
      * A type tag names PHP classes, see [PhpClassResolver.typeTagFqns], and never something of Phel: `^map` is no use
@@ -150,20 +131,6 @@ class PhelReference(
     override fun isReferenceTo(element: PsiElement): Boolean =
         multiResolve(false).any { element == it.element }
 
-    override fun getVariants(): Array<Any?> {
-        if (PhelTypeTags.isTypeTag(myElement)) return emptyArray()
-
-        val variants = mutableListOf<PsiElement>()
-        variants += listOfNotNull(PhelLocals.of(myElement)?.binder)
-        variants += PhelDefinitionSearcher.findInCurrentFile(myElement, symbolName)
-
-        if (variants.size < MAX_PROJECT_VARIANTS) {
-            variants += findInNamespaces(symbolName, referSourceOf(symbolName))
-        }
-
-        return variants.toTypedArray()
-    }
-
     @Throws(IncorrectOperationException::class)
     override fun handleElementRename(newElementName: String): PsiElement {
         val currentText = myElement.text
@@ -183,11 +150,6 @@ class PhelReference(
         private val RESOLVER = ResolveCache.PolyVariantResolver<PhelReference> { reference, _ ->
             reference.resolveUncached()
         }
-
-        /** Definitions in other files are added only when this file has fewer than this. */
-        private const val MAX_PROJECT_VARIANTS = 20
-
-        private const val CORE_NAMESPACE = "phel.core"
 
         /** A qualified symbol references only the part after the `/`; an unqualified one, all of it. */
         private fun calculateRangeInElement(element: PhelSymbol): TextRange {

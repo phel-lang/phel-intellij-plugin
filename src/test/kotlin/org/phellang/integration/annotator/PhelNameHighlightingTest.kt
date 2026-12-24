@@ -47,6 +47,17 @@ class PhelNameHighlightingTest : PhelIntegrationTestCase() {
         assertColour(FUNCTION_CALL, "'(defn map [f xs] xs)\n(defn f [xs] (<caret>map inc xs))")
     }
 
+    fun testAReferredFunctionHasTheColourOfACallUnlessItsNamespaceHidesIt() {
+        myFixture.addFileToProject("src/colour/util.phel", "(ns colour.util)\n(defn zebra [] 1)\n(defn horse [] 1)\n")
+        myFixture.addFileToProject("src/colour/more.phel", "(in-ns colour.main)\n(defn horse [] 2)\n")
+        val ns = "(ns colour.main (:require colour.util :refer [zebra horse]))\n"
+
+        assertColour(FUNCTION_CALL, "$ns(defn f [] (<caret>zebra))")
+        assertColour(FUNCTION_CALL, "$ns(comment (defn zebra [] 2))\n(defn f [] (<caret>zebra))")
+        assertColour(FUNCTION_NAME, "$ns(def zebra inc)\n(defn f [] (<caret>zebra))")
+        assertColour(FUNCTION_NAME, "$ns(defn f [] (<caret>horse))")
+    }
+
     fun testTheMarkerOfTheRestParameter() {
         assertColour(VARIADIC_PARAMETER, "(defn f [x <caret>& more] x)")
         assertColour(VARIADIC_PARAMETER, "(defn f [[x <caret>& more]] x)")

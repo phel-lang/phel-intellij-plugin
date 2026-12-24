@@ -2,7 +2,9 @@ package org.phellang.documentation.resolvers
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.indexing.PhelProjectSymbol
 import org.phellang.indexing.PhelProjectSymbols
+import org.phellang.indexing.scanner.PhelDefinitionScanner
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -15,6 +17,8 @@ import org.phellang.language.psi.analysis.PhelDocstringReader
 import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.references.PhelDefinitionFinder
+import org.phellang.language.psi.references.PhelDefinitionSearcher
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelFunction
 import org.phellang.registry.PhelFunctionRegistry
@@ -103,7 +107,7 @@ class PhelSymbolDocumentationResolver {
     /** `map`: from the file's own namespace, else from the one a `:refer` names, else from core. */
     private fun unqualifiedDocumentation(symbol: PhelSymbol, symbolName: String): String? {
         val file = symbol.containingFile as? PhelFile
-        if (file != null) ownNamespaceDocumentation(symbol, file, symbolName)?.let { return it }
+        if (file != null) ownDefinition(symbol, file)?.let { return PhelDocHtml.projectSymbol(it) }
 
         PhelStandardLibraryFunctions.namedBy(symbol)?.let { return documentationOf(it) }
 
@@ -114,10 +118,18 @@ class PhelSymbolDocumentationResolver {
     private fun documentationOf(function: PhelFunction): String =
         PhelDocHtml.function(function, PhelFunctionRegistry.docOf(function))
 
-    private fun ownNamespaceDocumentation(symbol: PhelSymbol, file: PhelFile, symbolName: String): String? {
+    /** From the files themselves, as [PhelProjectSymbols] does not list the private definitions. */
+    private fun ownDefinition(symbol: PhelSymbol, file: PhelFile): PhelProjectSymbol? {
         val namespace = PhelNamespaceForm.fileNamespace(file) ?: return null
+        val definitions = PhelDefinitionSearcher.findOwnDefinitions(symbol)
+            .mapNotNull { name ->
+                PhelDefinitionFinder.definitionAround(name)?.let(PhelDefinitionScanner::definitionsBy)
+                    ?.findLast { it.definition.name == symbol.text }
+                    ?.let { PhelProjectSymbol(it.definition, namespace, name.containingFile.viewProvider.virtualFile) }
+            }
 
-        return resolveProjectSymbolDocumentation(symbol, namespace, symbolName)
+        // A second definition replaces the first.
+        return definitions.findLast { it.file == file.viewProvider.virtualFile } ?: definitions.lastOrNull()
     }
 
     /** [namespace] is a full name. */

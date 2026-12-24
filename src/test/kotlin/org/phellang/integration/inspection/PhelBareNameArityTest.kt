@@ -48,6 +48,17 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
         assertEmpty(warnings("(ns app.a)\n(defn count [a b c] a)\n(count 1 2 3)\n"))
     }
 
+    /** Phel reads a file from top to bottom. */
+    fun testAnOwnDefinitionDoesNotShadowCoreAboveIt() {
+        assertEmpty(warnings("(ns app.a)\n(count [1])\n(defn count [a b c] a)\n(count 1 2 3)\n"))
+    }
+
+    fun testADeclaredFunctionIsCheckedAboveItsDefinition() {
+        val source = "(ns app.a)\n(declare count)\n(count 1 2 3)\n(count [1])\n(defn count [a b c] a)\n"
+
+        assertEquals(listOf("Wrong number of args (1) passed to 'count'. Expected: 3."), warnings(source))
+    }
+
     fun testAnotherFileOfTheSameNamespaceIsUsed() {
         myFixture.addFileToProject("src/app/a_more.phel", "(ns app.a)\n(defn pair [x y] x)\n")
 

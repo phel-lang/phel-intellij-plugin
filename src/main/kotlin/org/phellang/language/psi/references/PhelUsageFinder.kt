@@ -26,14 +26,16 @@ internal object PhelUsageFinder {
 
     fun findUsages(symbol: PhelSymbol, symbolName: String): List<PsiElement> =
         if (PhelSymbolAnalyzer.isLocalBinding(symbol)) usagesOfLocal(symbol, symbolName)
-        else findInCurrentFile(symbol, symbolName) + findAcrossProject(symbol, symbolName)
+        else (findInCurrentFile(symbol, symbolName) + findAcrossProject(symbol, symbolName))
+            // A namespace `config` is no use of a definition `config`.
+            .filterNot(PhelNamespaceResolver::isNamespaceName)
 
     /** Another declaration of the name, such as a `let` that hides [symbol], is no usage. */
     private fun usagesOfLocal(symbol: PhelSymbol, symbolName: String): List<PsiElement> =
         symbolsNamed(symbol.containingFile, symbolName).filter { it !== symbol && PhelLocals.of(it)?.binder === symbol }
 
     /** Other definitions of the name are included, but neither [symbol] itself nor a local that hides it. */
-    private fun findInCurrentFile(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
+    private fun findInCurrentFile(symbol: PhelSymbol, symbolName: String): List<PhelSymbol> {
         val containingFile = symbol.containingFile as? PhelFile ?: return emptyList()
 
         return symbolsNamed(containingFile, symbolName).filter { it !== symbol && PhelLocals.of(it) == null }
@@ -57,7 +59,7 @@ internal object PhelUsageFinder {
      * The uses in the other files of the namespace, and in the files that require it. No other file can reach the
      * definition. In these files every symbol with the name counts, even one that means something else.
      */
-    private fun findAcrossProject(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
+    private fun findAcrossProject(symbol: PhelSymbol, symbolName: String): List<PhelSymbol> {
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
         val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
         val project = symbol.project

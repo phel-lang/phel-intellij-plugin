@@ -10,16 +10,20 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.SymbolType
 
-/** Reads the public top-level definitions of a file. */
+/** Reads the top-level definitions of a file. */
 internal object PhelDefinitionScanner {
 
     /** A [definition], and the symbol of the file that names it. */
     class Found(val definition: PhelDefinition, val name: PhelSymbol)
 
-    fun definitionsIn(file: PhelFile): List<Found> =
-        PhelFormWalker.topLevelCalls(file).flatMap { list ->
-            definitionIn(list)?.let { listOf(it) + typeFunctionsOf(list, it.definition) }.orEmpty()
-        }
+    /** The public ones: only their own namespace can use the private ones. */
+    fun definitionsIn(file: PhelFile): List<Found> = PhelFormWalker.topLevelCalls(file)
+        .filterNot { PhelDefinitionPrivacy.isPrivate(PhelPsiUtils.activeForms(it)) }
+        .flatMap(::definitionsBy)
+
+    /** What [list] defines, private or not: a name, and the functions that come with a type. */
+    fun definitionsBy(list: PhelList): List<Found> =
+        definitionIn(list)?.let { listOf(it) + typeFunctionsOf(list, it.definition) }.orEmpty()
 
     private fun definitionIn(list: PhelList): Found? {
         // Active forms only: `(defn #_old new [x] ...)` defines `new`.
@@ -27,7 +31,6 @@ internal object PhelDefinitionScanner {
         val keyword = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return null
         val type = SymbolType.fromKeyword(keyword) ?: return null
         val name = PhelPsiUtils.asSymbol(forms.getOrNull(1)) ?: return null
-        if (PhelDefinitionPrivacy.isPrivateKeyword(keyword) || PhelDefinitionPrivacy.isPrivate(forms)) return null
 
         val parameterLists = PhelSignatureBuilder.parameterListsOf(type, forms)
 

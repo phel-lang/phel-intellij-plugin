@@ -80,6 +80,30 @@ class PhelRequireNavigationTest : PhelIntegrationTestCase() {
         assertEquals("csv.phel", resolveAtMarker(caller, "clojure.data.csv)")?.containingFile?.name)
     }
 
+    fun testADiscardedRequireResolves() {
+        myFixture.addFileToProject("src/kit.phel", "(ns kit)\n")
+        val caller = myFixture.addFileToProject("src/main.phel", "(ns app.main\n  (:require #_[kit :as k] #_kit))\n")
+
+        assertEquals("kit.phel", resolveAtMarker(caller, "kit :as")?.containingFile?.name)
+        assertEquals("kit.phel", resolveAtMarker(caller, "kit)")?.containingFile?.name)
+    }
+
+    fun testAnAliasAndAReferredNameAreNoNamespaces() {
+        myFixture.addFileToProject("src/kit.phel", "(ns kit)\n")
+        myFixture.addFileToProject("src/hammer.phel", "(ns hammer)\n")
+        myFixture.addFileToProject("src/tools.phel", "(ns app.tools)\n(defn hammer [] 1)\n")
+
+        for ((i, spec) in listOf(
+            "app.tools :as kit :refer [hammer]", "[app.tools :as kit :refer [hammer]]",
+            "#_[app.tools :as kit :refer [hammer]]", "#?(:phel [app.tools :as kit :refer [hammer]])",
+        ).withIndex()) {
+            val caller = myFixture.addFileToProject("src/main$i.phel", "(ns app.main$i\n  (:require $spec))\n")
+
+            assertNull(spec, resolveAtMarker(caller, "kit :refer"))
+            assertFalse(spec, resolveAtMarker(caller, "hammer]")?.containingFile?.name == "hammer.phel")
+        }
+    }
+
     private fun resolveAtMarker(file: com.intellij.psi.PsiFile, marker: String): com.intellij.psi.PsiElement? {
         val phelFile = PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
         val offset = phelFile.text.indexOf(marker) + 1 // inside the namespace symbol

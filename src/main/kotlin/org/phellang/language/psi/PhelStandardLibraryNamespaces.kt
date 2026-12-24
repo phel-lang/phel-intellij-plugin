@@ -7,6 +7,9 @@ object PhelStandardLibraryNamespaces {
     private const val STANDARD_LIBRARY_PREFIX = "phel."
     private const val CORE = "core"
 
+    /** Every file can use its functions without a require. */
+    const val CORE_NAMESPACE = STANDARD_LIBRARY_PREFIX + CORE
+
     private const val CLOJURE_PREFIX = "clojure."
     private const val CLOJURE_SET = "clojure.set"
 
@@ -28,7 +31,7 @@ object PhelStandardLibraryNamespaces {
         val normalized = PhelNamespaceNames.normalizeNamespace(namespace)
 
         return when {
-            normalized == CLOJURE_SET -> STANDARD_LIBRARY_PREFIX + CORE
+            normalized == CLOJURE_SET -> CORE_NAMESPACE
             normalized.startsWith(CLOJURE_PREFIX) -> STANDARD_LIBRARY_PREFIX + normalized.removePrefix(CLOJURE_PREFIX)
             else -> normalized
         }
