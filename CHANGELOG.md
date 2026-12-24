@@ -153,6 +153,17 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - An error inside code completion is reported by the IDE, like any other error of a plugin. It was only in the log.
 - Cancelling **Reformat Code** stops `phel fmt` and leaves the file as it is. It ran on, and its result was written to
   the file all the same.
+- Typing a bracket right before a string, a quote, a keyword or another bracket no longer adds the closing one there:
+  typing `(` before `"a"` gave `()"a"`. The same holds in a comment and after `\`, as in `\(`.
+- A missing closing bracket can be typed where another one stands, as in `(foo (bar|)`. The caret only moved over the
+  one that is there.
+- Typing `(` right before a name no longer opens the completion list. It opens with the first letter, as elsewhere.
+- Typing `"` after a backslash at the end of a string writes `\"`, and right before a string it starts a new one. The
+  caret only moved over the next quote. In a comment one quote is typed, not two.
+- Backspace between two quotes deletes both.
+- **Settings | Editor | General | Smart Keys** decides about closing brackets and quotes in Phel files too.
+- Enter and Smart Enter leave the brackets in a string over several lines alone, and one closing bracket too many no
+  longer moves the code below it. Enter in a file that indents with tabs writes tabs.
 
 ## [1.8.0] - 2026-12-23
 

@@ -69,6 +69,7 @@
                 language="Phel"
                 implementationClass="org.phellang.editor.quote.PhelQuoteHandler"/>
         <typedHandler
+                order="last"
                 implementation="org.phellang.editor.typing.PhelTypedHandler"/>
         <lang.findUsagesProvider
                 language="Phel"
@@ -88,6 +89,11 @@
                 implementationClass="org.phellang.editor.structure.PhelStructureViewFactory"/>
         <enterHandlerDelegate
                 implementation="org.phellang.editor.enter.PhelEnterHandlerDelegate"/>
+        <enterBetweenBracesDelegate
+                language="Phel"
+                implementationClass="org.phellang.editor.enter.PhelEnterBetweenBracketsDelegate"/>
+        <lineIndentProvider
+                implementation="org.phellang.editor.indentation.PhelLineIndentProvider"/>
         <lang.smartEnterProcessor
                 language="Phel"
                 implementationClass="org.phellang.editor.smartenter.PhelSmartEnterProcessor"/>

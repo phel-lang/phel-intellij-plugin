@@ -42,6 +42,15 @@ class PhelSmartEnterTest : PhelIntegrationTestCase() {
         assertEquals("(println \"(unclosed\")", completed("(println \"(unclosed\"<caret>"))
     }
 
+    fun testIgnoresBracketsInAStringOverSeveralLines() {
+        assertEquals("(println \"one (\ntwo (\")", completed("(println \"one (\ntwo (\"<caret>"))
+    }
+
+    fun testAddsNothingInsideAString() {
+        assertFalse(")" in completed("(println \"one<caret>\ntwo\""))
+        assertFalse(")" in completed("(println \"one<caret>"))
+    }
+
     fun testIgnoresBracketsInAHashComment() {
         assertEquals("(println (inc 1)) #! ((((", completed("(println (inc 1) #! ((((<caret>"))
         assertEquals("(println a#!b)", completed("(println a#!b<caret>"))
