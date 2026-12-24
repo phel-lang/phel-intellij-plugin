@@ -8,16 +8,8 @@ import org.phellang.tools.model.ApiFunction
 
 class ApiOmissionsTest {
 
-    private fun listed(namespace: String, name: String, githubUrl: String = "$ROUTER_SOURCE#L239") = ApiFunction(
-        namespace = namespace,
-        name = name,
-        description = "From the API.",
-        doc = "From the API.",
-        signatures = listOf("(f x)"),
-        githubUrl = githubUrl,
-        docUrl = "",
-        meta = null,
-    )
+    private fun listed(namespace: String, name: String) =
+        ApiFunction(namespace, name, description = "From the API.", signatures = listOf("(f x)"))
 
     @Test
     fun `an interface the api leaves out is added after what it lists`() {
@@ -38,20 +30,6 @@ class ApiOmissionsTest {
     }
 
     @Test
-    fun `it links to the source file of its namespace in the same release`() {
-        val added = ApiOmissions.complete(listOf(listed("router", "router/router"))).last()
-
-        assertEquals(ROUTER_SOURCE, added.githubUrl)
-    }
-
-    @Test
-    fun `an entry the api gives no link is not the one the link is taken from`() {
-        val api = listOf(listed("router", "router/unlinked", githubUrl = ""), listed("router", "router/router"))
-
-        assertEquals(ROUTER_SOURCE, ApiOmissions.complete(api).last().githubUrl)
-    }
-
-    @Test
     fun `an entry the api starts to list is kept as the api has it`() {
         val api = listOf(listed("router", "router/router"), listed("router", "router/Router"))
 
@@ -63,9 +41,5 @@ class ApiOmissionsTest {
         val api = listOf(listed("json", "json/encode"))
 
         assertEquals(api, ApiOmissions.complete(api))
-    }
-
-    private companion object {
-        const val ROUTER_SOURCE = "https://github.com/phel-lang/phel-lang/blob/v1.0.0/src/phel/router.phel"
     }
 }

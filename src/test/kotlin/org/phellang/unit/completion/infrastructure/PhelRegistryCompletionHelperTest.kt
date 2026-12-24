@@ -2,8 +2,6 @@ package org.phellang.unit.completion.infrastructure
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import org.phellang.registry.CompletionInfo
-import org.phellang.registry.DocumentationInfo
 import org.phellang.registry.PhelFunction
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.completion.infrastructure.PhelRegistryCompletionHelper
@@ -66,11 +64,11 @@ class PhelRegistryCompletionHelperTest {
 
     private fun createTestFunction(namespace: String, name: String): PhelFunction {
         return PhelFunction(
-            namespace = namespace, name = name, signature = "($name ...)", completion = CompletionInfo(
-                tailText = "Test function", priority = PhelCompletionPriority.CORE_FUNCTIONS
-            ), documentation = DocumentationInfo(
-                summary = "Test function documentation"
-            )
+            namespace = namespace,
+            name = name,
+            signature = "($name ...)",
+            priority = PhelCompletionPriority.CORE_FUNCTIONS,
+            tailText = "Test function",
         )
     }
 }

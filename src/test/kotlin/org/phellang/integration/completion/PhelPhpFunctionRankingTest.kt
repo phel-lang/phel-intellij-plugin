@@ -1,7 +1,7 @@
 package org.phellang.integration.completion
 
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.registry.Namespace
+import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunctionRegistry
 
 /** A letter or two matches hundreds of PHP functions, `h` and `p` every one of them through `php/`. */
@@ -19,9 +19,9 @@ class PhelPhpFunctionRankingTest : PhelIntegrationTestCase() {
     }
 
     fun testAProjectFunctionRanksAboveEveryPhpFunction() {
-        // The superglobals share the namespace, but are variables with a rank of their own.
-        val phpFunctions = PhelFunctionRegistry.getFunctions(Namespace.PHP_NATIVE)
-            .mapNotNullTo(HashSet()) { function -> function.name.takeUnless { it.startsWith("php/$") } }
+        // The superglobals and Phel's own forms, such as `php/aget`, share the namespace but have ranks of their own.
+        val phpFunctions = PhelFunctionRegistry.getFunctionsIn("php")
+            .filter { it.priority == PhelCompletionPriority.PHP_NATIVE_FUNCTIONS }.map { it.name }
 
         listOf("h", "han").forEach { prefix ->
             val names = suggestionsFor(prefix)

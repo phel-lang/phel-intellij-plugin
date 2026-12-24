@@ -23,13 +23,12 @@ New extension point: put the class at the root of the module that owns it and it
 
 ## Layout
 
-Packages under `src/main/kotlin/org/phellang/`: `actions` `annotator` `completion` `core` (+ `highlighting/`, the `TextAttributesKey` vocabulary shared by `syntax`, `annotator` and color settings; its external IDs persist in user color schemes, so they are contract) `registry` (function/symbol model, API at root, generated `register*Functions.kt` under `data/`) `indexing` (`PhelDefinitionIndex`, what the platform keeps of each file, `PhelProjectSymbols`, the answers for a project, `PhelArityResolver`; PSI-aware, above `registry` and `language`) `documentation` `editor` `inlay` `inspection` (+ `quickfixes/`, `deprecated/`) `language` (`parser/`, `psi/`) `navigation` `parameterinfo` `refactoring` `run` (+ `settings/`, `execution/`, `test/`) `syntax` `tools`.
+Packages under `src/main/kotlin/org/phellang/`: `actions` `annotator` `completion` `core` (+ `highlighting/`, the `TextAttributesKey` vocabulary shared by `syntax`, `annotator` and color settings; its external IDs persist in user color schemes, so they are contract) `registry` (the functions of Phel and PHP, read from `src/main/resources/registry/`) `indexing` (`PhelDefinitionIndex`, what the platform keeps of each file, `PhelProjectSymbols`, the answers for a project, `PhelArityResolver`; PSI-aware, above `registry` and `language`) `documentation` `editor` `inlay` `inspection` (+ `quickfixes/`, `deprecated/`) `language` (`parser/`, `psi/`) `navigation` `parameterinfo` `refactoring` `run` (+ `settings/`, `execution/`, `test/`) `syntax` `tools`.
 
 ## Enforced boundaries
 
 `ArchitectureBoundaryTest` (a source scan) fails the build on a dependency that breaks these. To relax one, change the test deliberately.
 
-- `registry/data/**` (generated) is imported only inside `registry`; others use `PhelFunctionRegistry` (stdlib) or `indexing.PhelArityResolver` (stdlib + project).
 - `registry` imports nothing under `org.phellang` but itself (not `language`, not `core`). PSI-aware code lives in `indexing/`.
 - Dependency order: `registry` <- `language` <- `indexing` <- feature packages. `core` imports nothing under `org.phellang`; `core` and `language` may not import each other.
 - `tools` (build-time) is imported by nothing at runtime and imports no feature package.
@@ -53,5 +52,5 @@ What an index (`PhelFileIndex`) keeps of a file may depend on that file alone, n
 ## Rules
 
 - Register every feature in `META-INF/plugin.xml`. Moving a registered class is a `plugin.xml` change too: after a move, grep `plugin.xml` and confirm every `implementationClass` / `implementation` resolves.
-- `registry/data/**` is generated; never hand-edit. Its output package is pinned in `tools/generator/KotlinCodeGenerator.kt` and `RegistryWiringGenerator.kt`; update both when relocating the registry.
+- `src/main/resources/registry/*.tsv` is generated; never hand-edit (see `completion-registry.md`).
 - Completion: the `psiElement(...)` pattern matches the leaf at the caret, the lexer token `PhelTypes.SYM`, not `PhelTypes.SYMBOL` (the parser element wrapping it). Use `PlainPrefixMatcher` for `namespace/function` matching.

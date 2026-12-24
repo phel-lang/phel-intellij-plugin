@@ -45,7 +45,7 @@ object PhelReferCompletionHelper {
             val element = LookupElementBuilder.create(functionName)
                 .withIcon(PhelIcons.FILE)
                 .withTypeText(function.signature)
-                .withTailText(" ${function.completion.tailText}", true)
+                .withTailText(" ${function.tailText}", true)
 
             result.addElement(
                 PrioritizedLookupElement.withPriority(element, PhelCompletionPriority.REFER_COMPLETIONS.value)

@@ -16,7 +16,7 @@ class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
                 // Asked first: it is a look-up, and hardly any function is deprecated.
-                val deprecation = PhelStandardLibraryFunctions.namedBy(symbol)?.documentation?.deprecation ?: return
+                val deprecation = PhelStandardLibraryFunctions.namedBy(symbol)?.deprecation ?: return
 
                 // A parameter or a let binding may have the name of a core function.
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return

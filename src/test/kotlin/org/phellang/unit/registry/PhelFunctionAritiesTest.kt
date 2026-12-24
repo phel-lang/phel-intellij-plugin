@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.phellang.registry.CompletionInfo
-import org.phellang.registry.DocumentationInfo
 import org.phellang.registry.PhelArity
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunction
@@ -16,8 +14,8 @@ class PhelFunctionAritiesTest {
         namespace = "core",
         name = "get",
         signature = signature,
-        completion = CompletionInfo(tailText = "", priority = PhelCompletionPriority.CORE_FUNCTIONS),
-        documentation = DocumentationInfo(summary = ""),
+        priority = PhelCompletionPriority.CORE_FUNCTIONS,
+        tailText = "",
     )
 
     @Test

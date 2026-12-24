@@ -5,7 +5,7 @@
    - If a statement is asserted as fact, it must cite evidence (file path + symbol, config key, or test name).
 2) NO INVENTION:
    - Never invent extension points, PSI types, tokens, grammar rules, action IDs, Phel functions, or behaviors.
-   - Verify Phel functions against `api.json` / `NamespaceConfig.kt`; verify grammar/PSI against `Phel.flex`, `Phel.bnf`, and `src/main/gen/`.
+   - Verify Phel functions against `api.json`; verify grammar/PSI against `Phel.flex`, `Phel.bnf`, and `src/main/gen/`.
 3) UNKNOWN quarantine:
    - If it cannot be proven from evidence, move it into `Unknowns & Questions` or label it as an explicit assumption.
 

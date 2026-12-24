@@ -38,5 +38,5 @@ Plugin-specific:
 |-----------------------------|------------------------------------------------------------|-------------------------------------------------|
 | Hand-edited generated code  | edits under `src/main/gen/`                                | change `.flex`/`.bnf`, regenerate               |
 | Unregistered feature        | new action, inspection or completion missing in `plugin.xml` | register the extension point                  |
-| Hardcoded function lists    | Phel functions inlined, not from the registry              | `NamespaceConfig.kt` + `updatePhelRegistry`     |
+| Hardcoded function lists    | Phel functions inlined, not from the registry              | ask `PhelFunctionRegistry`                      |
 | Heavy work on the EDT       | slow completion/annotator logic without read action or progress | move off the UI thread, honor cancellation |

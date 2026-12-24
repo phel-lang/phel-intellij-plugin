@@ -1,6 +1,6 @@
 package org.phellang.language.psi
 
-import org.phellang.registry.Namespace
+import org.phellang.registry.PhelFunctionRegistry
 
 object PhelStandardLibraryNamespaces {
 
@@ -10,8 +10,7 @@ object PhelStandardLibraryNamespaces {
     private const val CLOJURE_PREFIX = "clojure."
     private const val CLOJURE_SET = "clojure.set"
 
-    val ALL: Set<String> = Namespace.entries.map { it.registryName }
-        .filter { it != PhelNamespaceNames.PHP_INTEROP_QUALIFIER }
+    val ALL: Set<String> = (PhelFunctionRegistry.namespaces - PhelNamespaceNames.PHP_INTEROP_QUALIFIER)
         .mapTo(LinkedHashSet()) { STANDARD_LIBRARY_PREFIX + it }
 
     fun isStandardLibrary(fullNamespace: String): Boolean = standardLibraryNamespaceOf(fullNamespace) != null

@@ -3,25 +3,16 @@ package org.phellang.integration.registry
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.registry.PhelFunctionRegistry
 
 class PhelStdlibReferTest : PhelIntegrationTestCase() {
-
-    fun testEveryStdlibNamespaceHasItsFunctions() {
-        val empty = PhelStandardLibraryNamespaces.ALL.filter {
-            PhelFunctionRegistry.getFunctionsIn(PhelStandardLibraryNamespaces.registryNamespaceOf(it)!!).isEmpty()
-        }
-
-        assertEmpty(empty)
-    }
 
     fun testANameOfItsNamespaceIsAccepted() {
         assertEmpty(unresolvedIn("phel.walk :refer [postwalk]"))
         assertEmpty(unresolvedIn("phel.router :refer [flatten-routes]"))
         assertEmpty(unresolvedIn("phel.http-client :refer [get]"))
         assertEmpty(unresolvedIn("phel.schema.coercer :refer [coerce]"))
+        assertEmpty(unresolvedIn("phel.core :refer [map /]"))
     }
 
     fun testAnUnknownNameIsReported() {
@@ -29,6 +20,13 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
         assertEquals(
             listOf("Cannot resolve 'postwalk' in namespace 'phel.schema.coercer'"),
             unresolvedIn("phel.schema.coercer :refer [postwalk]"),
+        )
+    }
+
+    fun testANameWithItsNamespaceIsNoNameOfCore() {
+        assertEquals(
+            listOf("string/join", "php/strlen").map { "Cannot resolve '$it' in namespace 'phel.core'" },
+            unresolvedIn("phel.core :refer [string/join php/strlen]"),
         )
     }
 

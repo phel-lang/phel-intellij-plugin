@@ -3,7 +3,6 @@ package org.phellang.completion.infrastructure
 import com.intellij.codeInsight.completion.CompletionResultSet
 import org.phellang.completion.engine.context.PhelCallPosition
 import org.phellang.language.psi.PhelSpecialForms
-import org.phellang.registry.Namespace
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunction
 import org.phellang.registry.PhelFunctionRegistry
@@ -24,43 +23,30 @@ object PhelRegistryCompletionHelper {
             overrides.getOrPut(registryNamespace) { overrideFor(registryNamespace) }
         }
 
-        Namespace.entries.forEach { namespace ->
-            addNamespaceFunctions(result, namespace, aliasMap, position, cachedOverrideFor)
-        }
-    }
-
-    private fun addNamespaceFunctions(
-        result: CompletionResultSet,
-        namespace: Namespace,
-        aliasMap: Map<String, String>,
-        position: PhelCallPosition,
-        overrideFor: (String) -> PhelStandardLibraryQualifiers.Override?,
-    ) {
-        val functions = PhelFunctionRegistry.getFunctions(namespace)
-        functions.forEach { function ->
+        for (function in PhelFunctionRegistry.functions) {
             // `(map if xs)` does not compile.
-            if (position == PhelCallPosition.PLAIN_CALL_ARGUMENT && function.isCallOnly) return@forEach
+            if (position == PhelCallPosition.PLAIN_CALL_ARGUMENT && function.isCallOnly) continue
             // Removed as source in Phel 0.52: still listed, and documented on hover, but not written.
-            if (function.name in PhelSpecialForms.SUPERSEDED) return@forEach
+            if (function.name in PhelSpecialForms.SUPERSEDED) continue
 
             val priority = priorityFor(function, position)
             // Core functions are written bare, so no alias of `core` concerns them.
-            val override = if (function.name.contains('/')) overrideFor(function.namespace) else null
+            val override = if (function.name.contains('/')) cachedOverrideFor(function.namespace) else null
 
             if (override == null) {
                 val displayName = transformNameWithAlias(function, aliasMap)
                 PhelCompletionUtils.addRankedCompletion(
-                    result, displayName, function.signature, function.completion.tailText, priority
+                    result, displayName, function.signature, function.tailText, priority
                 )
-                return@forEach
+                continue
             }
 
-            val qualifier = override.qualifier ?: return@forEach
+            val qualifier = override.qualifier ?: continue
             PhelCompletionUtils.addRankedCompletionWithNamespace(
                 result,
                 "$qualifier/${function.name.substringAfter('/')}",
                 function.signature,
-                function.completion.tailText,
+                function.tailText,
                 priority,
                 override.fullNamespace,
             )
@@ -69,8 +55,8 @@ object PhelRegistryCompletionHelper {
 
     /** A definition form is legal in a body but rare there, so it ranks below the functions one would call. */
     private fun priorityFor(function: PhelFunction, position: PhelCallPosition): PhelCompletionPriority {
-        if (position != PhelCallPosition.HEAD) return function.completion.priority
-        if (function.name.substringAfter("/") !in PhelSpecialForms.NAME_DECLARING) return function.completion.priority
+        if (position != PhelCallPosition.HEAD) return function.priority
+        if (function.name.substringAfter("/") !in PhelSpecialForms.NAME_DECLARING) return function.priority
 
         return PhelCompletionPriority.PROJECT_SYMBOLS
     }

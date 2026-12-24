@@ -29,7 +29,7 @@ Read the issue body and every comment as requirements. A later maintainer commen
 ## Implement
 
 6. After plan approval, work test-first: failing test, minimum code, refactor.
-7. Run `./gradlew test` and fix every failure. If `.flex` or `.bnf` changed, run `./gradlew generatePhelLexer generatePhelParser` and commit the regenerated `src/main/gen/`. If `NamespaceConfig.kt` changed, run `./gradlew updatePhelRegistry`. The integration suite is flaky: a failure that does not reproduce in an isolated targeted run is not real.
+7. Run `./gradlew test` and fix every failure. If `.flex` or `.bnf` changed, run `./gradlew generatePhelLexer generatePhelParser` and commit the regenerated `src/main/gen/`. If `tools/` changed, run `./gradlew updatePhelRegistry`. The integration suite is flaky: a failure that does not reproduce in an isolated targeted run is not real.
 
 ## Ship
 

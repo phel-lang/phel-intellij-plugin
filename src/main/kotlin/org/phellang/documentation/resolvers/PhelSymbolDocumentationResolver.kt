@@ -5,17 +5,19 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
-import org.phellang.language.psi.analysis.PhelDocstringReader
-import org.phellang.language.psi.analysis.PhelLocals
-import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelReferUtils
 import org.phellang.language.psi.PhelStandardLibraryFunctions
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
+import org.phellang.language.psi.analysis.PhelDocstringReader
+import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.registry.PhelFunction
+import org.phellang.registry.PhelFunctionRegistry
 
 class PhelSymbolDocumentationResolver {
     fun resolveDocumentation(element: PsiElement?, originalElement: PsiElement?): String? {
@@ -64,8 +66,8 @@ class PhelSymbolDocumentationResolver {
         val namespace = PhelReferUtils.getReferNamespace(symbol) ?: return generateBasicDocumentation(symbol, symbolName)
 
         if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) {
-            PhelApiDocumentation.getDocumentation(PhelStandardLibraryNamespaces.registryNameOf(namespace, symbolName))
-                ?.let { return it }
+            PhelFunctionRegistry.getFunction(PhelStandardLibraryNamespaces.registryNameOf(namespace, symbolName))
+                ?.let { return documentationOf(it) }
         }
 
         val projectDoc = resolveProjectSymbolDocumentation(symbol, namespace, symbolName)
@@ -92,7 +94,7 @@ class PhelSymbolDocumentationResolver {
     /** `string/replace` or `s/replace`: from the standard library, else from the project. */
     private fun qualifiedDocumentation(symbol: PhelSymbol, qualifier: String, functionName: String): String? {
         val file = symbol.containingFile as? PhelFile ?: return null
-        PhelStandardLibraryFunctions.namedBy(symbol)?.let { return PhelApiDocumentation.getDocumentation(it.name) }
+        PhelStandardLibraryFunctions.namedBy(symbol)?.let { return documentationOf(it) }
 
         val projectSymbol = PhelProjectSymbols.of(symbol.project).findQualified(file, qualifier, functionName)
         return projectSymbol?.let(PhelDocHtml::projectSymbol)
@@ -103,11 +105,14 @@ class PhelSymbolDocumentationResolver {
         val file = symbol.containingFile as? PhelFile
         if (file != null) ownNamespaceDocumentation(symbol, file, symbolName)?.let { return it }
 
-        PhelStandardLibraryFunctions.namedBy(symbol)?.let { return PhelApiDocumentation.getDocumentation(it.name) }
+        PhelStandardLibraryFunctions.namedBy(symbol)?.let { return documentationOf(it) }
 
         return file?.let { PhelNamespaceUtils.findReferSource(it, symbolName) }
             ?.let { resolveProjectSymbolDocumentation(symbol, it, symbolName) }
     }
+
+    private fun documentationOf(function: PhelFunction): String =
+        PhelDocHtml.function(function, PhelFunctionRegistry.docOf(function))
 
     private fun ownNamespaceDocumentation(symbol: PhelSymbol, file: PhelFile, symbolName: String): String? {
         val namespace = PhelNamespaceForm.fileNamespace(file) ?: return null

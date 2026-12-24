@@ -17,10 +17,8 @@ class PriorityRulesTest {
             namespace = namespace,
             name = name,
             description = "Test description",
-            doc = "Test doc",
             signatures = listOf("(test)"),
             githubUrl = "https://github.com/test",
-            docUrl = "https://docs.test",
             meta = ApiFunctionMeta(
                 deprecated = deprecated, macro = macro
             )

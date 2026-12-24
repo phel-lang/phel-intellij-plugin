@@ -1,96 +1,56 @@
 package org.phellang.tools.generator
 
-import org.phellang.tools.model.PhpDeprecation
+import org.phellang.registry.DeprecationInfo
+import org.phellang.registry.PhelCompletionPriority
+import org.phellang.registry.PhelFunction
+import org.phellang.registry.PhelFunctionDoc
+import org.phellang.registry.PhelRegistryLine
 import org.phellang.tools.model.PhpFunctionDoc
 import org.phellang.tools.transformer.StringEscaper
-import java.io.File
 
-/**
- * Writes `registry/PhpNativeFunctions.kt`. It lies outside `registry/data/`, which `updatePhelRegistry` generates.
- * One function per extension keeps each generated method under the JVM's limit of 64 KB of bytecode.
- */
-class PhpRegistryGenerator(private val registryDirectory: File) {
+/** Turns the functions of the PHP documentation into the lines of `registry/php.tsv`, after the superglobals. */
+object PhpRegistryGenerator {
 
-    fun generate(functions: List<PhpFunctionDoc>, ref: String) {
-        val byExtension = functions.sortedBy { it.name }.groupBy { it.extension }.toSortedMap()
+    private const val NAMESPACE = "php"
 
-        val out = StringBuilder()
-        out.appendLine("package org.phellang.registry")
-        out.appendLine()
-        appendHeader(out, functions.size, byExtension.keys, ref)
-        appendHelpers(out)
+    /** Written `php/$_SERVER` in Phel. Listed by hand, as the documentation is read for its functions only. */
+    private val SUPERGLOBALS = mapOf(
+        "\$GLOBALS" to "References all variables available in global scope",
+        "\$_SERVER" to "Server and execution environment information",
+        "\$_GET" to "HTTP GET variables",
+        "\$_POST" to "HTTP POST variables",
+        "\$_FILES" to "HTTP file upload variables",
+        "\$_COOKIE" to "HTTP cookies",
+        "\$_SESSION" to "Session variables",
+        "\$_REQUEST" to "HTTP request variables",
+        "\$_ENV" to "Environment variables",
+    )
 
-        val extensionFunctions = mutableListOf<String>()
-        for ((extension, extensionDocs) in byExtension) {
-            val functionName = "php${extension.replaceFirstChar(Char::uppercase)}Functions"
-            extensionFunctions += functionName
-            out.appendLine("private fun $functionName(): List<PhelFunction> = listOf(")
-            for (doc in extensionDocs) {
-                val name = StringEscaper.toKotlinString("php/${doc.name}")
-                val signature = StringEscaper.toKotlinString(doc.signature)
-                val summary = StringEscaper.toKotlinString(StringEscaper.escapeHtml(doc.summary))
-                val deprecation = doc.deprecation?.let { ", ${renderDeprecation(it)}" }.orEmpty()
-                val page = doc.page?.let { ", page = ${StringEscaper.toKotlinString(it)}" }.orEmpty()
-                out.appendLine("    php($name, $signature, $summary$deprecation$page),")
-            }
-            out.appendLine(")")
-            out.appendLine()
+    fun linesFor(docs: List<PhpFunctionDoc>): List<String> =
+        SUPERGLOBALS.map { (name, summary) -> superglobal(name, summary) } + docs.sortedBy { it.name }.map(::function)
+
+    /** A variable, so it has no signature. */
+    private fun superglobal(name: String, summary: String): String = line(
+        PhelFunction(NAMESPACE, "$NAMESPACE/$name", signature = "", PhelCompletionPriority.PHP_INTEROP, summary),
+        phpPage = "reserved.variables",
+    )
+
+    private fun function(doc: PhpFunctionDoc): String {
+        val deprecation = doc.deprecation?.let { deprecation ->
+            DeprecationInfo("PHP ${deprecation.since}", deprecation.replacement?.let { "$NAMESPACE/$it" }, deprecation.advice)
+        }
+        val priority = if (deprecation == null) {
+            PhelCompletionPriority.PHP_NATIVE_FUNCTIONS
+        } else {
+            PhelCompletionPriority.DEPRECATED_FUNCTIONS
         }
 
-        out.appendLine("/** Native PHP library functions surfaced through the php/ prefix (generated; see updatePhpRegistry). */")
-        out.appendLine("internal fun phpNativeFunctions(): List<PhelFunction> =")
-        out.appendLine("    " + extensionFunctions.joinToString(" +\n    ") { "$it()" })
-
-        File(registryDirectory, "PhpNativeFunctions.kt").writeText(out.toString())
-        println("Wrote PhpNativeFunctions.kt (${functions.size} functions, ${byExtension.size} extensions)")
+        return line(
+            PhelFunction(NAMESPACE, "$NAMESPACE/${doc.name}", doc.signature, priority, doc.summary, deprecation),
+            phpPage = doc.page ?: "function.${doc.name.replace('_', '-')}",
+        )
     }
 
-    private fun renderDeprecation(deprecation: PhpDeprecation): String {
-        val version = StringEscaper.toKotlinString("PHP ${deprecation.since}")
-        val advice = deprecation.advice?.let { ", advice = ${StringEscaper.toKotlinString(it)}" }.orEmpty()
-        val replacement = deprecation.replacement?.let { ", replacement = ${StringEscaper.toKotlinString("php/$it")}" }.orEmpty()
-        return "DeprecationInfo($version$replacement$advice)"
-    }
-
-    private fun appendHeader(out: StringBuilder, count: Int, extensions: Set<String>, ref: String) {
-        out.appendLine("// GENERATED by updatePhpRegistry — do not edit by hand. Regenerate with:")
-        out.appendLine("//   ./gradlew updatePhpRegistry")
-        out.appendLine("//")
-        out.appendLine("// $count native PHP functions from these php/doc-en extensions:")
-        out.appendLine("//   ${extensions.joinToString(", ")}")
-        out.appendLine("//")
-        out.appendLine("// Summaries (<refpurpose>) and signatures (<methodsynopsis>) are derived from the PHP")
-        out.appendLine("// Documentation (https://github.com/php/doc-en), pinned at commit")
-        out.appendLine("//   $ref")
-        out.appendLine("// and licensed under CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/legalcode).")
-        out.appendLine("// Each entry links to its rendered php.net page.")
-        out.appendLine()
-    }
-
-    private fun appendHelpers(out: StringBuilder) {
-        out.appendLine("/** The php.net manual page of a bare PHP function name (array_map -> function.array-map). */")
-        out.appendLine("private fun functionPage(function: String): String = \"function.\${function.replace('_', '-')}\"")
-        out.appendLine()
-        out.appendLine("private fun php(")
-        out.appendLine("    name: String,")
-        out.appendLine("    signature: String,")
-        out.appendLine("    summary: String,")
-        out.appendLine("    deprecation: DeprecationInfo? = null,")
-        out.appendLine("    page: String = functionPage(name.removePrefix(\"php/\")),")
-        out.appendLine("): PhelFunction = PhelFunction(")
-        out.appendLine("    namespace = \"php\",")
-        out.appendLine("    name = name,")
-        out.appendLine("    signature = signature,")
-        out.appendLine("    completion = CompletionInfo(")
-        out.appendLine("        tailText = summary,")
-        out.appendLine("        priority = if (deprecation == null) PhelCompletionPriority.PHP_NATIVE_FUNCTIONS else PhelCompletionPriority.DEPRECATED_FUNCTIONS,")
-        out.appendLine("    ),")
-        out.appendLine("    documentation = DocumentationInfo(")
-        out.appendLine("        summary = summary,")
-        out.appendLine("        deprecation = deprecation,")
-        out.appendLine("        links = DocumentationLinks(docs = \"https://www.php.net/manual/en/\$page.php\"),")
-        out.appendLine("    ),")
-        out.appendLine(")")
-        out.appendLine()
-    }
+    private fun line(function: PhelFunction, phpPage: String): String =
+        PhelRegistryLine.write(function, PhelFunctionDoc(StringEscaper.escapeHtml(function.tailText), phpPage = phpPage))
 }

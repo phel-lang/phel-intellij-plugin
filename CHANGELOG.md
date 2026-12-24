@@ -33,6 +33,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   file.
 - Opening a project no longer reads all of its Phel files. What they define is kept on disk, like the indexes of other
   languages, and only a changed file is read again.
+- The functions of Phel and PHP load faster and take less memory. The texts of their documentation are read when you
+  hover over one.
 
 ### Fixed
 
@@ -194,6 +196,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
   did not know those of a copied file or of a new folder. A renamed or moved file was listed twice.
 - A private definition is no longer reported as never used when another file of its namespace uses it, or when it is
   quoted.
+- Hover on `php/aget`, `php/->` and the other PHP forms of Phel showed a link to php.net that led nowhere.
 
 ## [1.8.0] - 2026-12-23
 

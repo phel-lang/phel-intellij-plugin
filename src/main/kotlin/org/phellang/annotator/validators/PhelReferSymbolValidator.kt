@@ -41,11 +41,9 @@ object PhelReferSymbolValidator {
     /** `app.string` of a project has no registry namespace: it refers its own names, not those of `phel.string`. */
     private fun existsInStandardLibrary(namespace: String, symbolName: String): Boolean {
         val registryNamespace = PhelStandardLibraryNamespaces.registryNamespaceOf(namespace) ?: return false
+        val name = PhelStandardLibraryNamespaces.registryNameOf(namespace, symbolName)
 
-        return PhelFunctionRegistry.getFunctionsIn(registryNamespace).any { function ->
-            val functionName = function.name.substringAfter("/")
-            functionName == symbolName
-        }
+        return PhelFunctionRegistry.getFunction(name)?.namespace == registryNamespace
     }
 
     private fun existsInProject(file: PhelFile, namespace: String, symbolName: String): Boolean =

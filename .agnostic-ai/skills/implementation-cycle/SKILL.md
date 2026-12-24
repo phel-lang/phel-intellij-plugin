@@ -37,7 +37,7 @@ Input: an issue number, URL or freeform request; existing feature artifacts when
 10. Gate: summarize order, parallel work, high-risk tasks, findings, verification; end with `Tasks ready. Reply with "approve tasks" to continue or tell me what to change.`
 11. Worktree: run `/workflow.prepare-worktree <scope>` for non-trivial work (broad, cross-package, brownfield, grammar/PSI, risky). Skip when already in a suitable isolated workspace.
 12. Implement directly, or `/workflow.team-run implementation <scope>` for parallel-safe tasks.
-    - After `.flex`/`.bnf` or `NamespaceConfig.kt` changes: `./gradlew generatePhelLexer generatePhelParser updatePhelRegistry`, stage the output.
+    - After `.flex`/`.bnf` changes: `./gradlew generatePhelLexer generatePhelParser`. After changes in `tools/`: `./gradlew updatePhelRegistry`. Stage the output.
     - Register every new feature in `plugin.xml`.
     - On a material scope change, update the artifact and reopen its gate (unless autonomous).
 13. Review: `/workflow.attack`, then `/workflow.fix` on its findings report.
