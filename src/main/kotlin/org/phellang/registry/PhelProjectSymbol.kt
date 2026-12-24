@@ -6,12 +6,11 @@ data class PhelProjectSymbol(
     val namespace: String,
     val shortNamespace: String,
     val name: String,
-    val qualifiedName: String,
     val signature: String,
     val type: SymbolType,
     val file: VirtualFile,
     val docstring: String? = null,
-    val arities: List<PhelArity> = PhelArity.parseAll(signature),
+    val arities: List<PhelArity>,
     /**
      * Offset of the defined name within [file], for navigating straight to the definition.
      *
@@ -20,7 +19,9 @@ data class PhelProjectSymbol(
      * line, which is why nothing downstream treats it as authoritative.
      */
     val nameOffset: Int = 0,
-)
+) {
+    val qualifiedName: String get() = "$shortNamespace/$name"
+}
 
 /**
  * What an indexed project symbol is.

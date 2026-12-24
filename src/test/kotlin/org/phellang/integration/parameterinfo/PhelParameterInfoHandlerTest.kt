@@ -62,6 +62,14 @@ class PhelParameterInfoHandlerTest : PhelIntegrationTestCase() {
         assertEquals(listOf("name", "greeting"), arities!!.single().params)
     }
 
+    fun testAPatternOverTwoLinesIsOneParameterOnOneLine() {
+        val source = "(ns app\\m)\n(defn greet [{:keys [a\n b]} c] 1)\n(defn f [] (greet <caret>))\n"
+        val arities = aritiesAt(source)
+
+        assertNotNull(arities)
+        assertEquals(listOf("{:keys [a b]}", "c"), arities!!.single().params)
+    }
+
     /** The caret moves through the arguments, and the popup follows it. */
     fun testTracksWhichArgumentTheCaretIsIn() {
         val source = "(ns app\\m)\n(defn greet [name greeting] 1)\n(defn f [] (greet \"a\"<caret> \"b\"))\n"

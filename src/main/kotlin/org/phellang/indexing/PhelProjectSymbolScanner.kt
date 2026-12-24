@@ -11,6 +11,7 @@ import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.registry.PhelArity
 import org.phellang.registry.PhelProjectSymbol
 import org.phellang.registry.SymbolType
 
@@ -39,15 +40,16 @@ object PhelProjectSymbolScanner {
     /** `->Person` and the like, which exist as soon as the [type] that [list] defines does. */
     private fun typeFunctionsOf(list: PhelList, type: PhelProjectSymbol): List<PhelProjectSymbol> =
         PhelTypeFunctions.definedBy(list).map { function ->
+            val parameterLists = PhelSignatureBuilder.parameterListsOf(function)
             PhelProjectSymbol(
                 namespace = type.namespace,
                 shortNamespace = type.shortNamespace,
                 name = function.name,
-                qualifiedName = "${type.shortNamespace}/${function.name}",
-                signature = PhelSignatureBuilder.signatureOf(function.name, function.parameters),
+                signature = PhelSignatureBuilder.signatureFor(SymbolType.FUNCTION, function.name, parameterLists),
                 type = SymbolType.FUNCTION,
                 file = type.file,
                 docstring = type.docstring,
+                arities = PhelArity.fromParameterLists(parameterLists),
                 nameOffset = PhelPsiUtils.getNameTextOffset(function.declaration),
             )
         }
@@ -72,15 +74,17 @@ object PhelProjectSymbolScanner {
 
         if (PhelDefinitionPrivacy.isPrivate(forms)) return null
 
+        val parameterLists = PhelSignatureBuilder.parameterListsOf(symbolType, forms)
+
         return PhelProjectSymbol(
             namespace = namespace,
             shortNamespace = shortNamespace,
             name = name,
-            qualifiedName = "$shortNamespace/$name",
-            signature = PhelSignatureBuilder.signatureFor(keyword, name, forms),
+            signature = PhelSignatureBuilder.signatureFor(symbolType, name, parameterLists),
             type = symbolType,
             file = virtualFile,
             docstring = PhelDocstringReader.docstringOf(forms),
+            arities = PhelArity.fromParameterLists(parameterLists),
             nameOffset = PhelPsiUtils.getNameTextOffset(nameSymbol),
         )
     }

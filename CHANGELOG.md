@@ -34,6 +34,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - PHP functions that can be called in several ways show every form. `php/strtr`, `php/array_keys`, `php/implode`,
   `php/strtok`, `php/setlocale`, `php/max` and `php/min` showed only the first one.
 - Completion no longer offers PHP functions that PHP 8 removed, such as `php/each` and `php/create_function`.
+- A correct call to a `deftrace` function of another namespace is no longer reported, and completion and hover show
+  its parameters. Calls to a function of another file that has no parameters written yet are no longer reported.
+- A function whose parameter destructures over several lines, has a bracket in a string default or ends in `*` is
+  checked for the right number of arguments. Some correct calls were reported and some wrong ones were not.
 
 ## [1.8.0] - 2026-12-23
 
