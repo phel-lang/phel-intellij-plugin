@@ -51,14 +51,14 @@ private class PhelFilePathReferenceProvider : PsiReferenceProvider() {
     override fun getReferencesByElement(element: PsiElement, context: ProcessingContext): Array<PsiReference> {
         val literal = element as? PhelLiteral ?: return PsiReference.EMPTY_ARRAY
 
-        val raw = literal.text ?: return PsiReference.EMPTY_ARRAY
+        val raw = literal.text
         // Only string literals carry a path; a string always opens with a double quote.
         if (raw.length < 2 || raw[0] != '"') return PsiReference.EMPTY_ARRAY
 
         val kind = loadFormKind(literal) ?: return PsiReference.EMPTY_ARRAY
 
         // Strip the surrounding quotes; tolerate an unterminated string while typing.
-        val hasClosingQuote = raw.length >= 2 && raw.last() == '"'
+        val hasClosingQuote = raw.last() == '"'
         val contentEnd = if (hasClosingQuote) raw.length - 1 else raw.length
         if (contentEnd <= 1) return PsiReference.EMPTY_ARRAY
         val content = raw.substring(1, contentEnd)
@@ -95,7 +95,7 @@ private class PhelFilePathReferenceProvider : PsiReferenceProvider() {
         }
 
         // (:require-file "path" …) — any string after the keyword is a path.
-        if (PhelPsiUtils.asKeyword(head)?.text == ":require-file" && head !== literal) {
+        if (PhelPsiUtils.asKeyword(head)?.text == ":require-file") {
             return LoadFormKind.PATH_WITH_EXTENSION
         }
 
@@ -119,11 +119,10 @@ private class PhelLoadReference(
     }
 
     private fun resolveTargetFile(): VirtualFile? {
-        if (path.isEmpty()) return null
         val relativePath = if (path.endsWith(".phel")) path else "$path.phel"
 
         // 1. Caller-relative: relative to the directory of the file holding the (load …) form.
-        element.containingFile?.virtualFile?.parent
+        element.containingFile.virtualFile?.parent
             ?.findFileByRelativePath(relativePath)
             ?.takeIf { !it.isDirectory }
             ?.let { return it }

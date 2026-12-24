@@ -15,7 +15,7 @@ import org.phellang.language.psi.files.PhelFile
 object PhelImportValidator {
 
     fun validateImport(namespaceSymbol: PhelSymbol): List<PhelValidationProblem> {
-        val fullNamespace = namespaceSymbol.text ?: return emptyList()
+        val fullNamespace = namespaceSymbol.text
 
         // Must look like a namespace: dot-separated (Phel 0.35+ canonical) or legacy backslash.
         if (!looksLikeNamespace(fullNamespace)) {

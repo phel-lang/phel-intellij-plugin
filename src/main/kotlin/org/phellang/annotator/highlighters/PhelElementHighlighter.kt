@@ -9,14 +9,10 @@ import org.phellang.language.psi.*
 object PhelElementHighlighter {
 
     fun annotateKeyword(keyword: PhelKeyword, holder: AnnotationHolder) {
-        if (PhelAnnotationUtils.shouldAnnotate(keyword)) {
-            PhelAnnotationUtils.createAnnotation(holder, keyword, KEYWORD)
-        }
+        PhelAnnotationUtils.createAnnotation(holder, keyword, KEYWORD)
     }
 
     fun annotateAnonymousFunction(hashFn: PhelHashFn, holder: AnnotationHolder) {
-        if (PhelAnnotationUtils.shouldAnnotate(hashFn)) {
-            PhelAnnotationUtils.createAnnotation(holder, hashFn, ANONYMOUS_FUNCTION)
-        }
+        PhelAnnotationUtils.createAnnotation(holder, hashFn, ANONYMOUS_FUNCTION)
     }
 }

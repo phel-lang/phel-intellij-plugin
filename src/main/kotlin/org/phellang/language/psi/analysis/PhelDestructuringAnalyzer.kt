@@ -68,7 +68,7 @@ internal object PhelDestructuringAnalyzer {
     fun binders(pattern: PsiElement): List<PsiElement> = ArrayList<PsiElement>().also { collect(pattern, it) }
 
     /** The local [symbol], one that a pattern binds, introduces: `id` for the `user/id` of `{:keys [user/id]}`. */
-    fun localNameOf(symbol: PhelSymbol): String = PhelPsiUtils.getName(symbol).orEmpty()
+    fun localNameOf(symbol: PhelSymbol): String = PhelPsiUtils.getName(symbol)
 
     /** The symbols a let-like form's binding vector binds. */
     fun letBoundSymbols(bindingVector: PhelVec): List<PhelSymbol> =

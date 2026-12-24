@@ -40,16 +40,6 @@ class PhelPsiUtilsTest {
     }
 
     @Test
-    fun `getName should return null for null text`() {
-        val symbol = mock(PhelSymbol::class.java)
-        `when`(symbol.text).thenReturn(null)
-
-        val result = PhelPsiUtils.getName(symbol)
-
-        assertNull(result)
-    }
-
-    @Test
     fun `getName should handle trailing slash`() {
         val symbol = mock(PhelSymbol::class.java)
         `when`(symbol.text).thenReturn("namespace/")

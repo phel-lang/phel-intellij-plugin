@@ -134,8 +134,8 @@ object PhelPsiUtils {
     }
 
     @JvmStatic
-    fun getName(symbol: PhelSymbol): String? {
-        val text = symbol.text ?: return null
+    fun getName(symbol: PhelSymbol): String {
+        val text = symbol.text
 
         val slashIndex = text.lastIndexOf('/')
         return if (slashIndex > 0 && slashIndex < text.length - 1) {
@@ -147,7 +147,7 @@ object PhelPsiUtils {
 
     @JvmStatic
     fun getQualifier(symbol: PhelSymbol): String? {
-        val text = symbol.text ?: return null
+        val text = symbol.text
 
         val slashIndex = text.lastIndexOf('/')
         return if (slashIndex > 0) text.take(slashIndex) else null
@@ -155,7 +155,7 @@ object PhelPsiUtils {
 
     @JvmStatic
     fun getNameTextOffset(symbol: PhelSymbol): Int {
-        val text = symbol.text ?: return symbol.textRange.startOffset
+        val text = symbol.text
 
         val slashIndex = text.lastIndexOf('/')
         return if (slashIndex > 0 && slashIndex < text.length - 1) {
@@ -173,10 +173,10 @@ object PhelPsiUtils {
         return PsiTreeUtil.findChildOfType(firstForm, PhelSymbol::class.java)?.text
     }
 
-    /** 1-based line number of [element] within its containing file, or 0 if unknown. */
+    /** 1-based line number of [element] within its containing file. */
     @JvmStatic
     fun getLineNumber(element: PsiElement): Int {
-        val fileText = element.containingFile?.text ?: return 0
+        val fileText = element.containingFile.text
         val offset = element.textOffset
         var lineNumber = 1
         var i = 0
@@ -187,11 +187,8 @@ object PhelPsiUtils {
         return lineNumber
     }
 
-    /** `(file.phel:42)` location suffix, or empty string when the file is unavailable. */
+    /** `(file.phel:42)` location suffix. */
     @JvmStatic
-    fun getLocationString(element: PsiElement): String {
-        val containingFile = element.containingFile ?: return ""
-        val line = getLineNumber(element)
-        return if (line > 0) "(${containingFile.name}:$line)" else "(${containingFile.name})"
-    }
+    fun getLocationString(element: PsiElement): String =
+        "(${element.containingFile.name}:${getLineNumber(element)})"
 }

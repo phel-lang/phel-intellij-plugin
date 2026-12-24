@@ -44,7 +44,7 @@ object PhelRequireHighlighter {
     }
 
     private fun isNamespaceInRequireForm(symbol: PhelSymbol): Boolean {
-        val text = symbol.text ?: return false
+        val text = symbol.text
 
         // Must look like a namespace: dot-separated (Phel 0.35+) or legacy backslash.
         if (!text.contains('.') && !text.contains('\\')) {
@@ -53,10 +53,7 @@ object PhelRequireHighlighter {
 
         val parentList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
 
-        val children = parentList.children
-        if (children.isEmpty()) return false
-
-        val firstChild = children.firstOrNull()
+        val firstChild = parentList.children.firstOrNull()
 
         return firstChild is PhelKeyword && firstChild.text == ":require"
     }

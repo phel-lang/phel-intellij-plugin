@@ -43,7 +43,7 @@ object PhelNamespaceImporter {
      */
     private fun targetDeclaration(file: PhelFile): PhelList? {
         val declaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return null
-        val target = declaration.containingFile ?: return null
+        val target = declaration.containingFile
         if (target == file) return declaration
 
         return declaration.takeIf { file.isPhysical && target.isWritable }

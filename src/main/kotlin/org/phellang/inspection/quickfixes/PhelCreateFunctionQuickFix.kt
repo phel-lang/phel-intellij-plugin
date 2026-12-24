@@ -30,8 +30,7 @@ class PhelCreateFunctionQuickFix(private val functionName: String) : LocalQuickF
         val call = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return
         val anchor = topLevelFormContaining(call) ?: return
 
-        val file = symbol.containingFile ?: return
-        val document = file.fileDocument
+        val document = symbol.containingFile.fileDocument
 
         val definition = "(defn $functionName [${parameterNames(call).joinToString(" ")}]\n  )\n\n"
         document.insertString(anchor.textRange.startOffset, definition)

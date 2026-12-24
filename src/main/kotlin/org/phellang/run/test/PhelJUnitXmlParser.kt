@@ -14,19 +14,14 @@ import org.xml.sax.InputSource
  * down by tests without a `phel` binary to run. The cost is that a tree built from it appears when
  * the run finishes rather than filling in live.
  *
- * Never throws. A run killed part-way leaves half-written XML, and a formatter for test results is
- * not worth failing a test run over — an unparseable report is reported as no results.
+ * Throws a [org.xml.sax.SAXException] for a report that is no XML, such as the half of one that a killed run leaves.
  */
 object PhelJUnitXmlParser {
 
     fun parse(xml: String): PhelTestReport {
         if (xml.isBlank()) return PhelTestReport.EMPTY
 
-        val root = try {
-            documentBuilder().parse(InputSource(StringReader(xml))).documentElement
-        } catch (e: Exception) {
-            return PhelTestReport.EMPTY
-        } ?: return PhelTestReport.EMPTY
+        val root = documentBuilder().parse(InputSource(StringReader(xml))).documentElement
 
         val suites = mutableListOf<PhelTestSuite>()
         collectSuites(root, suites)

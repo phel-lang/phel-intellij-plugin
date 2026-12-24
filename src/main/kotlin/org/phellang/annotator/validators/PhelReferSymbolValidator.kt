@@ -9,7 +9,7 @@ import org.phellang.language.psi.files.PhelFile
 
 object PhelReferSymbolValidator {
     fun validateReferSymbol(symbol: PhelSymbol): List<PhelValidationProblem> {
-        val symbolName = symbol.text ?: return emptyList()
+        val symbolName = symbol.text
 
         // Skip symbols that look like namespaces (contain backslash)
         if (symbolName.contains("\\")) {

@@ -33,8 +33,7 @@ internal object PhelShadowedBindingFinder {
         PhelDestructuringAnalyzer.letBoundSymbols(bindingVector).filter { isReportable(it.text) }
 
     /** `_` is a deliberate discard and `&` introduces a rest parameter; neither is a real shadow. */
-    private fun isReportable(name: String?): Boolean =
-        !name.isNullOrEmpty() && name != "_" && !name.startsWith("&")
+    private fun isReportable(name: String): Boolean = name != "_" && !name.startsWith("&")
 
     /** The nearest enclosing binding or parameter that already uses [name], or null. */
     private fun findOuterBinding(innerForm: PhelList, name: String): PsiElement? {
@@ -42,7 +41,7 @@ internal object PhelShadowedBindingFinder {
 
         while (current != null) {
             val match = (current as? PhelList)?.let { bindingIn(it, innerForm, name) }
-            if (match != null && match !== innerForm) return match
+            if (match != null) return match
 
             current = current.parent
         }

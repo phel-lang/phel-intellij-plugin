@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers
 import org.mockito.Mockito
 import org.phellang.editor.folding.PhelFoldingBuilder
-import org.phellang.language.psi.PhelFormCommentMacro
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelSymbol
@@ -131,16 +130,6 @@ class PhelFoldingBuilderTest {
     }
 
     @Test
-    fun `getPlaceholderText should return correct placeholder for PhelFormCommentMacro`() {
-        val mockComment = Mockito.mock(PhelFormCommentMacro::class.java)
-        val mockNode = createMockNode(mockComment, TextRange(0, 20))
-
-        val result = foldingBuilder.getPlaceholderText(mockNode)
-
-        Assertions.assertEquals("#_...", result)
-    }
-
-    @Test
     fun `getPlaceholderText should return generic placeholder for unknown elements`() {
         val mockSymbol = Mockito.mock(PhelSymbol::class.java)
         val mockNode = createMockNode(mockSymbol, TextRange(0, 20))
@@ -161,24 +150,9 @@ class PhelFoldingBuilderTest {
     }
 
     @Test
-    fun `buildFoldRegions should handle comment forms correctly`() {
-        val mockComment = Mockito.mock(PhelFormCommentMacro::class.java)
-        val mockNode = createMockNode(mockComment, TextRange(0, 30))
-        Mockito.`when`(mockNode.getChildren(null)).thenReturn(emptyArray())
-
-        Mockito.`when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        Mockito.`when`(mockDocument.getLineNumber(30)).thenReturn(1)
-
-        val result = foldingBuilder.buildFoldRegions(mockNode, mockDocument)
-
-        Assertions.assertEquals(1, result.size)
-        Assertions.assertEquals("#_...", result[0].placeholderText)
-    }
-
-    @Test
-    fun `buildFoldRegions should not fold single-line comment forms`() {
-        val mockComment = Mockito.mock(PhelFormCommentMacro::class.java)
-        val mockNode = createMockNode(mockComment, TextRange(0, 20))
+    fun `buildFoldRegions should not fold a single-line form`() {
+        val mockVec = Mockito.mock(PhelVec::class.java)
+        val mockNode = createMockNode(mockVec, TextRange(0, 20))
         Mockito.`when`(mockNode.getChildren(null)).thenReturn(emptyArray())
 
         Mockito.`when`(mockDocument.getLineNumber(0)).thenReturn(0)

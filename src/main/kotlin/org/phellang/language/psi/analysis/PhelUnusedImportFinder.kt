@@ -32,7 +32,7 @@ object PhelUnusedImportFinder {
         Key.create("phel.usedNamespaceQualifiers")
 
     fun isUnusedImport(namespaceSymbol: PhelSymbol): Boolean {
-        val fullNamespace = namespaceSymbol.text ?: return false
+        val fullNamespace = namespaceSymbol.text
         if (!PhelNamespaceNames.looksLikeNamespace(fullNamespace)) return false
 
         val containingFile = namespaceSymbol.containingFile as? PhelFile ?: return false
@@ -84,7 +84,7 @@ object PhelUnusedImportFinder {
             // A qualifier inside the declaration is the import itself, not a use of it.
             if (nsDeclaration != null && PsiTreeUtil.isAncestor(nsDeclaration, symbol, false)) continue
 
-            val text = symbol.text ?: continue
+            val text = symbol.text
             if (text.contains("/")) {
                 qualifiers.add(text.substringBefore("/"))
             }

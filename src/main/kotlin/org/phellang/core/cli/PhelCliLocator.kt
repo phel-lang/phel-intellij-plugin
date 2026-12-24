@@ -15,11 +15,8 @@ object PhelCliLocator {
 
     private const val EXECUTABLE_NAME = "phel"
 
-    /** What [locate] looks for, phrased for an error message shown to the user. */
-    const val SEARCHED_PATHS = "./bin/phel and ./vendor/bin/phel relative to project root, then PATH"
-
-    /** Kept here so the formatter and the runner report a missing binary identically. */
-    const val NOT_FOUND_MESSAGE = "Phel binary not found. Looked for $SEARCHED_PATHS."
+    const val NOT_FOUND_MESSAGE =
+        "Phel binary not found. Looked for ./bin/phel and ./vendor/bin/phel relative to project root, then PATH."
 
     /**
      * Project-local first, then the shell's `PATH`.

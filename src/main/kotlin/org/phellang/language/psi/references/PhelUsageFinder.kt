@@ -69,8 +69,7 @@ internal object PhelUsageFinder {
         cachedPerPsi(file, SYMBOLS_BY_NAME_KEY) {
             PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
                 .filterNot(PhelTypeTags::isTypeTag)
-                .mapNotNull { symbol -> PhelPsiUtils.getName(symbol)?.let { it to symbol } }
-                .groupBy({ it.first }, { it.second })
+                .groupBy(PhelPsiUtils::getName)
         }
 
     /**

@@ -72,8 +72,6 @@ class PhelPsiChangeListener(private val project: Project) : PsiTreeChangeAdapter
         if (project.isDisposed) return
 
         ApplicationManager.getApplication().runReadAction {
-            if (project.isDisposed) return@runReadAction
-
             val psiManager = PsiManager.getInstance(project)
             val index = PhelProjectSymbolIndex.getInstance(project)
             val daemon = DaemonCodeAnalyzer.getInstance(project)

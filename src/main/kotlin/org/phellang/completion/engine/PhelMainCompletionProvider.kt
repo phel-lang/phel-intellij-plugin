@@ -16,7 +16,6 @@ import org.phellang.completion.infrastructure.PhelRegistryCompletionHelper
 import org.phellang.completion.infrastructure.PhelStandardLibraryQualifiers
 import org.phellang.completion.infrastructure.PhelTypeTagCompletionHelper
 import org.phellang.completion.infrastructure.PhelUsedClassCompletionHelper
-import org.phellang.core.utils.PhelErrorHandler
 import org.phellang.language.infrastructure.PhelIcons
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -32,9 +31,7 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
         context: ProcessingContext,
         rawResult: CompletionResultSet,
     ) {
-        PhelErrorHandler.safeOperation("completion") {
-            complete(parameters, rawResult.withPhelPrefix(parameters))
-        }
+        complete(parameters, rawResult.withPhelPrefix(parameters))
     }
 
     private fun complete(parameters: CompletionParameters, result: CompletionResultSet) {

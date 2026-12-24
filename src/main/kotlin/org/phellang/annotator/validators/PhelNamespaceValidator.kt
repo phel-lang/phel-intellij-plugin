@@ -20,7 +20,7 @@ object PhelNamespaceValidator {
     private const val CORE_NAMESPACE = "phel.core"
 
     fun validateNamespace(symbol: PhelSymbol): List<PhelValidationProblem> {
-        val text = symbol.text ?: return emptyList()
+        val text = symbol.text
         if (!text.contains("/")) return emptyList()
 
         val qualifier = PhelPsiUtils.getQualifier(symbol) ?: return emptyList()

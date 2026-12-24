@@ -41,7 +41,7 @@ class PhelParameterHintsProvider : InlayHintsProvider {
                 val paramName = paramNameAt(arity, i) ?: continue
                 if (paramName == "_") continue
                 // An argument already spelled like the parameter makes the hint pure noise.
-                if (arg.text?.trim() == paramName) continue
+                if (arg.text.trim() == paramName) continue
 
                 sink.addPresentation(
                     InlineInlayPosition(arg.textRange.startOffset, false),

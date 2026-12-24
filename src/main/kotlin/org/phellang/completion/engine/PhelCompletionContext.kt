@@ -2,11 +2,11 @@ package org.phellang.completion.engine
 
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.completion.engine.context.PhelBindingPositions
 import org.phellang.completion.engine.context.PhelNamePositions
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelReferUtils
-import org.phellang.language.psi.files.PhelFile
 
 /**
  * What the caret's surroundings say about which completions make sense.
@@ -18,7 +18,8 @@ class PhelCompletionContext(parameters: CompletionParameters) {
 
     val element: PsiElement = parameters.position
 
-    fun shouldSuggestNewForm(): Boolean = isAtFileLevel()
+    /** At the top level of the file, outside of every list. */
+    fun shouldSuggestNewForm(): Boolean = PsiTreeUtil.getParentOfType(element, PhelList::class.java) == null
 
     /**
      * A position that introduces a name, or that can only be followed by `[`, has nothing to
@@ -35,25 +36,4 @@ class PhelCompletionContext(parameters: CompletionParameters) {
     fun getReferNamespace(): String? = PhelReferUtils.getReferNamespace(element)
 
     fun getAlreadyReferredSymbols(): Set<String> = PhelReferUtils.getAlreadyReferredSymbols(element)
-
-    /** True when no enclosing list is reached before the file itself. */
-    private fun isAtFileLevel(): Boolean {
-        var current: PsiElement = element
-        var depth = 0
-
-        while (depth < MAX_DEPTH) {
-            if (current is PhelFile) return true
-            if (current is PhelList) return false
-
-            current = current.parent
-            depth++
-        }
-
-        return false
-    }
-
-    private companion object {
-        /** Guards against a malformed tree walking forever; deeper than any real nesting. */
-        const val MAX_DEPTH = 10
-    }
 }

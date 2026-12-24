@@ -19,11 +19,5 @@ import com.intellij.util.EnvironmentUtil
  */
 object PhelCliEnvironment {
 
-    /** The login shell's environment, as a map suitable for any process-launching API. */
     fun loginShellEnvironment(): Map<String, String> = EnvironmentUtil.getEnvironmentMap()
-
-    fun applyTo(builder: ProcessBuilder): ProcessBuilder {
-        builder.environment().putAll(loginShellEnvironment())
-        return builder
-    }
 }

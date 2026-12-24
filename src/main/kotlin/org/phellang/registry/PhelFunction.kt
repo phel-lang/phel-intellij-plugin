@@ -93,22 +93,14 @@ data class PhelFunction(
      * and `not`, and `not` is an ordinary function that `(map not xs)` may legitimately pass.
      */
     val isCallOnly: Boolean
-        get() {
-            val shortName = name.substringAfter("/")
-            if (shortName in ALWAYS_A_VALUE) return false
-
-            return completion.priority == PhelCompletionPriority.MACROS ||
-                    completion.priority == PhelCompletionPriority.SPECIAL_FORMS ||
-                    shortName in CALL_ONLY_CONTROL_FLOW
-        }
+        get() = completion.priority == PhelCompletionPriority.MACROS ||
+                completion.priority == PhelCompletionPriority.SPECIAL_FORMS ||
+                name in CALL_ONLY_CONTROL_FLOW
 
     fun toHtmlDocumentation(): String = documentation.toHtml(signature)
 
     private companion object {
         /** The two CONTROL_FLOW members that are real special forms rather than functions. */
         val CALL_ONLY_CONTROL_FLOW = setOf("if", "foreach")
-
-        /** Ordinary functions that a name list routed into an otherwise call-only bucket. */
-        val ALWAYS_A_VALUE = setOf("not")
     }
 }

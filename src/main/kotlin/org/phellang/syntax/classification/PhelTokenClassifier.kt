@@ -55,19 +55,8 @@ object PhelTokenClassifier {
         put(PhelTypes.DOT, TokenCategory.DOT_OPERATOR)
         put(PhelTypes.DOTDASH, TokenCategory.DOT_OPERATOR)
         put(PhelTypes.SYM, TokenCategory.SYMBOL)
+        put(TokenType.BAD_CHARACTER, TokenCategory.BAD_CHARACTER)
     }
 
-    fun classifyToken(tokenType: IElementType): TokenCategory {
-        CATEGORY_BY_TOKEN[tokenType]?.let { return it }
-        return if (isBadCharacter(tokenType)) TokenCategory.BAD_CHARACTER else TokenCategory.UNKNOWN
-    }
-
-    /**
-     * Matched by name as well as by identity: the lexer's own bad-character token is not always the
-     * platform's, so comparing against [TokenType.BAD_CHARACTER] alone misses it.
-     */
-    private fun isBadCharacter(tokenType: IElementType): Boolean {
-        val tokenName = tokenType.toString()
-        return "BAD_CHARACTER" == tokenName || tokenType == TokenType.BAD_CHARACTER
-    }
+    fun classifyToken(tokenType: IElementType): TokenCategory = CATEGORY_BY_TOKEN[tokenType] ?: TokenCategory.UNKNOWN
 }

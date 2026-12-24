@@ -29,7 +29,7 @@ class PhelAnnotator : Annotator {
 
             is PhelSymbol -> {
                 if (PhelCommentAnalyzer.isInsideAnonFunction(element)) return
-                val text = element.text ?: return
+                val text = element.text
                 if (PhelRequireHighlighter.annotateRequireNamespace(element, holder)) {
                     return  // Handled as require namespace
                 }

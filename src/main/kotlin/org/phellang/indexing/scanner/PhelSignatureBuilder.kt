@@ -54,7 +54,7 @@ internal object PhelSignatureBuilder {
 
     /** The parameters a call fills: a macro may name `&form` and `&env` first, which the compiler passes itself. */
     private fun parameterNames(paramVec: PhelVec): List<String> =
-        PhelPsiUtils.activeForms(paramVec).mapNotNull { it.text?.takeIf(String::isNotBlank) }
+        PhelPsiUtils.activeForms(paramVec).map { it.text }
             .dropWhile { it in IMPLICIT_MACRO_PARAMETERS }
 
     private val IMPLICIT_MACRO_PARAMETERS = setOf("&form", "&env")

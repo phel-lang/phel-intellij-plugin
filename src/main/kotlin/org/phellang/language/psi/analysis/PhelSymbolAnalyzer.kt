@@ -59,7 +59,7 @@ object PhelSymbolAnalyzer {
      */
     @JvmStatic
     fun isParameterReference(symbol: PhelSymbol): Boolean {
-        val symbolText = symbol.text ?: return false
+        val symbolText = symbol.text
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return false
 
         return symbolText in PhelParameterAnalyzer.parametersInScopeOf(symbol) ||
@@ -80,7 +80,7 @@ object PhelSymbolAnalyzer {
      */
     @JvmStatic
     fun isLocalBindingOrReference(symbol: PhelSymbol): Boolean {
-        val symbolText = symbol.text ?: return false
+        val symbolText = symbol.text
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return true
 
         return isLocalReference(symbol, symbolText)

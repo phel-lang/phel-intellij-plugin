@@ -70,7 +70,7 @@ object PhelProjectSymbolScanner {
 
         val symbolType = SymbolType.fromKeyword(keyword) ?: return null
         val nameSymbol = PhelPsiUtils.asSymbol(forms[1]) ?: return null
-        val name = nameSymbol.text ?: return null
+        val name = nameSymbol.text
 
         if (PhelDefinitionPrivacy.isPrivate(forms)) return null
 

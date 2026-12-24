@@ -22,12 +22,4 @@ object PhelAnnotationUtils {
         problem.quickFix?.let { annotation.withFix(it) }
         annotation.create()
     }
-
-    fun shouldAnnotate(element: PsiElement?): Boolean {
-        return element != null && element.textRange != null && element.textRange.length > 0
-    }
-
-    fun isValidText(text: String?): Boolean {
-        return !text.isNullOrBlank()
-    }
 }

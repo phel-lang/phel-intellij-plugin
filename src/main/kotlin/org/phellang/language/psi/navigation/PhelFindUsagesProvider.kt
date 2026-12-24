@@ -43,7 +43,7 @@ class PhelFindUsagesProvider : FindUsagesProvider {
 
     override fun getDescriptiveName(element: PsiElement): String {
         if (element is PhelSymbol) {
-            val name = PhelPsiUtils.getName(element) ?: return "<unnamed>"
+            val name = PhelPsiUtils.getName(element)
             val type = getType(element)
             return if (!"symbol".equals(type, ignoreCase = true)) "$name [$type]" else name
         }
@@ -52,14 +52,14 @@ class PhelFindUsagesProvider : FindUsagesProvider {
 
     override fun getNodeText(element: PsiElement, useFullName: Boolean): String {
         if (element is PhelSymbol) {
-            val name = PhelPsiUtils.getName(element) ?: return element.toString()
+            val name = PhelPsiUtils.getName(element)
             val context = getElementContext(element)
             val location = PhelPsiUtils.getLocationString(element)
 
             val result = StringBuilder()
             result.append(if (useFullName) getFullyQualifiedName(element, name) else name)
             if (!context.isNullOrEmpty()) result.append(" ").append(context)
-            if (location.isNotEmpty()) result.append(" ").append(location)
+            result.append(" ").append(location)
             return result.toString()
         }
         return element.toString()
@@ -67,7 +67,7 @@ class PhelFindUsagesProvider : FindUsagesProvider {
 
     private fun getElementContext(symbol: PhelSymbol): String? {
         val containingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return null
-        val listText = containingList.text ?: return null
+        val listText = containingList.text
         return if (listText.length > 50) {
             "in (" + listText.substring(1, min(47, listText.length - 1)) + "...)"
         } else {

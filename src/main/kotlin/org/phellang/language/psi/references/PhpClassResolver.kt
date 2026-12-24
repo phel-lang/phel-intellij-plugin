@@ -29,7 +29,7 @@ object PhpClassResolver {
     fun resolveAsPhpMember(symbol: PhelSymbol): List<PsiElement> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
 
-        val text = symbol.text ?: return emptyList()
+        val text = symbol.text
         val classFqn = computeTargetFqn(symbol) ?: return emptyList()
         val memberName = extractMemberName(text) ?: return emptyList()
 
@@ -64,7 +64,7 @@ object PhpClassResolver {
      * * any other      -> null (let Phel-only resolution stay authoritative)
      */
     private fun computeTargetFqn(symbol: PhelSymbol): String? {
-        val text = symbol.text ?: return null
+        val text = symbol.text
         val file = symbol.containingFile as? PhelFile ?: return null
 
         // A class entry inside `(:use ...)` — resolve its full path to the PHP class.

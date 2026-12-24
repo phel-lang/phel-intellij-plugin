@@ -30,7 +30,7 @@ internal object PhelBindingSites {
      * highlighting finds it.
      */
     fun isFunctionParameter(symbol: PhelSymbol, excludeSymbols: Set<String>): Boolean {
-        val text = symbol.text ?: return false
+        val text = symbol.text
         if (text in excludeSymbols) return false
 
         val bindingVector = enclosingBindingVector(symbol) ?: return false

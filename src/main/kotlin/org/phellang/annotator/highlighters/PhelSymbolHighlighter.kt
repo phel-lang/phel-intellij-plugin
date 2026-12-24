@@ -46,8 +46,6 @@ object PhelSymbolHighlighter {
     )
 
     fun annotateSymbol(symbol: PhelSymbol, text: String, holder: AnnotationHolder) {
-        if (!PhelAnnotationUtils.isValidText(text)) return
-
         val context = PhelSymbolContext(symbol, text)
         val decision = RULES.firstNotNullOfOrNull { it.decide(context) } ?: return
 

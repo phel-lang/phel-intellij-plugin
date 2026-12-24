@@ -79,25 +79,9 @@ class PhelFoldingCollectorTest {
     }
 
     @Test
-    fun `collectFoldingDescriptors should collect folding descriptor for valid comment form`() {
-        val mockComment = mock(PhelFormCommentMacro::class.java)
-        val mockNode = createMockNode(mockComment, TextRange(0, 25))
-        `when`(mockNode.getChildren(null)).thenReturn(emptyArray())
-
-        `when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        `when`(mockDocument.getLineNumber(25)).thenReturn(1)
-
-        val result = collector.collectFoldingDescriptors(mockNode, mockDocument)
-
-        assertEquals(1, result.size)
-        assertEquals(TextRange(0, 25), result[0].range)
-        assertEquals("#_...", result[0].placeholderText)
-    }
-
-    @Test
-    fun `collectFoldingDescriptors should not collect descriptor for single-line comment form`() {
-        val mockComment = mock(PhelFormCommentMacro::class.java)
-        val mockNode = createMockNode(mockComment, TextRange(0, 20))
+    fun `collectFoldingDescriptors should not collect descriptor for a single-line form`() {
+        val mockVec = mock(PhelVec::class.java)
+        val mockNode = createMockNode(mockVec, TextRange(0, 20))
         `when`(mockNode.getChildren(null)).thenReturn(emptyArray())
 
         `when`(mockDocument.getLineNumber(0)).thenReturn(0)
@@ -152,17 +136,14 @@ class PhelFoldingCollectorTest {
         val mockList = mock(PhelList::class.java)
         val mockVec = mock(PhelVec::class.java)
         val mockMap = mock(PhelMap::class.java)
-        val mockComment = mock(PhelFormCommentMacro::class.java)
 
         val parentNode = createMockNode(mockList, TextRange(0, 200))
         val vecNode = createMockNode(mockVec, TextRange(10, 50))
         val mapNode = createMockNode(mockMap, TextRange(60, 100))
-        val commentNode = createMockNode(mockComment, TextRange(110, 150))
 
-        `when`(parentNode.getChildren(null)).thenReturn(arrayOf(vecNode, mapNode, commentNode))
+        `when`(parentNode.getChildren(null)).thenReturn(arrayOf(vecNode, mapNode))
         `when`(vecNode.getChildren(null)).thenReturn(emptyArray())
         `when`(mapNode.getChildren(null)).thenReturn(emptyArray())
-        `when`(commentNode.getChildren(null)).thenReturn(emptyArray())
 
         `when`(mockDocument.getLineNumber(anyInt())).thenAnswer { invocation ->
             val offset = invocation.getArgument<Int>(0)
@@ -171,13 +152,12 @@ class PhelFoldingCollectorTest {
 
         val result = collector.collectFoldingDescriptors(parentNode, mockDocument)
 
-        assertEquals(4, result.size) // All elements should be collected
+        assertEquals(3, result.size) // All elements should be collected
 
         val placeholders = result.map { it.placeholderText }
         assertTrue(placeholders.contains("(...)"))
         assertTrue(placeholders.contains("[...]"))
         assertTrue(placeholders.contains("{...}"))
-        assertTrue(placeholders.contains("#_..."))
     }
 
     @Test
@@ -241,11 +221,6 @@ class PhelFoldingCollectorTest {
             }
 
             is PhelMap -> {
-                `when`(psiElement.textRange).thenReturn(textRange)
-                `when`(psiElement.node).thenReturn(node)
-            }
-
-            is PhelFormCommentMacro -> {
                 `when`(psiElement.textRange).thenReturn(textRange)
                 `when`(psiElement.node).thenReturn(node)
             }

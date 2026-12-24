@@ -55,7 +55,7 @@ object PhelSymbolPositionAnalyzer {
 
         val head = forms[0]
         val headSymbol = head as? PhelSymbol ?: findFirstSymbol(head) ?: return false
-        val headText = headSymbol.text ?: return false
+        val headText = headSymbol.text
         if (headText != "new") return false
 
         val argSymbol = forms[1] as? PhelSymbol ?: findFirstSymbol(forms[1]) ?: return false

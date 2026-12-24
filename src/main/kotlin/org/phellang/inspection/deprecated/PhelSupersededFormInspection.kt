@@ -44,7 +44,7 @@ class PhelSupersededFormInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
-                val text = symbol.text ?: return
+                val text = symbol.text
                 if (PhelPhpInteropRewrite.isClassMember(symbol)) return reportClassMember(symbol)
                 val superseded = PhelSpecialForms.SUPERSEDED[text] ?: return
 

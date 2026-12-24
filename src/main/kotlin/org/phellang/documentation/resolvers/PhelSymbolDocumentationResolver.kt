@@ -53,7 +53,7 @@ class PhelSymbolDocumentationResolver {
     }
 
     private fun isInsideReferVector(symbol: PhelSymbol): Boolean {
-        val symbolName = symbol.text ?: return false
+        val symbolName = symbol.text
 
         // Symbols in :refer vectors don't have backslashes (they're simple names)
         if (symbolName.contains("\\")) {
@@ -91,10 +91,9 @@ class PhelSymbolDocumentationResolver {
 
     private fun resolveApiDocumentation(symbol: PhelSymbol, symbolName: String): String {
         val qualifier = PhelPsiUtils.getQualifier(symbol)
-        val functionName = PhelPsiUtils.getName(symbol)
 
-        val doc = if (qualifier != null && functionName != null) {
-            qualifiedDocumentation(symbol, qualifier, functionName)
+        val doc = if (qualifier != null) {
+            qualifiedDocumentation(symbol, qualifier, PhelPsiUtils.getName(symbol))
         } else {
             unqualifiedDocumentation(symbol, symbolName)
         }

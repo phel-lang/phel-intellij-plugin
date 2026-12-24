@@ -1,9 +1,8 @@
 package org.phellang.run.execution
 
 import com.intellij.execution.configurations.GeneralCommandLine
-import org.phellang.core.cli.PhelCliEnvironment
+import org.phellang.core.cli.PhelCliCommand
 import java.io.File
-import java.nio.charset.StandardCharsets
 
 /**
  * Builds the `phel` invocations the run configurations need.
@@ -34,11 +33,11 @@ object PhelRunCommandLine {
     ): GeneralCommandLine {
         val positional = if (arguments.isEmpty()) listOf(scriptPath) else listOf(END_OF_OPTIONS, scriptPath) + arguments
 
-        return command(binary, "run", positional, workingDirectory)
+        return PhelCliCommand.of(binary, "run", positional, workingDirectory)
     }
 
     fun repl(binary: File, workingDirectory: String): GeneralCommandLine =
-        command(binary, "repl", emptyList(), workingDirectory)
+        PhelCliCommand.of(binary, "repl", emptyList(), workingDirectory)
 
     /**
      * With no paths, `phel test` runs the whole suite as configured by `phel-config.php`.
@@ -71,7 +70,7 @@ object PhelRunCommandLine {
 
         val selectors = if (filter.isNullOrBlank()) emptyList() else listOf("$FILTER_OPTION$filter")
 
-        return command(binary, "test", reporters + selectors + paths, workingDirectory)
+        return PhelCliCommand.of(binary, "test", reporters + selectors + paths, workingDirectory)
     }
 
     /**
@@ -103,18 +102,4 @@ object PhelRunCommandLine {
 
     /** Everything after this is positional, whatever it starts with. */
     private const val END_OF_OPTIONS = "--"
-
-    private fun command(
-        binary: File,
-        subcommand: String,
-        arguments: List<String>,
-        workingDirectory: String,
-    ): GeneralCommandLine =
-        GeneralCommandLine(binary.absolutePath)
-            .withParameters(listOf(subcommand) + arguments)
-            .withWorkDirectory(workingDirectory)
-            .withCharset(StandardCharsets.UTF_8)
-            // The same login-shell environment the formatter needs: `vendor/bin/phel` is a PHP
-            // script, and an IDE started from Dock or Spotlight has no `php` on its PATH.
-            .withEnvironment(PhelCliEnvironment.loginShellEnvironment())
 }
