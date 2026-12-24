@@ -66,6 +66,23 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
 
     fun testDocstringFromAMetadataMap() {
         assertEquals("from meta", docstringOf("(def x {:doc \"from meta\"} 1)"))
+        assertEquals("from meta", docstringOf("(def ^{:doc \"from meta\"} x 1)"))
+        assertEquals("from meta", docstringOf("(defn ^:pure ^{:doc \"from meta\"} f [x] x)"))
+        assertEquals("from meta", docstringOf("(defprotocol ^{:doc \"from meta\"} Shape)"))
+    }
+
+    /** What Phel answers to `(:doc (meta (var f)))`. */
+    fun testMetadataWinsOverTheDocstring() {
+        assertEquals("name", docstringOf("(defn ^{:doc \"name\"} f \"string\" {:doc \"map\"} [x] x)"))
+        assertEquals("map", docstringOf("(defn f \"string\" {:doc \"map\"} [x] x)"))
+        assertEquals("string", docstringOf("(defn ^{:tag int} f \"string\" {:private false} [x] x)"))
+        assertEquals("string", docstringOf("(def config \"string\" {:doc \"a value\"})"))
+        assertNull(docstringOf("(defn ^{:doc nil} f \"string\" [x] x)"))
+    }
+
+    fun testADocstringIsReadWithItsEscapes() {
+        assertEquals("a \"quoted\" word\nand a \\ too", docstringOf("(def x \"a \\\"quoted\\\" word\\nand a \\\\ too\" 1)"))
+        assertEquals("matches \\d+ and costs \$5", docstringOf("(def x \"matches \\d+ and costs \\\$5\" 1)"))
     }
 
     fun testDefinitionWithoutADocstringHasNone() {

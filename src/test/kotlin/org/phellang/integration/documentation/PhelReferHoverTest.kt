@@ -1,5 +1,6 @@
 package org.phellang.integration.documentation
 
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
@@ -13,8 +14,8 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
         val offset = file.text.lastIndexOf(needle)
         val symbol = PsiTreeUtil.findElementOfClassAtOffset(file, offset, PhelSymbol::class.java, false)!!
 
-        return PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
-            .replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+        val html = PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
+        return StringUtil.unescapeXmlEntities(html.replace(Regex("<[^>]*>"), " ")).replace(Regex("\\s+"), " ").trim()
     }
 
     fun testAReferredStandardLibraryFunctionShowsItsDocumentation() {
