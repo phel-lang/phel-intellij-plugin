@@ -1,6 +1,7 @@
 package org.phellang.integration.editor
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.spellchecker.tokenizer.SpellcheckingStrategy
 import org.phellang.editor.spellchecking.PhelSpellcheckingStrategy
@@ -14,7 +15,7 @@ class PhelSpellcheckingStrategyTest : PhelIntegrationTestCase() {
     private var fileIndex = 0
 
     /** The leaf carrying [elementType], as the spellchecker would encounter it. */
-    private fun leafOfType(text: String, elementType: Any): PsiElement? {
+    private fun leafOfType(text: String, elementType: IElementType): PsiElement? {
         val file = myFixture.configureByText("sp${fileIndex++}.phel", text)
         return PsiTreeUtil.collectElements(file) { it.firstChild == null && it.node?.elementType == elementType }
             .firstOrNull()

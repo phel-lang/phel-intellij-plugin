@@ -10,7 +10,7 @@ import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.files.PhelFile
 
-class NamespacedInsertHandler : InsertHandler<LookupElement?> {
+class NamespacedInsertHandler : InsertHandler<LookupElement> {
     companion object {
         val FULL_NAMESPACE_KEY: Key<String> = Key.create("PHEL_FULL_NAMESPACE")
     }

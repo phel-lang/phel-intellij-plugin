@@ -58,11 +58,16 @@ object PhelTypeFunctions {
      * What [name], the name of a function [declaration] stands for, becomes when [declaration] is renamed
      * to [newName]: `->Person` keeps its arrow.
      */
-    fun renamed(name: String, declaration: PsiElement?, newName: String): String = when (declaration?.text) {
-        name.removePrefix(CONSTRUCTOR_PREFIX) -> name.dropLast(declaration!!.textLength) + newName
-        name.removePrefix(MAP_CONSTRUCTOR_PREFIX) -> name.dropLast(declaration!!.textLength) + newName
-        name.removeSuffix(PREDICATE_SUFFIX) -> newName + name.drop(declaration!!.textLength)
-        else -> newName
+    fun renamed(name: String, declaration: PsiElement?, newName: String): String {
+        val declared = declaration?.text ?: return newName
+
+        return when (declared) {
+            name.removePrefix(CONSTRUCTOR_PREFIX), name.removePrefix(MAP_CONSTRUCTOR_PREFIX) ->
+                name.dropLast(declared.length) + newName
+
+            name.removeSuffix(PREDICATE_SUFFIX) -> newName + name.drop(declared.length)
+            else -> newName
+        }
     }
 
     private fun methodIn(form: PhelForm): TypeFunction? {

@@ -1,5 +1,6 @@
 package org.phellang.unit.annotator.highlighters.rules
 
+import com.intellij.openapi.editor.colors.TextAttributesKey
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -43,7 +44,7 @@ class PhelHighlightRuleTest {
         return PhelSymbolContext(symbol, text)
     }
 
-    private fun assertPaints(decision: PhelHighlightDecision?, expected: Any) {
+    private fun assertPaints(decision: PhelHighlightDecision?, expected: TextAttributesKey) {
         val paint = assertInstanceOf(PhelHighlightDecision.Paint::class.java, decision)
         assertEquals(expected, paint.attributes)
     }

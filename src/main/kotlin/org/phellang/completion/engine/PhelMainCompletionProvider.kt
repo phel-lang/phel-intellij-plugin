@@ -24,7 +24,7 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
 
-class PhelMainCompletionProvider : CompletionProvider<CompletionParameters?>() {
+class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
 
     override fun addCompletions(
         parameters: CompletionParameters,
@@ -52,10 +52,7 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters?>() {
 
         // Inside an ns form the keyword suggestions are the only relevant ones, so general function
         // completions are suppressed rather than merged in.
-        if (PhelNsKeywordCompletionProvider.detectNsContext(element) != null) {
-            PhelNsKeywordCompletionProvider.addNsKeywordCompletions(element, result)
-            return
-        }
+        if (PhelNsKeywordCompletionProvider.addNsKeywordCompletions(element, result)) return
 
         when {
             completionContext.isInsideReferVector() -> addReferCompletions(completionContext, result)

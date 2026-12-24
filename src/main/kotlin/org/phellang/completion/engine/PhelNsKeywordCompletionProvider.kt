@@ -11,7 +11,7 @@ import org.phellang.core.utils.PhelErrorHandler
 import org.phellang.language.psi.*
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?>() {
+class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters>() {
     override fun addCompletions(
         parameters: CompletionParameters, context: ProcessingContext, result: CompletionResultSet
     ) {
@@ -21,15 +21,9 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
     }
 
     companion object {
-        fun addNsKeywordCompletions(element: PsiElement, result: CompletionResultSet) {
-            val nsContext = detectNsContext(element) ?: return
-
-            val keywords = when (nsContext) {
-                NsContext.NS_BODY_KEYWORD -> NS_TOP_LEVEL_KEYWORDS
-                NsContext.REQUIRE_OPTION -> REQUIRE_OPTIONS
-                NsContext.USE_OPTION -> USE_OPTIONS
-                NsContext.REFER_CLOJURE_OPTION -> REFER_CLOJURE_OPTIONS
-            }
+        /** Adds the `ns` keywords that belong at [element]; false when none do. */
+        fun addNsKeywordCompletions(element: PsiElement, result: CompletionResultSet): Boolean {
+            val keywords = keywordsAt(element) ?: return false
 
             for (keyword in keywords) {
                 val lookupElement = LookupElementBuilder.create(keyword.text)
@@ -44,6 +38,8 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
                     )
                 )
             }
+
+            return true
         }
 
         /**
@@ -53,125 +49,84 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
          * (`(ns n (:require <caret>))`), and the caret one level deeper inside that form's own
          * option (`(ns n (:require m :refer [<caret>]))`).
          */
-        fun detectNsContext(element: PsiElement): NsContext? {
+        private fun keywordsAt(element: PsiElement): List<NsKeyword>? {
             val containingList = PsiTreeUtil.getParentOfType(element, PhelList::class.java) ?: return null
             val parentList = PsiTreeUtil.getParentOfType(containingList, PhelList::class.java) ?: return null
 
             return if (getFirstFormText(parentList, element) == NS_FORM) {
-                detectInImportForm(containingList, element)
+                keywordsInImportForm(containingList, element)
             } else {
-                detectInNestedOption(parentList, element)
+                keywordsInNestedOption(parentList, element)
             }
         }
 
         /** The caret is inside an import form sitting directly under `ns`. */
-        private fun detectInImportForm(importList: PhelList, element: PsiElement): NsContext? {
+        private fun keywordsInImportForm(importList: PhelList, element: PsiElement): List<NsKeyword>? {
             val firstFormText = getFirstFormText(importList, element)
 
             // The head slot of the form, so the import keywords themselves belong here.
             if (firstFormText == null || isElementAtFirstFormPosition(importList, element)) {
-                return NsContext.NS_BODY_KEYWORD
+                return NS_TOP_LEVEL_KEYWORDS
             }
 
             // Past the head of a :require / :use / :refer-clojure, so the per-import options belong here.
-            if (firstFormText in IMPORT_FORMS_WITH_OPTIONS) {
-                return detectOptionContext(importList, element, firstFormText)
-            }
-
-            // Inside :require-file, where the position holds a file path and has no keywords.
-            return null
+            return optionsAt(importList, element, firstFormText)
         }
 
         /** The caret is nested below an import form, e.g. inside its `:refer` vector. */
-        private fun detectInNestedOption(importList: PhelList, element: PsiElement): NsContext? {
+        private fun keywordsInNestedOption(importList: PhelList, element: PsiElement): List<NsKeyword>? {
             val grandparent = PsiTreeUtil.getParentOfType(importList, PhelList::class.java) ?: return null
             if (getFirstFormText(grandparent, element) != NS_FORM) return null
 
             val firstFormText = getFirstFormText(importList, element) ?: return null
-            if (firstFormText !in IMPORT_FORMS_WITH_OPTIONS) return null
 
-            return detectOptionContext(importList, element, firstFormText)
+            return optionsAt(importList, element, firstFormText)
         }
 
-        private fun detectOptionContext(
-            importList: PhelList, element: PsiElement, formType: String
-        ): NsContext? {
-            val precedingKeyword = findPrecedingKeyword(importList, element)
+        /**
+         * The options that can follow at [element], or null: `:require-file` has none, right after an option comes its
+         * value, and in `(:require :as)` or `(:require [a.b] :as)` there is no namespace the option would belong to.
+         */
+        private fun optionsAt(clause: PhelList, element: PsiElement, clauseHead: String): List<NsKeyword>? {
+            val options = OPTIONS_BY_CLAUSE[clauseHead] ?: return null
+            val vector = if (clauseHead == REQUIRE) vectorSpecAt(clause, element) else null
+            val forms = PhelPsiUtils.activeForms(vector ?: clause)
+            val before = forms.takeWhile { !PsiTreeUtil.isAncestor(it, element, false) }
+            val after = forms.drop(before.size + 1)
+            if (keywordOf(before.lastOrNull()) in ALL_OPTIONS) return null
 
-            // Right after :as → alias name position, no keyword suggestions
-            if (precedingKeyword == ":as") return null
+            // A clause may name several namespaces, each with its own options.
+            val namespace = before.indices.lastOrNull { isNamespace(before, it) } ?: if (clauseHead == REFER_CLOJURE) 0 else return null
+            if (before[namespace] is PhelVec) return null
 
-            // Right after :refer → symbol position, no keyword suggestions here
-            // (refer completions are handled by PhelReferCompletionHelper)
-            if (precedingKeyword == ":refer") return null
+            val own = before.drop(namespace + 1) + after.take(after.indices.firstOrNull { isNamespace(after, it) } ?: after.size)
+            val given = own.mapNotNull(::keywordOf)
 
-            // Right after :exclude or :only comes the vector of core names.
-            if (precedingKeyword == ":exclude" || precedingKeyword == ":only") return null
-
-            // After namespace/class or after alias/symbols → suggest available options
-            val alreadyUsed = collectExistingKeywords(importList, element)
-
-            return when (formType) {
-                ":require" -> {
-                    val available = REQUIRE_OPTIONS.filter { it.text !in alreadyUsed }
-                    if (available.isNotEmpty()) NsContext.REQUIRE_OPTION else null
-                }
-
-                ":use" -> {
-                    val available = USE_OPTIONS.filter { it.text !in alreadyUsed }
-                    if (available.isNotEmpty()) NsContext.USE_OPTION else null
-                }
-
-                ":refer-clojure" -> {
-                    val available = REFER_CLOJURE_OPTIONS.filter { it.text !in alreadyUsed }
-                    if (available.isNotEmpty()) NsContext.REFER_CLOJURE_OPTION else null
-                }
-
-                else -> null
-            }
+            return options.filter { it.text !in given }.ifEmpty { null }
         }
 
-        private fun findPrecedingKeyword(list: PhelList, element: PsiElement): String? {
-            var previousKeyword: String? = null
-            for (form in list.forms) {
-                if (PsiTreeUtil.isAncestor(form, element, false)) {
-                    return previousKeyword
-                }
+        /** The `[phel.string :as s]` around [element], when the namespace is written like that. */
+        private fun vectorSpecAt(clause: PhelList, element: PsiElement): PhelVec? {
+            val forms = PhelPsiUtils.activeForms(clause)
+            val index = forms.indexOfFirst { PsiTreeUtil.isAncestor(it, element, false) }
 
-                previousKeyword = PhelPsiUtils.asKeyword(form)?.text
-            }
-
-            // Element is after all forms — return the last keyword seen
-            return previousKeyword
+            // `phel.string :refer [...]` has a vector too, which is the value of its option.
+            return if (index > 0 && isNamespace(forms, index)) forms[index] as? PhelVec else null
         }
 
-        private fun collectExistingKeywords(list: PhelList, element: PsiElement): Set<String> {
-            val keywords = mutableSetOf<String>()
+        /** True for a form that is neither an option nor the value of the one before it. */
+        private fun isNamespace(forms: List<PhelForm>, index: Int): Boolean =
+            keywordOf(forms[index]) == null && keywordOf(forms.getOrNull(index - 1)) !in ALL_OPTIONS
 
-            for (form in list.forms) {
-                // Skip the element being completed
-                if (PsiTreeUtil.isAncestor(form, element, false)) continue
-
-                val keyword = PhelPsiUtils.asKeyword(form)
-                if (keyword != null) {
-                    val text = keyword.text
-                    // Only track option keywords, not the form keyword itself
-                    if (text in ALL_OPTIONS) {
-                        keywords.add(text)
-                    }
-                }
-            }
-
-            return keywords
-        }
+        private fun keywordOf(form: PhelForm?): String? = PhelPsiUtils.asKeyword(form)?.text
 
         private fun isElementAtFirstFormPosition(list: PhelList, element: PsiElement): Boolean {
-            val firstForm = list.forms.firstOrNull() ?: return true
+            val firstForm = PhelPsiUtils.activeForms(list).firstOrNull() ?: return true
             return PsiTreeUtil.isAncestor(firstForm, element, false)
         }
 
         private fun getFirstFormText(list: PhelList, completionElement: PsiElement): String? {
-            val firstForm = list.forms.firstOrNull() ?: return null
+            val firstForm = PhelPsiUtils.activeForms(list).firstOrNull() ?: return null
 
             // If the first form contains the completion element, it's being typed — no established first form
             if (PsiTreeUtil.isAncestor(firstForm, completionElement, false)) {
@@ -185,39 +140,31 @@ class PhelNsKeywordCompletionProvider : CompletionProvider<CompletionParameters?
         }
 
         private const val NS_FORM = "ns"
-
-        /** `:require-file` takes a path rather than options, so it is deliberately absent. */
-        private val IMPORT_FORMS_WITH_OPTIONS = setOf(":require", ":use", ":refer-clojure")
+        private const val REQUIRE = ":require"
+        private const val REFER_CLOJURE = ":refer-clojure"
 
         private val NS_TOP_LEVEL_KEYWORDS = listOf(
-            NsKeyword(":require", "(:require namespace)", "Import Phel module"),
+            NsKeyword(REQUIRE, "(:require namespace)", "Import Phel module"),
             NsKeyword(":require-file", "(:require-file \"path\")", "Import PHP file"),
             NsKeyword(":use", "(:use ClassName)", "Import PHP class"),
-            NsKeyword(":refer-clojure", "(:refer-clojure :exclude [names])", "Choose the core names in scope"),
+            NsKeyword(REFER_CLOJURE, "(:refer-clojure :exclude [names])", "Choose the core names in scope"),
         )
 
-        private val REQUIRE_OPTIONS = listOf(
-            NsKeyword(":as", ":as alias", "Create namespace alias"),
-            NsKeyword(":refer", ":refer [symbols]", "Import specific symbols"),
+        private val OPTIONS_BY_CLAUSE = mapOf(
+            REQUIRE to listOf(
+                NsKeyword(":as", ":as alias", "Create namespace alias"),
+                NsKeyword(":refer", ":refer [symbols]", "Import specific symbols"),
+            ),
+            ":use" to listOf(
+                NsKeyword(":as", ":as Alias", "Create class alias"),
+            ),
+            REFER_CLOJURE to listOf(
+                NsKeyword(":exclude", ":exclude [names]", "Every core name but these"),
+                NsKeyword(":only", ":only [names]", "No core name but these"),
+            ),
         )
 
-        private val USE_OPTIONS = listOf(
-            NsKeyword(":as", ":as Alias", "Create class alias"),
-        )
-
-        private val REFER_CLOJURE_OPTIONS = listOf(
-            NsKeyword(":exclude", ":exclude [names]", "Every core name but these"),
-            NsKeyword(":only", ":only [names]", "No core name but these"),
-        )
-
-        private val ALL_OPTIONS = (REQUIRE_OPTIONS + USE_OPTIONS + REFER_CLOJURE_OPTIONS).mapTo(mutableSetOf()) { it.text }
-    }
-
-    enum class NsContext {
-        NS_BODY_KEYWORD,
-        REQUIRE_OPTION,
-        USE_OPTION,
-        REFER_CLOJURE_OPTION,
+        private val ALL_OPTIONS = OPTIONS_BY_CLAUSE.values.flatten().mapTo(mutableSetOf()) { it.text }
     }
 
     private data class NsKeyword(
