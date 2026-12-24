@@ -71,6 +71,14 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
         assertTrue("expected helper's docstring, got: $doc", doc.contains("Helps with x."))
     }
 
+    fun testCallToADefinitionNamedLikeACoreFunctionShowsItsDocumentation() {
+        val source = "(ns my.app\n  (:refer-clojure :exclude [update]))\n(defn update [x] \"Updates x.\" x)\n(defn g [] (update 1))"
+
+        val doc = hoverAtLast(source, "update")
+
+        assertTrue("expected the file's own docstring, got: $doc", doc.contains("Updates x."))
+    }
+
     /** The narrowing must not swallow real parameters. */
     fun testParameterStillReadsAsAnArgument() {
         val doc = hoverAtLast(factorial, "n 1")

@@ -52,21 +52,8 @@ object PhelFunctionRegistry {
     // view can be computed a single time and reused by every read path.
     private val flattenedFunctions: List<PhelFunction> by lazy { functions.values.flatten() }
 
-    // Deprecated names are stored under both the full and the short name, so lookups work
-    // with or without a namespace prefix. A PHP function is only ever called as `php/name`: its short
-    // name belongs to whatever Phel function is called that.
-    private val deprecatedFunctionNames: Set<String> by lazy {
-        flattenedFunctions
-            .filter { it.isDeprecated }
-            .flatMap { func ->
-                val shortName = func.name.substringAfter("/")
-                if (shortName != func.name && func.namespace != "php") {
-                    listOf(func.name, shortName)
-                } else {
-                    listOf(func.name)
-                }
-            }
-            .toSet()
+    private val unqualifiedNames: Set<String> by lazy {
+        flattenedFunctions.mapTo(HashSet()) { it.name.substringAfter("/") }
     }
 
     init {
@@ -155,46 +142,35 @@ object PhelFunctionRegistry {
         return testFunctionsByName[name] ?: functionsByName[name]
     }
 
-    fun isDeprecated(functionName: String): Boolean {
-        if (functionName in testDeprecatedNames || functionName in deprecatedFunctionNames) {
-            return true
-        }
-
-        // A namespace-prefixed input (e.g. "core/put") may only be stored under its short name.
-        val shortName = functionName.substringAfter("/")
-        return shortName in testDeprecatedNames || shortName in deprecatedFunctionNames
-    }
+    /** Whether some namespace has a function called [name], given without its qualifier. */
+    fun hasFunctionCalled(name: String): Boolean =
+        name in unqualifiedNames || testFunctionsByName.keys.any { it.substringAfter("/") == name }
 
     // region Test overlay
     //
-    // Phel v0.50.0 deleted every deprecated function from the language, so api.json — and with it
-    // the generated registry — now carries no deprecation data at all. The deprecation feature
-    // (inspection, annotator rule, completion priority) is still shipped and still correct, but
-    // its tests had nothing left to exercise. They install synthetic functions here instead of
-    // pinning to whichever stdlib names happen to be deprecated this release.
+    // Which functions are deprecated changes with every Phel release: since 0.51 the registry holds one
+    // of Phel's own, `to-php-array`, next to the ones PHP deprecated. The tests of the deprecation
+    // feature (inspection, annotator rule, completion priority) install synthetic functions here
+    // instead of pinning to whichever names happen to be deprecated this release.
     //
-    // Deliberately narrow: the overlay backs [getFunction] and [isDeprecated] only. It is not part
+    // Deliberately narrow: the overlay backs [getFunction] and [hasFunctionCalled] only. It is not part
     // of `flattenedFunctions`, so it cannot leak into completion, `getFunctions`, or the
-    // priority caches. In production both fields stay empty and each read costs one miss on an
+    // priority caches. In production the map stays empty and each read costs one miss on an
     // empty map.
 
     private var testFunctionsByName: Map<String, PhelFunction> = emptyMap()
-    private var testDeprecatedNames: Set<String> = emptySet()
 
-    /** Overlays [overlay] onto name and deprecation lookups. Always pair with [clearTestFunctions]. */
+    /** Overlays [overlay] onto name lookups. Always pair with [clearTestFunctions]. */
     @TestOnly
     fun installTestFunctions(overlay: List<PhelFunction>) {
         // Indexed exactly like the production `functionsByName`, so a fixture is reachable under
         // the same name shape the generated data would have used.
         testFunctionsByName = overlay.associateBy { it.name }
-        testDeprecatedNames = overlay.filter { it.isDeprecated }
-            .flatMapTo(HashSet()) { setOf(it.name, it.name.substringAfter("/")) }
     }
 
     @TestOnly
     fun clearTestFunctions() {
         testFunctionsByName = emptyMap()
-        testDeprecatedNames = emptySet()
     }
     // endregion Test overlay
 }

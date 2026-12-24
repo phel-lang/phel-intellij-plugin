@@ -39,7 +39,7 @@ class PhelFunctionDeprecationTest {
 
             deprecatedFunctions.forEach { name ->
                 assertTrue(
-                    PhelFunctionRegistry.isDeprecated(name), "Function '$name' should be marked as deprecated"
+                    PhelFunctionRegistry.getFunction(name)?.isDeprecated == true, "Function '$name' should be marked as deprecated"
                 )
             }
         }
@@ -50,27 +50,21 @@ class PhelFunctionDeprecationTest {
 
             nonDeprecatedFunctions.forEach { name ->
                 assertFalse(
-                    PhelFunctionRegistry.isDeprecated(name), "Function '$name' should not be marked as deprecated"
+                    PhelFunctionRegistry.getFunction(name)?.isDeprecated == true, "Function '$name' should not be marked as deprecated"
                 )
             }
         }
 
         @Test
-        fun `should handle qualified names`() {
-            assertTrue(PhelFunctionRegistry.isDeprecated("core/put"))
-            assertFalse(PhelFunctionRegistry.isDeprecated("core/map"))
-        }
-
-        @Test
         fun `should handle short names`() {
-            assertTrue(PhelFunctionRegistry.isDeprecated("put"))
-            assertFalse(PhelFunctionRegistry.isDeprecated("map"))
+            assertTrue(PhelFunctionRegistry.getFunction("put")?.isDeprecated == true)
+            assertFalse(PhelFunctionRegistry.getFunction("map")?.isDeprecated == true)
         }
 
         @Test
         fun `should return false for unknown functions`() {
-            assertFalse(PhelFunctionRegistry.isDeprecated("unknown-function"))
-            assertFalse(PhelFunctionRegistry.isDeprecated("non/existent"))
+            assertFalse(PhelFunctionRegistry.getFunction("unknown-function")?.isDeprecated == true)
+            assertFalse(PhelFunctionRegistry.getFunction("non/existent")?.isDeprecated == true)
         }
     }
 

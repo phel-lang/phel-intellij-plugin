@@ -33,8 +33,8 @@ import java.util.Optional
  * renamed. Editing any other kind of file leaves it alone. It holds [VirtualFile]s rather than PSI,
  * and every lookup maps back to live PSI.
  *
- * It does not use `PhelProjectSymbolIndex`: that index holds public top-level definitions only, is
- * keyed by short namespace, and refreshes asynchronously; and `indexing` sits above `language`.
+ * It does not use `PhelProjectSymbolIndex`: that index holds public top-level definitions only and
+ * refreshes asynchronously; and `indexing` sits above `language`.
  */
 internal object PhelNamespaceFiles {
 
@@ -54,21 +54,44 @@ internal object PhelNamespaceFiles {
     fun declaredNamespace(file: PhelFile): String? =
         cachedPerPsi(file, DECLARED_NAMESPACE_KEY) { Optional.ofNullable(computeDeclaredNamespace(file)) }.orElse(null)
 
+    /** Whether [namespace], in either spelling, is one the plugin lists for the standard library or has files. */
+    fun namespaceExists(project: Project, namespace: String): Boolean =
+        PhelProjectNamespaceFinder.isStandardLibrary(namespace) || filesOf(project, namespace).isNotEmpty()
+
+    /** Whether a file of the project declares [namespace], in either spelling. */
+    fun isDeclaredInProject(project: Project, namespace: String): Boolean =
+        declaredNameOf(project, namespace) in snapshot(project).filesByNamespace
+
     /**
-     * The files of [namespace]: every project file that declares it, then, for a standard-library
-     * namespace, its files under `vendor/`. Those are found by path, so a project that excludes
-     * `vendor/` still has them; a file both routes reach is listed once.
+     * [namespace] as its files declare it. A project may have a `clojure.*` namespace of its own: the compiler
+     * puts Phel's in the place of such a name only when there is one (`NsSymbol::remapClojureNamespace`).
+     */
+    private fun declaredNameOf(project: Project, namespace: String): String {
+        val written = PhelNamespaceUtils.normalizeNamespace(namespace)
+        val isOwn = !PhelProjectNamespaceFinder.isStandardLibrary(written) && written in snapshot(project).filesByNamespace
+
+        return if (isOwn) written else PhelProjectNamespaceFinder.declaredNameOf(written)
+    }
+
+    /** The first project namespace whose short name is [shortNamespace], dot-separated, or null. */
+    fun findByShortName(project: Project, shortNamespace: String): String? =
+        snapshot(project).filesByNamespace.keys
+            .firstOrNull { PhelProjectNamespaceFinder.extractShortNamespace(it) == shortNamespace }
+
+    /**
+     * The files of [namespace]: every project file that declares it, then, for a `phel.*` namespace, its
+     * files under `vendor/`. Those are found by path, so a project that excludes `vendor/` still has them,
+     * and so is a namespace the plugin does not list yet; a file both routes reach is listed once.
      */
     fun filesOf(project: Project, namespace: String): List<PhelFile> {
-        val normalized = PhelNamespaceUtils.normalizeNamespace(namespace)
-        val inProject = toPhelFiles(project, snapshot(project).filesByNamespace[normalized].orEmpty())
+        val declaredName = declaredNameOf(project, namespace)
+        val inProject = toPhelFiles(project, snapshot(project).filesByNamespace[declaredName].orEmpty())
+        if (!PhelProjectNamespaceFinder.isPhelNamespace(declaredName)) return inProject
 
         // A stdlib folder holds sub-namespaces too (`schema/coercer.phel` is `phel.schema.coercer`), so a
         // vendor file counts only when it declares this namespace; `core/` buckets do, with `in-ns`.
-        val inVendor = PhelProjectNamespaceFinder.standardLibraryNamespaceOf(normalized)?.let { stdlibNamespace ->
-            toPhelFiles(project, PhelVendorUtils.findStandardLibraryFiles(project, stdlibNamespace))
-                .filter { declaredNamespace(it) == stdlibNamespace }
-        }.orEmpty()
+        val inVendor = toPhelFiles(project, PhelVendorUtils.findStandardLibraryFiles(project, declaredName))
+            .filter { declaredNamespace(it) == declaredName }
 
         return (inProject + inVendor).distinct()
     }

@@ -39,7 +39,7 @@ class PhelNamespaceGenerator {
     }
 
     private fun buildNamespace(pathParts: List<String>): String {
-        return pathParts.joinToString("\\")
+        return pathParts.joinToString(".")
     }
 
     private fun getFileNameWithoutExtension(fileName: String): String {

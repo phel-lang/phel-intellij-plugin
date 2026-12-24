@@ -7,7 +7,7 @@ class PhelCommenter : Commenter {
         return ";"
     }
 
-    // Phel's `#| ... |#` block comments are deprecated, so none are offered here.
+    // Phel's `#| ... |#` block comments were removed in 0.50, so none are offered here.
     override fun getBlockCommentPrefix(): String? = null
     override fun getBlockCommentSuffix(): String? = null
     override fun getCommentedBlockCommentPrefix(): String? = null

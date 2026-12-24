@@ -4,6 +4,7 @@ import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiRecursiveElementVisitor
+import org.phellang.core.highlighting.PhelAnnotationConstants.DEPRECATED_SYMBOL
 import org.phellang.fixtures.PhelDeprecatedFunctionFixtures
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.deprecated.PhelDeprecatedFunctionInspection
@@ -17,8 +18,8 @@ import org.phellang.registry.PhelFunctionRegistry
  */
 class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
 
-    // Phel v0.50.0 deleted every deprecated function, so 'put' is supplied as a fixture; the
-    // inspection under test still reaches it through the ordinary registry lookup.
+    // 'put' and 'str-contains?' are supplied as fixtures; the inspection under test reaches them
+    // through the ordinary registry lookup.
     override fun setUp() {
         super.setUp()
         PhelFunctionRegistry.installTestFunctions(PhelDeprecatedFunctionFixtures.ALL)
@@ -68,9 +69,56 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         assertTrue("only php/metaphone is deprecated, got $warnings", warnings.isEmpty())
     }
 
+    fun testAProjectFunctionNamedLikeADeprecatedOneIsNotFlaggedThroughItsAlias() {
+        assertEmpty(inspect("(ns app.m\n  (:require app.util :as u))\n(u/put {} :a 1)\n"))
+    }
+
+    fun testAProjectFunctionNamedLikeADeprecatedOneIsNotStruckThrough() {
+        assertFalse("u/put" in struckThrough("(ns app.m\n  (:require app.util :as u))\n(u/put {} :a 1)\n"))
+        assertTrue("c/put" in struckThrough("(ns app.m\n  (:require phel.core :as c))\n(c/put {} :a 1)\n"))
+    }
+
+    fun testAReferredProjectFunctionNamedLikeADeprecatedOneIsNotFlagged() {
+        val ofTheProject = "(ns app.m\n  (:require app.util :refer [put]))\n(put {} :a 1)\n"
+        val ofCore = "(ns app.m\n  (:require phel.core :refer [put]))\n(put {} :a 1)\n"
+
+        assertEmpty(inspect(ofTheProject))
+        assertEmpty(struckThrough(ofTheProject))
+        assertContainsElements(inspect(ofCore), "'put' is deprecated since 0.25.0. Use 'assoc' instead")
+        assertContainsElements(struckThrough(ofCore), "put")
+    }
+
+    fun testAQualifiedCoreFunctionIsReportedWithItsVersionAndReplacement() {
+        assertEquals(
+            listOf("'core/put' is deprecated since 0.25.0. Use 'assoc' instead"),
+            inspect("(ns app.m)\n(core/put {} :a 1)\n"),
+        )
+        assertEquals(
+            listOf("'c/put' is deprecated since 0.25.0. Use 'assoc' instead"),
+            inspect("(ns app.m\n  (:require phel.core :as c))\n(c/put {} :a 1)\n"),
+        )
+        assertEmpty(inspect("(ns app.m)\n(core/map inc [1])\n"))
+    }
+
+    fun testAReplacementInAnotherNamespaceIsRequired() {
+        myFixture.enableInspections(PhelDeprecatedFunctionInspection())
+        myFixture.configureByText("namespaced.phel", "(ns app.m)\n(str-con<caret>tains? \"ab\" \"a\")\n")
+        myFixture.doHighlighting()
+
+        myFixture.launchAction(myFixture.findSingleIntention("Replace with 'string/contains?'"))
+
+        myFixture.checkResult("(ns app.m\n  (:require phel.string))\n(string/contains? \"ab\" \"a\")\n")
+    }
+
     fun testLocallyBoundNameShadowingDeprecatedIsNotFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn f [put]\n  (put 1))\n")
         assertTrue("local param shadowing 'put' should not be flagged: $warnings", warnings.isEmpty())
+    }
+
+    /** The symbols painted as deprecated. */
+    private fun struckThrough(text: String): List<String> {
+        myFixture.configureByText("struck.phel", text)
+        return myFixture.doHighlighting().filter { it.forcedTextAttributesKey == DEPRECATED_SYMBOL }.map { it.text }
     }
 
     private fun inspect(text: String): List<String> {

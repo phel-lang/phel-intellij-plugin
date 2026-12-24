@@ -1,17 +1,13 @@
 package org.phellang.language.psi.references
 
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiManager
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
-import org.phellang.language.psi.PhelVendorUtils
 import org.phellang.language.psi.analysis.PhelTypeFunctions
-import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
@@ -50,19 +46,6 @@ internal object PhelDefinitionFinder {
     fun definitionsIn(list: PhelList): List<Pair<String, PsiElement>> =
         listOfNotNull(definedNameIn(list)?.let { it.text to it }) +
                 PhelTypeFunctions.definedBy(list).map { it.name to it.declaration }
-
-    /** The definitions of [symbolName] across every vendor file backing [namespace]. */
-    fun collectVendorDefinitions(project: Project, namespace: String, symbolName: String): List<PsiElement> {
-        // Phel 0.35+: a namespace may be backed by several vendor files
-        // (e.g. phel.core spans core.phel + core/*.phel).
-        val vendorFiles = PhelVendorUtils.findStandardLibraryFiles(project, namespace)
-        if (vendorFiles.isEmpty()) return emptyList()
-
-        val psiManager = PsiManager.getInstance(project)
-        return vendorFiles
-            .mapNotNull { psiManager.findFile(it) as? PhelFile }
-            .flatMap { collectDefinitionsIn(it, symbolName) }
-    }
 
     /** The name symbol of `(def name …)` / `(defn name …)`, whatever the name, or null when [list] defines nothing. */
     private fun definedNameIn(list: PhelList): PsiElement? {

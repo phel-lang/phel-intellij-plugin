@@ -87,9 +87,9 @@ object PhelRegistryCompletionHelper {
         return PhelCompletionPriority.PROJECT_SYMBOLS
     }
 
-    /** Renders `str/join` as `s/join` when the file aliased `str` to `s` via `(:require ... :as s)`. */
+    /** Renders `string/join` as `s/join` when the file aliased `string` to `s` via `(:require ... :as s)`. */
     internal fun transformNameWithAlias(function: PhelFunction, aliasMap: Map<String, String>): String {
-        // aliasMap is: alias -> namespace (e.g., "s" -> "str")
+        // aliasMap is: alias -> namespace (e.g., "s" -> "string")
         // We need reverse lookup: namespace -> alias
         val alias = aliasMap.entries.find { it.value == function.namespace }?.key
         return if (alias != null) {

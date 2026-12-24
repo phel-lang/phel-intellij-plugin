@@ -7,7 +7,7 @@ Thank you for your interest in contributing! This guide will help you get starte
 ### Prerequisites
 
 - **Java 21** (Zulu or any OpenJDK distribution)
-- **IntelliJ IDEA** (Community or Ultimate) for development
+- **IntelliJ IDEA** for development
 - Familiarity with the [Phel language](https://phel-lang.org/)
 
 ### Setup
@@ -51,7 +51,7 @@ This launches a sandboxed IDE instance with the plugin loaded.
 
 - Kotlin with official code style (`kotlin.code.style=official`)
 - Follow [IntelliJ Platform SDK](https://plugins.jetbrains.com/docs/intellij/welcome.html) conventions
-- Use `PhelTypes.SYMBOL` (not `PhelTypes.SYM`) in completion logic
+- Use `PhelTypes.SYM` (not `PhelTypes.SYMBOL`) in completion logic: it is the token at the caret
 
 ### Testing
 

@@ -38,29 +38,28 @@ class PhelPerFileCachingTest : PhelIntegrationTestCase() {
         documentManager.commitDocument(document)
     }
 
-    /** A fresh map comes back from every compute, so the same instance means the cache survived. */
+    /** A fresh list comes back from every compute, so the same instance means the cache survived. */
     fun testEditingOneFileKeepsAnotherFilesCaches() {
         val other = phelFile("src/other.phel", "(ns app.other\n  (:require app.util :as u))\n")
         val edited = phelFile("src/edited.phel", "(ns app.edited)\n(defn f [] 1)\n")
-        val before = PhelNamespaceUtils.extractAliasMap(other)
+        val before = PhelNamespaceUtils.extractImports(other)
 
         edit(edited) { it.insertString(it.textLength, "(defn g [] 2)\n") }
 
-        assertSame(before, PhelNamespaceUtils.extractAliasMap(other))
+        assertSame(before, PhelNamespaceUtils.extractImports(other))
     }
 
     fun testEditingAFileRefreshesItsOwnCaches() {
         val file = phelFile("src/own.phel", "(ns app.own\n  (:require app.util :as u))\n")
-        assertEquals("util", PhelNamespaceUtils.extractAliasMap(file)["u"])
+        assertEquals("app.util", PhelNamespaceUtils.importedNamespaceFor(file, "u"))
 
         edit(file) { document ->
             val at = document.text.indexOf(":as u") + ":as ".length
             document.replaceString(at, at + 1, "v")
         }
 
-        val after = PhelNamespaceUtils.extractAliasMap(file)
-        assertEquals("util", after["v"])
-        assertNull("the old alias must not survive the edit", after["u"])
+        assertEquals("app.util", PhelNamespaceUtils.importedNamespaceFor(file, "v"))
+        assertNull("the old alias must not survive the edit", PhelNamespaceUtils.importedNamespaceFor(file, "u"))
     }
 
     fun testTheDefinitionsOfAFileAreCollectedOnce() {

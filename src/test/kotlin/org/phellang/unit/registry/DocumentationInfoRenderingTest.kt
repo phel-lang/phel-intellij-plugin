@@ -74,18 +74,6 @@ class DocumentationInfoRenderingTest {
     }
 
     @Test
-    fun `deprecation whose version carries a Use message renders the formatted replacement`() {
-        val html = functionWithSignature(
-            "(str-contains? s x)",
-            DeprecationInfo(version = "Use phel\\string\\contains?"),
-        ).toHtmlDocumentation()
-
-        assertTrue(html.contains("string/contains?"), "Expected the formatted replacement, got: $html")
-        assertFalse(html.contains("phel\\string\\contains?"), "Replacement should be display-formatted, got: $html")
-        assertFalse(html.contains("since"), "A Use-message deprecation carries no version, got: $html")
-    }
-
-    @Test
     fun `non-deprecated function renders no deprecation notice`() {
         val html = functionWithSignature("(inc x)").toHtmlDocumentation()
 

@@ -180,4 +180,11 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
 
         assertEquals(listOf(string.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.string").map { it.virtualFile.path })
     }
+
+    /** Phel's own repository declares its namespaces in the project. */
+    fun testAClojureNameStandsForThePhelNamespaceOfTheProject() {
+        val string = myFixture.addFileToProject("src/phel/string.phel", "(ns phel.string)\n")
+
+        assertEquals(listOf(string.virtualFile.path), PhelNamespaceFiles.filesOf(project, "clojure.string").map { it.virtualFile.path })
+    }
 }

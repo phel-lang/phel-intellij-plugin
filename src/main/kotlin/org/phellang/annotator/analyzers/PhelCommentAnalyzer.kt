@@ -11,7 +11,7 @@ import org.phellang.language.psi.utils.cachedPerPsi
 object PhelCommentAnalyzer {
     private const val FORM_COMMENT_MARKER = "#_"
 
-    // Only `#(` opens an anonymous function (PhelHashFn); the deprecated `|(` is lexed as a
+    // Only `#(` opens an anonymous function (PhelHashFn); `|(`, removed in Phel 0.50, is lexed as a
     // plain symbol and never produces one.
     private const val ANON_FN_MARKER = "#("
 

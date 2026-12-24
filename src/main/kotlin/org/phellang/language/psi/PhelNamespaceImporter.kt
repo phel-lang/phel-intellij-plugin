@@ -19,7 +19,7 @@ object PhelNamespaceImporter {
         return addRequireToNamespace(file.project, nsDeclaration, phelNamespace)
     }
 
-    /** Requires [fullNamespace] unless it already is, with `:as` [alias] when one is given. */
+    /** Requires [fullNamespace], written with dots, unless it already is, with `:as` [alias] when one is given. */
     fun ensureNamespaceImportedByFullName(file: PhelFile, fullNamespace: String, alias: String? = null): Boolean {
         val nsDeclaration = targetDeclaration(file) ?: return false
 
@@ -27,7 +27,8 @@ object PhelNamespaceImporter {
             return true
         }
 
-        val spec = if (alias != null) "$fullNamespace :as $alias" else fullNamespace
+        val namespace = PhelNamespaceUtils.normalizeNamespace(fullNamespace)
+        val spec = if (alias != null) "$namespace :as $alias" else namespace
         return addRequireToNamespace(file.project, nsDeclaration, spec)
     }
 

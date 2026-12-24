@@ -10,6 +10,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelReferUtils
+import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
@@ -93,7 +94,7 @@ class PhelSymbolDocumentationResolver {
         val functionName = PhelPsiUtils.getName(symbol)
 
         val doc = if (qualifier != null && functionName != null) {
-            qualifiedDocumentation(symbol, symbolName, qualifier, functionName)
+            qualifiedDocumentation(symbol, qualifier, functionName)
         } else {
             unqualifiedDocumentation(symbol, symbolName)
         }
@@ -102,56 +103,26 @@ class PhelSymbolDocumentationResolver {
     }
 
     /**
-     * A qualified symbol such as `str/replace` or `s/replace`.
-     *
-     * The qualifier may be an `:as` alias, so it is resolved through the file's alias map before the
-     * canonical lookup; the symbol's literal text is tried next in case it is already canonical. Both
-     * are registry lookups, keyed by short name, so a qualifier that names a required project namespace
-     * skips them: `app.string :as s` documents its own `s/join`, not `phel.string`'s.
+     * A qualified symbol such as `string/replace` or `s/replace`: the standard library's function of the
+     * namespace the qualifier names, else the project's.
      */
-    private fun qualifiedDocumentation(
-        symbol: PhelSymbol,
-        symbolName: String,
-        qualifier: String,
-        functionName: String,
-    ): String? {
+    private fun qualifiedDocumentation(symbol: PhelSymbol, qualifier: String, functionName: String): String? {
         val file = symbol.containingFile as? PhelFile ?: return null
-        val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
-
-        if (imported == null || PhelProjectNamespaceFinder.isStandardLibrary(imported)) {
-            val registryName = PhelProjectNamespaceFinder.registryNameOf(imported ?: qualifier, functionName)
-            PhelApiDocumentation.getDocumentation(registryName)?.let { return it }
-            PhelApiDocumentation.getDocumentation(symbolName)?.let { return it }
-        }
+        PhelStandardLibraryFunctions.namedBy(symbol)?.let { return PhelApiDocumentation.getDocumentation(it.name) }
 
         val projectSymbol = PhelProjectSymbolIndex.getInstance(symbol.project).findQualified(file, qualifier, functionName)
         return projectSymbol?.let(PhelDocHtml::projectSymbol)
     }
 
-    /**
-     * A bare symbol such as `map`: the standard library first, then the namespace a `:refer` clause
-     * brought the name in from.
-     */
+    /** A bare symbol such as `map`: from the file's own namespace, else from the one a `:refer` names, else from core. */
     private fun unqualifiedDocumentation(symbol: PhelSymbol, symbolName: String): String? {
-        PhelApiDocumentation.getDocumentation(symbolName)?.let { return it }
+        val file = symbol.containingFile as? PhelFile
+        if (file != null) ownNamespaceDocumentation(symbol, file, symbolName)?.let { return it }
 
-        val file = symbol.containingFile as? PhelFile ?: return null
+        PhelStandardLibraryFunctions.namedBy(symbol)?.let { return PhelApiDocumentation.getDocumentation(it.name) }
 
-        // An unqualified name resolves against the current namespace before anything else — that is
-        // how a recursive call, or a call to a sibling definition, finds its own documentation.
-        ownNamespaceDocumentation(symbol, file, symbolName)?.let { return it }
-
-        val sourceNamespace = PhelNamespaceUtils.findReferSource(file, symbolName) ?: return null
-
-        // The registry holds the stdlib only: a project's `app.string` refers its own `join`, not
-        // `phel.string`'s.
-        val standardLibraryDocumentation = if (PhelProjectNamespaceFinder.isStandardLibrary(sourceNamespace)) {
-            PhelApiDocumentation.getDocumentation(PhelProjectNamespaceFinder.registryNameOf(sourceNamespace, symbolName))
-        } else {
-            null
-        }
-
-        return standardLibraryDocumentation ?: resolveProjectSymbolDocumentation(symbol, sourceNamespace, symbolName)
+        return file?.let { PhelNamespaceUtils.findReferSource(it, symbolName) }
+            ?.let { resolveProjectSymbolDocumentation(symbol, it, symbolName) }
     }
 
     private fun ownNamespaceDocumentation(symbol: PhelSymbol, file: PhelFile, symbolName: String): String? {

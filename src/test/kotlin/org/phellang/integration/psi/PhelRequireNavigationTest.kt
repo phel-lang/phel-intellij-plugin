@@ -57,6 +57,33 @@ class PhelRequireNavigationTest : PhelIntegrationTestCase() {
         assertEquals("string.phel", (target as PhelSymbol).containingFile.name)
     }
 
+    fun testRequireOfAClojureNameResolvesToThePhelNamespace() {
+        myFixture.addFileToProject("composer.json", "{}")
+        myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/string.phel", "(ns phel.string)\n")
+        val caller = myFixture.addFileToProject("src/main.phel", "(ns app.main\n  (:require clojure.string))\n")
+
+        assertEquals("string.phel", resolveAtMarker(caller, "clojure.string)")?.containingFile?.name)
+    }
+
+    /** A Phel release can add a namespace before the plugin lists it. */
+    fun testRequireOfAVendorNamespaceThePluginDoesNotListResolves() {
+        myFixture.addFileToProject("composer.json", "{}")
+        myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/newer.phel", "(ns phel.newer)\n")
+        val caller = myFixture.addFileToProject("src/main.phel", "(ns app.main\n  (:require phel.newer))\n")
+
+        assertEquals("newer.phel", resolveAtMarker(caller, "phel.newer)")?.containingFile?.name)
+
+        val clojureCaller = myFixture.addFileToProject("src/other.phel", "(ns app.other\n  (:require clojure.newer))\n")
+        assertEquals("newer.phel", resolveAtMarker(clojureCaller, "clojure.newer)")?.containingFile?.name)
+    }
+
+    fun testRequireOfAClojureNamespaceOfTheProjectResolves() {
+        myFixture.addFileToProject("src/clojure/data/csv.phel", "(ns clojure.data.csv)\n")
+        val caller = myFixture.addFileToProject("src/main.phel", "(ns app.main\n  (:require clojure.data.csv))\n")
+
+        assertEquals("csv.phel", resolveAtMarker(caller, "clojure.data.csv)")?.containingFile?.name)
+    }
+
     private fun resolveAtMarker(file: com.intellij.psi.PsiFile, marker: String): com.intellij.psi.PsiElement? {
         val phelFile = PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
         val offset = phelFile.text.indexOf(marker) + 1 // inside the namespace symbol

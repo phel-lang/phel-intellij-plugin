@@ -43,7 +43,7 @@ class PhelNamespaceGeneratorTest {
         `when`(mockVirtualFile.path).thenReturn(directoryPath)
 
         val result = generator.generateNamespace(mockDirectory, fileName)
-        assertEquals("my\\module\\MyFile", result)
+        assertEquals("my.module.MyFile", result)
     }
 
     @Test
@@ -84,6 +84,6 @@ class PhelNamespaceGeneratorTest {
         `when`(mockVirtualFile.path).thenReturn(directoryPath)
 
         val result = generator.generateNamespace(mockDirectory, fileName)
-        assertEquals("deep\\nested\\structure\\module\\DeepModule", result)
+        assertEquals("deep.nested.structure.module.DeepModule", result)
     }
 }

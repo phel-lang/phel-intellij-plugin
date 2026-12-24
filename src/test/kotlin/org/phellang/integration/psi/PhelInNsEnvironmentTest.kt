@@ -87,13 +87,13 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
     fun testAFileWithItsOwnNsKeepsItsOwnRequires() {
         val other = myFixture.addFileToProject("src/app/other.phel", "(ns app.other)\n(defn g [] (s/join [1]))\n") as PhelFile
 
-        assertNull(PhelNamespaceUtils.extractAliasMap(other)["s"])
+        assertNull(PhelNamespaceUtils.importedNamespaceFor(other, "s"))
     }
 
     /** The `in-ns` file reads another file's `ns` form, so an edit there must reach it. */
     fun testEditingTheNsFileReachesTheInNsFile() {
         val file = bucket("(defn f [] (t/join [1]))")
-        assertNull(PhelNamespaceUtils.extractAliasMap(file)["t"])
+        assertNull(PhelNamespaceUtils.importedNamespaceFor(file, "t"))
 
         val documentManager = PsiDocumentManager.getInstance(project)
         val document = documentManager.getDocument(nsFile)!!
@@ -103,7 +103,7 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
         }
         documentManager.commitDocument(document)
 
-        assertEquals("string", PhelNamespaceUtils.extractAliasMap(file)["t"])
+        assertEquals("phel.string", PhelNamespaceUtils.importedNamespaceFor(file, "t"))
     }
 
     // Unused imports across the namespace's files

@@ -16,13 +16,17 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * Pure computation: [PhelNamespaceUtils] owns the per-file caching and delegates here.
  */
 internal object PhelRequireClauseAnalyzer {
-    /** One `(:require ...)` entry: the namespace as written, its short form, and its `:as` alias. */
+    /** One `(:require ...)` entry: the namespace as written, its default alias, and its `:as` alias. */
     data class RequireImport(val fullNamespace: String, val shortNamespace: String, val alias: String?)
 
     /** One namespace spec of a require clause: the namespace as written, its alias, and its `:refer` vectors. */
     class Spec(val namespaceSymbol: PhelSymbol, val aliasSymbol: PhelSymbol?, val referVectors: List<PhelForm>) {
         val namespace: String = namespaceSymbol.text
         val alias: String? = aliasSymbol?.text
+
+        /** What the compiler calls it without an `:as`: the last part of the namespace it loads, `core` for `clojure.set`. */
+        val defaultAlias: String
+            get() = PhelProjectNamespaceFinder.extractShortNamespace(PhelProjectNamespaceFinder.declaredNameOf(namespace))
 
         /** The bare names the spec refers. */
         val referredSymbols: List<PhelSymbol> get() = referVectors.flatMap(::referredSymbolsIn)
@@ -39,14 +43,7 @@ internal object PhelRequireClauseAnalyzer {
     fun ownImports(file: PhelFile): List<RequireImport> =
         PhelNamespaceUtils.findNamespaceDeclaration(file)?.let(::specsOfDeclaration)?.map(::importOf).orEmpty()
 
-    private fun importOf(spec: Spec): RequireImport =
-        RequireImport(spec.namespace, PhelProjectNamespaceFinder.extractShortNamespace(spec.namespace), spec.alias)
-
-    /** alias -> short namespace, e.g. `s -> string` for `(:require phel\string :as s)`. */
-    fun computeAliasMap(file: PhelFile): Map<String, String> =
-        imports(file)
-            .mapNotNull { import -> import.alias?.let { it to import.shortNamespace } }
-            .toMap()
+    private fun importOf(spec: Spec): RequireImport = RequireImport(spec.namespace, spec.defaultAlias, spec.alias)
 
     /** Symbols brought in unqualified via `(:require ns :refer [a b c])`. */
     fun computeReferredSymbols(file: PhelFile): Set<String> =

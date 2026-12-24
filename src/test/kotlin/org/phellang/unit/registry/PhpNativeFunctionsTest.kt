@@ -66,12 +66,12 @@ class PhpNativeFunctionsTest {
     @Test
     fun `functions PHP deprecated say since when and what to do`() {
         val strftime = PhelFunctionRegistry.getFunction("php/strftime")!!.documentation.deprecation!!
-        assertEquals("PHP 8.1", strftime.displayVersion)
+        assertEquals("PHP 8.1", strftime.version)
         assertEquals("use IntlDateFormatter::format() instead", strftime.advice)
-        assertNull(strftime.displayReplacement, "another function's arguments differ, so there is no safe rename")
+        assertNull(strftime.replacement, "another function's arguments differ, so there is no safe rename")
 
-        listOf("php/metaphone", "php/mb_ereg", "php/lcg_value").forEach { assertTrue(PhelFunctionRegistry.isDeprecated(it), it) }
-        listOf("php/strlen", "php/mb_strlen", "php/mb_str_split").forEach { assertFalse(PhelFunctionRegistry.isDeprecated(it), it) }
+        listOf("php/metaphone", "php/mb_ereg", "php/lcg_value").forEach { assertTrue(PhelFunctionRegistry.getFunction(it)?.isDeprecated == true, it) }
+        listOf("php/strlen", "php/mb_strlen", "php/mb_str_split").forEach { assertFalse(PhelFunctionRegistry.getFunction(it)?.isDeprecated == true, it) }
     }
 
     @Test
@@ -84,7 +84,7 @@ class PhpNativeFunctionsTest {
     @Test
     fun `a Phel function with the name of a deprecated PHP function is not deprecated`() {
         listOf("metaphone", "strftime", "app/metaphone", "text/mb_split").forEach {
-            assertFalse(PhelFunctionRegistry.isDeprecated(it), it)
+            assertFalse(PhelFunctionRegistry.getFunction(it)?.isDeprecated == true, it)
         }
     }
 
@@ -135,7 +135,7 @@ class PhpNativeFunctionsTest {
             "socket_set_timeout" to "stream_set_timeout",
         ).forEach { (alias, function) ->
             val deprecation = PhelFunctionRegistry.getFunction("php/$alias")!!.documentation.deprecation!!
-            assertEquals("php/$function", deprecation.displayReplacement, alias)
+            assertEquals("php/$function", deprecation.replacement, alias)
             assertNotNull(PhelFunctionRegistry.getFunction("php/$function"), function)
         }
     }

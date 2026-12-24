@@ -20,7 +20,7 @@ class PhelDeprecatedFunctionQuickFixTest {
         @Test
         fun `family name should be same for different replacements`() {
             val quickFix1 = PhelDeprecatedFunctionQuickFix("assoc")
-            val quickFix2 = PhelDeprecatedFunctionQuickFix("phel\\str\\contains?")
+            val quickFix2 = PhelDeprecatedFunctionQuickFix("string/contains?")
 
             assertEquals(quickFix1.familyName, quickFix2.familyName)
         }
@@ -30,31 +30,9 @@ class PhelDeprecatedFunctionQuickFixTest {
     inner class Name {
 
         @Test
-        fun `should format simple replacement`() {
-            val quickFix = PhelDeprecatedFunctionQuickFix("assoc")
-
-            assertEquals("Replace with 'assoc'", quickFix.name)
-        }
-
-        @Test
-        fun `should format namespace replacement`() {
-            val quickFix = PhelDeprecatedFunctionQuickFix("phel\\str\\contains?")
-
-            assertEquals("Replace with 'str/contains?'", quickFix.name)
-        }
-
-        @Test
-        fun `should format json namespace replacement`() {
-            val quickFix = PhelDeprecatedFunctionQuickFix("phel\\json\\encode")
-
-            assertEquals("Replace with 'json/encode'", quickFix.name)
-        }
-
-        @Test
-        fun `should handle http namespace`() {
-            val quickFix = PhelDeprecatedFunctionQuickFix("phel\\http\\request")
-
-            assertEquals("Replace with 'http/request'", quickFix.name)
+        fun `should name the replacement`() {
+            assertEquals("Replace with 'assoc'", PhelDeprecatedFunctionQuickFix("assoc").name)
+            assertEquals("Replace with 'string/contains?'", PhelDeprecatedFunctionQuickFix("string/contains?").name)
         }
     }
 }

@@ -47,7 +47,7 @@ class PhelReference(
      * Cached, because the chain below is expensive and asked for constantly.
      *
      * Resolving one symbol walks local scope, the current file's definitions, the files of one
-     * namespace, vendor `phel/core` and finally the PHP index. While highlighting, only the
+     * namespace, `phel.core` and finally the PHP index. While highlighting, only the
      * unresolved-symbol inspection resolves, and only after its cheap checks; go to declaration,
      * rename, Find Usages and Safe Delete resolve on demand, the last three once per candidate
      * through [isReferenceTo].
@@ -125,7 +125,10 @@ class PhelReference(
         // definition in this namespace shadows `phel.core`'s, and one in an unrelated namespace never
         // reaches this far.
         if (results.isEmpty()) {
-            addAll(PhelDefinitionFinder.collectVendorDefinitions(myElement.project, "core", name))
+            addAll(
+                PhelNamespaceFiles.filesOf(myElement.project, CORE_NAMESPACE)
+                    .flatMap { PhelDefinitionFinder.collectDefinitionsIn(it, name) }
+            )
         }
 
         // PHP interop is the last fall-through: a no-op when the PHP plugin isn't installed, and kept
@@ -235,6 +238,8 @@ class PhelReference(
 
         /** Project-wide variants are only collected while the list is still short enough to be useful. */
         private const val MAX_PROJECT_VARIANTS = 20
+
+        private const val CORE_NAMESPACE = "phel.core"
 
         /** A qualified symbol references only the part after the `/`; an unqualified one, all of it. */
         private fun calculateRangeInElement(element: PhelSymbol): TextRange {

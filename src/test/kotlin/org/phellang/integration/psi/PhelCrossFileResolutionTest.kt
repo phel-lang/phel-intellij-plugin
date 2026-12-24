@@ -29,7 +29,7 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         myFixture.addFileToProject("src/$prefix/$short.phel", text)
 
     private fun vendorFile(relative: String, text: String): PsiFile {
-        myFixture.addFileToProject("composer.json", "{}")
+        if (myFixture.findFileInTempDir("composer.json") == null) myFixture.addFileToProject("composer.json", "{}")
         return myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$relative", text)
     }
 
@@ -149,6 +149,42 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         val main = file("main", "(ns ${ns("main")}\n  (:require ${ns("util")} :as u))\n(defn f [] (${ns("util")}/helper))\n")
 
         assertEquals(util.virtualFile.path, fileOf(use(main, "${ns("util")}/helper").reference?.resolve()))
+    }
+
+    /** `phel.string` ends in the same segment, but the alias names the project's namespace. */
+    fun testAnAliasOfAProjectNamespaceNeverReachesTheStandardLibrary() {
+        vendorFile("string.phel", "(ns phel.string)\n(defn join [sep xs] xs)\n")
+        val own = file("string", "(ns ${ns("string")})\n(defn join [a b] a)\n")
+        val main = file("main", "(ns ${ns("main")}\n  (:require ${ns("string")} :as s))\n(defn f [] (s/join 1 2))\n")
+
+        assertEquals(listOf(own.virtualFile.path), targets(use(main, "s/join")).map(::fileOf))
+    }
+
+    fun testAnUnrequiredStandardLibraryQualifierReachesTheVendorFile() {
+        val string = vendorFile("string.phel", "(ns phel.string)\n(defn join [sep xs] xs)\n")
+        val coercer = vendorFile("schema/coercer.phel", "(ns phel.schema.coercer)\n(defn coerce [x] x)\n")
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] (string/join \",\" [1]) (schema.coercer/coerce 1))\n")
+
+        assertEquals(string.virtualFile.path, fileOf(use(main, "string/join").reference?.resolve()))
+        assertEquals(coercer.virtualFile.path, fileOf(use(main, "schema.coercer/coerce").reference?.resolve()))
+    }
+
+    /** A Phel release can add a namespace before the plugin lists it. */
+    fun testAVendorNamespaceThePluginDoesNotListResolves() {
+        val newer = vendorFile("newer.phel", "(ns phel.newer)\n(defn go [] 1)\n")
+        val required = file("required", "(ns ${ns("required")}\n  (:require phel.newer :as n))\n(defn f [] (n/go))\n")
+        val unrequired = file("unrequired", "(ns ${ns("unrequired")})\n(defn f [] (newer/go))\n")
+
+        assertEquals(newer.virtualFile.path, fileOf(use(required, "n/go").reference?.resolve()))
+        assertEquals(newer.virtualFile.path, fileOf(use(unrequired, "newer/go").reference?.resolve()))
+    }
+
+    /** Phel's own repository has no Phel under `vendor/`: `phel.core` is a namespace of the project there. */
+    fun testACoreNameResolvesIntoAProjectThatDeclaresPhelCore() {
+        val core = file("core", "(ns phel.core)\n(defn $prefix-fn [] 1)\n")
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] ($prefix-fn))\n")
+
+        assertEquals(core.virtualFile.path, fileOf(use(main, "$prefix-fn").reference?.resolve()))
     }
 
     /** No require: the qualifier is matched against short namespace names, as before (spec D2). */

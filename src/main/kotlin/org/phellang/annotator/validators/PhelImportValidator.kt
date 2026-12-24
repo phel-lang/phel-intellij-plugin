@@ -4,6 +4,7 @@ import com.intellij.openapi.project.Project
 import org.phellang.annotator.quickfixes.PhelFixImportQuickFix
 import org.phellang.annotator.quickfixes.PhelRemoveImportQuickFix
 import org.phellang.language.psi.PhelImportAnalysis
+import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelSymbol
@@ -45,11 +46,10 @@ object PhelImportValidator {
     private fun missingNamespaceProblem(
         project: Project, namespaceSymbol: PhelSymbol, fullNamespace: String
     ): PhelValidationProblem? {
-        if (PhelProjectNamespaceFinder.isStandardLibrary(fullNamespace)) return null
-        if (PhelProjectNamespaceFinder.namespaceExists(project, fullNamespace)) return null
+        if (PhelNamespaceFiles.namespaceExists(project, fullNamespace)) return null
 
         val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(fullNamespace)
-        val suggestion = PhelProjectNamespaceFinder.findByShortName(project, shortNamespace)
+        val suggestion = PhelNamespaceFiles.findByShortName(project, shortNamespace)
 
         return if (suggestion != null && suggestion != fullNamespace) {
             PhelValidationProblem(

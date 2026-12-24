@@ -2,14 +2,14 @@ package org.phellang.annotator.highlighters.rules
 
 import org.phellang.core.highlighting.PhelAnnotationConstants.DEPRECATED_SYMBOL
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_CALL
+import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.utils.SymbolCategory
-import org.phellang.registry.PhelFunctionRegistry
 
-/** Core functions the registry marks deprecated. Applies strikethrough. */
+/** Standard library and PHP functions the registry marks deprecated. Applies strikethrough. */
 object DeprecatedSymbolRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
-        if (!PhelFunctionRegistry.isDeprecated(context.text)) return null
+        if (PhelStandardLibraryFunctions.namedBy(context.symbol)?.isDeprecated != true) return null
 
         return PhelHighlightDecision.Paint(DEPRECATED_SYMBOL)
     }
