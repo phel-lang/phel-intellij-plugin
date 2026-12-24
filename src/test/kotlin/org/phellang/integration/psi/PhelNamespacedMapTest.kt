@@ -2,7 +2,7 @@ package org.phellang.integration.psi
 
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.editor.folding.collectors.PhelFoldingCollector
+import org.phellang.editor.folding.PhelFoldingBuilder
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.analysis.PhelNamespacedMap
@@ -40,7 +40,7 @@ class PhelNamespacedMapTest : PhelIntegrationTestCase() {
 
     fun testAFoldedMapKeepsItsNamespace() {
         myFixture.configureByText("folded.phel", "(ns app.main)\n#:app{:a 1\n  :b 2}\n")
-        val folds = PhelFoldingCollector().collectFoldingDescriptors(myFixture.file.node, myFixture.editor.document)
+        val folds = PhelFoldingBuilder().buildFoldRegions(myFixture.file.node, myFixture.editor.document)
 
         assertEquals(listOf("#:app{...}"), folds.map { it.placeholderText })
     }

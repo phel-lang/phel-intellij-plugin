@@ -166,6 +166,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **Settings | Editor | General | Smart Keys** decides about closing brackets and quotes in Phel files too.
 - Enter and Smart Enter leave the brackets in a string over several lines alone, and one closing bracket too many no
   longer moves the code below it. Enter in a file that indents with tabs writes tabs.
+- Folding was missing while the IDE indexed the project. A folded form could also show a name that is not its own, such
+  as the one of a form discarded with `#_` or of a type tag, and a folded arity showed only its first parameter.
 
 ## [1.8.0] - 2026-12-23
 
