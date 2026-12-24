@@ -37,7 +37,7 @@ public class PhelParser implements PsiParser, LightPsiParser {
 
   public static final TokenSet[] EXTENDS_SETS_ = new TokenSet[] {
     create_token_set_(ACCESS, FORM, KEYWORD, LIST,
-      LITERAL, MAP, VEC),
+      LITERAL, MAP, SYMBOL, VEC),
   };
 
   /* ********************************************************** */
@@ -46,7 +46,7 @@ public class PhelParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(builder_, level_, "access")) return false;
     if (!nextTokenIs(builder_, "<access>", DOT, DOTDASH)) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_, ACCESS, "<access>");
+    Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_, ACCESS, "<access>");
     result_ = access_0(builder_, level_ + 1);
     result_ = result_ && symbol(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
@@ -63,26 +63,21 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // ! '.'
+  // ()
   public static boolean access_left(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "access_left")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _LEFT_ | _NOT_, ACCESS, "<access left>");
-    result_ = !consumeToken(builder_, DOT);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
+    Marker marker_ = enter_section_(builder_, level_, _LEFT_, ACCESS, null);
+    exit_section_(builder_, level_, marker_, true, false, null);
+    return true;
   }
 
   /* ********************************************************** */
-  // form_prefix form_prefix * form_upper | form_inner | form_comment_macro | line_comment
+  // form_prefix form_prefix * form_upper | form_inner
   public static boolean form(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "form")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_, FORM, "<form>");
     result_ = form_0(builder_, level_ + 1);
     if (!result_) result_ = form_inner(builder_, level_ + 1);
-    if (!result_) result_ = form_comment_macro(builder_, level_ + 1);
-    if (!result_) result_ = consumeToken(builder_, LINE_COMMENT);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
@@ -112,24 +107,36 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // "#_" form
-  public static boolean form_comment_macro(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "form_comment_macro")) return false;
-    if (!nextTokenIs(builder_, FORM_COMMENT)) return false;
+  // p_forms | symbol access_left | s_forms
+  static boolean form_behind_prefix(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "form_behind_prefix")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, FORM_COMMENT);
-    result_ = result_ && form(builder_, level_ + 1);
-    exit_section_(builder_, marker_, FORM_COMMENT_MACRO, result_);
+    result_ = p_forms(builder_, level_ + 1);
+    if (!result_) result_ = form_behind_prefix_1(builder_, level_ + 1);
+    if (!result_) result_ = s_forms(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // symbol access_left
+  private static boolean form_behind_prefix_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "form_behind_prefix_1")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = symbol(builder_, level_ + 1);
+    result_ = result_ && access_left(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
   /* ********************************************************** */
-  // p_forms | s_forms
+  // p_forms | symbol | s_forms
   static boolean form_inner(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "form_inner")) return false;
     boolean result_;
     result_ = p_forms(builder_, level_ + 1);
+    if (!result_) result_ = symbol(builder_, level_ + 1);
     if (!result_) result_ = s_forms(builder_, level_ + 1);
     return result_;
   }
@@ -145,12 +152,12 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // form_inner
+  // form_behind_prefix
   public static boolean form_upper(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "form_upper")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_ | _UPPER_, FORM, "<form>");
-    result_ = form_inner(builder_, level_ + 1);
+    result_ = form_behind_prefix(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
@@ -436,35 +443,14 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // symbol access_left? | keyword | literal | access
+  // keyword | literal | access
   static boolean s_forms(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "s_forms")) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = s_forms_0(builder_, level_ + 1);
-    if (!result_) result_ = keyword(builder_, level_ + 1);
+    result_ = keyword(builder_, level_ + 1);
     if (!result_) result_ = literal(builder_, level_ + 1);
     if (!result_) result_ = access(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
     return result_;
-  }
-
-  // symbol access_left?
-  private static boolean s_forms_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "s_forms_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = symbol(builder_, level_ + 1);
-    result_ = result_ && s_forms_0_1(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // access_left?
-  private static boolean s_forms_0_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "s_forms_0_1")) return false;
-    access_left(builder_, level_ + 1);
-    return true;
   }
 
   /* ********************************************************** */

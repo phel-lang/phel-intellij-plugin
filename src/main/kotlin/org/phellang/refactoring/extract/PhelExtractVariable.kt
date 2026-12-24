@@ -3,6 +3,7 @@ package org.phellang.refactoring.extract
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelPsiFactory
@@ -117,7 +118,7 @@ internal object PhelExtractVariable {
     private fun formsToWrap(call: PhelList, expression: PhelList): List<PhelForm> {
         argumentThatMayNotRun(call, expression)?.let { argument ->
             // A `let` around a step would get the value that the macro passes on.
-            return if (PhelThreadedSteps.isStep(PhelPsiUtils.unwrapped(argument))) emptyList() else listOf(argument)
+            return if (PhelThreadedSteps.isStep(argument)) emptyList() else listOf(argument)
         }
 
         val vector = bindingVectorOf(call) ?: return emptyList()
@@ -140,21 +141,21 @@ internal object PhelExtractVariable {
     private fun runsForEachElement(call: PhelList, vector: PhelVec, expression: PhelList): Boolean {
         if (PhelFormWalker.headText(call) !in PhelBindingVector.LOOPS) return false
         val forms = PhelPsiUtils.activeForms(vector)
-        val firstCollection = if (PhelPsiUtils.asKeyword(forms.getOrNull(1)) == null) 1 else 2
+        val firstCollection = if (forms.getOrNull(1) is PhelKeyword) 2 else 1
 
         return forms.drop(firstCollection + 1).any { PsiTreeUtil.isAncestor(it, expression, false) }
     }
 
     /** A function's `{:pre [...] :post [...]}` is checked only as the first form of its body. */
     private fun withoutConditions(call: PhelList, body: List<PhelForm>): List<PhelForm> =
-        if (body.size > 1 && !isLetLike(call) && PhelPsiUtils.unwrapped(body.first()) is PhelMap) body.drop(1) else body
+        if (body.size > 1 && !isLetLike(call) && body.first() is PhelMap) body.drop(1) else body
 
     private fun isBehind(vector: PhelVec, element: PsiElement): Boolean =
         element.textRange.startOffset >= vector.textRange.endOffset
 
     /** The bindings of a `let`, or the parameters of a function or of one of its arities. */
     private fun bindingVectorOf(call: PhelList): PhelVec? {
-        val forms = PhelPsiUtils.activeForms(call).map(PhelPsiUtils::unwrapped)
+        val forms = PhelPsiUtils.activeForms(call)
         if (isLetLike(call)) return forms.getOrNull(1) as? PhelVec
 
         return forms.filterIsInstance<PhelVec>().firstOrNull(PhelParameterAnalyzer::isParameterVector)

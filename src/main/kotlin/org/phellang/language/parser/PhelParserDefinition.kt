@@ -22,7 +22,7 @@ internal class PhelParserDefinition : ParserDefinition {
     }
 
     override fun getCommentTokens(): TokenSet {
-        return PhelTokenSets.LINE_COMMENT
+        return PhelTokenSets.COMMENTS
     }
 
     override fun getStringLiteralElements(): TokenSet {

@@ -8,7 +8,6 @@ import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.analysis.PhelRegisteredTags
-import org.phellang.language.psi.utils.PhelPsiUtils
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -42,10 +41,9 @@ internal object PhelReaderTagFinder {
         val tagged = marker.parent as? PhelForm ?: return null
         // `#inst #?(...)`, or another prefix in between: what the tag gets is not in the text.
         if (tagged.readerMacros.last() !== marker || tagged.metas.isNotEmpty() || PhelReadForms.holdsReaderConditional(tagged)) return null
-        val value = PhelPsiUtils.unwrapped(tagged)
-        if (tag == PHP) return "#php takes a vector or a map".takeUnless { value is PhelVec || value is PhelMap }
+        if (tag == PHP) return "#php takes a vector or a map".takeUnless { tagged is PhelVec || tagged is PhelMap }
 
-        val string = (value as? PhelLiteral)?.lastChild?.takeIf { it.node.elementType == PhelTypes.STRING }?.text?.removeSurrounding("\"")
+        val string = (tagged as? PhelLiteral)?.lastChild?.takeIf { it.node.elementType == PhelTypes.STRING }?.text?.removeSurrounding("\"")
         return when {
             string == null -> "#$tag takes a string"
             '\\' in string -> null

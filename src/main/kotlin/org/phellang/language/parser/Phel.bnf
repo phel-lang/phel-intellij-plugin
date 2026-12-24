@@ -78,14 +78,16 @@
 root ::= form *
 private not_eof ::= !<<eof>>
 
-form ::= form_prefix form_prefix * form_upper | form_inner | form_comment_macro | line_comment
+form ::= form_prefix form_prefix * form_upper | form_inner
   {pin(".*")=1 methods=[form="" metas="metadata" readerMacros="reader_macro"] mixin="org.phellang.language.psi.mixins.PhelFormMixin"}
 private form_prefix ::= metadata | reader_macro
 
-upper form_upper ::= form_inner {elementType=form name=form}
-private form_inner ::= p_forms | s_forms
+upper form_upper ::= form_behind_prefix {elementType=form name=form}
+private form_inner ::= p_forms | symbol | s_forms
+// The prefix becomes a child of its form, and the text of a symbol must stay its name.
+private form_behind_prefix ::= p_forms | symbol access_left | s_forms
 private p_forms ::= list | vec | map | set | hash_fn | reader_conditional | reader_conditional_splice
-private s_forms ::= symbol access_left? | keyword | literal | access
+private s_forms ::= keyword | literal | access
 
 fake p_form ::= form *
   {methods=[forms="form"]
@@ -99,8 +101,7 @@ vec ::= '[' vec_body ']'
 map ::= ns_map_prefix? '{' map_body '}'
 set ::= '#{' set_body '}'
 symbol ::= symbol_qualified
-  {extends="org.phellang.language.psi.impl.PhelNamedElementImpl"
-   implements="com.intellij.psi.PsiNameIdentifierOwner"}
+  {mixin="org.phellang.language.psi.impl.PhelNamedElementImpl" implements="com.intellij.psi.PsiNameIdentifierOwner"}
 keyword ::= keyword_token | ':' | '::'
 private symbol_qualified ::= symbol_plain symbol_nsq?
 symbol_plain ::= sym
@@ -109,14 +110,13 @@ literal ::= ratio | number | hexnum | binnum | octnum | radixnum | bool | nil | 
   {mixin="org.phellang.language.psi.mixins.PhelLiteralMixin"}
 
 access ::= ('.' | '.-') symbol
-left access_left ::= ! '.'
+left access_left ::= ()
 
 metadata ::= "^" (string | symbol | keyword | map | reader_conditional)
   {mixin="org.phellang.language.psi.mixins.PhelMetadataMixin"}
 reader_macro ::= "'" | "~" | "~@" | "`" | "@" | "#'" | tag
   {mixin="org.phellang.language.psi.mixins.PhelReaderMacroMixin"}
 
-form_comment_macro ::= "#_" form
 hash_fn ::= "#(" list_body ")"
 reader_conditional ::= "#?(" list_body ")"
 reader_conditional_splice ::= "#?@(" list_body ")"

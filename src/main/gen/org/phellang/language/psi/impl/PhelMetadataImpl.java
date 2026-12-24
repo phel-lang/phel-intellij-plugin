@@ -29,26 +29,14 @@ public class PhelMetadataImpl extends PhelMetadataMixin implements PhelMetadata 
 
   @Override
   @Nullable
-  public PhelKeyword getKeyword() {
-    return findChildByClass(PhelKeyword.class);
-  }
-
-  @Override
-  @Nullable
-  public PhelMap getMap() {
-    return findChildByClass(PhelMap.class);
+  public PhelForm getForm() {
+    return findChildByClass(PhelForm.class);
   }
 
   @Override
   @Nullable
   public PhelReaderConditional getReaderConditional() {
     return findChildByClass(PhelReaderConditional.class);
-  }
-
-  @Override
-  @Nullable
-  public PhelSymbol getSymbol() {
-    return findChildByClass(PhelSymbol.class);
   }
 
 }

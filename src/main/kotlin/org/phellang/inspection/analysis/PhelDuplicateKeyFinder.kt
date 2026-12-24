@@ -43,7 +43,7 @@ internal object PhelDuplicateKeyFinder {
     private fun constantOf(form: PhelForm, mapNamespace: String?): String? {
         if (form.readerMacros.isNotEmpty() || form.metas.isNotEmpty()) return null
 
-        return when (val node = PhelPsiUtils.unwrapped(form).let { it.children.singleOrNull() as? PhelSet ?: it }) {
+        return when (val node = form.children.singleOrNull() as? PhelSet ?: form) {
             is PhelSet -> constantsOf(node)?.sorted()?.joinToString(" ", "#{", "}")
             is PhelVec -> constantsOf(node)?.joinToString(" ", "[", "]")
             is PhelMap -> entriesOf(node)?.sorted()?.joinToString(" ", "{", "}")

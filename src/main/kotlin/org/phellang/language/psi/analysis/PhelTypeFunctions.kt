@@ -47,7 +47,7 @@ object PhelTypeFunctions {
         if (head in WITH_METHODS) return forms.drop(2).takeWhile { it.text != INTERFACE_CONSTANTS }.mapNotNull(::methodIn)
 
         return buildList {
-            val fields = forms.drop(2).firstNotNullOfOrNull(::vectorIn)?.let(::entriesOf)
+            val fields = forms.drop(2).firstNotNullOfOrNull { it as? PhelVec }?.let(::entriesOf)
             if (head in WITH_CONSTRUCTOR && fields != null) add(TypeFunction(CONSTRUCTOR_PREFIX + type.text, type, listOf(fields)))
             if (head in WITH_MAP_CONSTRUCTOR) add(TypeFunction(MAP_CONSTRUCTOR_PREFIX + type.text, type, listOf(listOf("m"))))
             add(TypeFunction(type.text + PREDICATE_SUFFIX, type, listOf(listOf("x"))))
@@ -71,13 +71,11 @@ object PhelTypeFunctions {
     }
 
     private fun methodIn(form: PhelForm): TypeFunction? {
-        val signature = PhelPsiUtils.activeForms(PhelPsiUtils.unwrapped(form) as? PhelList ?: return null)
+        val signature = PhelPsiUtils.activeForms(form as? PhelList ?: return null)
         val method = PhelPsiUtils.asSymbol(signature.firstOrNull()) ?: return null
 
-        return TypeFunction(method.text, method, signature.mapNotNull(::vectorIn).map(::entriesOf))
+        return TypeFunction(method.text, method, signature.filterIsInstance<PhelVec>().map(::entriesOf))
     }
-
-    private fun vectorIn(form: PhelForm): PhelVec? = PhelPsiUtils.unwrapped(form) as? PhelVec
 
     private fun entriesOf(vector: PhelVec): List<String> = PhelPsiUtils.activeForms(vector).map { it.text }
 }

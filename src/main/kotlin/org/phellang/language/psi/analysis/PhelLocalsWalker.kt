@@ -181,7 +181,7 @@ internal class PhelLocalsWalker private constructor() {
         val name = PhelNamedLocals.of(call).firstOrNull()
         var inner = scope
         forEachChild(call) { child ->
-            if (name != null && child === name.parent) inner = introduce(Kind.NAME, name, scope)
+            if (name != null && child === PhelPsiUtils.formOf(name)) inner = introduce(Kind.NAME, name, scope)
             visit(child, inner)
         }
     }

@@ -29,25 +29,20 @@ internal object PhelParameterAnalyzer {
 
         return when (functionType) {
             "fn" -> vectorAt(children, if (PhelPsiUtils.asSymbol(children.getOrNull(1)) == null) 1 else 2)
-            in PhelSpecialForms.FUNCTION_DEFINING -> children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(::vectorIn)
+            in PhelSpecialForms.FUNCTION_DEFINING -> children.drop(2).firstOrNull { !isSignaturePrelude(it) } as? PhelVec
             DEFMETHOD -> vectorAt(children, 3)
             ARE -> vectorAt(children, 1)
             else -> if (function is PhelList && isNamedFunction(function)) vectorAt(children, 1) else null
         }
     }
 
-    private fun vectorAt(forms: List<PhelForm>, index: Int): PhelVec? = forms.getOrNull(index)?.let(::vectorIn)
-
-    private fun vectorIn(form: PsiElement): PhelVec? = PhelPsiUtils.unwrapped(form) as? PhelVec
+    private fun vectorAt(forms: List<PhelForm>, index: Int): PhelVec? = forms.getOrNull(index) as? PhelVec
 
     /**
      * A docstring or a metadata map can stand before the parameter vector, and nothing else.
      * A vector inside the map, as in `{:see-also ["assoc"]}`, is not the parameters.
      */
-    private fun isSignaturePrelude(form: PsiElement): Boolean {
-        val node = PhelPsiUtils.unwrapped(form)
-        return node is PhelLiteral || node is PhelMap
-    }
+    private fun isSignaturePrelude(form: PsiElement): Boolean = form is PhelLiteral || form is PhelMap
 
     /**
      * The parameter vector directly in [functionList], or else the first form of each `([params] body)` arity.
@@ -60,11 +55,8 @@ internal object PhelParameterAnalyzer {
     }
 
     /** The `[x]` of `([x] body)`. Only the first form counts: the body can hold a call such as `((fn [x] x) m)`. */
-    fun parametersOfArity(form: PsiElement): PhelVec? {
-        val arity = PhelPsiUtils.unwrapped(form) as? PhelList ?: return null
-
-        return PhelPsiUtils.activeForms(arity).firstOrNull()?.let(::vectorIn)
-    }
+    fun parametersOfArity(form: PsiElement): PhelVec? =
+        if (form is PhelList) PhelPsiUtils.activeForms(form).firstOrNull() as? PhelVec else null
 
     /** The parameter vectors of [functionList] whose names [element] sees: of several arities, only that of its own. */
     fun parameterVectorsAround(element: PsiElement, functionList: PhelList): List<PhelVec> {
@@ -81,7 +73,7 @@ internal object PhelParameterAnalyzer {
     fun isParameterVector(paramVec: PhelVec): Boolean {
         val list = PhelFormWalker.enclosingLists(paramVec).firstOrNull() ?: return false
         if (declaresParameters(list) && findParameterVector(list) === paramVec) return true
-        if (PhelPsiUtils.activeForms(list).firstOrNull()?.let(::vectorIn) !== paramVec) return false
+        if (PhelPsiUtils.activeForms(list).firstOrNull() !== paramVec) return false
         val function = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false
 
         return declaresParameters(function) && parameterVectorsOf(function).any { it === paramVec }

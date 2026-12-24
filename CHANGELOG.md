@@ -78,6 +78,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
   last part under an alias, such as `(:require app.string :as s)`. The require was missing.
 - Go to declaration on `s/join` with `(:require app.string :as s)` opens your function. It went to the one in
   `phel.string` first.
+- Completion offers the names of a macro behind a `~` in its template, also where a new name is written otherwise:
+  `(defn f [~@args] ...)`.
+- Completion works in the default value of a parameter, as in `(defn f [{:keys [n] :or {n (inc 1)}}] n)`. It offered
+  nothing there.
 - Go to declaration on a name that `:refer` brings in and that the file defines too opens the definition in the file for
   the calls below it, as Phel 1.0 calls that one there.
 - Go to declaration opens a definition that is commented out, such as `#_(defn total ...)`, only when there is no other.

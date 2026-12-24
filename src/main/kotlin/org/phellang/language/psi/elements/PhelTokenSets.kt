@@ -4,6 +4,7 @@ import com.intellij.psi.tree.TokenSet
 import org.phellang.language.psi.PhelTypes
 
 object PhelTokenSets {
-    val LINE_COMMENT: TokenSet = TokenSet.create(PhelTypes.LINE_COMMENT, PhelTypes.FORM_COMMENT)
+    /** The parser skips them. Of `#_ form` that is the marker only: the form stays in the tree. */
+    val COMMENTS: TokenSet = TokenSet.create(PhelTypes.LINE_COMMENT, PhelTypes.FORM_COMMENT)
     val SYM: TokenSet = TokenSet.create(PhelTypes.SYM)
 }

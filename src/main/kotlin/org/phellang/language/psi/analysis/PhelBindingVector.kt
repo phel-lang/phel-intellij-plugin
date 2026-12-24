@@ -1,6 +1,7 @@
 package org.phellang.language.psi.analysis
 
 import org.phellang.language.psi.PhelForm
+import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -62,15 +63,14 @@ internal object PhelBindingVector {
         var i = 0
 
         while (i < forms.size) {
-            val modifier = PhelPsiUtils.asKeyword(forms[i])?.text
-            val hasVerb = modifier == null && PhelPsiUtils.asKeyword(forms.getOrNull(i + 1))?.text in LOOP_VERBS
+            val modifier = (forms[i] as? PhelKeyword)?.text
+            val hasVerb = modifier == null && (forms.getOrNull(i + 1) as? PhelKeyword)?.text in LOOP_VERBS
             entries += Entry(forms[i], isPattern = modifier == null)
             i += if (hasVerb) 2 else 1
 
             val argument = forms.getOrNull(i++) ?: break
-            val nested = PhelPsiUtils.unwrapped(argument) as? PhelVec
-            if (modifier in BINDING_MODIFIERS && nested != null) {
-                entries += pairs(PhelPsiUtils.activeForms(nested)).map { it.copy(isReduction = modifier == REDUCE) }
+            if (modifier in BINDING_MODIFIERS && argument is PhelVec) {
+                entries += pairs(PhelPsiUtils.activeForms(argument)).map { it.copy(isReduction = modifier == REDUCE) }
             } else {
                 entries += Entry(argument, isPattern = false)
             }

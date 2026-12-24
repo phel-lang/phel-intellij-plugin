@@ -4,6 +4,7 @@ import com.intellij.openapi.editor.colors.TextAttributesKey
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_CALL
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_NAME
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_PARAMETER
+import org.phellang.core.highlighting.PhelAnnotationConstants.PHP_INTEROP
 import org.phellang.core.highlighting.PhelAnnotationConstants.REGULAR_SYMBOL
 import org.phellang.core.highlighting.PhelAnnotationConstants.VARIADIC_PARAMETER
 import org.phellang.integration.PhelIntegrationTestCase
@@ -56,6 +57,12 @@ class PhelNameHighlightingTest : PhelIntegrationTestCase() {
         assertColour(FUNCTION_CALL, "$ns(comment (defn zebra [] 2))\n(defn f [] (<caret>zebra))")
         assertColour(FUNCTION_NAME, "$ns(def zebra inc)\n(defn f [] (<caret>zebra))")
         assertColour(FUNCTION_NAME, "$ns(defn f [] (<caret>horse))")
+    }
+
+    fun testTheClassOfANewHasTheColourOfPhp() {
+        assertColour(PHP_INTEROP, "(new <caret>Foo 1)")
+        assertColour(PHP_INTEROP, "(new ^:shared <caret>Foo 1)")
+        assertColour(REGULAR_SYMBOL, "(new Foo <caret>bar)")
     }
 
     fun testTheMarkerOfTheRestParameter() {

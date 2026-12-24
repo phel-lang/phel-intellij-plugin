@@ -12,7 +12,6 @@ public interface PhelTypes {
 
   IElementType ACCESS = new PhelElementType("ACCESS");
   IElementType FORM = new PhelElementType("FORM");
-  IElementType FORM_COMMENT_MACRO = new PhelElementType("FORM_COMMENT_MACRO");
   IElementType HASH_FN = new PhelElementType("HASH_FN");
   IElementType KEYWORD = new PhelElementType("KEYWORD");
   IElementType LIST = new PhelElementType("LIST");
@@ -77,9 +76,6 @@ public interface PhelTypes {
       }
       else if (type == FORM) {
         return new PhelFormImpl(node);
-      }
-      else if (type == FORM_COMMENT_MACRO) {
-        return new PhelFormCommentMacroImpl(node);
       }
       else if (type == HASH_FN) {
         return new PhelHashFnImpl(node);

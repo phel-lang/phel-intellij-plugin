@@ -6,6 +6,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelFormWalker
 
 /** Whether the caret is where a parameter list or a binding vector introduces names. */
 internal object PhelBindingPositions {
@@ -21,7 +22,7 @@ internal object PhelBindingPositions {
         val children = list.children
         if (children.size < 2) return false
 
-        val head = PhelFormHead.symbolTextOf(children[0]) ?: return false
+        val head = PhelFormWalker.headText(list) ?: return false
         if (head !in VECTOR_HEADED_FORMS) return false
 
         return PhelFormHead.occupiesSlot(element, children[1])
@@ -30,10 +31,11 @@ internal object PhelBindingPositions {
     /** `(fn [<caret>] ...)` or `(defn f [<caret>] ...)` */
     fun isParameterVector(element: PsiElement): Boolean {
         val vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return false
-        val list = PsiTreeUtil.getParentOfType(vector, PhelList::class.java) ?: return false
+        if (vector.children.none { PhelFormHead.isPartOf(element, it) }) return false
+        val list = listAround(vector, element) ?: return false
 
         val children = list.children
-        val head = PhelFormHead.symbolTextOf(children.firstOrNull()) ?: return false
+        val head = PhelFormWalker.headText(list) ?: return false
 
         return when {
             head == "fn" -> children.size >= 2 && children[1] === vector
@@ -55,15 +57,19 @@ internal object PhelBindingPositions {
     /** `(let [<caret> 1] ...)`: the name of a binding, not its value. */
     fun isBindingName(element: PsiElement): Boolean {
         val vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return false
-        val list = PsiTreeUtil.getParentOfType(vector, PhelList::class.java) ?: return false
+        val list = listAround(vector, element) ?: return false
 
         val children = list.children
         if (children.size < 2) return false
 
-        val head = PhelFormHead.symbolTextOf(children[0]) ?: return false
+        val head = PhelFormWalker.headText(list) ?: return false
         if (head !in PhelSpecialForms.LET_LIKE) return false
         if (children[1] !== vector) return false
 
         return PhelDestructuringAnalyzer.letPatterns(vector).any { PhelFormHead.isPartOf(element, it) }
     }
+
+    /** Null when [element] stands in a list within [vector]: that is code, as in `[~(first <caret>)]`. */
+    private fun listAround(vector: PhelVec, element: PsiElement): PhelList? =
+        PsiTreeUtil.getParentOfType(element, PhelList::class.java)?.takeIf { PsiTreeUtil.isAncestor(it, vector, true) }
 }
