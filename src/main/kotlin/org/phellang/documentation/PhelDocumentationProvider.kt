@@ -16,8 +16,8 @@ class PhelDocumentationProvider : AbstractDocumentationProvider() {
     }
 
     override fun getQuickNavigateInfo(element: PsiElement?, originalElement: PsiElement?): String? {
-        val symbol = PhelPsiUtils.findTopmostSymbol(originalElement)
-            ?: PhelPsiUtils.findTopmostSymbol(element)
+        val symbol = PhelPsiUtils.symbolAround(originalElement) ?: PhelPsiUtils.symbolAround(element) ?: return null
+
         return quickNavigateInfoProvider.getQuickNavigateInfo(symbol)
     }
 
@@ -27,6 +27,6 @@ class PhelDocumentationProvider : AbstractDocumentationProvider() {
         contextElement: PsiElement?,
         targetOffset: Int
     ): PsiElement? {
-        return PhelPsiUtils.findTopmostSymbol(contextElement)
+        return PhelPsiUtils.symbolAround(contextElement)
     }
 }

@@ -25,7 +25,7 @@ class PhelArityMismatchInspection : LocalInspectionTool() {
                 val name = head.text
                 if (PhelArityCallSite.shouldSkip(o, head, name)) return
 
-                val arities = PhelArityCallSite.specialFormArities(name) ?: PhelArityResolver.resolve(head, name) ?: return
+                val arities = PhelArityCallSite.specialFormArities(name) ?: PhelArityResolver.resolve(head) ?: return
 
                 // A removed `|(...)` short function is one argument, not its `|` and its list.
                 val argCount = PhelPipeShortFn.withoutMarkers(forms).size - 1

@@ -33,26 +33,17 @@ object PhelArityResolver {
         if (name in PhelSpecialForms.VARIADIC_HEADS || PhelInteropShorthands.isInteropCall(name)) return null
         if (PhelLocals.of(head) != null) return null
 
-        return resolve(head, name)
+        return resolve(head)
     }
 
-    /**
-     * Null when [name], as [head] spells it, is unknown or its definition declares no parameters. The caller has to
-     * rule out locals first.
-     */
-    fun resolve(head: PhelSymbol, name: String): List<PhelArity>? {
-        // `/` itself is the division function.
-        val slash = name.lastIndexOf('/')
-        val shortName = if (slash > 0) name.substring(slash + 1) else name
-        val qualifier = if (slash > 0) name.substring(0, slash) else null
+    /** Null when what [head] names is unknown or declares no parameters. The caller has to rule out locals first. */
+    fun resolve(head: PhelSymbol): List<PhelArity>? {
+        val name = PhelPsiUtils.getName(head)
+        val qualifier = PhelPsiUtils.getQualifier(head)
+        val file = head.containingFile as? PhelFile ?: return if (qualifier == null) registryArities(name) else null
 
-        val file = head.containingFile as? PhelFile ?: return if (qualifier == null) registryArities(shortName) else null
-
-        return if (qualifier != null) {
-            qualifiedArities(head, file, qualifier, shortName)
-        } else {
-            unqualifiedArities(head, file, shortName)
-        }
+        return if (qualifier == null) unqualifiedArities(head, file, name)
+        else qualifiedArities(head, file, qualifier, name)
     }
 
     /** `u/count` is the `count` of the namespace `u` stands for, never one of another namespace. */

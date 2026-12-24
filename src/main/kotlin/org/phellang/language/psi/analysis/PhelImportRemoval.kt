@@ -5,7 +5,6 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.utils.PhelFormRemoval
 
 /**
@@ -23,11 +22,10 @@ object PhelImportRemoval {
 
         val isOnlySpec = clause.forms.drop(1).all { it in spec.forms } &&
                 PsiTreeUtil.findChildOfType(clause, PsiComment::class.java) == null
-        val clauseForm = clause.parent.takeIf { it.node?.elementType == PhelTypes.FORM } ?: clause
 
         // A clause in a reader conditional is the value of its branch, which cannot go alone.
-        if (isOnlySpec && clauseForm.parent is PhelList) {
-            PhelFormRemoval.remove(clauseForm, clauseForm)
+        if (isOnlySpec && clause.parent is PhelList) {
+            PhelFormRemoval.remove(clause, clause)
         } else {
             PhelFormRemoval.remove(spec.forms.first(), spec.forms.last())
         }

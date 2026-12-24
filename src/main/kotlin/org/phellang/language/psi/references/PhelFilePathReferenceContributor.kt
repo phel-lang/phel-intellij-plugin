@@ -16,6 +16,7 @@ import com.intellij.util.ProcessingContext
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelLiteral
+import org.phellang.language.psi.utils.PhelFormReader
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -45,27 +46,17 @@ private enum class LoadFormKind {
 private class PhelFilePathReferenceProvider : PsiReferenceProvider() {
     override fun getReferencesByElement(element: PsiElement, context: ProcessingContext): Array<PsiReference> {
         val literal = element as? PhelLiteral ?: return PsiReference.EMPTY_ARRAY
+        val path = PhelFormReader.stringLiteralOf(literal)?.ifEmpty { null } ?: return PsiReference.EMPTY_ARRAY
 
-        val raw = literal.text
-        if (raw.length < 2 || raw[0] != '"') return PsiReference.EMPTY_ARRAY
-
-        val kind = loadFormKind(literal) ?: return PsiReference.EMPTY_ARRAY
-
-        val hasClosingQuote = raw.last() == '"'
-        val contentEnd = if (hasClosingQuote) raw.length - 1 else raw.length
-        if (contentEnd <= 1) return PsiReference.EMPTY_ARRAY
-        val content = raw.substring(1, contentEnd)
-
-        return when (kind) {
+        return when (loadFormKind(literal)) {
             // The platform's FileReferenceSet finds no path without an extension.
-            LoadFormKind.LOAD ->
-                arrayOf(PhelLoadReference(literal, TextRange(1, contentEnd), content))
+            LoadFormKind.LOAD -> arrayOf(PhelLoadReference(literal, TextRange.from(1, path.length), path))
 
             // Resolves against the folder of the file, and completes each part of the path.
-            LoadFormKind.PATH_WITH_EXTENSION -> {
-                val referenceSet = FileReferenceSet(content, literal, 1, this, true)
-                referenceSet.allReferences.toList().toTypedArray()
-            }
+            LoadFormKind.PATH_WITH_EXTENSION ->
+                FileReferenceSet(path, literal, 1, this, true).allReferences.toList().toTypedArray()
+
+            null -> PsiReference.EMPTY_ARRAY
         }
     }
 
