@@ -5,13 +5,13 @@ import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
+import org.phellang.language.psi.analysis.PhelTopLevelForm
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
@@ -50,7 +50,8 @@ internal object PhelUsageFinder {
 
     private fun symbolsByName(file: PsiFile): Map<String, List<PhelSymbol>> =
         cachedPerPsi(file, SYMBOLS_BY_NAME_KEY) {
-            PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
+            PhelTopLevelForm.allIn(file)
+                .flatMap(PhelTopLevelForm::symbols)
                 .filterNot(PhelTypeTags::isTypeTag)
                 .groupBy(PhelPsiUtils::getName)
         }

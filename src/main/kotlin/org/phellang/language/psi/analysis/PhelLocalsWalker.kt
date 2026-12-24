@@ -243,6 +243,6 @@ internal class PhelLocalsWalker private constructor() {
 
         /** Every symbol in [form] that introduces or reads a local, with that local. */
         fun localsIn(form: PhelForm): Map<PsiElement, PhelLocal> =
-            PhelLocalsWalker().apply { visit(form, scope = null) }.locals
+            PhelLocalsWalker().apply { visit(form, scope = null) }.locals.ifEmpty { emptyMap() }
     }
 }

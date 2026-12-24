@@ -13,24 +13,23 @@ object PhelCommentAnalyzer {
 
     private const val ANON_FN_MARKER = "#("
 
-    private val HAS_FORM_COMMENT_KEY: Key<CachedValue<Boolean>> = Key.create("phel.hasFormComment")
+    private val MARKERS_KEY: Key<CachedValue<Markers>> = Key.create("phel.markers")
 
-    private val HAS_ANON_FN_KEY: Key<CachedValue<Boolean>> = Key.create("phel.hasAnonFn")
+    /** Most files have neither, which spares every element the walk through its ancestors. */
+    private class Markers(text: String) {
+        val hasFormComment = FORM_COMMENT_MARKER in text
+        val hasAnonFunction = ANON_FN_MARKER in text
+    }
 
     fun isCommentedOutByFormComment(element: PsiElement): Boolean {
-        // Skips the ancestor walk, which runs for every element, in a file without the marker.
-        if (!fileHasFormComment(element.containingFile)) return false
+        if (!markersIn(element.containingFile).hasFormComment) return false
 
         return PhelPsiUtils.isDiscardedByFormComment(element)
     }
 
-    private fun fileHasFormComment(file: PsiFile): Boolean {
-        return cachedPerPsi(file, HAS_FORM_COMMENT_KEY) { file.text.contains(FORM_COMMENT_MARKER) }
-    }
-
     fun isInsideAnonFunction(element: PsiElement): Boolean {
         val file = element.containingFile
-        if (file != null && !fileHasAnonFunction(file)) return false
+        if (file != null && !markersIn(file).hasAnonFunction) return false
 
         var current = element.parent
         while (current != null) {
@@ -42,7 +41,5 @@ object PhelCommentAnalyzer {
         return false
     }
 
-    private fun fileHasAnonFunction(file: PsiFile): Boolean {
-        return cachedPerPsi(file, HAS_ANON_FN_KEY) { file.text.contains(ANON_FN_MARKER) }
-    }
+    private fun markersIn(file: PsiFile): Markers = cachedPerPsi(file, MARKERS_KEY) { Markers(file.text) }
 }
