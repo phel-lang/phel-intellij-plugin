@@ -2,22 +2,23 @@ package org.phellang.language.psi.impl
 
 import com.intellij.lang.ASTNode
 import com.intellij.navigation.ItemPresentation
-import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
-import com.intellij.psi.util.CachedValue
 import com.intellij.util.IncorrectOperationException
 import org.jetbrains.annotations.NonNls
 import org.phellang.language.psi.PhelPsiFactory
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.navigation.PhelItemPresentation
 import org.phellang.language.psi.references.PhelReference
 import org.phellang.language.psi.utils.PhelPsiUtils
-import org.phellang.language.psi.utils.cachedPerPsi
 
 /** Base class of the generated `PhelSymbolImpl`: the name of a symbol, its reference, and how a rename changes it. */
 abstract class PhelNamedElementImpl(node: ASTNode) : PhelSFormImpl(node), PhelSymbol {
+
+    /** `ResolveCache` finds a result only with the instance that it was asked with, and does not keep that alive. */
+    @Volatile
+    private var keptReference: PhelReference? = null
+
     override fun getName(): String = PhelPsiUtils.getName(this)
 
     @Throws(IncorrectOperationException::class)
@@ -30,19 +31,14 @@ abstract class PhelNamedElementImpl(node: ASTNode) : PhelSFormImpl(node), PhelSy
 
     override fun getNameIdentifier(): PsiElement = this
 
-    /**
-     * The same instance until the file changes: `ResolveCache` keys on the reference, so a new one each time would
-     * never hit.
-     */
-    override fun getReference(): PsiReference = cachedPerPsi(this, REFERENCE_KEY) {
-        PhelReference(this, findUsages = PhelSymbolAnalyzer.isDefinition(this))
+    override fun getReference(): PsiReference = keptReference ?: PhelReference(this).also { keptReference = it }
+
+    override fun subtreeChanged() {
+        keptReference = null
+        super.subtreeChanged()
     }
 
     override fun getTextOffset(): Int = PhelPsiUtils.getNameTextOffset(this)
 
     override fun getPresentation(): ItemPresentation = PhelItemPresentation(this)
-
-    private companion object {
-        val REFERENCE_KEY = Key.create<CachedValue<PhelReference>>("phel.symbol.reference")
-    }
 }

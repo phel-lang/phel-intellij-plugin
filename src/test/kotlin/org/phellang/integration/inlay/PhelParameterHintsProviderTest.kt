@@ -72,6 +72,20 @@ class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
         for (call in calls) assertEquals(call, shown(call, "(defn greet [name greeting] 1)"))
     }
 
+    fun testALocalHidesAFunctionOnlyWhereItIsBound() {
+        assertEquals(
+            "[(greet name:1) (let [greet inc] (greet 1)) (greet name:1)]",
+            shown("[(greet 1) (let [greet inc] (greet 1)) (greet 1)]", "(defn greet [name] 1)"),
+        )
+    }
+
+    fun testAnOwnFunctionHidesTheOneOfPhelOnlyFromItsDefinitionOn() {
+        assertEquals(
+            "[(count coll:1) (defn count [mine] (count mine:2)) (count mine:3)]",
+            shown("[(count 1) (defn count [mine] (count 2)) (count 3)]"),
+        )
+    }
+
     private class RecordingSink : InlayTreeSink {
         val hints = mutableMapOf<Int, String>()
 

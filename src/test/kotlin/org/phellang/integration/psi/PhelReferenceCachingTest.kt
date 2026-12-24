@@ -42,16 +42,59 @@ class PhelReferenceCachingTest : PhelIntegrationTestCase() {
 
         assertNotNull("precondition: resolves before the edit", symbolNamed(file, "helper").reference?.resolve())
 
-        val documentManager = PsiDocumentManager.getInstance(project)
-        WriteCommandAction.runWriteCommandAction(project) {
-            val document = documentManager.getDocument(file)!!
-            document.setText(document.text.replace("(defn helper [x] x)", "(defn renamed [x] x)"))
-            documentManager.commitDocument(document)
-        }
+        replace(file, "(defn helper [x] x)", "(defn renamed [x] x)")
 
         assertNull(
             "the definition is gone, so the cached target must have gone with it",
             symbolNamed(file, "helper").reference?.resolve(),
         )
+    }
+
+    fun testAnEditOfAnotherFormKeepsTheReference() {
+        val file = myFixture.configureByText(
+            "elsewhere.phel", "(ns app.elsewhere)\n(defn helper [x] x)\n(defn caller [] (helper 1))\n"
+        ) as PhelFile
+        val usage = symbolNamed(file, "helper")
+        val reference = usage.reference
+
+        replace(file, "[x] x", "[x] (inc x)")
+
+        assertSame(usage, symbolNamed(file, "helper"))
+        assertSame(reference, usage.reference)
+    }
+
+    /** The symbol stays the same element, only the word before it changes. */
+    fun testADefinitionThatTurnsIntoAUseLeadsToTheDefinition() {
+        val file = myFixture.configureByText(
+            "turns.phel", "(ns app.turns)\n(def total 1)\n(println total)\n(def- total 2)\n"
+        ) as PhelFile
+        val symbol = symbolNamed(file, "total")
+        assertNull("a definition with several usages lets the user choose", symbol.reference?.resolve())
+
+        replace(file, "def- total", "inc total")
+
+        assertSame(symbol, symbolNamed(file, "total"))
+        val definition = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).first { it.text == "total" }
+        assertSame(definition, symbol.reference?.resolve())
+    }
+
+    fun testTheRangeFollowsTheTextOfTheSymbol() {
+        val file = myFixture.configureByText("range.phel", "(ns app.range)\n(str/join \",\" [1])\n") as PhelFile
+        val symbol = symbolNamed(file, "str/join")
+        assertEquals("join", symbol.reference?.canonicalText)
+
+        replace(file, "str/", "strings/")
+
+        assertSame(symbol, symbolNamed(file, "strings/join"))
+        assertEquals("join", symbol.reference?.canonicalText)
+    }
+
+    private fun replace(file: PhelFile, old: String, new: String) {
+        val documents = PsiDocumentManager.getInstance(project)
+        val document = documents.getDocument(file)!!
+        val start = document.text.indexOf(old)
+
+        WriteCommandAction.runWriteCommandAction(project) { document.replaceString(start, start + old.length, new) }
+        documents.commitDocument(document)
     }
 }
