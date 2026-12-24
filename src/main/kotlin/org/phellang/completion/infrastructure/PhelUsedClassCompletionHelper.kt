@@ -6,7 +6,9 @@ import com.intellij.codeInsight.lookup.LookupElementBuilder
 import org.phellang.language.infrastructure.PhelIcons
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.references.MemberKind
 import org.phellang.language.psi.references.PhpClassResolver
+import org.phellang.language.psi.references.PhpMemberInfo
 import org.phellang.registry.PhelCompletionPriority
 
 /**
@@ -41,7 +43,7 @@ object PhelUsedClassCompletionHelper {
 
     private fun memberLookup(
         className: String,
-        member: PhpClassResolver.PhpMemberInfo,
+        member: PhpMemberInfo,
     ) = PrioritizedLookupElement.withPriority(
         LookupElementBuilder.create("$className/${member.name}")
             .withIcon(PhelIcons.FILE)
@@ -51,14 +53,14 @@ object PhelUsedClassCompletionHelper {
         PhelCompletionPriority.PHP_INTEROP.value + 0.1,
     )
 
-    private fun memberTypeText(member: PhpClassResolver.PhpMemberInfo): String = when (member.kind) {
-        PhpClassResolver.MemberKind.METHOD -> if (member.isStatic) "static method" else "method"
-        PhpClassResolver.MemberKind.CONSTANT -> "constant"
-        PhpClassResolver.MemberKind.FIELD -> if (member.isStatic) "static field" else "field"
+    private fun memberTypeText(member: PhpMemberInfo): String = when (member.kind) {
+        MemberKind.METHOD -> if (member.isStatic) "static method" else "method"
+        MemberKind.CONSTANT -> "constant"
+        MemberKind.FIELD -> if (member.isStatic) "static field" else "field"
     }
 
-    private fun memberTailText(member: PhpClassResolver.PhpMemberInfo): String = when (member.kind) {
-        PhpClassResolver.MemberKind.METHOD -> " — ${member.signature}"
+    private fun memberTailText(member: PhpMemberInfo): String = when (member.kind) {
+        MemberKind.METHOD -> " — ${member.signature}"
         else -> ""
     }
 

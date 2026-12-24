@@ -2,6 +2,8 @@ package org.phellang.completion.infrastructure
 
 import com.intellij.codeInsight.completion.CompletionResultSet
 import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.files.PhelFile
@@ -35,7 +37,7 @@ object PhelProjectCompletionHelper {
         val handled = mutableSetOf<String>()
 
         for (import in PhelNamespaceUtils.extractImports(file)) {
-            val namespace = PhelNamespaceUtils.normalizeNamespace(import.fullNamespace)
+            val namespace = PhelNamespaceNames.normalizeNamespace(import.fullNamespace)
             // A namespace required twice is offered once.
             if (!handled.add(namespace)) continue
             // The registry offers it, under this alias too.
@@ -63,7 +65,7 @@ object PhelProjectCompletionHelper {
     ) {
         val byNamespace = index.getAllSymbols()
             .filterNot(current::owns)
-            .groupBy { PhelNamespaceUtils.normalizeNamespace(it.namespace) }
+            .groupBy { PhelNamespaceNames.normalizeNamespace(it.namespace) }
 
         for ((namespace, symbols) in byNamespace) {
             // A stdlib namespace's functions come from the registry, documented and spelled the way it
@@ -88,10 +90,10 @@ object PhelProjectCompletionHelper {
      * The compiler keeps the last alias of a name, so a later require can take either one over.
      */
     private fun requiredQualifier(file: PhelFile, namespace: String): String {
-        val shortName = PhelProjectNamespaceFinder.extractShortNamespace(namespace)
+        val shortName = PhelNamespaceNames.extractShortNamespace(namespace)
 
         return PhelNamespaceUtils.extractImports(file)
-            .filter { PhelNamespaceUtils.normalizeNamespace(it.fullNamespace) == namespace }
+            .filter { PhelNamespaceNames.normalizeNamespace(it.fullNamespace) == namespace }
             .map { it.alias ?: shortName }
             .firstOrNull { namedBy(file, it) == namespace }
             ?: namespace
@@ -104,7 +106,7 @@ object PhelProjectCompletionHelper {
      * (`app-util` for `app.util`), or is not offered when even that is taken.
      */
     private fun unrequiredQualifier(file: PhelFile, namespace: String): String? {
-        val shortName = PhelProjectNamespaceFinder.extractShortNamespace(namespace)
+        val shortName = PhelNamespaceNames.extractShortNamespace(namespace)
         if (namedBy(file, shortName) == null) return shortName
 
         return namespace.replace('.', '-').takeIf { namedBy(file, it) == null }
@@ -112,7 +114,7 @@ object PhelProjectCompletionHelper {
 
     /** The namespace, normalized, that [qualifier] names through the file's requires. */
     private fun namedBy(file: PhelFile, qualifier: String): String? =
-        PhelNamespaceUtils.importedNamespaceFor(file, qualifier)?.let(PhelNamespaceUtils::normalizeNamespace)
+        PhelNamespaceUtils.importedNamespaceFor(file, qualifier)?.let(PhelNamespaceNames::normalizeNamespace)
 
     private fun addCompletion(result: CompletionResultSet, symbol: PhelProjectSymbol, displayName: String) {
         PhelCompletionUtils.addRankedCompletionWithNamespace(
@@ -129,8 +131,8 @@ object PhelProjectCompletionHelper {
     private class CurrentFile(file: PhelFile) {
         val path: String? = file.virtualFile?.path
 
-        val namespace: String? = PhelNamespaceUtils.fileNamespace(file)
-            ?.let(PhelNamespaceUtils::normalizeNamespace)
+        val namespace: String? = PhelNamespaceForm.fileNamespace(file)
+            ?.let(PhelNamespaceNames::normalizeNamespace)
 
         fun owns(symbol: PhelProjectSymbol): Boolean = symbol.file.path == path
     }

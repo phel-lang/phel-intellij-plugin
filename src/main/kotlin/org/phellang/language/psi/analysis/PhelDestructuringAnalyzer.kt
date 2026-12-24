@@ -1,12 +1,10 @@
 package org.phellang.language.psi.analysis
 
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelMap
-import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -51,13 +49,6 @@ internal object PhelDestructuringAnalyzer {
 
     /** One `key value` pair of a map pattern that is not a `:keys`/`:strs`/`:syms`/`:as`/`:or` directive. */
     data class MapPair(val left: PhelForm, val right: PhelForm, val order: PairOrder)
-
-    /** A vector that introduces names, and whether it pairs them with values. */
-    data class BindingVector(val vector: PhelVec, val isLetLike: Boolean) {
-        /** The symbols the vector binds, in source order. */
-        val boundSymbols: List<PhelSymbol>
-            get() = if (isLetLike) letBoundSymbols(vector) else parameterSymbols(vector)
-    }
 
     private val DIRECTIVES_TAKING_SYMBOLS = setOf("keys", "strs", "syms")
     private const val AS_DIRECTIVE = "as"
@@ -120,48 +111,10 @@ internal object PhelDestructuringAnalyzer {
         }
     }
 
-    /**
-     * The innermost vector enclosing [element] that introduces names, or null when [element] is not
-     * inside one.
-     *
-     * A nested pattern is itself a vector, so the *nearest* `PhelVec` is the wrong one to ask: for
-     * `x` in `(fn [[x y]] …)` it is `[x y]`, which declares nothing on its own. The walk climbs
-     * until it reaches a vector that is a let-like form's binding vector or a function's parameter
-     * vector, passing through ordinary body vectors on the way.
-     */
-    fun enclosingBindingVector(element: PsiElement): BindingVector? {
-        var vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java)
-
-        while (vector != null) {
-            classifyVector(vector)?.let { return it }
-            vector = PsiTreeUtil.getParentOfType(vector, PhelVec::class.java)
-        }
-
-        return null
-    }
-
-    /** True when [symbol] is one of the names [vector] introduces — a declaration, not a read. */
-    fun declares(vector: BindingVector, symbol: PhelSymbol): Boolean = vector.boundSymbols.any { it === symbol }
-
     /** True when [form] can be bound to: a symbol, a vector or a map, per `Deconstructor::createDeconstructorForBinding`. */
     fun isBindingForm(form: PsiElement): Boolean {
         val node = patternNode(form)
         return node is PhelVec || node is PhelMap || symbolOf(node) != null
-    }
-
-    private fun classifyVector(vector: PhelVec): BindingVector? {
-        val call = PhelFormWalker.enclosingCalls(vector).firstOrNull() ?: return null
-        val forms = PhelPsiUtils.activeForms(call)
-        val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text
-
-        if (head in PhelSpecialForms.LET_LIKE && PhelFormWalker.isSameOrWrapperOf(forms.getOrNull(1), vector)) {
-            return BindingVector(vector, isLetLike = true)
-        }
-        if (PhelParameterAnalyzer.isParameterVector(vector)) {
-            return BindingVector(vector, isLetLike = false)
-        }
-
-        return null
     }
 
     private fun collect(pattern: PsiElement, into: MutableList<PsiElement>) {

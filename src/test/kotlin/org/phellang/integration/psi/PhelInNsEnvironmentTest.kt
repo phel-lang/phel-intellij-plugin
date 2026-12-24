@@ -8,6 +8,7 @@ import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelNamespaceValidator
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelUnusedImportFinder
@@ -50,7 +51,7 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
         PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!
 
     private fun namespaceOf(target: PsiElement?): String? =
-        (target?.containingFile as? PhelFile)?.let(PhelNamespaceUtils::extractNamespaceFromFile)
+        (target?.containingFile as? PhelFile)?.let(PhelNamespaceForm::extractNamespaceFromFile)
 
     private fun requireSymbol(namespace: String): PhelSymbol =
         PsiTreeUtil.findChildrenOfType(nsFile, PhelSymbol::class.java).first { it.text == namespace }

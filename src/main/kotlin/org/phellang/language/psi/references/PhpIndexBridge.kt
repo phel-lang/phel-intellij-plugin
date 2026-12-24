@@ -5,8 +5,6 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
-import org.phellang.language.psi.references.PhpClassResolver.MemberKind
-import org.phellang.language.psi.references.PhpClassResolver.PhpMemberInfo
 import java.lang.reflect.InvocationTargetException
 
 /**

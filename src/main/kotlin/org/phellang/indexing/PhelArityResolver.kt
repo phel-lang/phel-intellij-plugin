@@ -5,7 +5,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.scanner.PhelSignatureBuilder
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelStandardLibraryFunctions
@@ -92,7 +92,7 @@ object PhelArityResolver {
 
     /** The definitions of [name] in the other files of [file]'s namespace. */
     private fun namespaceDefinitions(head: PhelSymbol, file: PhelFile, name: String): List<PsiElement> {
-        val namespace = PhelNamespaceFiles.declaredNamespace(file) ?: return emptyList()
+        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
         return PhelDefinitionSearcher.findInNamespace(head, namespace, name, publicOnly = false)
     }
 

@@ -4,11 +4,11 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelLiteral
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelReaderMacro
-import org.phellang.language.psi.PhelRegisteredTags
 import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
+import org.phellang.language.psi.analysis.PhelRegisteredTags
 import java.time.DateTimeException
 import java.time.LocalDate
 

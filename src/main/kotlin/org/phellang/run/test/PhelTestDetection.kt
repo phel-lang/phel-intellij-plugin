@@ -3,6 +3,7 @@ package org.phellang.run.test
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -19,7 +20,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 object PhelTestDetection {
 
     fun isTestFile(file: PhelFile): Boolean {
-        val declaration = PhelNamespaceUtils.findNamespaceDeclaration(file) ?: return false
+        val declaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return false
         return PhelNamespaceUtils.isNamespaceRequired(declaration, TEST_NAMESPACE)
     }
 

@@ -18,6 +18,7 @@ import org.phellang.completion.infrastructure.PhelTypeTagCompletionHelper
 import org.phellang.completion.infrastructure.PhelUsedClassCompletionHelper
 import org.phellang.core.utils.PhelErrorHandler
 import org.phellang.language.infrastructure.PhelIcons
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelSymbol
@@ -138,7 +139,7 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
             .mapNotNull { import ->
                 val alias = import.alias ?: return@mapNotNull null
                 PhelProjectNamespaceFinder.registryNamespaceOf(import.fullNamespace)
-                    ?.takeUnless(PhelNamespaceUtils::isCoreNamespace)
+                    ?.takeUnless(PhelNamespaceNames::isCoreNamespace)
                     ?.let { alias to it }
             }
             .toMap()

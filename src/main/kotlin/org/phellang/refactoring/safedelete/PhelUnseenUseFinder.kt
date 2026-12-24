@@ -7,7 +7,7 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
-import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
@@ -44,7 +44,7 @@ internal object PhelUnseenUseFinder {
             .filter { it !== definition }
             .filterNot { PhelSymbolAnalyzer.isDefinition(it) || isInsideDeleted(it) }
             // `php/name` is PHP interop, never a Phel definition.
-            .filterNot { PhelPsiUtils.getQualifier(it) == PhelNamespaceUtils.PHP_INTEROP_QUALIFIER }
+            .filterNot { PhelPsiUtils.getQualifier(it) == PhelNamespaceNames.PHP_INTEROP_QUALIFIER }
             .filter(::resolvesToNothing)
             .toList()
     }

@@ -8,40 +8,6 @@ import org.phellang.language.psi.PhelProjectNamespaceFinder
 class PhelProjectNamespaceFinderTest {
 
     @Nested
-    inner class ExtractShortNamespace {
-
-        @Test
-        fun `extracts short name from full namespace`() {
-            assertEquals("utils", PhelProjectNamespaceFinder.extractShortNamespace("phel-project\\utils"))
-            assertEquals("math", PhelProjectNamespaceFinder.extractShortNamespace("phel-project\\math"))
-            assertEquals("core", PhelProjectNamespaceFinder.extractShortNamespace("phel.core"))
-        }
-
-        @Test
-        fun `handles nested namespaces`() {
-            assertEquals("helpers", PhelProjectNamespaceFinder.extractShortNamespace("my-app\\lib\\helpers"))
-            assertEquals("deep", PhelProjectNamespaceFinder.extractShortNamespace("a\\b\\c\\deep"))
-        }
-
-        @Test
-        fun `returns same string if no separator`() {
-            assertEquals("utils", PhelProjectNamespaceFinder.extractShortNamespace("utils"))
-            assertEquals("core", PhelProjectNamespaceFinder.extractShortNamespace("core"))
-        }
-
-        @Test
-        fun `handles empty string`() {
-            assertEquals("", PhelProjectNamespaceFinder.extractShortNamespace(""))
-        }
-
-        @Test
-        fun `handles a separator at either end`() {
-            assertEquals("", PhelProjectNamespaceFinder.extractShortNamespace("phel\\"))
-            assertEquals("test", PhelProjectNamespaceFinder.extractShortNamespace("\\test"))
-        }
-    }
-
-    @Nested
     inner class RegistryNamespaceOf {
 
         @Test

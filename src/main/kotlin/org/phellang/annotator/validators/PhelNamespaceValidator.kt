@@ -4,9 +4,10 @@ import com.intellij.openapi.project.Project
 import org.phellang.annotator.quickfixes.PhelImportNamespaceQuickFix
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
-import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -23,7 +24,7 @@ object PhelNamespaceValidator {
         if (!text.contains("/")) return emptyList()
 
         val qualifier = PhelPsiUtils.getQualifier(symbol) ?: return emptyList()
-        if (PhelNamespaceUtils.isNeverRequired(qualifier)) return emptyList()
+        if (PhelNamespaceNames.isNeverRequired(qualifier)) return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
         if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
@@ -47,8 +48,8 @@ object PhelNamespaceValidator {
      * when they are named. Of the Clojure names for those only the ones that stand for core work like that.
      */
     private fun needsNoRequire(file: PhelFile, qualifier: String): Boolean {
-        if (!PhelNamespaceUtils.looksLikeNamespace(qualifier)) return false
-        if (PhelNamespaceUtils.fileNamespace(file)?.let { sameNamespace(it, qualifier) } == true) return true
+        if (!PhelNamespaceNames.looksLikeNamespace(qualifier)) return false
+        if (PhelNamespaceForm.fileNamespace(file)?.let { sameNamespace(it, qualifier) } == true) return true
 
         val namespace = PhelProjectNamespaceFinder.standardLibraryNamespaceOf(qualifier) ?: return false
         return namespace == CORE_NAMESPACE || sameNamespace(namespace, qualifier)
@@ -74,7 +75,7 @@ object PhelNamespaceValidator {
     private fun reportNotImported(symbol: PhelSymbol, qualifier: String): List<PhelValidationProblem> {
         val importable = PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(qualifier)
             ?: PhelNamespaceFiles.findByShortName(symbol.project, qualifier)
-            ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }?.let(PhelNamespaceUtils::normalizeNamespace)
+            ?: qualifier.takeIf { isFullNamespace(symbol.project, it) }?.let(PhelNamespaceNames::normalizeNamespace)
             ?: return listOf(PhelValidationProblem("Namespace '$qualifier' does not exist"))
 
         return listOf(
@@ -88,7 +89,7 @@ object PhelNamespaceValidator {
     private enum class ImportStatus { VALID, IMPORTED_BUT_NOT_EXISTS, NOT_IMPORTED }
 
     private fun importStatus(file: PhelFile, qualifier: String): ImportStatus {
-        val imports = PhelRequireClauseAnalyzer.imports(file)
+        val imports = PhelNamespaceUtils.extractImports(file)
 
         // An `:as` alias takes priority; otherwise match the import's short namespace, or its full name:
         // a qualifier that is no alias names the namespace itself (`SymbolResolver::resolveWithAlias`).
@@ -105,9 +106,9 @@ object PhelNamespaceValidator {
     }
 
     private fun sameNamespace(namespace: String, qualifier: String): Boolean =
-        PhelNamespaceUtils.normalizeNamespace(namespace) == PhelNamespaceUtils.normalizeNamespace(qualifier)
+        PhelNamespaceNames.normalizeNamespace(namespace) == PhelNamespaceNames.normalizeNamespace(qualifier)
 
     /** `app.util/helper` with no require: the full name of a namespace that exists, so it can be required. */
     private fun isFullNamespace(project: Project, qualifier: String): Boolean =
-        PhelNamespaceUtils.looksLikeNamespace(qualifier) && PhelNamespaceFiles.namespaceExists(project, qualifier)
+        PhelNamespaceNames.looksLikeNamespace(qualifier) && PhelNamespaceFiles.namespaceExists(project, qualifier)
 }

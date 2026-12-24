@@ -5,8 +5,7 @@ import org.phellang.annotator.quickfixes.PhelFixImportQuickFix
 import org.phellang.annotator.quickfixes.PhelRemoveImportQuickFix
 import org.phellang.language.psi.PhelImportAnalysis
 import org.phellang.language.psi.PhelNamespaceFiles
-import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
@@ -48,7 +47,7 @@ object PhelImportValidator {
     ): PhelValidationProblem? {
         if (PhelNamespaceFiles.namespaceExists(project, fullNamespace)) return null
 
-        val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(fullNamespace)
+        val shortNamespace = PhelNamespaceNames.extractShortNamespace(fullNamespace)
         val suggestion = PhelNamespaceFiles.findByShortName(project, shortNamespace)
 
         return if (suggestion != null && suggestion != fullNamespace) {
@@ -61,5 +60,5 @@ object PhelImportValidator {
         }
     }
 
-    private fun looksLikeNamespace(text: String): Boolean = PhelNamespaceUtils.looksLikeNamespace(text)
+    private fun looksLikeNamespace(text: String): Boolean = PhelNamespaceNames.looksLikeNamespace(text)
 }

@@ -18,6 +18,7 @@ import org.phellang.inspection.quickfixes.PhelReplaceTypeTagQuickFix
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelPhpNames
 import org.phellang.language.psi.PhelSpecialForms
@@ -165,7 +166,7 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 for (form in if (head == DECLARE) forms.drop(1) else listOfNotNull(forms.getOrNull(1))) {
                     val symbol = PhelPsiUtils.asSymbol(form) ?: continue
                     val namespace = PhelPsiUtils.getQualifier(symbol)?.takeUnless { symbol.text.endsWith("/") } ?: continue
-                    if (namespace == PhelNamespaceUtils.fileNamespace(symbol.containingFile as PhelFile)) continue
+                    if (namespace == PhelNamespaceForm.fileNamespace(symbol.containingFile as PhelFile)) continue
 
                     report(symbol, "PHEL007", "Cannot define '${symbol.text}' outside the current namespace")
                 }

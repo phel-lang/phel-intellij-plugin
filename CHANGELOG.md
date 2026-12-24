@@ -116,6 +116,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
   Phel does not know.
 - Hover on a definition says what it is, such as "Record Definition", for every form that defines a name. Many of them
   showed only "Definition".
+- Accepting the division function `/` in completion no longer adds a broken `(:require phel.)`.
+- An `ns` form that Phel does not run is no longer taken for the file's own: a discarded `#_(ns old.name)`, a quoted
+  one, or one inside another form, such as the `` `(ns ~name) `` of a macro. The requires of the real `ns` form were
+  missed, so a correct `s/join` was reported.
 
 ## [1.8.0] - 2026-12-23
 

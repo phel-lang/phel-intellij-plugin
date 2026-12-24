@@ -8,6 +8,7 @@ import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.util.IncorrectOperationException
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -155,7 +156,7 @@ class PhelReference(
         }
 
         val file = myElement.containingFile as? PhelFile ?: return emptyList()
-        val namespace = PhelNamespaceFiles.declaredNamespace(file) ?: return emptyList()
+        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
         return PhelDefinitionSearcher.findInNamespace(myElement, namespace, name, publicOnly = false)
     }
 

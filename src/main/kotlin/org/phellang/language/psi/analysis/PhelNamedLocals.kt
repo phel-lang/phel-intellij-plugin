@@ -23,7 +23,7 @@ internal object PhelNamedLocals {
 
     /** The names [call] introduces for what is inside it. */
     fun of(call: PsiElement): List<PhelSymbol> = when (PhelFormWalker.headText(call)) {
-        "fn" -> listOfNotNull((call as? PhelList)?.let(PhelParameterAnalyzer::selfNameOf))
+        "fn" -> listOfNotNull((call as? PhelList)?.let(::selfNameOf))
         LETFN -> letfnFunctions(call).mapNotNull { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).firstOrNull()) }
         THREAD_AS -> listOfNotNull(symbolAt(call, if (PhelThreadedSteps.isCompletedInFront(call)) 1 else 2))
         "catch" -> listOfNotNull(symbolAt(call, 2))
@@ -34,6 +34,14 @@ internal object PhelNamedLocals {
     fun visibleFrom(element: PsiElement, call: PsiElement): List<PhelSymbol> =
         if (PhelFormWalker.headText(call) != THREAD_AS) of(call)
         else of(call).filter { it.textRange.startOffset <= element.textRange.startOffset }
+
+    /** The `self` of `(fn self [x] …)`, the name the function has in its own body, or null for an anonymous one. */
+    fun selfNameOf(functionList: PhelList): PhelSymbol? {
+        val forms = PhelPsiUtils.activeForms(functionList)
+        if (forms.firstOrNull()?.let(PhelFormWalker::symbolTextOf) != "fn") return null
+
+        return PhelPsiUtils.asSymbol(forms.getOrNull(1))
+    }
 
     /** True when [symbol] is such a name where it is introduced, not where it is read. */
     fun isIntroducedAt(symbol: PhelSymbol): Boolean =

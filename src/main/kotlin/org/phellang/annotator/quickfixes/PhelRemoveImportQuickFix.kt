@@ -11,7 +11,7 @@ import com.intellij.psi.SmartPointerManager
 import com.intellij.psi.SmartPsiElementPointer
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.utils.PhelImportRemoval
+import org.phellang.language.psi.analysis.PhelImportRemoval
 
 class PhelRemoveImportQuickFix(
     symbolToRemove: PhelSymbol, private val actionText: String

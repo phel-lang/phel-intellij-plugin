@@ -7,6 +7,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.analysis.PhelFormWalker
@@ -83,7 +84,7 @@ internal object PhelUsageFinder {
      */
     private fun findAcrossProject(symbol: PhelSymbol, symbolName: String): List<PsiElement> {
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
-        val namespace = PhelNamespaceFiles.declaredNamespace(file) ?: return emptyList()
+        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
         val project = symbol.project
 
         return (PhelNamespaceFiles.filesOf(project, namespace) + PhelNamespaceFiles.importersOf(project, namespace))

@@ -9,7 +9,8 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -57,7 +58,7 @@ object PhelTestLocator : SMTestLocator {
     }
 
     private fun findTestFile(project: Project, scope: GlobalSearchScope, namespace: String): PhelFile? {
-        val wanted = PhelNamespaceUtils.normalizeNamespace(namespace)
+        val wanted = PhelNamespaceNames.normalizeNamespace(namespace)
         val psiManager = PsiManager.getInstance(project)
 
         return FilenameIndex.getAllFilesByExt(project, PHEL_EXTENSION, scope)
@@ -68,7 +69,7 @@ object PhelTestLocator : SMTestLocator {
     }
 
     private fun declaredNamespaceOf(file: PhelFile): String? =
-        PhelNamespaceUtils.extractNamespaceFromFile(file)?.let(PhelNamespaceUtils::normalizeNamespace)
+        PhelNamespaceForm.extractNamespaceFromFile(file)?.let(PhelNamespaceNames::normalizeNamespace)
 
     /**
      * The name symbol rather than the whole form, so navigation lands on the test's name the way

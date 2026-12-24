@@ -4,7 +4,7 @@ import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.openapi.project.Project
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.utils.PhelImportRemoval
+import org.phellang.language.psi.analysis.PhelImportRemoval
 
 class PhelRemoveUnusedImportQuickFix : LocalQuickFix {
 

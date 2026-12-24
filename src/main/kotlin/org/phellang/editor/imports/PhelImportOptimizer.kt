@@ -3,12 +3,12 @@ package org.phellang.editor.imports
 import com.intellij.lang.ImportOptimizer
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SmartPointerManager
-import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.analysis.PhelImportRemoval
 import org.phellang.language.psi.analysis.PhelUnusedImportFinder
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.language.psi.utils.PhelImportRemoval
 
 /**
  * Removes every unused `(:require …)` from a file on Optimize Imports.
@@ -47,9 +47,9 @@ class PhelImportOptimizer : ImportOptimizer {
      */
     private fun unusedImportsIn(file: PsiFile): List<PhelSymbol> {
         val phelFile = file as? PhelFile ?: return emptyList()
-        val declaration = PhelNamespaceUtils.findNamespaceDeclaration(phelFile) ?: return emptyList()
+        val declaration = PhelNamespaceForm.findNamespaceDeclaration(phelFile) ?: return emptyList()
 
-        return PhelNamespaceUtils.findRequireForms(declaration)
+        return PhelNamespaceForm.findRequireForms(declaration)
             .flatMap(PhelRequireClauseAnalyzer::specsIn)
             .map { it.namespaceSymbol }
             .filter(PhelUnusedImportFinder::isUnusedImport)

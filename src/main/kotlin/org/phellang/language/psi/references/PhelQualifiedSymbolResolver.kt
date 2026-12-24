@@ -2,6 +2,7 @@ package org.phellang.language.psi.references
 
 import com.intellij.psi.PsiElement
 import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
@@ -34,7 +35,7 @@ internal object PhelQualifiedSymbolResolver {
         PhelNamespaceUtils.importedNamespaceFor(file, qualifier)?.let { return PhelNamespaceFiles.filesOf(project, it) }
 
         return (PhelNamespaceFiles.filesOf(project, qualifier) +
-                PhelNamespaceFiles.filesOf(project, PhelNamespaceUtils.toPhelNamespace(qualifier)) +
+                PhelNamespaceFiles.filesOf(project, PhelNamespaceNames.toPhelNamespace(qualifier)) +
                 PhelNamespaceFiles.filesWithShortNamespace(project, qualifier)).distinct()
     }
 }

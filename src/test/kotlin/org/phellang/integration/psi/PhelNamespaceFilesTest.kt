@@ -7,6 +7,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.testFramework.DumbModeTestUtils
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.files.PhelFile
 
 /**
@@ -38,20 +39,20 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
     }
 
     fun testAnNsFormDeclaresTheNamespace() {
-        assertEquals(ns("a"), PhelNamespaceFiles.declaredNamespace(phel("a", "(ns ${ns("a")})\n")))
+        assertEquals(ns("a"), PhelNamespaceForm.declaredNamespace(phel("a", "(ns ${ns("a")})\n")))
     }
 
     /** `phel.core` itself is split this way: `(in-ns phel.core)` at the top of each bucket file under `core/`. */
     fun testInNsDeclaresTheNamespaceWhenThereIsNoNsForm() {
-        assertEquals(ns("b"), PhelNamespaceFiles.declaredNamespace(phel("b", "(in-ns ${ns("b")})\n(defn x [] 1)\n")))
+        assertEquals(ns("b"), PhelNamespaceForm.declaredNamespace(phel("b", "(in-ns ${ns("b")})\n(defn x [] 1)\n")))
     }
 
     fun testAFileWithNeitherHasNoNamespace() {
-        assertNull(PhelNamespaceFiles.declaredNamespace(phel("none", "(defn x [] 1)\n")))
+        assertNull(PhelNamespaceForm.declaredNamespace(phel("none", "(defn x [] 1)\n")))
     }
 
     fun testABackslashNamespaceIsNormalized() {
-        assertEquals("$prefix.c", PhelNamespaceFiles.declaredNamespace(phel("c", "(ns $prefix\\c)\n")))
+        assertEquals("$prefix.c", PhelNamespaceForm.declaredNamespace(phel("c", "(ns $prefix\\c)\n")))
     }
 
     fun testEveryFileThatDeclaresANamespaceIsOneOfItsFiles() {
@@ -120,24 +121,24 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
     fun testADiscardedNsFormIsNotTheNamespace() {
         val file = phel("old", "#_(ns ${ns("old")})\n(ns ${ns("new")})\n")
 
-        assertEquals(ns("new"), PhelNamespaceFiles.declaredNamespace(file))
+        assertEquals(ns("new"), PhelNamespaceForm.declaredNamespace(file))
     }
 
     /** `(ns ~n)` in a macro template names whatever the macro is called with, not this file. */
     fun testAnNsFormInsideAMacroBodyIsNotTheNamespace() {
         val file = phel("macro", "(in-ns ${ns("macro")})\n(defmacro m [n] `(ns ~n))\n")
 
-        assertEquals(ns("macro"), PhelNamespaceFiles.declaredNamespace(file))
+        assertEquals(ns("macro"), PhelNamespaceForm.declaredNamespace(file))
     }
 
     /** Mid-typing: the name is missing, and the first symbol of the clause after it is no namespace. */
     fun testAnIncompleteNsFormHasNoNamespace() {
-        assertNull(PhelNamespaceFiles.declaredNamespace(phel("incomplete", "(ns (:require ${ns("x")}))\n")))
+        assertNull(PhelNamespaceForm.declaredNamespace(phel("incomplete", "(ns (:require ${ns("x")}))\n")))
     }
 
     /** `in-ns` also takes a string (`InNsSymbol.php`). */
     fun testAStringInNsDeclaresTheNamespace() {
-        assertEquals(ns("s"), PhelNamespaceFiles.declaredNamespace(phel("s", "(in-ns \"${ns("s")}\")\n")))
+        assertEquals(ns("s"), PhelNamespaceForm.declaredNamespace(phel("s", "(in-ns \"${ns("s")}\")\n")))
     }
 
     /** `schema/coercer.phel` declares `phel.schema.coercer`: it is no bucket of `phel.schema`. */

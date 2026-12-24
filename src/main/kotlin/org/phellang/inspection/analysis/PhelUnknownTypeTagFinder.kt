@@ -7,6 +7,7 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMetadata
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
@@ -78,7 +79,7 @@ internal object PhelUnknownTypeTagFinder {
     /** A struct, or anything else the namespace defines: the compiler takes the name for a type then. */
     private fun isDefined(name: String, symbol: PhelSymbol, file: PhelFile): Boolean {
         if (PhelDefinitionSearcher.findInCurrentFile(symbol, name).isNotEmpty()) return true
-        val namespace = PhelNamespaceUtils.fileNamespace(file) ?: return false
+        val namespace = PhelNamespaceForm.fileNamespace(file) ?: return false
 
         return PhelProjectSymbolIndex.getInstance(file.project).findInNamespace(namespace, name) != null
     }

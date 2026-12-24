@@ -10,6 +10,8 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.registry.PhelProjectSymbol
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
@@ -93,13 +95,13 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
         PhelNamespaceUtils.importedNamespaceFor(file, qualifier)?.let { return findInNamespace(it, name) }
         findInNamespace(qualifier, name)?.let { return it }
 
-        val ownNamespace = PhelNamespaceUtils.fileNamespace(file)?.let(::namespaceKey)
+        val ownNamespace = PhelNamespaceForm.fileNamespace(file)?.let(::namespaceKey)
         val byShortName = findByName(name).filter { it.shortNamespace == qualifier }
 
         return byShortName.find { namespaceKey(it.namespace) == ownNamespace } ?: byShortName.firstOrNull()
     }
 
-    private fun namespaceKey(namespace: String): String = PhelNamespaceUtils.normalizeNamespace(namespace)
+    private fun namespaceKey(namespace: String): String = PhelNamespaceNames.normalizeNamespace(namespace)
 
     /** Serializes the per-file remove-then-add so concurrent refreshers can't duplicate a file. */
     private val refreshLock = Any()

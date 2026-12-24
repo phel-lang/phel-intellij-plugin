@@ -11,19 +11,8 @@ object PhelProjectNamespaceFinder {
     private const val CLOJURE_SET = "clojure.set"
 
     val STANDARD_LIBRARY_NAMESPACES: Set<String> = Namespace.entries.map { it.registryName }
-        .filter { it != PhelNamespaceUtils.PHP_INTEROP_QUALIFIER }
+        .filter { it != PhelNamespaceNames.PHP_INTEROP_QUALIFIER }
         .mapTo(LinkedHashSet()) { STANDARD_LIBRARY_PREFIX + it }
-
-    /**
-     * Returns the trailing segment of a namespace regardless of whether the segments
-     * are split with the canonical `.` (Phel 0.35+) or the legacy `\`.
-     */
-    fun extractShortNamespace(fullNamespace: String): String {
-        val lastDot = fullNamespace.lastIndexOf('.')
-        val lastBackslash = fullNamespace.lastIndexOf('\\')
-        val cut = maxOf(lastDot, lastBackslash)
-        return if (cut < 0) fullNamespace else fullNamespace.substring(cut + 1)
-    }
 
     fun isStandardLibrary(fullNamespace: String): Boolean = standardLibraryNamespaceOf(fullNamespace) != null
 
@@ -37,7 +26,7 @@ object PhelProjectNamespaceFinder {
      * functions Phel keeps in core, is `phel.core`.
      */
     fun declaredNameOf(namespace: String): String {
-        val normalized = PhelNamespaceUtils.normalizeNamespace(namespace)
+        val normalized = PhelNamespaceNames.normalizeNamespace(namespace)
 
         return when {
             normalized == CLOJURE_SET -> STANDARD_LIBRARY_PREFIX + CORE

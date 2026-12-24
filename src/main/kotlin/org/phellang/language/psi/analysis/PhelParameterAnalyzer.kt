@@ -19,23 +19,6 @@ internal object PhelParameterAnalyzer {
 
     private val FUNCTION_PARAMS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.functionParameters")
 
-    /**
-     * True when [symbol] is declared in the parameter vector of a function-defining form, at any
-     * depth of destructuring — `x` in `(fn [x] …)`, `(fn [[x y]] …)` and `(fn [{x :x}] …)` alike.
-     *
-     * `&` is a marker rather than a name, so it is never *bound*; it still counts as being in the
-     * parameter vector unless [excludeSymbols] rules it out, which is how the variadic-marker
-     * highlighting finds it.
-     */
-    fun isFunctionParameter(symbol: PhelSymbol, excludeSymbols: Set<String>): Boolean {
-        val text = symbol.text ?: return false
-        if (text in excludeSymbols) return false
-
-        val bindingVector = PhelDestructuringAnalyzer.enclosingBindingVector(symbol) ?: return false
-        if (bindingVector.isLetLike) return false
-
-        return text == REST_MARKER || PhelDestructuringAnalyzer.declares(bindingVector, symbol)
-    }
 
     /** The parameter names visible to [symbol] from the functions around it, empty when outside one. */
     fun parametersInScopeOf(symbol: PhelSymbol): Set<String> =
@@ -54,7 +37,7 @@ internal object PhelParameterAnalyzer {
         val functionType = children.firstOrNull()?.let(PhelFormWalker::symbolTextOf) ?: return null
 
         return when (functionType) {
-            "fn" -> vectorAt(children, if (selfNameOf(functionList) == null) 1 else 2)
+            "fn" -> vectorAt(children, if (PhelNamedLocals.selfNameOf(functionList) == null) 1 else 2)
             in PhelSpecialForms.FUNCTION_DEFINING -> children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(::vectorIn)
             DEFMETHOD -> vectorAt(children, 3)
             ARE -> vectorAt(children, 1)
@@ -65,14 +48,6 @@ internal object PhelParameterAnalyzer {
     private fun vectorAt(forms: List<PhelForm>, index: Int): PhelVec? = forms.getOrNull(index)?.let(::vectorIn)
 
     private fun vectorIn(form: PsiElement): PhelVec? = PhelFormWalker.unwrapped(form) as? PhelVec
-
-    /** The `self` of `(fn self [x] …)`, the name the function has in its own body, or null for an anonymous one. */
-    fun selfNameOf(functionList: PhelList): PhelSymbol? {
-        val forms = PhelPsiUtils.activeForms(functionList)
-        if (forms.firstOrNull()?.let(PhelFormWalker::symbolTextOf) != "fn") return null
-
-        return PhelPsiUtils.asSymbol(forms.getOrNull(1))
-    }
 
     /**
      * A docstring or a metadata map may sit between the name and the parameter vector; nothing else
@@ -124,7 +99,6 @@ internal object PhelParameterAnalyzer {
     private fun namesIn(paramVec: PhelVec): List<String> =
         PhelDestructuringAnalyzer.parameterNames(paramVec).filter { it.isNotEmpty() }
 
-    private const val REST_MARKER = "&"
     private const val DEFMETHOD = "defmethod"
     private const val ARE = "are"
 

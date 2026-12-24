@@ -13,7 +13,7 @@ internal class PhelReferClojureFilter private constructor(private val only: Set<
     companion object {
         fun of(nsDeclaration: PhelList?): PhelReferClojureFilter {
             // The compiler keeps the last clause.
-            val clause = nsDeclaration?.let(PhelNamespaceUtils::findReferClojureForms)?.lastOrNull()
+            val clause = nsDeclaration?.let(PhelNamespaceForm::findReferClojureForms)?.lastOrNull()
             val forms = clause?.let(PhelPsiUtils::activeForms).orEmpty()
 
             return PhelReferClojureFilter(namesAfter(":only", forms), namesAfter(":exclude", forms).orEmpty())

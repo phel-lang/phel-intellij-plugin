@@ -6,8 +6,8 @@ import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.util.Key
 import org.phellang.language.psi.PhelNamespaceImporter
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.files.PhelFile
 
 class NamespacedInsertHandler : InsertHandler<LookupElement> {
@@ -46,11 +46,11 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
         if (psiFile == null) return
 
         val lookupString = item.lookupString
-        val qualifier = PhelNamespaceUtils.extractNamespace(lookupString) ?: return
+        val qualifier = PhelNamespaceNames.extractNamespace(lookupString) ?: return
 
         // Guards both branches below: `php/` is an interop prefix, not a namespace, so neither the
         // full-name nor the short-name path may import it.
-        if (PhelNamespaceUtils.isNeverRequired(qualifier)) return
+        if (PhelNamespaceNames.isNeverRequired(qualifier)) return
 
         // An alias names a namespace the file requires already.
         if (PhelNamespaceUtils.extractImports(psiFile).any { it.alias == qualifier }) return
@@ -72,7 +72,7 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
      */
     private fun aliasFor(qualifier: String, fullNamespace: String): String? =
         qualifier.takeUnless {
-            it == PhelProjectNamespaceFinder.extractShortNamespace(fullNamespace) ||
-                    PhelNamespaceUtils.normalizeNamespace(it) == PhelNamespaceUtils.normalizeNamespace(fullNamespace)
+            it == PhelNamespaceNames.extractShortNamespace(fullNamespace) ||
+                    PhelNamespaceNames.normalizeNamespace(it) == PhelNamespaceNames.normalizeNamespace(fullNamespace)
         }
 }
