@@ -9,7 +9,7 @@ import org.phellang.inspection.analysis.PhelUnusedPrivateDefinitionFinder
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.files.PhelFile
 
-/** Reports a private top-level definition that nothing in its own file references. */
+/** Reports a private top-level definition that nothing in its namespace references. */
 class PhelUnusedPrivateDefinitionInspection : LocalInspectionTool() {
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {

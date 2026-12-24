@@ -68,6 +68,29 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn- countdown [n] (if (zero? n) 0 (countdown (dec n))))\n"))
     }
 
+    fun testDoesNotReportAPrivateDefinitionThatAnotherFileOfTheNamespaceUses() {
+        myFixture.addFileToProject("shape/more.phel", "(in-ns app.shape)\n(defn run [] (helper 1))\n")
+        assertEmpty(privateDefinitions("(ns app.shape)\n(defn- helper [x] (* x 2))\n"))
+
+        myFixture.addFileToProject("colour.phel", "(ns app.colour)\n(defn run [] (helper 1))\n")
+        assertEmpty(privateDefinitions("(in-ns app.colour)\n(defn- helper [x] (* x 2))\n"))
+    }
+
+    fun testReportsAPrivateDefinitionThatOnlyAnotherNamespaceMentions() {
+        myFixture.addFileToProject("other.phel", "(ns app.other)\n(defn run [helper] (helper 1))\n")
+        val problems = privateDefinitions("(ns app.shape)\n(defn- helper [x] (* x 2))\n")
+
+        assertEquals(listOf("Private definition 'helper' is never used."), problems)
+    }
+
+    fun testDoesNotReportWhatTheCompilerDoesNotDefine() {
+        assertEmpty(privateDefinitions("(ns app\\a)\n#_(defn- old [x] x)\n'(defn- quoted [x] x)\n"))
+    }
+
+    fun testDoesNotReportADefinitionWithoutANameYet() {
+        assertEmpty(privateDefinitions("(ns app\\a)\n(defn-)\n(defn- )\n(defn)\n(def )\n(defn- 1)\n()\n"))
+    }
+
     fun testDoesNotReportANestedDefinition() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn run [] (let [helper 1] helper))\n"))
     }

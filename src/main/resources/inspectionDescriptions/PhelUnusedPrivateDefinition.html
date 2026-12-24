@@ -1,10 +1,10 @@
 <html>
 <body>
-<p>Reports a private top-level definition that nothing in its own file references.</p>
+<p>Reports a private top-level definition that nothing in its namespace references.</p>
 
-<p>Privacy is what makes this answerable: a public definition can be called from any other
-    namespace, so its own file cannot tell whether it is used. A private one is reachable only from
-    where it is declared, so a file-local scan is conclusive.</p>
+<p>Privacy is what makes this answerable: a public definition can be called from any project that
+    uses this one. A private one is reachable only from its own namespace: its file, and those that join the
+    namespace with <code>(in-ns ...)</code>.</p>
 
 <p>Recognises all three ways Phel marks a definition private: the <code>defn-</code> /
     <code>def-</code> / <code>defmacro-</code> family, a <code>^:private</code> flag on the name, and

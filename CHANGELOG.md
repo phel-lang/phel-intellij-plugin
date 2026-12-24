@@ -192,6 +192,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Completion offered each function and definition of the edited file twice.
 - Completion, navigation and the checks kept the definitions of files whose folder was renamed, moved or deleted, and
   did not know those of a copied file or of a new folder. A renamed or moved file was listed twice.
+- A private definition is no longer reported as never used when another file of its namespace uses it, or when it is
+  quoted.
 
 ## [1.8.0] - 2026-12-23
 
