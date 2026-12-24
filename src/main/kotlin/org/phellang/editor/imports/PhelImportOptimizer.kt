@@ -3,8 +3,8 @@ package org.phellang.editor.imports
 import com.intellij.lang.ImportOptimizer
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SmartPointerManager
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelUnusedImportFinder
 import org.phellang.language.psi.files.PhelFile
@@ -41,16 +41,17 @@ class PhelImportOptimizer : ImportOptimizer {
     }
 
     /**
-     * Only symbols inside a `(:require …)` form, for the reason the inspection gives: a
-     * namespace-shaped symbol can appear in ordinary code, and the declaration's *own* name is
-     * namespace-shaped and never used as a qualifier in its own file.
+     * Only the namespaces a `(:require …)` form requires, for the reason the inspection gives: a
+     * namespace-shaped symbol can appear in ordinary code, the declaration's *own* name is one and is
+     * never used as a qualifier in its own file, and so is the alias in `:as my.walk`.
      */
     private fun unusedImportsIn(file: PsiFile): List<PhelSymbol> {
         val phelFile = file as? PhelFile ?: return emptyList()
         val declaration = PhelNamespaceUtils.findNamespaceDeclaration(phelFile) ?: return emptyList()
 
         return PhelNamespaceUtils.findRequireForms(declaration)
-            .flatMap { PsiTreeUtil.findChildrenOfType(it, PhelSymbol::class.java) }
+            .flatMap(PhelRequireClauseAnalyzer::specsIn)
+            .map { it.namespaceSymbol }
             .filter(PhelUnusedImportFinder::isUnusedImport)
     }
 }

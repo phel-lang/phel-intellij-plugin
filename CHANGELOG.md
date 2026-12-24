@@ -31,6 +31,35 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Fixed
 
+- **Optimize Imports**, **Remove unused import** and **Remove duplicate import** deleted the whole `(:require ...)`,
+  with the namespaces in it that the file still used. They now remove only the one that is not needed.
+- **Remove unused let binding** could leave code that does not run: `(for [x :in xs] 1)` became `(for [xs] 1)`,
+  `[a 1 x 2 b 3]` became `[a 1b 3]`, and in `[[x y] p]` it deleted `y` as well. It now removes a plain name of a `let`
+  with its value, and is not offered anywhere else.
+- **Extract Function** gave the new function parameters that do not exist when the selection held a function with
+  several arities, such as `(fn ([x] x) ([x y] y))`. It also left out a local whose name the selection binds again
+  somewhere else, as in `(+ x ((fn [x] x) 1))`.
+- **Extract Variable** could move an expression to a place where its names do not exist, such as out of a `fn` into the
+  `let` around it, or where it runs when it did not before, such as out of a branch of an `if` or out of a `try`. The
+  new `let` now stays inside the form that binds the names or decides whether the expression runs.
+- **Extract Variable** and **Extract Function** no longer accept a part of a quote or of a macro's template, a step of a
+  threading macro such as the `(foo y)` of `(-> x (foo y))`, a list that is no call such as a `catch`, or a `recur`
+  without its loop, and **Extract Function** no longer accepts the `%` of a `#(...)` around the selection. What they
+  made of those did not run.
+- **Slurp** did nothing at the end or the start of a form that has no neighbour there. It now pulls a form into the
+  closest form around the caret that has one.
+- **Slurp** and **Barf** next to a form discarded with `#_` could discard another form as well, or bring the discarded
+  one back. They now pass over it like over a comment.
+- **Raise** removed the form around the right one too when the caret was inside a name: raising `bar` in `(x (a bar))`
+  left `bar` instead of `(x bar)`. It also dropped what is written before a name, such as the `@` of `@counter`, and
+  brought back a form discarded with `#_`.
+- A name that only an `:or` default of a later pattern reads, the `a` of `(let [a 1 {:keys [n] :or {n a}} m] n)`, is no
+  longer reported as unused.
+- A second `(:require ...)` of a namespace is no longer reported as a duplicate when it adds an alias or a referred
+  name.
+- The second name of a vector pattern, the `b` of `(let [[a b] xs] ...)`, counts as a declaration, as the first one
+  does: **Go to Declaration** on it leads to its usages.
+- A parameter list after a discarded one, as in `(defn f #_[y] [x] x)`, is read as the function's parameters.
 - PHP functions that can be called in several ways show every form. `php/strtr`, `php/array_keys`, `php/implode`,
   `php/strtok`, `php/setlocale`, `php/max` and `php/min` showed only the first one.
 - New Phel files start with `(ns app.main)`; they used the deprecated `(ns app\main)`.

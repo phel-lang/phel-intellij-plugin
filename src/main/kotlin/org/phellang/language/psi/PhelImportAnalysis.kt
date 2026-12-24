@@ -1,6 +1,5 @@
 package org.phellang.language.psi
 
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.files.PhelFile
 
 /**
@@ -14,34 +13,24 @@ import org.phellang.language.psi.files.PhelFile
 object PhelImportAnalysis {
 
     /**
-     * True when [currentSymbol] is a *later* occurrence of a namespace already imported above it.
+     * True when [currentSymbol] is a *later* occurrence of a namespace already imported above it, and adds
+     * neither an alias nor a referred name.
      *
      * The first occurrence is the original and is never a duplicate, so the warning lands on the
-     * copy the user should delete.
+     * copy the user should delete. A `#_`-discarded namespace is no import, so it is neither.
      */
     fun isDuplicateImport(file: PhelFile, currentSymbol: PhelSymbol, namespace: String): Boolean {
         val nsDeclaration = PhelNamespaceUtils.findNamespaceDeclaration(file) ?: return false
-        val requireForms = PhelNamespaceUtils.findRequireForms(nsDeclaration)
-        val normalizedTarget = PhelNamespaceUtils.normalizeNamespace(namespace)
+        val target = PhelNamespaceUtils.normalizeNamespace(namespace)
 
-        var foundFirst = false
+        val specs = PhelNamespaceUtils.findRequireForms(nsDeclaration)
+            .flatMap(PhelRequireClauseAnalyzer::specsIn)
+            .filter { PhelNamespaceUtils.normalizeNamespace(it.namespace) == target }
+        val current = specs.firstOrNull { it.namespaceSymbol === currentSymbol } ?: return false
+        val earlier = specs.takeWhile { it !== current }
 
-        for (requireForm in requireForms) {
-            for (symbol in PsiTreeUtil.findChildrenOfType(requireForm, PhelSymbol::class.java)) {
-                val symbolText = symbol.text ?: continue
-                if (!PhelNamespaceUtils.looksLikeNamespace(symbolText)) continue
-                if (PhelNamespaceUtils.normalizeNamespace(symbolText) != normalizedTarget) continue
-
-                if (symbol === currentSymbol) {
-                    if (foundFirst) return true
-                } else if (!foundFirst) {
-                    foundFirst = true
-                } else if (symbol.textOffset < currentSymbol.textOffset) {
-                    return true
-                }
-            }
-        }
-
-        return false
+        return earlier.any { it.alias == current.alias } && earlier.flatMap(::namesReferredBy).containsAll(namesReferredBy(current))
     }
+
+    private fun namesReferredBy(spec: PhelRequireClauseAnalyzer.Spec): List<String> = spec.referredSymbols.map { it.text }
 }

@@ -24,7 +24,7 @@ internal object PhelNamedLocals {
     fun of(list: PhelList): List<PhelSymbol> = when (PhelFormWalker.headText(list)) {
         "fn" -> listOfNotNull(PhelParameterAnalyzer.selfNameOf(list))
         LETFN -> letfnFunctions(list).mapNotNull { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).firstOrNull()) }
-        "as->" -> listOfNotNull(symbolAt(list, if (PhelThreadedSteps.isStep(list)) 1 else 2))
+        "as->" -> listOfNotNull(symbolAt(list, if (PhelThreadedSteps.isCompletedInFront(list)) 1 else 2))
         "catch" -> listOfNotNull(symbolAt(list, 2))
         else -> emptyList()
     }

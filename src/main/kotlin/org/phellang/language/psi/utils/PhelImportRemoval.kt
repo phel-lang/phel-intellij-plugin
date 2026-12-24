@@ -1,8 +1,11 @@
 package org.phellang.language.psi.utils
 
+import com.intellij.psi.PsiComment
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.PhelTypes
 
 /**
  * Deletes an import entry from an `(ns …)` declaration.
@@ -16,14 +19,24 @@ import org.phellang.language.psi.PhelSymbol
  */
 object PhelImportRemoval {
 
-    /** Removes the require entry containing [symbol], along with the whitespace that preceded it. */
+    /**
+     * Removes the spec that requires [symbol], with its options, or the whole `(:require …)` when it
+     * holds nothing else, comments and `#_`-discarded forms included. Does nothing when [symbol] is not
+     * the namespace of a spec.
+     */
     fun removeEnclosingImport(symbol: PhelSymbol) {
-        val requireList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return
+        val clause = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return
+        val spec = PhelRequireClauseAnalyzer.specsIn(clause).firstOrNull { it.namespaceSymbol === symbol } ?: return
 
-        val previous = requireList.prevSibling
-        if (previous != null && previous.text.isBlank()) {
-            previous.delete()
+        val isOnlySpec = clause.forms.drop(1).all { it in spec.forms } &&
+                PsiTreeUtil.findChildOfType(clause, PsiComment::class.java) == null
+        val clauseForm = clause.parent.takeIf { it.node?.elementType == PhelTypes.FORM } ?: clause
+
+        // A clause in a reader conditional is the value of its branch, which cannot go alone.
+        if (isOnlySpec && clauseForm.parent is PhelList) {
+            PhelFormRemoval.remove(clauseForm, clauseForm)
+        } else {
+            PhelFormRemoval.remove(spec.forms.first(), spec.forms.last())
         }
-        requireList.delete()
     }
 }

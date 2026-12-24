@@ -62,6 +62,31 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testDoesNotTakeTheParametersOfAnyArityInsideTheSelection() {
+        val extracted = extracted("(ns app.m)\n(defn f [] <selection>(fn ([x] x) ([x y] (+ x y)))</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted []\n  (fn ([x] x) ([x y] (+ x y))))\n\n(defn f [] (extracted))\n", extracted)
+    }
+
+    /** The first `x` is the outer one, whatever the inner function calls its own parameter. */
+    fun testTakesALocalWhoseNameIsBoundElsewhereInTheSelection() {
+        val extracted = extracted("(ns app.m)\n(defn f [x] <selection>(+ x ((fn [x] x) 1))</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [x]\n  (+ x ((fn [x] x) 1)))\n\n(defn f [x] (extracted x))\n", extracted)
+    }
+
+    fun testTakesALocalThatOnlyAnotherArityBinds() {
+        val extracted = extracted("(ns app.m)\n(defn f [x] <selection>(fn ([x] 1) ([y z] x))</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [x]\n  (fn ([x] 1) ([y z] x)))\n\n(defn f [x] (extracted x))\n", extracted)
+    }
+
+    fun testReadsTheParametersAfterADiscardedVector() {
+        val extracted = extracted("(ns app.m)\n(defn f [x] <selection>(fn #_[y] [x] x)</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted []\n  (fn #_[y] [x] x))\n\n(defn f [x] (extracted))\n", extracted)
+    }
+
     /** But a free name used in that inner `let`'s initialiser still is: it comes from outside. */
     fun testStillTakesALocalUsedInsideAnInnerLetInitialiser() {
         val extracted = extracted("(ns app\\m)\n(defn f [n] <selection>(let [a (* n 2)] a)</selection>)\n")
@@ -129,22 +154,61 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
 
     // ---- declining ----
 
-    fun testDeclinesABareSymbol() {
-        try {
-            extracted("(ns app\\m)\n(defn f [n] (+ n <selection>n</selection>))\n")
-            fail("expected the refactoring to decline a bare symbol")
-        } catch (expected: CommonRefactoringUtil.RefactoringErrorHintException) {
-            assertEquals("Select an expression to extract into a function.", expected.message)
-        }
-    }
+    fun testDeclinesABareSymbol() =
+        assertDeclined("(defn f [n] (+ n <selection>n</selection>))", "Select an expression to extract into a function.")
 
     /** A whole top-level form is already a function; there is nothing to lift it out of. */
-    fun testDeclinesAWholeTopLevelForm() {
+    fun testDeclinesAWholeTopLevelForm() =
+        assertDeclined("<selection>(defn f [] 1)</selection>", "This expression is already a top-level form.")
+
+    /** `%` means nothing in a `defn`. */
+    fun testDeclinesAnExpressionThatUsesAnArgumentOfAShortFunction() =
+        assertDeclined(
+            "(defn f [xs] (map #(+ 1 <selection>(* % 2)</selection>) xs))",
+            "This expression uses an argument of the #(...) around it.",
+        )
+
+    /** Outside of a `#(...)` it is the remainder function. */
+    fun testExtractsACallOfTheRemainderFunction() {
+        val extracted = extracted("(ns app.m)\n(defn f [n] (if (= 0 <selection>(% n 2)</selection>) 1 2))\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [n]\n  (% n 2))\n\n(defn f [n] (if (= 0 (extracted n)) 1 2))\n", extracted)
+    }
+
+    fun testDeclinesAStepOfAThreadingMacro() =
+        assertDeclined(
+            "(defn f [x y] (-> x <selection>(foo y)</selection>))",
+            "The threading macro around this call adds an argument to it.",
+        )
+
+    fun testDeclinesAListThatIsNoCall() =
+        assertDeclined(
+            "(defn f [] (try (g) <selection>(catch Exception e 0)</selection>))",
+            "This is a part of the form around it, not an expression.",
+        )
+
+    fun testExtractsAWholeShortFunction() {
+        val extracted = extracted("(ns app.m)\n(defn f [xs] <selection>(map #(* % 2) xs)</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [xs]\n  (map #(* % 2) xs))\n\n(defn f [xs] (extracted xs))\n", extracted)
+    }
+
+    /** In a function of its own, the `recur` would start that function again. */
+    fun testDeclinesAnExpressionThatJumpsOutOfItself() =
+        assertDeclined(
+            "(defn f [i] (if (< i 3) <selection>(recur (inc i))</selection> i))",
+            "The 'recur' in this expression belongs to a loop or a function around it.",
+        )
+
+    fun testDeclinesAPartOfATemplate() =
+        assertDeclined("(defmacro m [a] `(+ ~a <selection>(* 2 3)</selection>))", "Code in a quote or a template cannot be extracted.")
+
+    private fun assertDeclined(source: String, reason: String) {
         try {
-            extracted("(ns app\\m)\n<selection>(defn f [] 1)</selection>\n")
-            fail("expected the refactoring to decline a top-level form")
+            val extracted = extracted("(ns app.m)\n$source\n")
+            fail("expected the refactoring to decline, got: $extracted")
         } catch (expected: CommonRefactoringUtil.RefactoringErrorHintException) {
-            assertEquals("This expression is already a top-level form.", expected.message)
+            assertEquals(reason, expected.message)
         }
     }
 }

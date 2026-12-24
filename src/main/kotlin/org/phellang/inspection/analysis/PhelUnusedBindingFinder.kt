@@ -34,10 +34,10 @@ internal object PhelUnusedBindingFinder {
 
     /**
      * Walks the entries back to front so that, by the time a name is reached, [laterValues] already
-     * holds every symbol used in the values after it. Phel binds sequentially, so a value can only
-     * reference names introduced before it.
+     * holds every symbol used in the values after it, those of an `:or` in a pattern included. Phel
+     * binds sequentially, so a value can only reference names introduced before it.
      */
-    private fun findUnused(entries: List<PhelBindingVector.Entry>, bodySymbols: Set<String>): List<PhelSymbol> {
+    fun findUnused(entries: List<PhelBindingVector.Entry>, bodySymbols: Set<String>): List<PhelSymbol> {
         val laterValues = HashSet<String>()
         val unused = ArrayList<PhelSymbol>()
 
@@ -48,12 +48,14 @@ internal object PhelUnusedBindingFinder {
             }
 
             // A pattern may destructure, so one entry can introduce several names.
-            for (target in PhelDestructuringAnalyzer.boundSymbols(entry.form).asReversed()) {
+            val targets = PhelDestructuringAnalyzer.boundSymbols(entry.form)
+            for (target in targets.asReversed()) {
                 val name = PhelDestructuringAnalyzer.localNameOf(target)
                 if (isIntentionallyUnused(name)) continue
 
                 if (name !in bodySymbols && name !in laterValues) unused.add(target)
             }
+            laterValues += PhelSymbolTexts.of(listOf(entry.form), except = targets)
         }
 
         // Collected back to front; reported top to bottom for a natural reading order.

@@ -50,7 +50,10 @@ internal object PhelPareditContainers {
 
     /** [openerOf] with the quote or metadata before it, which belong to the container and move with its bracket. */
     fun prefixedOpenerOf(container: PsiElement): TextRange? =
-        openerOf(container)?.let { TextRange(container.textRange.startOffset, it.endOffset) }
+        openerOf(container)?.let { TextRange(formOf(container).textRange.startOffset, it.endOffset) }
+
+    /** The node that stands for [container] among its siblings: `#{...}`, `#(...)` and `#?(...)` have a form around them. */
+    fun formOf(container: PsiElement): PsiElement = if (container is PhelForm) container else container.parent
 
     fun findFormAtCaret(file: PsiFile, offset: Int): PhelForm? {
         for (candidate in candidatesAt(file, offset)) {
@@ -59,6 +62,12 @@ internal object PhelPareditContainers {
         }
         return null
     }
+
+    /** The form that [form] and what is written before it make together: `@counter` for its `counter`. */
+    fun withPrefix(form: PhelForm): PhelForm =
+        generateSequence(form) { it.parent as? PhelForm }
+            .takeWhile { it === form || !isContainer(it) && it.textRange.endOffset == form.textRange.endOffset }
+            .last()
 
     fun isContainer(element: PsiElement): Boolean = when (element) {
         is PhelList, is PhelVec, is PhelMap, is PhelSet,

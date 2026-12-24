@@ -6,18 +6,26 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 /** Finds the calls a threading macro completes: `(-> x (f 1))` runs `(f x 1)`, one argument more than is written. */
 internal object PhelThreadedSteps {
 
-    private val EVERY_FORM = setOf("->", "->>", "some->", "some->>", "doto")
-    private val FORM_AFTER_A_TEST = setOf("cond->", "cond->>")
+    private val ADDS_IN_FRONT = setOf("->", "some->", "doto", "cond->")
+    private val ADDS_AT_THE_END = setOf("->>", "some->>", "cond->>")
+    private val WITH_TESTS = setOf("cond->", "cond->>")
 
-    fun isStep(call: PsiElement): Boolean {
-        val macro = PhelFormWalker.enclosingCalls(call).firstOrNull() ?: return false
-        val head = PhelFormWalker.headText(macro)
-        if (head !in EVERY_FORM && head !in FORM_AFTER_A_TEST) return false
+    fun isStep(call: PsiElement): Boolean = macroCompleting(call) != null
+
+    /** True when the added argument moves the written ones, as that of `->` does and that of `->>` does not. */
+    fun isCompletedInFront(call: PsiElement): Boolean = macroCompleting(call) in ADDS_IN_FRONT
+
+    /** The name of the macro that [call] is a step of, or null. */
+    private fun macroCompleting(call: PsiElement): String? {
+        val macro = PhelFormWalker.enclosingCalls(call).firstOrNull() ?: return null
+        val name = PhelFormWalker.headText(macro)
+        if (name !in ADDS_IN_FRONT && name !in ADDS_AT_THE_END) return null
 
         val written = PhelPsiUtils.activeForms(macro).indexOfFirst { PhelFormWalker.unwrapped(it) === call }
-        if (written < 1) return false
-        val position = if (isStep(macro)) written + 1 else written
+        if (written < 1) return null
+        val position = if (isCompletedInFront(macro)) written + 1 else written
+        val isStep = if (name in WITH_TESTS) position >= 3 && position % 2 == 1 else position >= 2
 
-        return if (head in EVERY_FORM) position >= 2 else position >= 3 && position % 2 == 1
+        return name.takeIf { isStep }
     }
 }

@@ -1,8 +1,10 @@
 package org.phellang.integration.psi
 
 import com.intellij.psi.PsiManager
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 
 /**
@@ -115,12 +117,19 @@ class PhelDestructuringReferenceTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testEveryNameOfAVectorPatternIsADeclaration() {
+        val file = load("(defn f [m xs]\n  (let [[first-item second-item] xs]\n    first-item))\n")
+        val names = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).filter { it.text.endsWith("-item") }
+
+        assertEquals(listOf(true, true, false), names.map(PhelSymbolAnalyzer::isDefinition))
+    }
+
     fun testTheLookupKeyOfABindingFirstPairIsNotADeclaration() {
         val file = load("(defn f [m]\n  (let [{n :name} m]\n    (println n)))\n")
         val text = file.text
         val keyOffset = text.indexOf(":name") + 1
 
-        val symbols = com.intellij.psi.util.PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
+        val symbols = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
         assertTrue(
             "the keyword :name must not be a symbol declaration",
             symbols.none { it.textOffset == keyOffset },

@@ -84,4 +84,74 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
 
         assertTrue("the ns declaration must survive: $optimized", optimized.contains("(ns app\\m"))
     }
+
+    // ---- several namespaces in one clause ----
+
+    /** Flat and vector specs, options and metadata; the first and the last of the clause go. */
+    fun testKeepsTheUsedNamespaceOfAClause() {
+        val optimized = optimized(
+            "(ns app.main\n" +
+                "  (:require phel.string :as s\n" +
+                "            [phel.walk :as w]\n" +
+                "            ^:x phel.json :as j\n" +
+                "            [phel.html :as h]))\n\n" +
+                "(w/walk inc inc [1])\n"
+        )
+
+        assertEquals("(ns app.main\n  (:require [phel.walk :as w]))\n\n(w/walk inc inc [1])\n", optimized)
+    }
+
+    fun testRemovesANamespaceOnALineOfItsOwn() {
+        val optimized = optimized(
+            "(ns app.main\n  (:require\n    phel.walk\n    phel.string\n    phel.json :as json))\n\n(walk/walk json/encode inc [1])\n"
+        )
+
+        assertEquals(
+            "(ns app.main\n  (:require\n    phel.walk\n    phel.json :as json))\n\n(walk/walk json/encode inc [1])\n",
+            optimized,
+        )
+    }
+
+    fun testKeepsTheCommentsAndDiscardedFormsOfAClause() {
+        val optimized = optimized(
+            "(ns app.main\n" +
+                "  (:require #_phel.html phel.string phel.walk ; walking\n" +
+                "            ; for later\n" +
+                "            phel.json))\n\n" +
+                "(walk/walk inc inc [1])\n"
+        )
+
+        assertEquals(
+            "(ns app.main\n" +
+                "  (:require #_phel.html phel.walk ; walking\n" +
+                "            ; for later\n" +
+                "            ))\n\n" +
+                "(walk/walk inc inc [1])\n",
+            optimized,
+        )
+    }
+
+    fun testKeepsAClauseThatHoldsAnythingElse() {
+        assertEquals(
+            "(ns app.main\n  (:require #_phel.html))\n\n(defn f [] 1)\n",
+            optimized("(ns app.main\n  (:require #_phel.html phel.string))\n\n(defn f [] 1)\n"),
+        )
+        assertEquals(
+            "(ns app.main\n  (:require ; strings\n    ))\n\n(defn f [] 1)\n",
+            optimized("(ns app.main\n  (:require phel.string ; strings\n    ))\n\n(defn f [] 1)\n"),
+        )
+    }
+
+    fun testDoesNotPutTheClosingParenBehindAComment() {
+        val optimized = optimized("(ns app.main\n  ; imports\n  (:require phel.string))\n\n(defn f [] 1)\n")
+
+        assertEquals("(ns app.main\n  ; imports\n  )\n\n(defn f [] 1)\n", optimized)
+    }
+
+    /** `my.walk` is the alias of a used import, not an import. */
+    fun testKeepsAnImportWithADottedAlias() {
+        val source = "(ns app.main\n  (:require phel.walk :as my.walk))\n\n(my.walk/walk inc inc [1])\n"
+
+        assertEquals(source, optimized(source))
+    }
 }

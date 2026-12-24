@@ -1,6 +1,7 @@
 package org.phellang.language.psi.analysis
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelForm
@@ -47,20 +48,22 @@ internal object PhelFormWalker {
      * inside a `(quote ...)` or `(var ...)` form, or a constant of a `case`. Not a call there, and not a definition either: a
      * `` `(defn ~name [] ...) `` template defines nothing until the macro is expanded.
      */
-    fun isInQuoteContext(list: PhelList): Boolean {
-        var current: PsiElement? = list
-        while (current != null) {
-            if (current is PhelForm && current.readerMacros.any { it.text == "'" || it.text == "`" }) {
-                return true
-            }
-            if (current is PhelList && current !== list) {
-                val head = PhelPsiUtils.asSymbol(current.forms.firstOrNull())?.text
-                if (head == "quote" || head == "var" || head == CASE && isCaseConstant(list, current)) return true
-            }
-            current = current.parent
+    fun isInQuoteContext(list: PhelList): Boolean = isQuoted(list) || isInsideQuote(list)
+
+    /** [isInQuoteContext], by a form around [element]: `'(a b)` as a whole is an expression, and the `(a)` of `'((a) b)` is none. */
+    fun isInsideQuote(element: PsiElement): Boolean {
+        for (form in generateSequence(element.parent) { it.parent }.takeWhile { it !is PsiFile }) {
+            if (form is PhelForm && isQuoted(form)) return true
+            if (form !is PhelList) continue
+
+            val head = headText(form)
+            if (head == "quote" || head == "var" || head == CASE && isCaseConstant(element, form)) return true
         }
+
         return false
     }
+
+    private fun isQuoted(form: PhelForm): Boolean = form.readerMacros.any { it.text == "'" || it.text == "`" }
 
     /**
      * True when [element] is data that names nothing: under a `'`, in a `(quote ...)`, or a constant of a `case`. A `` ` `` template is
@@ -95,7 +98,7 @@ internal object PhelFormWalker {
 
     /** True when [candidate] either IS [target] or is the form wrapper around it. */
     fun isSameOrWrapperOf(candidate: PsiElement?, target: PhelVec): Boolean =
-        candidate === target || candidate === target.parent
+        candidate != null && unwrapped(candidate) === target
 
     /**
      * [form] with the reader's generic `form` wrapper peeled off: the node that decides what the

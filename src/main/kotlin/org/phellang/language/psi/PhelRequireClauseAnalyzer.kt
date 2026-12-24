@@ -19,8 +19,16 @@ internal object PhelRequireClauseAnalyzer {
     /** One `(:require ...)` entry: the namespace as written, its default alias, and its `:as` alias. */
     data class RequireImport(val fullNamespace: String, val shortNamespace: String, val alias: String?)
 
-    /** One namespace spec of a require clause: the namespace as written, its alias, and its `:refer` vectors. */
-    class Spec(val namespaceSymbol: PhelSymbol, val aliasSymbol: PhelSymbol?, val referVectors: List<PhelForm>) {
+    /**
+     * One namespace spec of a require clause: the namespace as written, its alias, and its `:refer` vectors.
+     * [forms] are the clause's own forms that spell it: the vector, or the flat namespace and its options.
+     */
+    class Spec(
+        val namespaceSymbol: PhelSymbol,
+        val aliasSymbol: PhelSymbol?,
+        val referVectors: List<PhelForm>,
+        val forms: List<PhelForm>,
+    ) {
         val namespace: String = namespaceSymbol.text
         val alias: String? = aliasSymbol?.text
 
@@ -92,7 +100,7 @@ internal object PhelRequireClauseAnalyzer {
         while (i < forms.size) {
             val form = forms[i]
             if (unwrapped(form) is PhelVec) {
-                specAt(PhelPsiUtils.activeForms(unwrapped(form)), 0)?.let { specs += it.first }
+                specAt(PhelPsiUtils.activeForms(unwrapped(form)), 0, vectorSpec = form)?.let { specs += it.first }
                 i++
                 continue
             }
@@ -111,9 +119,10 @@ internal object PhelRequireClauseAnalyzer {
 
     /**
      * The spec whose namespace is at [start] in [forms], with every `:as` / `:refer` option after it,
-     * and the index just past them; null when [start] holds no namespace symbol.
+     * and the index just past them; null when [start] holds no namespace symbol. [vectorSpec] is the
+     * vector [forms] were read from, null for a flat spec.
      */
-    private fun specAt(forms: List<PhelForm>, start: Int): Pair<Spec, Int>? {
+    private fun specAt(forms: List<PhelForm>, start: Int, vectorSpec: PhelForm? = null): Pair<Spec, Int>? {
         val namespace = namespaceAt(forms, start) ?: return null
         var alias: PhelSymbol? = null
         val referVectors = mutableListOf<PhelForm>()
@@ -128,7 +137,8 @@ internal object PhelRequireClauseAnalyzer {
             i += 2
         }
 
-        return Spec(namespace, alias, referVectors) to i
+        val ownForms = if (vectorSpec != null) listOf(vectorSpec) else forms.subList(start, minOf(i, forms.size))
+        return Spec(namespace, alias, referVectors, ownForms) to i
     }
 
     /** The symbol at [index] when that form is a bare symbol, not a keyword or a collection. */

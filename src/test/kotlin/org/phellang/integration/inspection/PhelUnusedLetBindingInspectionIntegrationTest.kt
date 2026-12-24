@@ -42,6 +42,18 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
         assertTrue("nothing to flag: $warnings", warnings.isEmpty())
     }
 
+    /** An `:or` default is evaluated, after the names before its pattern are bound. */
+    fun testABindingReadByADefaultOfALaterPatternIsNotFlagged() {
+        val warnings = inspect("(ns app.m)\n(defn f [m]\n  (let [a 1 {:keys [n] :or {n a}} m]\n    n))\n")
+        assertTrue("a is the default of n: $warnings", warnings.isEmpty())
+    }
+
+    /** The key of an `:or` names the binding it is for, and reads nothing. */
+    fun testANameWithADefaultIsStillFlagged() {
+        val warnings = inspect("(ns app.m)\n(defn f [m]\n  (let [{:keys [n] :or {n 1}} m]\n    m))\n")
+        assertEquals(listOf("Binding 'n' is never used."), warnings)
+    }
+
     /**
      * `if-some` and `when-some` bind a vector exactly as `if-let` and `when-let` do. They were
      * absent from PhelSpecialForms.LET_LIKE, so the inspection never looked inside them at all.

@@ -30,19 +30,14 @@ class PhelExtractFunctionHandler : RefactoringActionHandler {
     override fun invoke(project: Project, editor: Editor?, file: PsiFile?, dataContext: DataContext?) {
         if (editor == null || file !is PhelFile) return
 
-        val expression = expressionAt(editor, file)
-        if (expression == null || expression !is PhelList) {
-            CommonRefactoringUtil.showErrorHint(project, editor, CANNOT_EXTRACT, REFACTORING_NAME, null)
-            return
-        }
+        val expression = PhelExtraction.callAt(editor, file) ?: return refuse(project, editor, CANNOT_EXTRACT)
+        PhelExtraction.obstacleTo(expression)?.let { return refuse(project, editor, it) }
+        if (PhelExtraction.usesArgumentFromOutside(expression)) return refuse(project, editor, USES_ARGUMENT)
 
         val enclosing = topLevelFormOf(expression)
-        if (enclosing == null || enclosing === expression) {
-            CommonRefactoringUtil.showErrorHint(project, editor, NOTHING_TO_LIFT, REFACTORING_NAME, null)
-            return
-        }
+        if (enclosing == null || enclosing === expression) return refuse(project, editor, NOTHING_TO_LIFT)
 
-        val name = uniqueNameIn(file)
+        val name = PhelExtraction.unusedName(BASE_NAME, file.text)
         val parameters = PhelFreeVariables.of(expression)
 
         val call = WriteCommandAction.writeCommandAction(project, file)
@@ -83,34 +78,14 @@ class PhelExtractFunctionHandler : RefactoringActionHandler {
             PsiTreeUtil.getParentOfType(it, PhelList::class.java)
         }.lastOrNull { it.parent is PhelFile }
 
-    private fun expressionAt(editor: Editor, file: PhelFile): PhelForm? {
-        val selection = editor.selectionModel
-        if (selection.hasSelection()) {
-            val start = file.findElementAt(selection.selectionStart) ?: return null
-            val end = file.findElementAt(selection.selectionEnd - 1) ?: return null
-            val common = PsiTreeUtil.findCommonParent(start, end) ?: return null
-
-            return common as? PhelForm ?: PsiTreeUtil.getParentOfType(common, PhelForm::class.java)
-        }
-
-        val at = file.findElementAt(editor.caretModel.offset) ?: return null
-
-        return PsiTreeUtil.getParentOfType(at, PhelForm::class.java)
-    }
-
-    /** A name the file does not already mention, so the new `defn` cannot collide with one. */
-    private fun uniqueNameIn(file: PhelFile): String {
-        val text = file.text
-
-        return generateSequence(1) { it + 1 }
-            .map { if (it == 1) BASE_NAME else "$BASE_NAME$it" }
-            .first { candidate -> !Regex("(?<![\\w-])${Regex.escape(candidate)}(?![\\w-])").containsMatchIn(text) }
-    }
+    private fun refuse(project: Project, editor: Editor, reason: String) =
+        CommonRefactoringUtil.showErrorHint(project, editor, reason, REFACTORING_NAME, null)
 
     private companion object {
         const val REFACTORING_NAME = "Extract Function"
         const val CANNOT_EXTRACT = "Select an expression to extract into a function."
         const val NOTHING_TO_LIFT = "This expression is already a top-level form."
+        const val USES_ARGUMENT = "This expression uses an argument of the #(...) around it."
         const val BASE_NAME = "extracted"
     }
 }
