@@ -18,10 +18,12 @@ internal object PhelUnusedPrivateDefinitionFinder {
 
     private val SYMBOL_COUNTS_KEY: Key<CachedValue<Map<String, Int>>> = Key.create("phel.unusedPrivate.symbolCounts")
 
-    /** The defined name when [list] is a private definition nothing else in the file mentions. */
-    fun unusedPrivateDefinition(list: PhelList): PhelSymbol? {
-        if (list.parent !is PhelFile) return null
+    /** The names of the unused private definitions in [file]. */
+    fun unusedPrivateDefinitionsIn(file: PhelFile): List<PhelSymbol> =
+        PhelPsiUtils.activeForms(file).filterIsInstance<PhelList>().mapNotNull(::unusedPrivateDefinition)
 
+    /** The defined name when [list] is a private definition nothing else in the file mentions. */
+    private fun unusedPrivateDefinition(list: PhelList): PhelSymbol? {
         val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return null
 
