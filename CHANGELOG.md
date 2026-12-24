@@ -220,6 +220,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - A private definition is no longer reported as never used when another file of its namespace uses it, or when it is
   quoted.
 - Hover on `php/aget`, `php/->` and the other PHP forms of Phel showed a link to php.net that led nowhere.
+- A missing bracket is reported as `')' expected`. The message read `PhelTokenType.) expected`.
 
 ## [1.8.0] - 2026-12-23
 

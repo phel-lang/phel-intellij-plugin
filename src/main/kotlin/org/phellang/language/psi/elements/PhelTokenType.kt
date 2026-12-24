@@ -4,8 +4,5 @@ import com.intellij.psi.tree.IElementType
 import org.jetbrains.annotations.NonNls
 import org.phellang.language.infrastructure.PhelLanguage
 
-class PhelTokenType(debugName: @NonNls String) : IElementType(debugName, PhelLanguage) {
-    override fun toString(): String {
-        return "PhelTokenType." + super.toString()
-    }
-}
+/** Its name is what the messages of the parser call the token, as in `')' expected`. */
+class PhelTokenType(debugName: @NonNls String) : IElementType(debugName, PhelLanguage)
