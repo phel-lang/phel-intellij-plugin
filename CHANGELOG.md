@@ -53,6 +53,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **Raise** removed the form around the right one too when the caret was inside a name: raising `bar` in `(x (a bar))`
   left `bar` instead of `(x bar)`. It also dropped what is written before a name, such as the `@` of `@counter`, and
   brought back a form discarded with `#_`.
+- Completion offered functions where an `ns` form takes none. While you typed an alias after `:as`, Enter could replace
+  it with the name of a function.
 - A name that only an `:or` default of a later pattern reads, the `a` of `(let [a 1 {:keys [n] :or {n a}} m] n)`, is no
   longer reported as unused.
 - A second `(:require ...)` of a namespace is no longer reported as a duplicate when it adds an alias or a referred
