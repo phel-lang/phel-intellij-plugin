@@ -52,13 +52,10 @@ object PhelReferCompletionHelper {
                 continue
             }
 
-            val summaryText = function.documentation.summary.take(50)
-            val tailText = if (summaryText.length == 50) " - $summaryText..." else " - $summaryText"
-
             val element = LookupElementBuilder.create(functionName)
                 .withIcon(PhelIcons.FILE)
                 .withTypeText(function.signature)
-                .withTailText(tailText, true)
+                .withTailText(" ${function.completion.tailText}", true)
 
             result.addElement(
                 PrioritizedLookupElement.withPriority(element, PhelCompletionPriority.REFER_COMPLETIONS.value)

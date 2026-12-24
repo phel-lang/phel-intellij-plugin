@@ -100,8 +100,7 @@ class PhelSafeDeleteProcessor : SafeDeleteProcessorDelegate {
         return mutableListOf(form)
     }
 
-    override fun preprocessUsages(project: Project, usages: Array<out UsageInfo>): Array<UsageInfo> =
-        @Suppress("UNCHECKED_CAST") (usages as Array<UsageInfo>)
+    override fun preprocessUsages(project: Project, usages: Array<UsageInfo>): Array<UsageInfo> = usages
 
     override fun prepareForDeletion(element: PsiElement) = Unit
 

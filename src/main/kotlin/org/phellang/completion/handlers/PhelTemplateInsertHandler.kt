@@ -8,7 +8,7 @@ class PhelTemplateInsertHandler(
     private val template: String,
     private val caretOffset: Int,
     private val selectionLength: Int = 0,
-) : InsertHandler<LookupElement?> {
+) : InsertHandler<LookupElement> {
     override fun handleInsert(context: InsertionContext, item: LookupElement) {
         val editor = context.editor
         editor.document.replaceString(context.startOffset, context.tailOffset, template)

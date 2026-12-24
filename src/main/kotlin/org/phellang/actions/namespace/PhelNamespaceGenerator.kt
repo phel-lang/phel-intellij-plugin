@@ -12,14 +12,12 @@ class PhelNamespaceGenerator {
         val project = dir.project
         val projectBasePath = project.basePath ?: return getFileNameWithoutExtension(fileName)
 
-        val pathParts = extractPathParts(dir, projectBasePath)
-        val nameWithoutExt = getFileNameWithoutExtension(fileName)
-        pathParts.add(nameWithoutExt)
+        val pathParts = extractPathParts(dir, projectBasePath) + getFileNameWithoutExtension(fileName)
 
-        return buildNamespace(pathParts)
+        return pathParts.joinToString(".")
     }
 
-    private fun extractPathParts(dir: PsiDirectory, projectBasePath: String): MutableList<String> {
+    private fun extractPathParts(dir: PsiDirectory, projectBasePath: String): List<String> {
         val currentPath = dir.virtualFile.path
         val relativePath = if (currentPath.startsWith(projectBasePath)) {
             currentPath.substring(projectBasePath.length).trimStart('/')
@@ -27,19 +25,9 @@ class PhelNamespaceGenerator {
             dir.name
         }
 
-        val pathParts = relativePath.split('/').filter { it.isNotEmpty() }.toMutableList()
-        return filterCommonRootDirectories(pathParts)
-    }
-
-    private fun filterCommonRootDirectories(pathParts: MutableList<String>): MutableList<String> {
-        while (pathParts.isNotEmpty() && pathParts[0] in SKIP_COMMON_ROOT_DIRECTORIES) {
-            pathParts.removeAt(0)
-        }
-        return pathParts
-    }
-
-    private fun buildNamespace(pathParts: List<String>): String {
-        return pathParts.joinToString(".")
+        return relativePath.split('/')
+            .filter { it.isNotEmpty() }
+            .dropWhile { it in SKIP_COMMON_ROOT_DIRECTORIES }
     }
 
     private fun getFileNameWithoutExtension(fileName: String): String {

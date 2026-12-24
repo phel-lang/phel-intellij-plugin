@@ -35,9 +35,9 @@ class PhpDocFetcher(private val extensions: Set<String>) {
     fun read(archive: File): Snapshot = ZipFile(archive).use { zip ->
         val ref = checkNotNull(zip.comment) { "The php/doc-en archive does not say its commit" }
         val pages = zip.entries().asSequence().sortedBy { it.name }.mapNotNull { entry ->
-            val extension = PAGE.matchEntire(entry.name)?.groupValues?.get(1)
-            if (extension !in extensions) return@mapNotNull null
-            PhpDocPage(extension!!, zip.getInputStream(entry).bufferedReader().use { it.readText() })
+            val extension = PAGE.matchEntire(entry.name)?.groupValues?.get(1)?.takeIf { it in extensions }
+                ?: return@mapNotNull null
+            PhpDocPage(extension, zip.getInputStream(entry).bufferedReader().use { it.readText() })
         }
         Snapshot(ref, pages.toList())
     }

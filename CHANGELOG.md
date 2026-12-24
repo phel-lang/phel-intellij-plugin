@@ -99,6 +99,11 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - A name that does not exist is reported also when another function in the file has a parameter of that name.
 - Safe Delete no longer counts a parameter as a use of the definition that has the same name.
 - The names that `#(as-> ...)` and `#(letfn ...)` introduce are no longer reported as unresolved.
+- Completion in the clauses of an `ns` form no longer offers an option that is there already, such as a second `:as`, or
+  one where Phel takes none, such as right after `(:require [phel.string])`. It offers the options again for the next
+  namespace of the same clause.
+- Completion offers the names of a namespace in the `:refer [...]` of a require written in a vector, as in
+  `(:require [phel.string :refer [join]])`, where it offered `:as`. It describes them without HTML tags.
 
 ## [1.8.0] - 2026-12-23
 

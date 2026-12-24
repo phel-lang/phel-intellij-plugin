@@ -14,7 +14,7 @@ class RegistryWiringGenerator(private val dataDirectory: File) {
     private data class Wiring(
         val enumName: String,
         val functionName: String,
-        val import: String?,
+        val import: String,
     )
 
     fun generate() {
@@ -42,7 +42,7 @@ class RegistryWiringGenerator(private val dataDirectory: File) {
 
     private fun updateRegistry(wirings: List<Wiring>) {
         val file = File(dataDirectory, "PhelFunctionRegistry.kt")
-        val imports = wirings.mapNotNull { it.import }.sorted().joinToString("\n") { "import $it" }
+        val imports = wirings.map { it.import }.sorted().joinToString("\n") { "import $it" }
         val init = wirings.joinToString("\n") {
             "        functions[Namespace.${it.enumName}] = ${it.functionName}()"
         }

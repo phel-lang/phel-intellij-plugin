@@ -1,5 +1,6 @@
 package org.phellang.integration.psi
 
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.PhelProjectSymbolIndex
@@ -90,6 +91,6 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
     /** The name symbol of the definition form, i.e. the first occurrence. */
     private fun definition(file: PhelFile, text: String): PhelSymbol = symbols(file, text).first()
 
-    private fun targetsOf(symbol: PhelSymbol): List<Any?> =
+    private fun targetsOf(symbol: PhelSymbol): List<PsiElement?> =
         (symbol.reference as PsiPolyVariantReference).multiResolve(false).map { it.element }
 }
