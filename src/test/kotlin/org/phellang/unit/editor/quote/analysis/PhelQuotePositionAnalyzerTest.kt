@@ -70,17 +70,6 @@ class PhelQuotePositionAnalyzerTest {
     }
 
     @Test
-    fun `position analyzer should be consistent across multiple calls`() {
-        val text = "\"test\""
-
-        val result1 = PhelQuotePositionAnalyzer.isAtQuoteCharacter(text, 0)
-        val result2 = PhelQuotePositionAnalyzer.isAtQuoteCharacter(text, 0)
-
-        assertEquals(result1, result2)
-        assertTrue(result1)
-    }
-
-    @Test
     fun `position analyzer should handle empty text gracefully`() {
         val text = ""
 

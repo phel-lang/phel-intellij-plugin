@@ -41,15 +41,18 @@ class PhelBraceMatcherTest {
     }
 
     @Test
-    fun `isPairedBracesAllowedBeforeType should delegate to context analyzer`() {
-        Assertions.assertTrue(braceMatcher.isPairedBracesAllowedBeforeType(PhelTypes.PAREN1, null))
+    fun `a brace is paired unless a closing brace follows`() {
+        val openingBraces = listOf(PhelTypes.PAREN1, PhelTypes.BRACKET1, PhelTypes.BRACE1)
+        val closingBraces = listOf(PhelTypes.PAREN2, PhelTypes.BRACKET2, PhelTypes.BRACE2)
 
-        Assertions.assertFalse(braceMatcher.isPairedBracesAllowedBeforeType(PhelTypes.PAREN1, PhelTypes.PAREN2))
-        Assertions.assertFalse(braceMatcher.isPairedBracesAllowedBeforeType(PhelTypes.BRACKET1, PhelTypes.BRACKET2))
-        Assertions.assertFalse(braceMatcher.isPairedBracesAllowedBeforeType(PhelTypes.BRACE1, PhelTypes.BRACE2))
-
-        Assertions.assertTrue(braceMatcher.isPairedBracesAllowedBeforeType(PhelTypes.PAREN1, PhelTypes.BRACKET1))
-        Assertions.assertTrue(braceMatcher.isPairedBracesAllowedBeforeType(PhelTypes.BRACKET1, PhelTypes.PAREN1))
+        for (brace in openingBraces) {
+            for (next in openingBraces + null) {
+                Assertions.assertTrue(braceMatcher.isPairedBracesAllowedBeforeType(brace, next), "$brace before $next")
+            }
+            for (next in closingBraces) {
+                Assertions.assertFalse(braceMatcher.isPairedBracesAllowedBeforeType(brace, next), "$brace before $next")
+            }
+        }
     }
 
     @Test

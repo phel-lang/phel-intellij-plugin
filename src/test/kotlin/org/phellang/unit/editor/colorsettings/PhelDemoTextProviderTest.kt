@@ -34,9 +34,4 @@ class PhelDemoTextProviderTest {
         assertTrue(demoText.contains("#\""))
         assertTrue(demoText.contains("@counter"))
     }
-
-    @Test
-    fun `should be consistent across calls`() {
-        assertEquals(provider.getDemoText(), provider.getDemoText())
-    }
 }

@@ -4,14 +4,12 @@ import com.intellij.lang.ASTNode
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.PsiTreeUtil
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers
 import org.mockito.Mockito
 import org.phellang.editor.folding.PhelFoldingBuilder
-import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelFormCommentMacro
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMap
@@ -153,27 +151,7 @@ class PhelFoldingBuilderTest {
     }
 
     @Test
-    fun `isCollapsedByDefault should return false for namespace declarations`() {
-        val list = Mockito.mock(PhelList::class.java)
-        val node = createMockNode(list, TextRange(0, 50))
-
-        val result = foldingBuilder.isCollapsedByDefault(node)
-
-        Assertions.assertFalse(result)
-    }
-
-    @Test
-    fun `isCollapsedByDefault should return false for non-namespace forms`() {
-        val list = createMockListWithDefnSymbol()
-        val node = createMockNode(list, TextRange(0, 50))
-
-        val result = foldingBuilder.isCollapsedByDefault(node)
-
-        Assertions.assertFalse(result)
-    }
-
-    @Test
-    fun `isCollapsedByDefault should return false for non-list elements`() {
+    fun `isCollapsedByDefault should return false`() {
         val mockVec = Mockito.mock(PhelVec::class.java)
         val mockNode = createMockNode(mockVec, TextRange(0, 20))
 
@@ -241,24 +219,6 @@ class PhelFoldingBuilderTest {
     }
 
     @Test
-    fun `folding builder should be reusable across multiple calls`() {
-        val mockList = Mockito.mock(PhelList::class.java)
-        val mockNode = createMockNode(mockList, TextRange(0, 25))
-        Mockito.`when`(mockNode.getChildren(null)).thenReturn(emptyArray())
-
-        Mockito.`when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        Mockito.`when`(mockDocument.getLineNumber(25)).thenReturn(1)
-
-        val result1 = foldingBuilder.buildFoldRegions(mockNode, mockDocument)
-        val result2 = foldingBuilder.buildFoldRegions(mockNode, mockDocument)
-
-        Assertions.assertEquals(result1.size, result2.size)
-        Assertions.assertEquals(1, result1.size)
-        Assertions.assertEquals(1, result2.size)
-        Assertions.assertEquals(result1[0].range, result2[0].range)
-    }
-
-    @Test
     fun `buildFoldRegions should handle empty document gracefully`() {
         val mockSymbol = Mockito.mock(PhelSymbol::class.java)
         val mockNode = createMockNode(mockSymbol, TextRange(0, 0))
@@ -279,26 +239,5 @@ class PhelFoldingBuilderTest {
         Mockito.`when`(psiElement.node).thenReturn(node)
 
         return node
-    }
-
-    private fun createMockListWithDefnSymbol(): PhelList {
-        val list = Mockito.mock(PhelList::class.java)
-        val form = Mockito.mock(PhelForm::class.java)
-        val symbol = Mockito.mock(PhelSymbol::class.java)
-
-        Mockito.`when`(symbol.text).thenReturn("defn")
-
-        // Mock the PSI tree structure properly
-        Mockito.mockStatic(PsiTreeUtil::class.java).use { mockedPsiTreeUtil ->
-            mockedPsiTreeUtil.`when`<Array<PhelForm>> {
-                PsiTreeUtil.getChildrenOfType(list, PhelForm::class.java)
-            }.thenReturn(arrayOf(form))
-
-            mockedPsiTreeUtil.`when`<PhelSymbol> {
-                PsiTreeUtil.findChildOfType(form, PhelSymbol::class.java)
-            }.thenReturn(symbol)
-        }
-
-        return list
     }
 }

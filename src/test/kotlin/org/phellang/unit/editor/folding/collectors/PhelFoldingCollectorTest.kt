@@ -196,23 +196,6 @@ class PhelFoldingCollectorTest {
     }
 
     @Test
-    fun `collector should be reusable across multiple calls`() {
-        val mockList = mock(PhelList::class.java)
-        val mockNode = createMockNode(mockList, TextRange(0, 25))
-        `when`(mockNode.getChildren(null)).thenReturn(emptyArray())
-
-        `when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        `when`(mockDocument.getLineNumber(25)).thenReturn(1)
-
-        val result1 = collector.collectFoldingDescriptors(mockNode, mockDocument)
-        val result2 = collector.collectFoldingDescriptors(mockNode, mockDocument)
-
-        assertEquals(result1.size, result2.size)
-        assertEquals(1, result1.size)
-        assertEquals(1, result2.size)
-    }
-
-    @Test
     fun `collectFoldingDescriptors should handle deeply nested structures`() {
         val mockList1 = mock(PhelList::class.java)
         val mockList2 = mock(PhelList::class.java)

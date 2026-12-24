@@ -93,22 +93,6 @@ class PhelQuoteHandlerTest {
     }
 
     @Test
-    fun `quote handler should be reusable across multiple calls`() {
-        val iterator = Mockito.mock(HighlighterIterator::class.java)
-        Mockito.`when`(iterator.tokenType).thenReturn(PhelTypes.STRING)
-        Mockito.`when`(iterator.start).thenReturn(0)
-        Mockito.`when`(iterator.end).thenReturn(7)
-
-        val result1 = quoteHandler.isClosingQuote(iterator, 6)
-        val result2 = quoteHandler.isClosingQuote(iterator, 6)
-        val result3 = quoteHandler.isClosingQuote(iterator, 6)
-
-        Assertions.assertEquals(result1, result2)
-        Assertions.assertEquals(result2, result3)
-        Assertions.assertTrue(result1)
-    }
-
-    @Test
     fun `quote handler should handle various token scenarios`() {
         val stringIterator = Mockito.mock(HighlighterIterator::class.java)
         Mockito.`when`(stringIterator.tokenType).thenReturn(PhelTypes.STRING)

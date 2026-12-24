@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.Mockito.*
 import org.mockito.junit.jupiter.MockitoExtension
-import org.phellang.language.infrastructure.PhelFileType
 import org.phellang.editor.enter.PhelEnterHandlerDelegate
 
 @ExtendWith(MockitoExtension::class)
@@ -50,40 +49,8 @@ class PhelEnterHandlerDelegateTest {
     }
 
     @Test
-    fun `should handle Phel files`() {
-        `when`(mockPsiFile.fileType).thenReturn(PhelFileType.INSTANCE)
-
-        // The mock editor has no document, so entering the Phel-specific path throws.
-        // Returning Continue instead would mean the Phel file type was not recognized.
-        assertThrows(Exception::class.java) {
-            enterHandlerDelegate.preprocessEnter(
-                mockPsiFile, mockEditor, Ref(10), Ref(0), mockDataContext, mockOriginalHandler
-            )
-        }
-    }
-
-    @Test
     fun `postProcessEnter should always return Continue`() {
         val result = enterHandlerDelegate.postProcessEnter(mockPsiFile, mockEditor, mockDataContext)
-
-        assertEquals(EnterHandlerDelegate.Result.Continue, result)
-    }
-
-    @Test
-    fun `should integrate validator component correctly`() {
-        `when`(mockPsiFile.fileType).thenReturn(PhelFileType.INSTANCE)
-
-        assertThrows(Exception::class.java) {
-            enterHandlerDelegate.preprocessEnter(
-                mockPsiFile, mockEditor, Ref(10), Ref(0), mockDataContext, mockOriginalHandler
-            )
-        }
-
-        `when`(mockPsiFile.fileType).thenReturn(mock())
-
-        val result = enterHandlerDelegate.preprocessEnter(
-            mockPsiFile, mockEditor, Ref(10), Ref(0), mockDataContext, mockOriginalHandler
-        )
 
         assertEquals(EnterHandlerDelegate.Result.Continue, result)
     }

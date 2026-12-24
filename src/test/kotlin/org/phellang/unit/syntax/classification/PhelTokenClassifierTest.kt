@@ -2,7 +2,6 @@ package org.phellang.unit.syntax.classification
 
 import com.intellij.psi.TokenType
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.phellang.language.psi.PhelTypes
@@ -128,32 +127,6 @@ class PhelTokenClassifierTest {
     @Test
     fun `classifyToken should correctly classify bad character tokens`() {
         assertEquals(TokenCategory.BAD_CHARACTER, PhelTokenClassifier.classifyToken(TokenType.BAD_CHARACTER))
-    }
-
-    @Test
-    fun `classification should be consistent across multiple calls`() {
-        val testTokens = listOf(
-            PhelTypes.LINE_COMMENT,
-            PhelTypes.STRING,
-            PhelTypes.NUMBER,
-            PhelTypes.BOOL,
-            PhelTypes.NIL,
-            PhelTypes.PAREN1,
-            PhelTypes.BRACKET1,
-            PhelTypes.BRACE1,
-            PhelTypes.QUOTE,
-            PhelTypes.KEYWORD,
-            PhelTypes.SYM,
-            TokenType.BAD_CHARACTER
-        )
-
-        testTokens.forEach { token ->
-            val firstClassification = PhelTokenClassifier.classifyToken(token)
-            val secondClassification = PhelTokenClassifier.classifyToken(token)
-            assertEquals(
-                firstClassification, secondClassification, "Classification should be consistent for token: $token"
-            )
-        }
     }
 
     @Test

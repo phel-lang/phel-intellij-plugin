@@ -41,10 +41,10 @@ class PhelProjectSymbolTest {
         }
 
         @Test
-        fun `fromKeyword returns null for unknown keyword`() {
-            assertNull(SymbolType.fromKeyword("unknown"))
-            assertNull(SymbolType.fromKeyword("let"))
-            assertNull(SymbolType.fromKeyword("fn"))
+        fun `fromKeyword returns null for a keyword that defines nothing`() {
+            for (keyword in listOf("unknown", "let", "fn", "if", "when", "loop", "for", "require", "ns")) {
+                assertNull(SymbolType.fromKeyword(keyword), keyword)
+            }
         }
 
         @Test

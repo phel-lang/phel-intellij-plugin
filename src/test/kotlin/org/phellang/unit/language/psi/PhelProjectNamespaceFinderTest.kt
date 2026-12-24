@@ -34,6 +34,12 @@ class PhelProjectNamespaceFinderTest {
         fun `handles empty string`() {
             assertEquals("", PhelProjectNamespaceFinder.extractShortNamespace(""))
         }
+
+        @Test
+        fun `handles a separator at either end`() {
+            assertEquals("", PhelProjectNamespaceFinder.extractShortNamespace("phel\\"))
+            assertEquals("test", PhelProjectNamespaceFinder.extractShortNamespace("\\test"))
+        }
     }
 
     @Nested
@@ -159,12 +165,36 @@ class PhelProjectNamespaceFinderTest {
         }
 
         @Test
-        fun `short to full mapping contains all namespaces`() {
-            val shortToFull = PhelProjectNamespaceFinder.STANDARD_LIBRARY_SHORT_TO_FULL
+        fun `every short name maps to its full namespace`() {
+            val expected = mapOf(
+                "ai" to "phel.ai",
+                "async" to "phel.async",
+                "base64" to "phel.base64",
+                "bench" to "phel.bench",
+                "cli" to "phel.cli",
+                "core" to "phel.core",
+                "edn" to "phel.edn",
+                "html" to "phel.html",
+                "http" to "phel.http",
+                "http-client" to "phel.http-client",
+                "json" to "phel.json",
+                "match" to "phel.match",
+                "mock" to "phel.mock",
+                "pprint" to "phel.pprint",
+                "reader" to "phel.reader",
+                "reflect" to "phel.reflect",
+                "repl" to "phel.repl",
+                "router" to "phel.router",
+                "schema" to "phel.schema",
+                "string" to "phel.string",
+                "test" to "phel.test",
+                "trace" to "phel.trace",
+                "transit" to "phel.transit",
+                "walk" to "phel.walk",
+                "watch" to "phel.watch",
+            )
 
-            assertEquals("phel.string", shortToFull["string"])
-            assertEquals("phel.json", shortToFull["json"])
-            assertEquals("phel.core", shortToFull["core"])
+            assertEquals(expected, PhelProjectNamespaceFinder.STANDARD_LIBRARY_SHORT_TO_FULL)
         }
 
         @Test

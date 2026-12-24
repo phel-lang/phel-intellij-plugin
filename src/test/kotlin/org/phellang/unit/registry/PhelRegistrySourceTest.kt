@@ -46,6 +46,25 @@ class PhelRegistrySourceTest {
         assertTrue(misfiled.isEmpty(), "registry names that no require of their namespace produces: $misfiled")
     }
 
+    @Test
+    fun `every callable function of phel test has a signature`() {
+        val unsigned = PhelFunctionRegistry.getFunctions(Namespace.TEST)
+            // `-methods` and `-prefers` are multimethod dispatch/preference tables, not
+            // callables: api.json gives them no signature.
+            .filterNot { "*" in it.name || it.name.endsWith("-methods") || it.name.endsWith("-prefers") }
+            .filter { it.signature.isBlank() }
+
+        assertEquals(emptyList<String>(), unsigned.map { it.name })
+    }
+
+    @Test
+    fun `most functions of every namespace are documented`() {
+        val undocumented = stdlibFunctions.groupBy { it.namespace }
+            .filterValues { functions -> functions.count { it.documentation.summary.isBlank() } * 2 >= functions.size }
+
+        assertEquals(emptySet<String>(), undocumented.keys)
+    }
+
     private companion object {
         const val CORE = "core"
         val RELEASE = Regex("""/phel-lang/blob/([^/]+)/""")

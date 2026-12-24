@@ -21,6 +21,6 @@ class PhelFoldingBuilder : FoldingBuilder {
     }
 
     override fun isCollapsedByDefault(node: ASTNode): Boolean {
-        return PhelFoldingDefaults.isCollapsedByDefault()
+        return false
     }
 }

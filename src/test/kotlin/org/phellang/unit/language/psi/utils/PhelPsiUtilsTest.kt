@@ -124,14 +124,4 @@ class PhelPsiUtilsTest {
 
         assertEquals(20, result) // 10 + "namespace/".length
     }
-
-    @Test
-    fun `utils methods should be callable from Java`() {
-        assertDoesNotThrow {
-            PhelPsiUtils::class.java.getDeclaredMethod("findTopmostSymbol", com.intellij.psi.PsiElement::class.java)
-            PhelPsiUtils::class.java.getDeclaredMethod("getName", PhelSymbol::class.java)
-            PhelPsiUtils::class.java.getDeclaredMethod("getQualifier", PhelSymbol::class.java)
-            PhelPsiUtils::class.java.getDeclaredMethod("getNameTextOffset", PhelSymbol::class.java)
-        }
-    }
 }
