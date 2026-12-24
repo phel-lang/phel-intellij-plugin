@@ -1,5 +1,6 @@
 package org.phellang.unit.architecture
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -134,6 +135,34 @@ class ArchitectureBoundaryTest {
         )
     }
 
+    /** Files in a circle can only be read, and changed, together. */
+    @Test
+    fun `source files do not depend on each other in a circle`() {
+        assertOnlyCycles(ACCEPTED_FILE_CYCLES, DEPENDENCIES.betweenFiles)
+    }
+
+    @Test
+    fun `packages do not depend on each other in a circle`() {
+        assertOnlyCycles(ACCEPTED_PACKAGE_CYCLES, DEPENDENCIES.betweenPackages)
+    }
+
+    @Test
+    fun `a circle is found through a third file, without the files that only lead to it`() {
+        val graph = mapOf("a" to setOf("b"), "b" to setOf("c"), "c" to setOf("a", "leaf"), "user" to setOf("a"), "leaf" to emptySet())
+
+        assertEquals(setOf(setOf("a", "b", "c")), cyclesIn(graph))
+    }
+
+    private fun assertOnlyCycles(accepted: Set<Set<String>>, graph: Map<String, Set<String>>) {
+        val found = cyclesIn(graph)
+        val unexpected = (found - accepted).joinToString("\n\n") { cycle ->
+            cycle.sorted().joinToString("\n") { "  $it -> ${graph.getValue(it).intersect(cycle).sorted().joinToString()}" }
+        }
+
+        assertTrue(unexpected.isEmpty(), "These depend on each other in a circle. Move what they share into one below them.\n\n$unexpected")
+        assertEquals(accepted, found, "An accepted circle is gone. Take it off the list, unless the scan stopped reading the sources.")
+    }
+
     /**
      * The rules above all read "no file in package X imports Y" — which passes vacuously if package
      * X no longer exists (renamed, moved, emptied). This guards the guards: it fails loudly if the
@@ -203,6 +232,21 @@ class ArchitectureBoundaryTest {
         ).map { "$ROOT.$it" }
 
         private val MAIN_ROOT = File("src/main/kotlin")
+
+        private val DEPENDENCIES by lazy { SourceDependencies(File(MAIN_ROOT, "org/phellang")) }
+
+        /** What the platform asks for: a configuration creates its editor, and a service owns its listeners. */
+        private val ACCEPTED_FILE_CYCLES = setOf(
+            setOf("run/PhelRunConfiguration.kt", "run/settings/PhelRunConfigurationEditor.kt"),
+            setOf("run/PhelTestConfiguration.kt", "run/settings/PhelTestConfigurationEditor.kt"),
+            setOf(
+                "indexing/PhelProjectSymbolIndex.kt",
+                "indexing/PhelFileChangeListener.kt",
+                "indexing/PhelPsiChangeListener.kt",
+            ),
+        )
+
+        private val ACCEPTED_PACKAGE_CYCLES = setOf(setOf("$ROOT.run", "$ROOT.run.settings"))
 
         private fun mainSources(): List<KtSource> {
             assertTrue(MAIN_ROOT.isDirectory, "expected to run from the project root; ${MAIN_ROOT.absolutePath} not found")

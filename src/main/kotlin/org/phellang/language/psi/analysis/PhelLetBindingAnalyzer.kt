@@ -21,10 +21,10 @@ internal object PhelLetBindingAnalyzer {
      * symbol is read in rather than one that binds it.
      */
     fun isLetBinding(symbol: PhelSymbol): Boolean {
-        val bindingVector = PhelDestructuringAnalyzer.enclosingBindingVector(symbol) ?: return false
+        val bindingVector = PhelBindingSites.enclosingBindingVector(symbol) ?: return false
         if (!bindingVector.isLetLike) return false
 
-        return PhelDestructuringAnalyzer.declares(bindingVector, symbol)
+        return PhelBindingSites.declares(bindingVector, symbol)
     }
 
     /** True when [symbolText] names a binding of some enclosing let-like form — i.e. a *reference*. */

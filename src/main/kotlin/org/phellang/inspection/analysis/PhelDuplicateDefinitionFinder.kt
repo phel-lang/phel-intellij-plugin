@@ -3,7 +3,8 @@ package org.phellang.inspection.analysis
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
@@ -47,7 +48,7 @@ internal object PhelDuplicateDefinitionFinder {
 
     fun problemsIn(file: PhelFile): List<Problem> {
         // Core redefines names on purpose, and the compiler lets it.
-        if (PhelNamespaceUtils.fileNamespace(file)?.let(PhelNamespaceUtils::normalizeNamespace) == CORE) return emptyList()
+        if (PhelNamespaceForm.fileNamespace(file)?.let(PhelNamespaceNames::normalizeNamespace) == CORE) return emptyList()
 
         val namespaces = mutableListOf(mutableListOf<Definition>())
         for (list in PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)) {

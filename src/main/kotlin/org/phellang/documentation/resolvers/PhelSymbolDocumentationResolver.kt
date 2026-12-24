@@ -6,6 +6,7 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelLiteral
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
@@ -126,7 +127,7 @@ class PhelSymbolDocumentationResolver {
     }
 
     private fun ownNamespaceDocumentation(symbol: PhelSymbol, file: PhelFile, symbolName: String): String? {
-        val namespace = PhelNamespaceUtils.fileNamespace(file) ?: return null
+        val namespace = PhelNamespaceForm.fileNamespace(file) ?: return null
 
         return resolveProjectSymbolDocumentation(symbol, namespace, symbolName)
     }

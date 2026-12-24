@@ -1,7 +1,6 @@
 package org.phellang.language.psi
 
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -19,7 +18,7 @@ internal object PhelUseClauseAnalyzer {
     }
 
     /** The names the classes of the file's `(:use ...)` clauses are written with. */
-    fun computeUsedClasses(file: PhelFile): Set<String> = imports(file).mapTo(mutableSetOf()) { it.shortName }
+    fun computeUsedClasses(nsDeclaration: PhelList?): Set<String> = imports(nsDeclaration).mapTo(mutableSetOf()) { it.shortName }
 
     /** `Phel.Compiler.CompilerFacade` -> `CompilerFacade`. Null when [text] has no class name. */
     fun extractShortClassName(text: String): String? = text.split('.', '\\').last().ifEmpty { null }
@@ -31,9 +30,9 @@ internal object PhelUseClauseAnalyzer {
      * First entry wins on a duplicate short name: that case is already broken, and first-wins
      * keeps this agreeing with go-to-definition.
      */
-    fun buildUseFqnIndex(file: PhelFile): Map<String, String> {
+    fun buildUseFqnIndex(nsDeclaration: PhelList?): Map<String, String> {
         val index = mutableMapOf<String, String>()
-        for (import in imports(file)) {
+        for (import in imports(nsDeclaration)) {
             index.putIfAbsent(import.shortName, "\\" + import.className.removePrefix("\\").replace('.', '\\'))
         }
         return index
@@ -53,12 +52,8 @@ internal object PhelUseClauseAnalyzer {
         return forms.drop(1).any { it === symbol || PsiTreeUtil.isAncestor(it, symbol, false) }
     }
 
-    private fun imports(file: PhelFile): List<Import> {
-        // The namespace's, which for an `in-ns` file is in another file.
-        val nsDeclaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return emptyList()
-
-        return PhelNamespaceUtils.findUseForms(nsDeclaration).flatMap(::importsOf)
-    }
+    private fun imports(nsDeclaration: PhelList?): List<Import> =
+        nsDeclaration?.let(PhelNamespaceForm::findUseForms).orEmpty().flatMap(::importsOf)
 
     fun importsOf(clause: PhelList): List<Import> {
         val forms = PhelPsiUtils.activeForms(clause)

@@ -5,12 +5,12 @@ import org.phellang.language.psi.files.PhelFile
 
 object PhelNamespaceImporter {
     fun ensureNamespaceImported(file: PhelFile, namespace: String): Boolean {
-        if (PhelNamespaceUtils.isNeverRequired(namespace)) {
+        if (PhelNamespaceNames.isNeverRequired(namespace)) {
             return true // Already available: `core` is auto-referred, `php` is the interop prefix
         }
 
         val nsDeclaration = targetDeclaration(file) ?: return false
-        val phelNamespace = PhelNamespaceUtils.toPhelNamespace(namespace)
+        val phelNamespace = PhelNamespaceNames.toPhelNamespace(namespace)
 
         if (PhelNamespaceUtils.isNamespaceRequired(nsDeclaration, phelNamespace)) {
             return true
@@ -27,7 +27,7 @@ object PhelNamespaceImporter {
             return true
         }
 
-        val namespace = PhelNamespaceUtils.normalizeNamespace(fullNamespace)
+        val namespace = PhelNamespaceNames.normalizeNamespace(fullNamespace)
         val spec = if (alias != null) "$namespace :as $alias" else namespace
         return addRequireToNamespace(file.project, nsDeclaration, spec)
     }

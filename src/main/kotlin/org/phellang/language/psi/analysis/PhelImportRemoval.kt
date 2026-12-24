@@ -1,4 +1,4 @@
-package org.phellang.language.psi.utils
+package org.phellang.language.psi.analysis
 
 import com.intellij.psi.PsiComment
 import com.intellij.psi.util.PsiTreeUtil
@@ -6,12 +6,13 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypes
+import org.phellang.language.psi.utils.PhelFormRemoval
 
 /**
  * Deletes an import entry from an `(ns …)` declaration.
  *
- * Lives in `language` because two quick fixes in different feature packages need it — the
- * annotator's duplicate-import fix and the inspection's unused-import fix — and a feature package
+ * Lives in `language` because two quick fixes in different feature packages need it (the
+ * annotator's duplicate-import fix and the inspection's unused-import fix), and a feature package
  * may not reach into another's internals.
  *
  * Both run inside the write action the platform opens for a fix. Neither opens its own: that would

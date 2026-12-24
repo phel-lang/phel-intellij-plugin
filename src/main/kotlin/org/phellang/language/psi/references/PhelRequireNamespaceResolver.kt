@@ -4,7 +4,8 @@ import com.intellij.psi.PsiElement
 import org.phellang.language.psi.PhelAccess
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
-import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.files.PhelFile
@@ -30,9 +31,9 @@ internal object PhelRequireNamespaceResolver {
 
     /** The `(ns ...)` form of [file], which one that only joins its namespace with `in-ns` does not have. */
     private fun ownDeclaration(file: PhelFile): PhelList? =
-        PhelNamespaceUtils.findNamespaceDeclaration(file)?.takeIf { declaration ->
-            PhelNamespaceUtils.extractNamespaceFromDeclaration(declaration)
-                ?.let(PhelNamespaceUtils::normalizeNamespace) == PhelNamespaceFiles.declaredNamespace(file)
+        PhelNamespaceForm.findNamespaceDeclaration(file)?.takeIf { declaration ->
+            PhelNamespaceForm.extractNamespaceFromDeclaration(declaration)
+                ?.let(PhelNamespaceNames::normalizeNamespace) == PhelNamespaceForm.declaredNamespace(file)
         }
 
     /** The `(ns <name> ...)` name symbol to navigate to, falling back to the whole form. */

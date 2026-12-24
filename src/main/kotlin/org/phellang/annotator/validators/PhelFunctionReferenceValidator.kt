@@ -1,9 +1,9 @@
 package org.phellang.annotator.validators
 
 import org.phellang.indexing.PhelProjectSymbolIndex
-import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelStandardLibraryFunctions
@@ -11,6 +11,7 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 object PhelFunctionReferenceValidator {
     fun validateFunctionReference(symbol: PhelSymbol): List<PhelValidationProblem> {
@@ -18,7 +19,7 @@ object PhelFunctionReferenceValidator {
         if (!text.contains("/")) return emptyList()
 
         // php/ interop resolves to PHP, whose functions this validator cannot check.
-        val qualifier = PhelPsiUtils.getQualifier(symbol)?.takeIf { it != PhelNamespaceUtils.PHP_INTEROP_QUALIFIER } ?: return emptyList()
+        val qualifier = PhelPsiUtils.getQualifier(symbol)?.takeIf { it != PhelNamespaceNames.PHP_INTEROP_QUALIFIER } ?: return emptyList()
         val functionName = PhelPsiUtils.getName(symbol) ?: return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()

@@ -1,4 +1,4 @@
-package org.phellang.language.psi
+package org.phellang.language.psi.analysis
 
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
@@ -10,7 +10,8 @@ import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi

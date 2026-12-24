@@ -5,6 +5,8 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSpecialForms
 import com.intellij.psi.util.PsiTreeUtil
@@ -253,9 +255,9 @@ internal object PhelUnresolvedSymbolFinder {
     }
 
     private fun isInCore(definition: PsiElement): Boolean {
-        val namespace = (definition.containingFile as? PhelFile)?.let(PhelNamespaceUtils::fileNamespace) ?: return false
+        val namespace = (definition.containingFile as? PhelFile)?.let(PhelNamespaceForm::fileNamespace) ?: return false
 
-        return PhelNamespaceUtils.normalizeNamespace(namespace) == "phel.core"
+        return PhelNamespaceNames.normalizeNamespace(namespace) == "phel.core"
     }
 
     private val QUOTE_CHARS = setOf('\'', '`')

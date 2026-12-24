@@ -1,7 +1,6 @@
 package org.phellang.language.psi
 
 import com.intellij.psi.PsiElement
-import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -34,28 +33,20 @@ internal object PhelRequireClauseAnalyzer {
 
         /** What the compiler calls it without an `:as`: the last part of the namespace it loads, `core` for `clojure.set`. */
         val defaultAlias: String
-            get() = PhelProjectNamespaceFinder.extractShortNamespace(PhelProjectNamespaceFinder.declaredNameOf(namespace))
+            get() = PhelNamespaceNames.extractShortNamespace(PhelProjectNamespaceFinder.declaredNameOf(namespace))
 
         /** The bare names the spec refers. */
         val referredSymbols: List<PhelSymbol> get() = referVectors.flatMap(::referredSymbolsIn)
     }
 
-    /** Every namespace imported by the `(:require ...)` clauses in force in [file]. */
-    fun imports(file: PhelFile): List<RequireImport> = specsOf(file).map(::importOf)
-
-    /**
-     * The namespaces [file]'s own `(ns ...)` form requires, none for an `in-ns` file. Which files
-     * require a namespace is a question about the text of each, and the namespace snapshot that
-     * answers it is also what finds an `in-ns` file's `ns` form, so it must not ask for that.
-     */
-    fun ownImports(file: PhelFile): List<RequireImport> =
-        PhelNamespaceUtils.findNamespaceDeclaration(file)?.let(::specsOfDeclaration)?.map(::importOf).orEmpty()
+    /** Every namespace the `(:require ...)` clauses of [nsDeclaration] import. */
+    fun imports(nsDeclaration: PhelList?): List<RequireImport> = specsOf(nsDeclaration).map(::importOf)
 
     private fun importOf(spec: Spec): RequireImport = RequireImport(spec.namespace, spec.defaultAlias, spec.alias)
 
     /** Symbols brought in unqualified via `(:require ns :refer [a b c])`. */
-    fun computeReferredSymbols(file: PhelFile): Set<String> =
-        specsOf(file).flatMapTo(mutableSetOf()) { spec -> spec.referredSymbols.map { it.text } }
+    fun computeReferredSymbols(nsDeclaration: PhelList?): Set<String> =
+        specsOf(nsDeclaration).flatMapTo(mutableSetOf()) { spec -> spec.referredSymbols.map { it.text } }
 
     /**
      * The namespace a `:refer`-imported [symbolName] comes from, as written, or null when it isn't
@@ -65,13 +56,15 @@ internal object PhelRequireClauseAnalyzer {
      * spec whose `:refer` lists the name, never the clause's `:require` head. That head is what this
      * once returned, which made every referred name look unreferred.
      */
-    fun findReferSource(file: PhelFile, symbolName: String): String? =
-        specsOf(file).firstOrNull { spec -> spec.referredSymbols.any { it.text == symbolName } }?.namespace
+    fun findReferSource(nsDeclaration: PhelList?, symbolName: String): String? =
+        specsOf(nsDeclaration).firstOrNull { spec -> spec.referredSymbols.any { it.text == symbolName } }?.namespace
 
     /** Whether a spec requiring [namespace] (either separator) has a `:refer [...]`. */
-    fun refersFrom(file: PhelFile, namespace: String): Boolean {
-        val normalized = PhelNamespaceUtils.normalizeNamespace(namespace)
-        return specsOf(file).any { PhelNamespaceUtils.normalizeNamespace(it.namespace) == normalized && it.referVectors.isNotEmpty() }
+    fun refersFrom(nsDeclaration: PhelList?, namespace: String): Boolean {
+        val normalized = PhelNamespaceNames.normalizeNamespace(namespace)
+        return specsOf(nsDeclaration).any {
+            PhelNamespaceNames.normalizeNamespace(it.namespace) == normalized && it.referVectors.isNotEmpty()
+        }
     }
 
     /**
@@ -82,14 +75,8 @@ internal object PhelRequireClauseAnalyzer {
     fun namespaceReferringWith(requireForm: PhelList, vector: PhelVec): String? =
         specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { unwrapped(it) === vector } }?.namespace
 
-    private fun specsOf(file: PhelFile): List<Spec> {
-        // The namespace's, which for an `in-ns` file is in another file.
-        val nsDeclaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return emptyList()
-        return specsOfDeclaration(nsDeclaration)
-    }
-
-    private fun specsOfDeclaration(nsDeclaration: PhelList): List<Spec> =
-        PhelNamespaceUtils.findRequireForms(nsDeclaration).flatMap(::specsIn)
+    private fun specsOf(nsDeclaration: PhelList?): List<Spec> =
+        nsDeclaration?.let(PhelNamespaceForm::findRequireForms).orEmpty().flatMap(::specsIn)
 
     /** The specs of one `(:require ...)` clause, flat and vector alike. */
     fun specsIn(requireForm: PhelList): List<Spec> {

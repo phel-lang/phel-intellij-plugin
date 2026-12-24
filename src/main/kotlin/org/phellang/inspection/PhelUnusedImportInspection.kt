@@ -5,9 +5,9 @@ import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.analysis.PhelUnusedImportFinder
 import org.phellang.inspection.quickfixes.PhelRemoveUnusedImportQuickFix
-import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
@@ -49,9 +49,9 @@ class PhelUnusedImportInspection : LocalInspectionTool() {
      */
     private fun isRequiredNamespace(symbol: PhelSymbol): Boolean {
         val file = symbol.containingFile as? PhelFile ?: return false
-        val declaration = PhelNamespaceUtils.findNamespaceDeclaration(file) ?: return false
+        val declaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return false
 
-        return PhelNamespaceUtils.findRequireForms(declaration)
+        return PhelNamespaceForm.findRequireForms(declaration)
             .filter { PsiTreeUtil.isAncestor(it, symbol, false) }
             .any { form -> PhelRequireClauseAnalyzer.specsIn(form).any { it.namespaceSymbol === symbol } }
     }

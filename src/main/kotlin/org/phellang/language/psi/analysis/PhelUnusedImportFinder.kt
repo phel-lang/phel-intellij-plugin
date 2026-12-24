@@ -6,6 +6,8 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelImportAnalysis
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelNamespaceFiles
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
@@ -19,8 +21,8 @@ import org.phellang.language.psi.utils.cachedPerPsi
  * genuinely annotator concerns (a duplicate import, and one that does not resolve), then moved to
  * `inspection/analysis` so it could be switched off or re-levelled from Settings.
  *
- * Now in `language` for the reason [org.phellang.language.psi.utils.PhelImportRemoval] is: a second
- * feature package needs it. `PhelUnusedImportInspection` reports these one at a time and
+ * Now in `language` for the reason [PhelImportRemoval] is: a second feature package needs it.
+ * `PhelUnusedImportInspection` reports these one at a time and
  * `editor.imports.PhelImportOptimizer` removes them all at once, and a feature package may not reach
  * into another's internals. Detection and removal now sit side by side, one layer down.
  */
@@ -31,14 +33,14 @@ object PhelUnusedImportFinder {
 
     fun isUnusedImport(namespaceSymbol: PhelSymbol): Boolean {
         val fullNamespace = namespaceSymbol.text ?: return false
-        if (!PhelNamespaceUtils.looksLikeNamespace(fullNamespace)) return false
+        if (!PhelNamespaceNames.looksLikeNamespace(fullNamespace)) return false
 
         val containingFile = namespaceSymbol.containingFile as? PhelFile ?: return false
 
         // `:refer` pulls names in unqualified, so no `ns/name` qualifier will ever appear for it.
         // Judging such an import by qualifier use would report every one of them as unused. Its own
         // spec's `:refer` only: one clause can require several namespaces.
-        if (PhelRequireClauseAnalyzer.refersFrom(containingFile, fullNamespace)) return false
+        if (PhelRequireClauseAnalyzer.refersFrom(PhelNamespaceUtils.environmentDeclaration(containingFile), fullNamespace)) return false
 
         // A duplicate is trivially also unused, and the annotator already reports it as a duplicate.
         // Saying both on the same symbol is the noise this precedence rule exists to avoid.
@@ -47,13 +49,13 @@ object PhelUnusedImportFinder {
         // A qualifier is a use of the import it names, read as the compiler reads it: an alias, a plain
         // require's short name, or the full name, the last require claiming a name winning. Matching
         // by short namespace credited `u/x` to every `*.util` and nothing to `app.util/x`.
-        val namespace = PhelNamespaceUtils.normalizeNamespace(fullNamespace)
+        val namespace = PhelNamespaceNames.normalizeNamespace(fullNamespace)
         val qualifiers = usedNamespaceQualifiers(containingFile) +
                 filesSharingRequires(containingFile).flatMap(::usedNamespaceQualifiers)
 
         return qualifiers.none { qualifier ->
             PhelNamespaceUtils.importedNamespaceFor(containingFile, qualifier)
-                ?.let(PhelNamespaceUtils::normalizeNamespace) == namespace
+                ?.let(PhelNamespaceNames::normalizeNamespace) == namespace
         }
     }
 
@@ -62,7 +64,7 @@ object PhelUnusedImportFinder {
      * with `(in-ns ...)`. A require only they use is used, and Optimize Imports deleted it.
      */
     private fun filesSharingRequires(file: PhelFile): List<PhelFile> {
-        val namespace = PhelNamespaceFiles.declaredNamespace(file) ?: return emptyList()
+        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return emptyList()
 
         return PhelNamespaceFiles.filesOf(file.project, namespace).filter { other ->
             other != file && PhelNamespaceUtils.environmentDeclaration(other)?.containingFile == file
@@ -78,7 +80,7 @@ object PhelUnusedImportFinder {
         cachedPerPsi(file, USED_QUALIFIERS_KEY) { computeUsedNamespaceQualifiers(file) }
 
     private fun computeUsedNamespaceQualifiers(file: PhelFile): Set<String> {
-        val nsDeclaration = PhelNamespaceUtils.findNamespaceDeclaration(file)
+        val nsDeclaration = PhelNamespaceForm.findNamespaceDeclaration(file)
         val qualifiers = HashSet<String>()
 
         for (symbol in PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)) {

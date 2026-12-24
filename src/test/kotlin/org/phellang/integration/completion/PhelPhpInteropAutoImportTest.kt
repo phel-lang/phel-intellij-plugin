@@ -20,6 +20,18 @@ class PhelPhpInteropAutoImportTest : PhelIntegrationTestCase() {
         assertNoRequireAdded("(php/ar<caret>", "php/array_map")
     }
 
+    /** The slash is its whole name, not the end of a namespace. */
+    fun testCompletingTheDivisionFunctionAddsNoRequire() {
+        myFixture.configureByText("division.phel", "(ns app.main)\n(/<caret> 6 3)\n")
+        myFixture.completeBasic()
+        if (myFixture.lookup != null) {
+            myFixture.lookup.currentItem = myFixture.lookupElements!!.first { it.lookupString == "/" }
+            myFixture.finishLookup('\n')
+        }
+
+        assertEquals("(ns app.main)\n(/ 6 3)\n", currentText())
+    }
+
     /** Control: the guard must exempt `php` only, leaving real namespaces auto-importing. */
     fun testCompletingRealNamespaceStillImports() {
         myFixture.configureByText("php_interop_positive.phel", "(ns app\\main)\n(json/enco<caret>\n")

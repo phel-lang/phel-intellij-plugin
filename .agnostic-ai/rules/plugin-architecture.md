@@ -23,16 +23,31 @@ New extension point: put the class at the root of the module that owns it and it
 
 ## Layout
 
-Packages under `src/main/kotlin/org/phellang/`: `actions` `annotator` `completion` `core` (+ `highlighting/`, the `TextAttributesKey` vocabulary shared by `syntax`, `annotator` and color settings; its external IDs persist in user color schemes, so they are contract) `registry` (function/symbol model, API at root, generated `register*Functions.kt` under `data/`) `indexing` (project symbol index, `PhelArityResolver`; PSI-aware, above `registry` and `language`) `documentation` `editor` `inlay` `inspection` (+ `quickfixes/`, `deprecated/`) `language` (`parser/`, `psi/`) `refactoring` `syntax` `tools`. 
+Packages under `src/main/kotlin/org/phellang/`: `actions` `annotator` `completion` `core` (+ `highlighting/`, the `TextAttributesKey` vocabulary shared by `syntax`, `annotator` and color settings; its external IDs persist in user color schemes, so they are contract) `registry` (function/symbol model, API at root, generated `register*Functions.kt` under `data/`) `indexing` (project symbol index, `PhelArityResolver`; PSI-aware, above `registry` and `language`) `documentation` `editor` `inlay` `inspection` (+ `quickfixes/`, `deprecated/`) `language` (`parser/`, `psi/`) `navigation` `parameterinfo` `refactoring` `run` (+ `settings/`, `execution/`, `test/`) `syntax` `tools`.
+
 ## Enforced boundaries
 
-`ArchitectureBoundaryTest` (a source scan) fails the build on a cross-package import that breaks these. To relax one, change the test deliberately.
+`ArchitectureBoundaryTest` (a source scan) fails the build on a dependency that breaks these. To relax one, change the test deliberately.
 
 - `registry/data/**` (generated) is imported only inside `registry`; others use `PhelFunctionRegistry` (stdlib) or `indexing.PhelArityResolver` (stdlib + project).
 - `registry` imports nothing under `org.phellang` but itself (not `language`, not `core`). PSI-aware code lives in `indexing/`.
 - Dependency order: `registry` <- `language` <- `indexing` <- feature packages. `core` imports nothing under `org.phellang`; `core` and `language` may not import each other.
 - `tools` (build-time) is imported by nothing at runtime and imports no feature package.
 - A feature package reaches another only through a class at its root (`editor` -> `syntax.PhelSyntaxHighlighter` is fine, `syntax.attributes.*` is not). Shared vocabulary goes down into a leaf (`core`, `registry`, `language`).
+- No two source files, and no two packages, depend on each other in a circle. Generated code does not count: the PSI types share the package `language.psi` with the code built on them. The test lists the accepted exceptions: a run configuration with its editor, and the symbol index with its listeners.
+
+## Namespaces in `language/psi`
+
+Each layer uses only the ones before it:
+
+1. `PhelNamespaceNames`: how namespaces and qualified names are spelled, text only
+2. `PhelNamespaceForm`: the `ns` form of one file, read from that file alone
+3. `PhelProjectNamespaceFinder`: the standard library's namespaces, text only
+4. `PhelRequireClauseAnalyzer`, `PhelUseClauseAnalyzer`, `PhelReferClojureFilter`: the clauses of a given `ns` form
+5. `PhelNamespaceFiles`: the project snapshot, which files make up a namespace and which require it
+6. `PhelNamespaceUtils`: what is in force in a file, which for an `in-ns` file is another file's `ns` form
+
+The snapshot must never ask what is in force in a file: for an `in-ns` file, that is found through the snapshot.
 
 ## Rules
 

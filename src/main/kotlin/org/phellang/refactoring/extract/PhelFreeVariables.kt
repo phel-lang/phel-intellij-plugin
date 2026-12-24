@@ -4,7 +4,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
-import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelBindingSites
 import org.phellang.language.psi.analysis.PhelLocalBindingScope
 
 /**
@@ -48,8 +48,8 @@ internal object PhelFreeVariables {
      * took `a` and not `n`.
      */
     private fun isBindingSite(symbol: PhelSymbol): Boolean {
-        val bindingVector = PhelDestructuringAnalyzer.enclosingBindingVector(symbol) ?: return false
+        val bindingVector = PhelBindingSites.enclosingBindingVector(symbol) ?: return false
 
-        return PhelDestructuringAnalyzer.declares(bindingVector, symbol)
+        return PhelBindingSites.declares(bindingVector, symbol)
     }
 }

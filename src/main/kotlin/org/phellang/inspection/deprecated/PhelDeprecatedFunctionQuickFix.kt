@@ -4,7 +4,7 @@ import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.openapi.project.Project
 import org.phellang.language.psi.PhelNamespaceImporter
-import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelPsiFactory
 import org.phellang.language.psi.files.PhelFile
 
@@ -26,7 +26,7 @@ class PhelDeprecatedFunctionQuickFix(private val replacement: String) : LocalQui
         val newElement = PhelPsiFactory.createSymbol(project, replacement)
         element.replace(newElement)
 
-        val namespace = PhelNamespaceUtils.extractNamespace(replacement)
+        val namespace = PhelNamespaceNames.extractNamespace(replacement)
         if (file != null && namespace != null) {
             PhelNamespaceImporter.ensureNamespaceImported(file, namespace)
         }

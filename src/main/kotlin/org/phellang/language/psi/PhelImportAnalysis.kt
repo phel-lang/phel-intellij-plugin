@@ -20,12 +20,12 @@ object PhelImportAnalysis {
      * copy the user should delete. A `#_`-discarded namespace is no import, so it is neither.
      */
     fun isDuplicateImport(file: PhelFile, currentSymbol: PhelSymbol, namespace: String): Boolean {
-        val nsDeclaration = PhelNamespaceUtils.findNamespaceDeclaration(file) ?: return false
-        val target = PhelNamespaceUtils.normalizeNamespace(namespace)
+        val nsDeclaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return false
+        val target = PhelNamespaceNames.normalizeNamespace(namespace)
 
-        val specs = PhelNamespaceUtils.findRequireForms(nsDeclaration)
+        val specs = PhelNamespaceForm.findRequireForms(nsDeclaration)
             .flatMap(PhelRequireClauseAnalyzer::specsIn)
-            .filter { PhelNamespaceUtils.normalizeNamespace(it.namespace) == target }
+            .filter { PhelNamespaceNames.normalizeNamespace(it.namespace) == target }
         val current = specs.firstOrNull { it.namespaceSymbol === currentSymbol } ?: return false
         val earlier = specs.takeWhile { it !== current }
 

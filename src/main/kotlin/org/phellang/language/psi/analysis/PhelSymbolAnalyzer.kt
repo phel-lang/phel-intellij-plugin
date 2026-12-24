@@ -47,12 +47,12 @@ object PhelSymbolAnalyzer {
 
     @JvmStatic
     fun isInParameterVector(symbol: PhelSymbol): Boolean =
-        PhelParameterAnalyzer.isFunctionParameter(symbol, excludeSymbols = emptySet())
+        PhelBindingSites.isFunctionParameter(symbol, excludeSymbols = emptySet())
 
     /** `&` introduces a rest parameter rather than naming one, so it is excluded by default. */
     @JvmStatic
     fun isFunctionParameter(symbol: PhelSymbol, excludeSymbols: Set<String> = setOf("&")): Boolean =
-        PhelParameterAnalyzer.isFunctionParameter(symbol, excludeSymbols)
+        PhelBindingSites.isFunctionParameter(symbol, excludeSymbols)
 
     @JvmStatic
     fun isLetBinding(symbol: PhelSymbol): Boolean = PhelLetBindingAnalyzer.isLetBinding(symbol)

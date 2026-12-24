@@ -5,8 +5,8 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.scanner.PhelDocstringReader
 import org.phellang.indexing.scanner.PhelSignatureBuilder
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelNamespaceForm
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.files.PhelFile
@@ -25,11 +25,11 @@ object PhelProjectSymbolScanner {
 
     fun scanFile(psiFile: PhelFile): List<PhelProjectSymbol> {
         // `in-ns` too: a file joining a namespace holds its definitions like the `ns` file does.
-        val namespace = PhelNamespaceUtils.fileNamespace(psiFile) ?: return emptyList()
+        val namespace = PhelNamespaceForm.fileNamespace(psiFile) ?: return emptyList()
         val virtualFile = psiFile.virtualFile ?: return emptyList()
         val topLevelLists = PsiTreeUtil.getChildrenOfType(psiFile, PhelList::class.java) ?: return emptyList()
 
-        val shortNamespace = PhelProjectNamespaceFinder.extractShortNamespace(namespace)
+        val shortNamespace = PhelNamespaceNames.extractShortNamespace(namespace)
 
         return topLevelLists.flatMap { list ->
             val definition = extractDefinition(list, namespace, shortNamespace, virtualFile)

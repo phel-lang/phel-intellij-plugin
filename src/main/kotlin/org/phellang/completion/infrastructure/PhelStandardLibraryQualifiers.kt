@@ -1,5 +1,6 @@
 package org.phellang.completion.infrastructure
 
+import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.files.PhelFile
@@ -33,7 +34,7 @@ object PhelStandardLibraryQualifiers {
             .filter { PhelProjectNamespaceFinder.standardLibraryNamespaceOf(it.fullNamespace) == fullNamespace }
         if (imports.any { it.alias != null && standardLibraryAliases[it.alias] != null }) return null
 
-        val defaultAlias = PhelProjectNamespaceFinder.extractShortNamespace(fullNamespace)
+        val defaultAlias = PhelNamespaceNames.extractShortNamespace(fullNamespace)
         val claimedBy = namedBy(file, defaultAlias)
         if (claimedBy == null || claimedBy == fullNamespace) {
             return if (defaultAlias == registryNamespace) null else Override(defaultAlias, fullNamespace)
@@ -47,5 +48,5 @@ object PhelStandardLibraryQualifiers {
     /** The namespace [qualifier] stands for in [file]: `phel.string` for the `string` of `(:require clojure.string)`. */
     private fun namedBy(file: PhelFile, qualifier: String): String? =
         PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
-            ?.let { PhelProjectNamespaceFinder.standardLibraryNamespaceOf(it) ?: PhelNamespaceUtils.normalizeNamespace(it) }
+            ?.let { PhelProjectNamespaceFinder.standardLibraryNamespaceOf(it) ?: PhelNamespaceNames.normalizeNamespace(it) }
 }
