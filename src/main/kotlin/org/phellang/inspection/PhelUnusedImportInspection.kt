@@ -8,6 +8,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.analysis.PhelUnusedImportFinder
 import org.phellang.inspection.quickfixes.PhelRemoveUnusedImportQuickFix
 import org.phellang.language.psi.PhelNamespaceUtils
+import org.phellang.language.psi.PhelRequireClauseAnalyzer
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.files.PhelFile
@@ -24,7 +25,7 @@ class PhelUnusedImportInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitSymbol(o: PhelSymbol) {
-                if (!isInsideRequireForm(o)) return
+                if (!isRequiredNamespace(o)) return
                 if (!PhelUnusedImportFinder.isUnusedImport(o)) return
 
                 holder.registerProblem(
@@ -39,17 +40,19 @@ class PhelUnusedImportInspection : LocalInspectionTool() {
 
     /**
      * Every symbol in the file reaches this visitor, and a namespace-shaped symbol can appear in
-     * ordinary code. Only one inside a `(:require …)` form is an import.
+     * ordinary code. Only one that a `(:require …)` form requires is an import: not a `#_`-discarded
+     * one, nor the alias in `:as my.walk`.
      *
      * Narrower than "inside the `(ns …)` declaration" on purpose: the declaration's *own* name is
      * namespace-shaped, is never used as a qualifier in its own file, and was therefore reported as
      * an unused import by that broader test.
      */
-    private fun isInsideRequireForm(symbol: PhelSymbol): Boolean {
+    private fun isRequiredNamespace(symbol: PhelSymbol): Boolean {
         val file = symbol.containingFile as? PhelFile ?: return false
         val declaration = PhelNamespaceUtils.findNamespaceDeclaration(file) ?: return false
 
         return PhelNamespaceUtils.findRequireForms(declaration)
-            .any { PsiTreeUtil.isAncestor(it, symbol, false) }
+            .filter { PsiTreeUtil.isAncestor(it, symbol, false) }
+            .any { form -> PhelRequireClauseAnalyzer.specsIn(form).any { it.namespaceSymbol === symbol } }
     }
 }

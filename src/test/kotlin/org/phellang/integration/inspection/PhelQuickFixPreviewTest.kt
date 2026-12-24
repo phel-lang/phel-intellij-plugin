@@ -51,12 +51,58 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
         "(ns app.main\n  (:require phel.walk))\n(walk/walk inc inc [1])\n",
     )
 
+    fun testRemoveUnusedImportKeepsTheOthersOfItsClause() = assertPreview(
+        PhelUnusedImportInspection(),
+        "Remove unused import",
+        "(ns app.main\n  (:require [phel.st<caret>ring :as s]\n            [phel.walk :as w]))\n(w/walk inc inc [1])\n",
+        "(ns app.main\n  (:require [phel.walk :as w]))\n(w/walk inc inc [1])\n",
+    )
+
     fun testRemoveUnusedLetBinding() = assertPreview(
         PhelUnusedLetBindingInspection(),
         "Remove unused let binding",
         "(ns app.main)\n(let [a 1 un<caret>used 2] a)\n",
         "(ns app.main)\n(let [a 1] a)\n",
     )
+
+    fun testRemoveUnusedLetBindingKeepsTheNextOneApart() = assertPreview(
+        PhelUnusedLetBindingInspection(),
+        "Remove unused let binding",
+        "(ns app.main)\n(let [a 1 un<caret>used 2 b 3] (+ a b))\n",
+        "(ns app.main)\n(let [a 1 b 3] (+ a b))\n",
+    )
+
+    fun testRemoveUnusedLetBindingTakesTheValueAfterADiscardedForm() = assertPreview(
+        PhelUnusedLetBindingInspection(),
+        "Remove unused let binding",
+        "(ns app.main)\n(let [a 1 un<caret>used #_1 2] a)\n",
+        "(ns app.main)\n(let [a 1] a)\n",
+    )
+
+    fun testRemoveUnusedLetBindingIsNotOfferedWhereTheRestWouldBeInvalid() {
+        val sources = listOf(
+            "(for [it<caret>em :in [1 2]] 1)",
+            "(doseq [it<caret>em [1 2]] 1)",
+            "(foreach [it<caret>em [1 2]] 1)",
+            "(dotimes [it<caret>em 3] 1)",
+            "(if-let [it<caret>em 1] 2 3)",
+            "(loop [it<caret>em 1] 2)",
+            "(let [[it<caret>em b] [1 2]] b)",
+            "(let [{it<caret>em :a b :b} {:a 1 :b 2}] b)",
+            "(defmacro m [] `(let [it<caret>em# 1] 2))",
+        )
+        myFixture.enableInspections(PhelUnusedLetBindingInspection())
+
+        val offered = sources.filter { source ->
+            myFixture.configureByText("not_offered.phel", "(ns app.main)\n$source\n")
+            val warnings = myFixture.doHighlighting().mapNotNull { it.description }
+            assertTrue("$source: $warnings", warnings.any { it.startsWith("Binding 'item") })
+
+            myFixture.availableIntentions.any { it.text == "Remove unused let binding" }
+        }
+
+        assertEquals(emptyList<String>(), offered)
+    }
 
     fun testReplaceDeprecatedFunction() = assertPreview(
         PhelDeprecatedFunctionInspection(),
@@ -89,6 +135,13 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
         null,
         "Remove duplicate import",
         "(ns app.main\n  (:require phel.walk)\n  (:require phel.w<caret>alk))\n(walk/walk inc inc [1])\n",
+        "(ns app.main\n  (:require phel.walk))\n(walk/walk inc inc [1])\n",
+    )
+
+    fun testRemoveDuplicateImportOfTheSameClause() = assertPreview(
+        null,
+        "Remove duplicate import",
+        "(ns app.main\n  (:require phel.walk phel.w<caret>alk))\n(walk/walk inc inc [1])\n",
         "(ns app.main\n  (:require phel.walk))\n(walk/walk inc inc [1])\n",
     )
 

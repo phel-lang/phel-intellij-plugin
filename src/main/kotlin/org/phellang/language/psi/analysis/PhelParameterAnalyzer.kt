@@ -52,7 +52,7 @@ internal object PhelParameterAnalyzer {
      */
     @JvmStatic
     fun findParameterVector(functionList: PhelList): PhelVec? {
-        val children = functionList.forms
+        val children = PhelPsiUtils.activeForms(functionList)
         val functionType = children.firstOrNull()?.let(PhelFormWalker::symbolTextOf) ?: return null
 
         return when (functionType) {
@@ -70,7 +70,7 @@ internal object PhelParameterAnalyzer {
 
     /** The `self` of `(fn self [x] …)`, the name the function has in its own body, or null for an anonymous one. */
     fun selfNameOf(functionList: PhelList): PhelSymbol? {
-        val forms = functionList.forms
+        val forms = PhelPsiUtils.activeForms(functionList)
         if (forms.firstOrNull()?.let(PhelFormWalker::symbolTextOf) != "fn") return null
 
         return PhelPsiUtils.asSymbol(forms.getOrNull(1))
@@ -108,9 +108,9 @@ internal object PhelParameterAnalyzer {
 
         // An arity list's *head* must itself be the vector: a deep search would also claim the
         // parameter vector of a call like `((fn [x] x) m)` sitting in the body.
-        return functionList.forms
+        return PhelPsiUtils.activeForms(functionList)
             .mapNotNull { PhelFormWalker.unwrapped(it) as? PhelList }
-            .mapNotNull { arity -> arity.forms.firstOrNull()?.let(::vectorIn) }
+            .mapNotNull { arity -> PhelPsiUtils.activeForms(arity).firstOrNull()?.let(::vectorIn) }
     }
 
     /** The parameter vectors of [functionList] whose names [element] sees: of several arities, only the one it is in. */
@@ -138,7 +138,7 @@ internal object PhelParameterAnalyzer {
     fun isParameterVector(paramVec: PhelVec): Boolean {
         val list = PhelFormWalker.enclosingLists(paramVec).firstOrNull() ?: return false
         if (declaresParameters(list) && findParameterVector(list) === paramVec) return true
-        if (list.forms.firstOrNull()?.let(::vectorIn) !== paramVec) return false
+        if (PhelPsiUtils.activeForms(list).firstOrNull()?.let(::vectorIn) !== paramVec) return false
         val function = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false
 
         return declaresParameters(function) && parameterVectorsOf(function).any { it === paramVec }

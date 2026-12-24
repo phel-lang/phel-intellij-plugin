@@ -1,25 +1,33 @@
 package org.phellang.refactoring.extract
 
+import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelPsiFactory
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
+import org.phellang.language.psi.analysis.PhelBindingVector
+import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelNamedLocals
+import org.phellang.language.psi.analysis.PhelParameterAnalyzer
+import org.phellang.language.psi.analysis.PhelThreadedSteps
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Introduces a `let` binding for an expression.
+ * Introduces a `let` binding for a call. A bare name is a name already, so there is nothing to bind for it.
  *
- * Where the binding goes is the decision this makes, in three cases, in order:
+ * The nearest form around the expression that binds names, or that decides whether it runs, decides where the binding
+ * goes. Past it, the expression could lose a name it uses, or run when it did not or another number of times.
  *
- * 1. **Inside an existing `let` body** — append to that `let`'s binding vector. Nesting a second
- *    `let` inside the first would say the same thing with more brackets.
- * 2. **Inside a function body** — wrap the *whole body* in a new `let`. Wrapping only the expression
- *    would produce `(let [x expr] x)`, a binding nothing else can reach.
- * 3. **Anywhere else** — wrap the expression where it stands, which is all a `(def …)` value or a
- *    bare top-level form allows.
+ * 1. **The body of a `let`**: append to its binding vector.
+ * 2. **The body of a function, a loop or a form such as `when-let`**: wrap the whole body in a new `let`. Only a `let`
+ *    takes another binding: `for` has verbs, `recur` counts the bindings of a `loop`, `when-let` accepts exactly one.
+ * 3. **An argument that may not run**, such as a branch of an `if`: wrap that argument.
+ * 4. **Anywhere else**, such as a `(def ...)` value: wrap the expression where it stands.
  *
  * The rewrite is done on text and re-parsed rather than by PSI surgery. Lisp source is shaped like
  * its tree, so building the new form as a string is both shorter and harder to get subtly wrong than
@@ -27,14 +35,30 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 internal object PhelExtractVariable {
 
+    private const val LET = "let"
+
+    /** Each form behind the vector is evaluated on its own: `(if-let [x test] then else)`, `(are [x y] template 1 2)`. */
+    private val SEPARATE_BODIES = setOf("if-let", "if-some", "are")
+
     /**
-     * Replaces [expression] with [name], bound to it. Returns the introduced binding's name symbol so
-     * the caller can offer to rename it; null when the expression cannot be extracted.
+     * Forms with arguments that may not run, run later, or run in a context of their own, and how many arguments run
+     * before those, once and where they stand.
+     */
+    private val ARGUMENTS_THAT_ALWAYS_RUN = mapOf(
+        "if" to 1, "if-not" to 1, "when" to 1, "when-not" to 1, "cond" to 1, "condp" to 2, "case" to 1, "and" to 1, "or" to 1,
+        "while" to 0, "try" to 0, "finally" to 0, "delay" to 0, "lazy-seq" to 0, "lazy-cat" to 0, "async" to 0, "future" to 0,
+        "with-bindings" to 1, "with-out-str" to 0, "with-output-buffer" to 0, "comment" to 0,
+        "cond->" to 1, "cond->>" to 1, "some->" to 1, "some->>" to 1,
+    )
+
+    /**
+     * Replaces [expression] with [name], bound to it, and returns the symbol of the new binding so that the
+     * caller can put the caret there.
      *
      * The caller supplies the write action.
      */
-    fun extract(expression: PhelForm, name: String): PhelSymbol? {
-        val plan = plan(expression, name) ?: return null
+    fun extract(expression: PhelList, name: String): PhelSymbol? {
+        val plan = plan(expression, name)
 
         val rewritten = PhelPsiFactory.createList(expression.project, plan.text)
         val replaced = plan.target.replace(rewritten) as? PhelList ?: return null
@@ -42,98 +66,110 @@ internal object PhelExtractVariable {
         return bindingNamed(replaced, name)
     }
 
-    /**
-     * True when [expression] is something this can introduce a binding for: a call.
-     *
-     * A plain `is PhelList` test, because in this grammar a list *is* a form — `form_upper` re-tags
-     * the inner rule rather than wrapping it, so there is no form node around the list to look
-     * through. [PhelPsiUtils.asSymbol] is the wrong question here for the opposite reason: it finds
-     * the symbol a form contains *anywhere*, so it answers "yes" for `(* 2 3)` on the strength of
-     * the `*`.
-     *
-     * A bare name is excluded because binding it to another name buys nothing.
-     */
-    fun canExtract(expression: PhelForm): Boolean = expression is PhelList
-
     private class Plan(val target: PhelList, val text: String)
 
-    private fun plan(expression: PhelForm, name: String): Plan? {
-        if (!canExtract(expression)) return null
+    private fun plan(expression: PhelList, name: String): Plan {
+        val scope = PhelFormWalker.enclosingCalls(expression).firstOrNull { confines(it, expression) } as? PhelList
+        val body = scope?.let { formsToWrap(it, expression) }.orEmpty()
 
-        enclosingLetWithBodyContaining(expression)?.let { return appendToLet(it, expression, name) }
-        enclosingFunctionWithBodyContaining(expression)?.let { return wrapFunctionBody(it, expression, name) }
-
-        // Nowhere to hoist it to — a `(def …)` value or a bare top-level form. Binding it where it
-        // stands is all that is available, and still names the expression.
-        val itself = expression as? PhelList ?: return null
-
-        return Plan(itself, "(let [$name ${expression.text}] $name)")
+        return when {
+            scope == null || body.isEmpty() -> Plan(expression, "(let [$name ${expression.text}] $name)")
+            PhelFormWalker.headText(scope) == LET -> appendToLet(scope, expression, name)
+            else -> wrapBody(scope, body, expression, name)
+        }
     }
 
     /** `(let [a 1] … expr …)` becomes `(let [a 1 name expr] … name …)`. */
-    private fun appendToLet(letForm: PhelList, expression: PhelForm, name: String): Plan? {
-        val bindings = bindingVectorOf(letForm) ?: return null
+    private fun appendToLet(letForm: PhelList, expression: PhelList, name: String): Plan {
+        val bindings = checkNotNull(bindingVectorOf(letForm))
         val letStart = letForm.textRange.startOffset
-
-        val insertAt = bindings.textRange.endOffset - 1 - letStart
         val expressionRange = expression.textRange.shiftLeft(letStart)
-        if (expressionRange.startOffset < insertAt) return null
 
         val text = StringBuilder(letForm.text)
         // Right to left, so the earlier offset is still valid when the later edit has been applied.
         text.replace(expressionRange.startOffset, expressionRange.endOffset, name)
-        text.insert(insertAt, " $name ${expression.text}")
+        text.insert(bindings.textRange.endOffset - 1 - letStart, " $name ${expression.text}")
 
         return Plan(letForm, text.toString())
     }
 
     /** `(defn f [x] body…)` becomes `(defn f [x] (let [name expr] body…))`. */
-    private fun wrapFunctionBody(function: PhelList, expression: PhelForm, name: String): Plan? {
-        val forms = PhelPsiUtils.activeForms(function)
-        val body = forms.drop(forms.indexOfFirst { it is PhelVec } + 1)
-        if (body.isEmpty()) return null
+    private fun wrapBody(scope: PhelList, body: List<PhelForm>, expression: PhelList, name: String): Plan {
+        val scopeStart = scope.textRange.startOffset
+        val expressionRange = expression.textRange.shiftLeft(scopeStart)
 
-        val functionStart = function.textRange.startOffset
-        val bodyStart = body.first().textRange.startOffset - functionStart
-        val bodyEnd = body.last().textRange.endOffset - functionStart
+        val text = StringBuilder(scope.text)
+        text.insert(body.last().textRange.endOffset - scopeStart, ")")
+        text.replace(expressionRange.startOffset, expressionRange.endOffset, name)
+        text.insert(body.first().textRange.startOffset - scopeStart, "(let [$name ${expression.text}] ")
 
-        val bodyText = StringBuilder(function.text.substring(bodyStart, bodyEnd))
-        val expressionRange = expression.textRange.shiftLeft(functionStart + bodyStart)
-        bodyText.replace(expressionRange.startOffset, expressionRange.endOffset, name)
-
-        val text = StringBuilder(function.text)
-        text.replace(bodyStart, bodyEnd, "(let [$name ${expression.text}] $bodyText)")
-
-        return Plan(function, text.toString())
+        return Plan(scope, text.toString())
     }
 
-    /** The nearest `let` whose *body* holds [expression] — not its binding vector. */
-    private fun enclosingLetWithBodyContaining(expression: PhelForm): PhelList? =
-        enclosingLists(expression).firstOrNull { list ->
-            val head = PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).firstOrNull())?.text
-            if (head !in PhelSpecialForms.LET_LIKE) return@firstOrNull false
+    /**
+     * True when the binding has to stay inside [call]. The call decides whether [expression] runs, or it binds names that
+     * [expression] may use: it is in the body, or in a binding that uses one next to it.
+     */
+    private fun confines(call: PsiElement, expression: PhelList): Boolean {
+        // `#(...)` binds `%`.
+        if (call !is PhelList || argumentThatMayNotRun(call, expression) != null) return true
+        val vector = bindingVectorOf(call) ?: return PhelNamedLocals.of(call).isNotEmpty()
+        if (!PsiTreeUtil.isAncestor(vector, expression, true)) return isBehind(vector, expression)
+        // The default of a parameter runs with each call.
+        if (!isLetLike(call) || runsForEachElement(call, vector, expression)) return true
 
-            val bindings = bindingVectorOf(list) ?: return@firstOrNull false
-            !bindings.textRange.contains(expression.textRange)
+        val bound = PhelDestructuringAnalyzer.letBoundNames(vector)
+        return PsiTreeUtil.findChildrenOfType(expression, PhelSymbol::class.java).any { it.text in bound }
+    }
+
+    /** The forms of [call] that the new `let` goes around; empty when it goes around [expression] alone. */
+    private fun formsToWrap(call: PhelList, expression: PhelList): List<PhelForm> {
+        argumentThatMayNotRun(call, expression)?.let { argument ->
+            // A `let` around a step would get the value that the macro passes on.
+            return if (PhelThreadedSteps.isStep(PhelFormWalker.unwrapped(argument))) emptyList() else listOf(argument)
         }
 
-    private fun enclosingFunctionWithBodyContaining(expression: PhelForm): PhelList? =
-        enclosingLists(expression).firstOrNull { list ->
-            val head = PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(list).firstOrNull())?.text
-            if (head !in PhelSpecialForms.FUNCTION_DEFINING) return@firstOrNull false
+        val vector = bindingVectorOf(call) ?: return emptyList()
+        val body = withoutConditions(call, PhelPsiUtils.activeForms(call).filter { isBehind(vector, it) })
+        val holding = body.filter { PsiTreeUtil.isAncestor(it, expression, false) }
 
-            val parameters = bindingVectorOf(list) ?: return@firstOrNull false
-            !parameters.textRange.contains(expression.textRange)
-        }
+        return if (holding.isEmpty() || PhelFormWalker.headText(call) in SEPARATE_BODIES) holding else body
+    }
 
-    /** The first vector in [list] — a `let`'s bindings, or a function's parameters. */
-    private fun bindingVectorOf(list: PhelList): PhelVec? =
-        PhelPsiUtils.activeForms(list).filterIsInstance<PhelVec>().firstOrNull()
+    /** The argument of [call] that holds [expression], when it is one of [ARGUMENTS_THAT_ALWAYS_RUN]'s others. */
+    private fun argumentThatMayNotRun(call: PhelList, expression: PhelList): PhelForm? {
+        val alwaysRun = ARGUMENTS_THAT_ALWAYS_RUN[PhelFormWalker.headText(call)] ?: return null
+        // `(-> x (or (f)))` runs `(or x (f))`.
+        val written = if (PhelThreadedSteps.isCompletedInFront(call)) alwaysRun - 1 else alwaysRun
 
-    private fun enclosingLists(from: PhelForm): Sequence<PhelList> =
-        generateSequence(PsiTreeUtil.getParentOfType(from, PhelList::class.java)) {
-            PsiTreeUtil.getParentOfType(it, PhelList::class.java)
-        }
+        return PhelPsiUtils.activeForms(call).drop(1 + written).firstOrNull { PsiTreeUtil.isAncestor(it, expression, false) }
+    }
+
+    /** In `(for [a :in xs :let [b (f)]] b)` everything behind the first collection runs once for each `a`. */
+    private fun runsForEachElement(call: PhelList, vector: PhelVec, expression: PhelList): Boolean {
+        if (PhelFormWalker.headText(call) !in PhelBindingVector.LOOPS) return false
+        val forms = PhelPsiUtils.activeForms(vector)
+        val firstCollection = if (PhelPsiUtils.asKeyword(forms.getOrNull(1)) == null) 1 else 2
+
+        return forms.drop(firstCollection + 1).any { PsiTreeUtil.isAncestor(it, expression, false) }
+    }
+
+    /** A function's `{:pre [...] :post [...]}` is checked only as the first form of its body. */
+    private fun withoutConditions(call: PhelList, body: List<PhelForm>): List<PhelForm> =
+        if (body.size > 1 && !isLetLike(call) && PhelFormWalker.unwrapped(body.first()) is PhelMap) body.drop(1) else body
+
+    private fun isBehind(vector: PhelVec, element: PsiElement): Boolean =
+        element.textRange.startOffset >= vector.textRange.endOffset
+
+    /** The bindings of a `let`, or the parameters of a function or of one of its arities. */
+    private fun bindingVectorOf(call: PhelList): PhelVec? {
+        val forms = PhelPsiUtils.activeForms(call).map(PhelFormWalker::unwrapped)
+        if (isLetLike(call)) return forms.getOrNull(1) as? PhelVec
+
+        return forms.filterIsInstance<PhelVec>().firstOrNull(PhelParameterAnalyzer::isParameterVector)
+    }
+
+    private fun isLetLike(call: PhelList): Boolean = PhelFormWalker.headText(call) in PhelSpecialForms.LET_LIKE
 
     private fun bindingNamed(form: PhelList, name: String): PhelSymbol? =
         PsiTreeUtil.findChildrenOfType(form, PhelSymbol::class.java).firstOrNull { it.text == name }

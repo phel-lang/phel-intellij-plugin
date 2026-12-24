@@ -16,19 +16,20 @@ import org.phellang.language.psi.PhelTypeTags
  */
 internal object PhelSymbolTexts {
 
-    fun of(forms: List<PhelForm>): Set<String> {
+    /** The names spelled in [forms], by any symbol but those in [except]. */
+    fun of(forms: List<PhelForm>, except: List<PhelSymbol> = emptyList()): Set<String> {
         val result = HashSet<String>()
-        for (form in forms) collectInto(form, result)
+        for (form in forms) collectInto(form, except, result)
 
         return result
     }
 
     /** Adds the text of [element] (when it is itself a symbol) plus every descendant symbol, tags aside. */
-    private fun collectInto(element: PhelForm, into: MutableSet<String>) {
-        if (element is PhelSymbol) into.add(element.text)
+    private fun collectInto(element: PhelForm, except: List<PhelSymbol>, into: MutableSet<String>) {
+        if (element is PhelSymbol && element !in except) into.add(element.text)
 
         for (symbol in PsiTreeUtil.findChildrenOfType(element, PhelSymbol::class.java)) {
-            if (!PhelTypeTags.isTypeTag(symbol)) into.add(symbol.text)
+            if (symbol !in except && !PhelTypeTags.isTypeTag(symbol)) into.add(symbol.text)
         }
     }
 }

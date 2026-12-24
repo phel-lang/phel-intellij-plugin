@@ -81,6 +81,8 @@ class PhelLocalBindingReferenceTest : PhelIntegrationTestCase() {
 
     fun testANameWrittenWithoutAVectorResolves() {
         assertResolvesToBinding("(as-> 1 value\n    (inc value))", usageMarker = "inc value", bindingMarker = " value")
+        assertResolvesToBinding("(-> 1 (as-> value\n    (inc value)))", usageMarker = "inc value", bindingMarker = " value")
+        assertResolvesToBinding("(->> (dec 5) (as-> 1 value\n    (inc value)))", usageMarker = "inc value", bindingMarker = " value")
         assertResolvesToBinding(
             "(try (run) (catch Exception error\n    (println error)))",
             usageMarker = "println error",

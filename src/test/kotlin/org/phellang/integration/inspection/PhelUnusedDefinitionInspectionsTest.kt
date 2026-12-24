@@ -118,6 +118,16 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Parameter 'vector' is never used."), problems)
     }
 
+    fun testDoesNotReportAParameterReadByADefaultOfALaterOne() {
+        assertEmpty(parameters("(defn greet [name {:keys [title] :or {title name}}] (println title))\n"))
+    }
+
+    fun testReportsAParameterThatOnlyHasADefault() {
+        val problems = parameters("(defn greet [{:keys [title] :or {title 1}}] (println 1))\n")
+
+        assertEquals(listOf("Parameter 'title' is never used."), problems)
+    }
+
     fun testDoesNotReportAnUnderscoreParameter() {
         assertEmpty(parameters("(defn greet [_ignored name] (println name))\n"))
     }

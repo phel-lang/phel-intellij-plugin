@@ -36,6 +36,8 @@ class PhelParameterVectorTest : PhelIntegrationTestCase() {
 
     fun testPlainDefn() = assertParameter("(defn f [p] (println p))", "p")
 
+    fun testDiscardedVectorBeforeTheVector() = assertParameter("(defn f #_[q] [p] (println p))", "p")
+
     fun testDocstringBeforeTheVector() = assertParameter("(defn f \"doc\" [p] (println p))", "p")
 
     fun testMetadataMapBeforeTheVector() =

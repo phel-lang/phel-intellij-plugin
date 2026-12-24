@@ -50,6 +50,30 @@ class PhelImportValidatorTest : PhelIntegrationTestCase() {
         assertEmpty(original)
     }
 
+    /** Phel accepts both, and removing the second would leave `w2/` and `postwalk` without a namespace. */
+    fun testDoesNotReportALaterImportThatAddsAnAliasOrAName() {
+        val another = "(ns app.a\n  (:require phel.walk :as w)\n  (:require phel.walk :as w2))\n(w/walk 1) (w2/walk 1)\n"
+        val referring = "(ns app.a\n  (:require phel.walk)\n  (:require phel.walk :refer [postwalk]))\n(postwalk 1)\n"
+
+        assertEmpty(problemsFor(another, "phel.walk", occurrence = 1))
+        assertEmpty(problemsFor(referring, "phel.walk", occurrence = 1))
+    }
+
+    fun testReportsALaterImportWithTheSameAliasAndNames() {
+        val source = "(ns app.a\n  (:require phel.walk :as w :refer [postwalk])\n  (:require phel.walk :as w :refer [postwalk]))\n(postwalk 1)\n"
+
+        val duplicate = problemsFor(source, "phel.walk", occurrence = 1)
+
+        assertTrue(duplicate.toString(), duplicate.any { it.startsWith("Duplicate import") })
+    }
+
+    /** Its quick-fix would remove the only live one. */
+    fun testDoesNotReportADuplicateOfADiscardedNamespace() {
+        val source = "(ns app.a\n  (:require #_phel.string phel.string))\n(string/join \"\" [])\n"
+
+        assertEmpty(problemsFor(source, "phel.string", occurrence = 1))
+    }
+
     fun testStillReportsANamespaceThatDoesNotExist() {
         val problems = problemsFor("(ns app\\a\n  (:require totally\\missing))\n(missing/go)\n", "totally\\missing")
 
