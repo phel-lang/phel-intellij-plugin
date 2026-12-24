@@ -189,6 +189,10 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
             "(defn f [m] (some-> m (g (let [x (h)] x))))",
         )
         assertExtracted(
+            "(defn f [m] (some-> m @(g <selection>(h)</selection>)))",
+            "(defn f [m] (some-> m @(g (let [x (h)] x))))",
+        )
+        assertExtracted(
             "(defn f [m] (cond-> m (flag? <selection>(h)</selection>) (assoc :a 1)))",
             "(defn f [m] (cond-> m (let [x (h)] (flag? x)) (assoc :a 1)))",
         )
@@ -287,6 +291,9 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
 
         assertDeclined("(defn f [x y] (-> x <selection>(foo y)</selection>))", reason)
         assertDeclined("(defn f [x y] (cond-> x (bar? y) <selection>(foo y)</selection>))", reason)
+        // It runs `(deref x (foo y))`.
+        assertDeclined("(defn f [x y] (-> x <selection>@(foo y)</selection>))", reason)
+        assertDeclined("(defn f [x y] (-> x #?(:phel <selection>(foo y)</selection>)))", reason)
     }
 
     fun testExtractsWhatAThreadingMacroDoesNotComplete() {

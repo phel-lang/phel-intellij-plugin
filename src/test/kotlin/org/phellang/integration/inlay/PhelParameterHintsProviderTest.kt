@@ -79,6 +79,59 @@ class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** `(-> 5 (scale 2))` calls `(scale 5 2)`. */
+    fun testAThreadingMacroFillsAParameterItself() {
+        val definitions = "(defn scale [value factor & units] 1)"
+        val shown = mapOf(
+            "(-> 5 (scale 2))" to "(-> 5 (scale factor:2))",
+            "(some-> 5 (scale 2 :cm))" to "(some-> 5 (scale factor:2 units::cm))",
+            "(doto 5 (scale 2))" to "(doto 5 (scale factor:2))",
+            "(cond-> 5 true (scale 2))" to "(cond-> 5 true (scale factor:2))",
+            "(->> 5 (scale 2))" to "(->> 5 (scale value:2))",
+            "(-> (scale 1 2) inc)" to "(-> (scale value:1 factor:2) inc)",
+            "(-> 5 (inc (scale 1 2)))" to "(-> 5 (inc (scale value:1 factor:2)))",
+            "(some->> 5 (scale 2))" to "(some->> 5 (scale value:2))",
+            "(cond->> 5 true (scale 2))" to "(cond->> 5 true (scale value:2))",
+            "(-> 5 (-> (scale 2)))" to "(-> 5 (-> (scale factor:2)))",
+            "#(-> % (scale 2))" to "#(-> % (scale factor:2))",
+            "(-> 5 #?(:phel (scale 2)))" to "(-> 5 #?(:phel (scale factor:2)))",
+            "(-> 5 [(scale 1 2)])" to "(-> 5 [(scale value:1 factor:2)])",
+            "(-> 5 (case 1 (scale 1 2) (scale 3 4)))" to "(-> 5 (case 1 (scale value:1 factor:2) (scale value:3 factor:4)))",
+            // What runs is `(deref 5 (scale 1 2))`, and in a template the macro calls `scale` itself.
+            "(-> 5 @(scale 1 2))" to "(-> 5 @(scale value:1 factor:2))",
+            "(-> 5 @#?(:phel (scale 1 2)))" to "(-> 5 @#?(:phel (scale value:1 factor:2)))",
+            "`(-> 5 ~(scale 1 2))" to "`(-> 5 ~(scale value:1 factor:2))",
+        )
+
+        for ((call, expected) in shown) assertEquals(expected, shown(call, definitions))
+    }
+
+    fun testWhatIsNoCallHasNoHints() {
+        val definitions = "(defn greet [name] 1)"
+        val lists = listOf(
+            "(defprotocol Shape (area [this]))", "(definterface Shape (area [this]))", "(defprotocol Polite (greet [this]))",
+            "'(greet 1)", "'(a (greet 1))", "(quote (greet 1))", "(case 1 (greet 1) 2)",
+            "(-> 1 (case (greet 1) 2))",
+        )
+
+        for (list in lists) assertEquals(list, shown(list, definitions))
+        assertEquals("(letfn bindings:[(greet [a] a)] body:1)", shown("(letfn [(greet [a] a)] 1)", definitions))
+    }
+
+    fun testADefinitionHasNoHints() {
+        val definitions = listOf(
+            "(defrecord Point [x y])", "(deftype Point [x y])", "(defprotocol Shape (area [this]))",
+            "(defenum Suit :hearts)", "(defmulti area :kind)",
+        )
+
+        for (definition in definitions) assertEquals(definition, shown(definition))
+    }
+
+    fun testTheTemplateOfAMacroHasHints() {
+        assertEquals("`(do (greet name:1))", shown("`(do (greet 1))", "(defn greet [name] 1)"))
+        assertEquals("'(do ~(greet name:1))", shown("'(do ~(greet 1))", "(defn greet [name] 1)"))
+    }
+
     fun testAnOwnFunctionHidesTheOneOfPhelOnlyFromItsDefinitionOn() {
         assertEquals(
             "[(count coll:1) (defn count [mine] (count mine:2)) (count mine:3)]",

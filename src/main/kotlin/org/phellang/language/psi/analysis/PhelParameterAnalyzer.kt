@@ -87,6 +87,9 @@ internal object PhelParameterAnalyzer {
     fun declaresParameters(list: PhelList): Boolean =
         PhelFormWalker.headText(list) in WITH_PARAMETERS || isNamedFunction(list)
 
+    /** False for a list that only reads like a call: quoted data, or a function of a type or of a `letfn`. */
+    fun isCall(list: PhelList): Boolean = !isNamedFunction(list) && !PhelFormWalker.isQuotedData(list)
+
     /** `(area [this] ...)` in a type and `(twice [x] ...)` in a `letfn` read like calls, and declare a function. */
     fun isNamedFunction(list: PhelList): Boolean {
         val holder = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false

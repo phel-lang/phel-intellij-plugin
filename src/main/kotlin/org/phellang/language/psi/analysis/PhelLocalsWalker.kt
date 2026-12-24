@@ -99,7 +99,7 @@ internal class PhelLocalsWalker private constructor() {
 
             head == PhelFormWalker.QUOTE -> forEachChild(call) { visit(it, scope, isData = true) }
             head == PhelFormWalker.CASE -> {
-                val constants = PhelFormWalker.caseConstantsIn(forms).toSet()
+                val constants = PhelFormWalker.caseConstantsIn(call).toSet()
                 forEachChild(call) { visit(it, scope, isData = it in constants) }
             }
 

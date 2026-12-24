@@ -74,6 +74,28 @@ class PhelParameterInfoHandlerTest : PhelIntegrationTestCase() {
         assertEquals(1, currentParameterAt(source))
     }
 
+    fun testAThreadingMacroFillsAParameterItself() {
+        val definition = "(ns app.m)\n(defn greet [name greeting] 1)\n"
+
+        assertEquals(1, currentParameterAt("$definition(-> \"a\" (greet \"b\"<caret>))\n"))
+        assertEquals(0, currentParameterAt("$definition(->> \"b\" (greet \"a\"<caret>))\n"))
+        assertEquals(-1, currentParameterAt("$definition(-> \"a\" (gre<caret>et \"b\"))\n"))
+    }
+
+    fun testAQuotedListIsAnArgumentOfTheCallAroundIt() {
+        val arities = aritiesAt("(ns app.m)\n(defn greet [name] 1)\n(defn send [people] 1)\n(send '(greet<caret> \"a\"))\n")
+
+        assertEquals(listOf("people"), arities?.single()?.params)
+    }
+
+    fun testDeclinesAMethodOfAType() {
+        fun aritiesIn(type: String) = aritiesAt("(ns app.m)\n(defn greet [name] 1)\n($type Polite (greet [this<caret>]))\n")
+
+        assertNull(aritiesIn("definterface"))
+        // The caret is in an argument of `defprotocol`, too.
+        assertEquals(listOf("protocol-name", "opts+sigs"), aritiesIn("defprotocol")?.single()?.params)
+    }
+
     fun testDeclinesASpecialForm() {
         assertNull(aritiesAt("(ns app\\m)\n(defn f [] (let [<caret>] 1))\n"))
     }

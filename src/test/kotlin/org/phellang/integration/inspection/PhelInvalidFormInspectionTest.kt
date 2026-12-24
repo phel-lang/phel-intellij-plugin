@@ -346,7 +346,10 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
 
     fun testAFormCompletedByAThreadingMacroIsNotMiscounted() {
         assertAccepted("(-> 3 (case 1 :a 2 :a 3 :b))", "(cond-> 3 true (case 1 :a 2 :a 3 :b))", "(some-> 3 (case 1 :a 2 :a 3 :b))")
-        assertReported("1: [PHEL005] Duplicate case constant: 1", "(-> (case 5 1 :a 1 :b) inc)")
+        assertReported(
+            "1: [PHEL005] Duplicate case constant: 1",
+            "(-> (case 5 1 :a 1 :b) inc)", "(-> 3 (case 1 :a 1 :b))", "(->> :d (case 3 1 :a 1))",
+        )
     }
 
     fun testANameThatIsNoPhpNameIsReported() {

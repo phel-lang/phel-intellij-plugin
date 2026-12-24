@@ -7,9 +7,11 @@ import com.intellij.lang.parameterInfo.UpdateParameterInfoContext
 import org.phellang.indexing.PhelArityResolver
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelParameterAnalyzer
+import org.phellang.language.psi.analysis.PhelPipeShortFn
+import org.phellang.language.psi.analysis.PhelThreadedSteps
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
-import org.phellang.language.psi.analysis.PhelPipeShortFn
 
 /** The Ctrl+P popup: every arity of the called function, with the current parameter in bold. */
 class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
@@ -30,7 +32,7 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
     override fun findElementForUpdatingParameterInfo(context: UpdateParameterInfoContext): PhelList? = callAt(context)
 
     override fun updateParameterInfo(parameterOwner: PhelList, context: UpdateParameterInfoContext) {
-        context.setCurrentParameter(argumentIndexAt(parameterOwner, context.offset))
+        context.setCurrentParameter(parameterIndexAt(parameterOwner, context.offset))
     }
 
     /** One line per arity, greyed out when it has no parameter for the argument at the caret. */
@@ -80,14 +82,19 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         return PhelFormWalker.enclosingLists(at).firstOrNull { aritiesOf(it) != null }
     }
 
-    /** Null when the head is no plain positional call, as in a special form. */
-    private fun aritiesOf(call: PhelList): List<PhelArity>? =
-        PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(call).firstOrNull())?.let(PhelArityResolver::positionalArities)
+    /** Null when [list] is no plain positional call, as in a special form. */
+    private fun aritiesOf(list: PhelList): List<PhelArity>? {
+        if (!PhelParameterAnalyzer.isCall(list)) return null
 
-    /** 0 for the first argument, -1 when the caret is still on the head. */
-    private fun argumentIndexAt(call: PhelList, offset: Int): Int {
+        return PhelFormWalker.headSymbol(list)?.let(PhelArityResolver::positionalArities)
+    }
+
+    /** The parameter that the argument at [offset] goes to, 0 for the first one. -1 when the caret is still on the head. */
+    private fun parameterIndexAt(call: PhelList, offset: Int): Int {
         val forms = PhelPipeShortFn.withoutMarkers(PhelPsiUtils.activeForms(call))
+        val argument = forms.drop(1).indexOfLast { it.textRange.startOffset <= offset }
 
-        return forms.drop(1).indexOfLast { it.textRange.startOffset <= offset }
+        // `(-> x (f 1))` calls `(f x 1)`.
+        return if (argument >= 0 && PhelThreadedSteps.isCompletedInFront(call)) argument + 1 else argument
     }
 }
