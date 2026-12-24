@@ -228,11 +228,6 @@ object PhelNamespaceUtils {
         return namespaceSymbol?.text
     }
 
-    fun extractShortNamespaceFromDeclaration(nsDeclaration: PhelList): String? {
-        return extractNamespaceFromDeclaration(nsDeclaration)
-            ?.let(PhelProjectNamespaceFinder::extractShortNamespace)
-    }
-
     fun extractNamespaceFromFile(file: PhelFile): String? {
         val nsDeclaration = findNamespaceDeclaration(file) ?: return null
         return extractNamespaceFromDeclaration(nsDeclaration)

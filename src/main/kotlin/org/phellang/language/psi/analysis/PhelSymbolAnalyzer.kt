@@ -7,7 +7,6 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.SymbolCategory
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -83,10 +82,6 @@ object PhelSymbolAnalyzer {
 
     @JvmStatic
     fun isLetBinding(symbol: PhelSymbol): Boolean = PhelLetBindingAnalyzer.isLetBinding(symbol)
-
-    @JvmStatic
-    fun findParameterVector(functionList: PhelList): PhelVec? =
-        PhelParameterAnalyzer.findParameterVector(functionList)
 
     /**
      * True when [symbol] *uses* a parameter or a `let` binding — a binding's own declaration is not

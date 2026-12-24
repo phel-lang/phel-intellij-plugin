@@ -16,14 +16,9 @@ object PhelAnnotationUtils {
         holder.newSilentAnnotation(HighlightSeverity.INFORMATION).range(range).textAttributes(textAttributes).create()
     }
 
-    /** Renders whatever a validator reported: severity, message, and a fix when one applies. */
+    /** Renders whatever a validator reported: a warning, and a fix when one applies. */
     fun report(holder: AnnotationHolder, element: PsiElement, problem: PhelValidationProblem) {
-        val severity = when (problem.severity) {
-            PhelValidationProblem.Severity.WARNING -> HighlightSeverity.WARNING
-            PhelValidationProblem.Severity.WEAK_WARNING -> HighlightSeverity.WEAK_WARNING
-        }
-
-        val annotation = holder.newAnnotation(severity, problem.message).range(element.textRange)
+        val annotation = holder.newAnnotation(HighlightSeverity.WARNING, problem.message).range(element.textRange)
         problem.quickFix?.let { annotation.withFix(it) }
         annotation.create()
     }

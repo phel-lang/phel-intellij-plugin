@@ -16,9 +16,7 @@ object PhelReferSymbolValidator {
             return emptyList()
         }
 
-        val referContext = PhelReferUtils.getReferContext(symbol) ?: return emptyList()
-
-        val namespace = referContext.namespace
+        val namespace = PhelReferUtils.getReferNamespace(symbol) ?: return emptyList()
 
         if (PhelReferUtils.isDuplicateInReferVector(symbol)) {
             return listOf(PhelValidationProblem("'$symbolName' is already referred"))

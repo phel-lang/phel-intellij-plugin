@@ -1,7 +1,6 @@
 package org.phellang.inspection
 
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
@@ -47,7 +46,7 @@ internal object PhelArityCallSite {
     fun specialFormArities(name: String): List<PhelArity>? = SPECIAL_FORM_ARITIES[name]
 
     /** True when the arity check must not run for [list] with head [name]. */
-    fun shouldSkip(list: PhelList, head: PhelSymbol, name: String, forms: List<PhelForm>): Boolean {
+    fun shouldSkip(list: PhelList, head: PhelSymbol, name: String): Boolean {
         if (name in PhelSpecialForms.VARIADIC_HEADS && name !in SPECIAL_FORM_ARITIES) return true
         if (PhelInteropShorthands.isInteropCall(name)) return true
         // The dummy identifier the platform injects at the caret mid-completion.

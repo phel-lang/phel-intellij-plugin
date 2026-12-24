@@ -138,10 +138,7 @@ object PriorityRules {
         "pairs",
         "kvs",
         "select-keys",
-        "contains?",
-        "contains-value?",
         "count",
-        "empty?",
         "not-empty",
         "seq",
         "vec",
@@ -177,7 +174,6 @@ object PriorityRules {
         "mapcat",
         "doall",
         "dorun",
-        "realized?",
         "lazy-seq",
         "lazy-cat",
         "union",
@@ -235,7 +231,6 @@ object PriorityRules {
     private val namespacePriority = mapOf(
         "ai" to PhelCompletionPriority.AI_FUNCTIONS,
         "base64" to PhelCompletionPriority.BASE64_FUNCTIONS,
-        "core" to PhelCompletionPriority.CORE_FUNCTIONS,
         "html" to PhelCompletionPriority.HTML_FUNCTIONS,
         "http" to PhelCompletionPriority.HTTP_FUNCTIONS,
         "http-client" to PhelCompletionPriority.HTTP_CLIENT_FUNCTIONS,
@@ -291,10 +286,6 @@ object PriorityRules {
 
         if (namespace == "core" && shortName in coreFunctions) {
             return PhelCompletionPriority.CORE_FUNCTIONS
-        }
-
-        if (namespace == "string") {
-            return PhelCompletionPriority.STRING_FUNCTIONS
         }
 
         return namespacePriority[namespace] ?: PhelCompletionPriority.CORE_FUNCTIONS

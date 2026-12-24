@@ -236,19 +236,11 @@ tasks {
         minHeapSize = "512m"
         maxHeapSize = "2048m"
 
-        systemProperty("idea.log.debug.categories", "")
-        systemProperty("idea.suppress.layout.warnings", "true")
         systemProperty("idea.is.unit.test", "true")
         systemProperty("idea.force.use.core.classloader", "true")
 
         // Disable CDS archive for tests to avoid classloader conflicts
-        jvmArgs(
-            "-Didea.log.debug.categories=",
-            "-Didea.suppress.layout.warnings=true",
-            "-Didea.is.unit.test=true",
-            "-Didea.force.use.core.classloader=true",
-            "-Xshare:off" // Disable CDS to avoid classloader conflicts
-        )
+        jvmArgs("-Xshare:off")
     }
 
     intellijPlatform {

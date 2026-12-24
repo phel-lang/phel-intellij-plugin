@@ -1,10 +1,8 @@
 package org.phellang.annotator.validators
 
 import com.intellij.openapi.project.Project
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.annotator.quickfixes.PhelFixImportQuickFix
 import org.phellang.annotator.quickfixes.PhelRemoveImportQuickFix
-import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelImportAnalysis
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelProjectNamespaceFinder
