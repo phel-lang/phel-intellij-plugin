@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 #
-# Runs Gradle, retrying only transient network failures while it fetches the platform, a dependency or
-# the Plugin Verifier's IDEs, e.g.
-#
-#   Could not resolve idea:idea:2025.3
-#   Read timed out / Connection reset / Premature end of Content-Length
-#
-# Everything else (a real test or compile error) fails immediately, so genuine breakage is never masked.
-# A wrong IDE coordinate still fails: it exhausts the attempts, so it is only slowed.
+# Runs Gradle, and runs it again after a network failure while it fetches the platform, a dependency or
+# an IDE for the Plugin Verifier. Anything else, such as a test or compile error, fails at once.
+# A wrong IDE version looks like a network failure, so it fails only after the last attempt.
 
 set -uo pipefail
 
@@ -43,7 +38,6 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
     fi
 
     echo "::warning::Attempt ${attempt}/${MAX_ATTEMPTS} hit a transient network/resolution failure."
-    # Network wobbles benefit from a short pause.
     sleep $((attempt * 5))
 done
 

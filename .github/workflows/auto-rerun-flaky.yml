@@ -1,12 +1,11 @@
 name: Auto-rerun flaky CI
 
-# A download failure or a repository's rate limit can outlast the in-job retries
-# (.github/scripts/gradle-retry.sh). When a Build run fails with such a signature, re-run its failed
-# jobs on a fresh runner: bounded (to avoid loops) and signature-gated (so genuine failures still
-# surface immediately).
+# A failed download or a repository's rate limit can outlast the retries inside the job
+# (.github/scripts/gradle-retry.sh). A Build run that failed with such a message gets its failed jobs
+# run again on a fresh runner. Any other failure stays as it is.
 #
-# workflow_run workflows always run from the default branch, so this only takes effect once merged to
-# main; it cannot be exercised on the PR that adds it. See issue #243.
+# GitHub runs a workflow_run workflow from the default branch, so a pull request cannot try out a
+# change to this file.
 
 on:
   workflow_run:
@@ -24,9 +23,7 @@ concurrency:
 jobs:
   rerun:
     name: Re-run failed jobs on a transient flake
-    # Only failed runs, and stop after a couple of attempts so a genuinely broken run is not looped.
-    # run_attempt is 1 on the first run and increments on each rerun, so `< 3` allows at most two
-    # auto-reruns (attempts 2 and 3).
+    # The first run is attempt 1, so this allows two reruns.
     if: >
       github.event.workflow_run.conclusion == 'failure' &&
       github.event.workflow_run.run_attempt < 3
@@ -38,9 +35,8 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-          # What .github/scripts/gradle-retry.sh retries and can still lose to: transient IDE
-          # download/resolution failures, and a repository's rate limit (429), which outlasts the in-job
-          # retries. A real test/compile error matches none of them and is left to surface.
+          # Failed downloads of the IDE, and a repository's rate limit (429). No test or compile error
+          # matches these.
           SIGNATURE: 'Could not resolve idea:idea|Read timed out|Premature end of Content-Length|Received status code 429'
         run: |
           set -euo pipefail

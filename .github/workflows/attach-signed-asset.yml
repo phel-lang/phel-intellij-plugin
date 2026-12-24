@@ -1,8 +1,7 @@
 name: Attach signed asset
 
-# Manually sign the plugin for a given release tag and attach the signed zip to that GitHub Release,
-# WITHOUT re-publishing to the Marketplace. Recovery utility for a release whose signed asset is
-# missing (e.g. it was lost) when local signing is not an option — CI holds the signing secrets.
+# For a release whose signed zip is missing: signs the plugin at the tag and attaches the zip to the
+# release, without publishing to the Marketplace. Only CI has the signing secrets.
 on:
   workflow_dispatch:
     inputs:
@@ -27,7 +26,6 @@ jobs:
           preinstalled-runtimes: false
           large-packages: false
 
-      # Check out the exact commit the release tag points at.
       - name: Fetch Sources
         uses: actions/checkout@v7
         with:
@@ -42,8 +40,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # signPlugin depends on buildPlugin, so this builds and signs. No PUBLISH_TOKEN: nothing is
-      # uploaded to the Marketplace.
+      # signPlugin depends on buildPlugin. Without a PUBLISH_TOKEN nothing goes to the Marketplace.
       - name: Sign plugin
         env:
           CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}

@@ -4,40 +4,24 @@
     <name>Phel Lang</name>
     <vendor email="phel@chemaclass.es" url="https://phel-lang.org/">Phel Lang</vendor>
     <description><![CDATA[
-<p><strong>Phel</strong> is a functional programming language that transpiles to PHP. It is a dialect of Lisp inspired by Clojure and Janet.</p>
+<p><a href="https://phel-lang.org/">Phel</a> is a functional programming language that compiles to PHP. It is a Lisp dialect inspired by Clojure and Janet. This plugin adds support for it:</p>
 
-<h3>IDE Features</h3>
 <ul>
-  <li><strong>Intelligent Code Completion</strong> - Context-aware suggestions for functions, macros, and symbols</li>
-  <li><strong>Template Completions</strong> - Smart templates for common constructs (def, defn, let, if, when, fn)</li>
-  <li><strong>Namespace Support</strong> - Auto-completion for namespace functions (string/, json/, http/, etc.)</li>
-  <li><strong>Documentation on Hover</strong> - Quick documentation and function signatures with Ctrl/Cmd hover</li>
-  <li><strong>Form Comment Highlighting</strong> - Full support for #_ form comments with stacking (#_#_)</li>
-  <li><strong>Syntax Highlighting</strong> - Semantic highlighting for keywords, symbols, comments, and special forms</li>
-  <li><strong>Smart Editing</strong> - Auto-insertion of parentheses, bracket matching, and quote handling</li>
-  <li><strong>Code Folding</strong> - Collapse and expand function definitions, data structures, and comment blocks</li>
-  <li><strong>Symbol Navigation</strong> - Go-to definition and find usages for Phel symbols</li>
-  <li><strong>Comment Support</strong> - Line comments (;) and form comments (#_) with proper IDE integration</li>
-</ul>
-
-<h3>Language Features</h3>
-<ul>
-  <li>Built on PHP's ecosystem</li>
-  <li>Persistent data structures (Lists, Vectors, Maps and Sets)</li>
-  <li>Macros and special forms</li>
-  <li>Recursive functions with tail-call optimization</li>
-  <li>Powerful but simple Lisp syntax</li>
-  <li>REPL support</li>
-  <li>Good error reporting</li>
+  <li><strong>Code completion</strong> for the standard library, your project, local names and PHP functions. It adds the <code>(:require ...)</code> that a name needs.</li>
+  <li><strong>Documentation</strong> on hover, with the signature, examples and deprecation notes</li>
+  <li><strong>Inspections and quick-fixes</strong>: names that do not resolve, calls with the wrong number of arguments, unused imports and names, forms the compiler refuses, deprecated functions and syntax</li>
+  <li><strong>Navigation</strong>: go to declaration, find usages, go to symbol, structure view, breadcrumbs</li>
+  <li><strong>Refactoring</strong>: rename, safe delete, extract variable and function, optimize imports</li>
+  <li><strong>Parameter hints</strong> at call sites</li>
+  <li><strong>Editing</strong>: syntax highlighting, structural editing (paredit), bracket matching, code folding, file and live templates</li>
+  <li><strong>Formatting</strong> with your project's <code>phel fmt</code>, or with a built-in formatter when there is none</li>
+  <li><strong>Run configurations</strong> for files, the REPL and tests, with the results in the test tree</li>
 </ul>
   ]]></description>
     <depends>com.intellij.modules.platform</depends>
 
-    <!-- Optional integration with the JetBrains PHP plugin (PhpStorm / IDEA Ultimate).
-         Declaring the dependency gives our plugin classloader visibility of
-         com.jetbrains.php.* so PhpClassResolver can reflectively reach PhpIndex and
-         resolve PHP interop / (:use ...) classes to their declarations. When the PHP
-         plugin is absent the optional dependency is simply skipped. -->
+    <!-- Makes the classes of the PHP plugin visible to this one, so that a PHP class in Phel code resolves to its
+         declaration (PhpIndexBridge). The descriptor adds nothing else. -->
     <depends optional="true" config-file="phel-php-integration.xml">com.jetbrains.php</depends>
 
     <!-- Extension points - https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
@@ -274,8 +258,6 @@
             <add-to-group group-id="NewGroup" anchor="after" relative-to-action="NewScratchFile"/>
         </action>
 
-        <!-- The group hides itself outside Phel files; see PhelPareditActionGroup. Without the
-             add-to-group these actions had no menu at all and were reachable only by chord. -->
         <action id="Phel.ExtractFunction"
                 class="org.phellang.refactoring.PhelExtractFunctionAction"
                 text="Extract Ph_el Function..."
@@ -283,6 +265,7 @@
             <add-to-group group-id="RefactoringMenu" anchor="last"/>
         </action>
 
+        <!-- Hides itself outside of Phel files. -->
         <group id="Phel.Paredit" text="Phel Paredit" popup="true"
                class="org.phellang.editor.paredit.PhelPareditActionGroup">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
