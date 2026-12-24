@@ -87,6 +87,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
   function of `phel.core` that has the same name.
 - Go to declaration works on a Clojure name in a require, such as `(:require clojure.string)`, and on core functions in
   a project that contains `phel.core` itself, such as Phel's own repository.
+- Go to declaration works on a constructor call with the full name of the class, such as `(\DateTime. "now")`.
 - A `phel.*` namespace that is newer than the plugin is no longer reported as missing in a `:require` when the project
   has it under `vendor/`.
 - Hover on `json/encode` no longer shows the documentation of `phel.json` when `json` is the alias of another namespace.

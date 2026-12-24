@@ -9,7 +9,7 @@ import org.phellang.language.psi.files.phelFileChanges
 import java.util.Optional
 
 object PhelNamespaceUtils {
-    private val USED_CLASSES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.namespace.usedClasses")
+    private val USED_CLASSES_KEY: Key<CachedValue<Map<String, String>>> = Key.create("phel.namespace.usedClasses")
     private val REFERRED_SYMBOLS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.namespace.referredSymbols")
     private val CORE_FILTER_KEY: Key<CachedValue<PhelReferClojureFilter>> = Key.create("phel.namespace.coreFilter")
     private val IMPORTS_KEY: Key<CachedValue<List<PhelRequireClauseAnalyzer.RequireImport>>> =
@@ -72,18 +72,16 @@ object PhelNamespaceUtils {
         cachedPerEnvironment(file, CORE_FILTER_KEY) { PhelReferClojureFilter.of(environmentDeclaration(file)) }
 
     /** The names of the PHP classes that `(:use ...)` imports: `Bar` for `Foo.Bar`, or the one after `:as`. */
-    fun extractUsedClasses(file: PhelFile): Set<String> {
-        return cachedPerEnvironment(file, USED_CLASSES_KEY) {
-            PhelUseClauseAnalyzer.computeUsedClasses(environmentDeclaration(file))
-        }
+    fun extractUsedClasses(file: PhelFile): Set<String> = buildUseFqnIndex(file).keys
+
+    /** The full name of each of the [extractUsedClasses], as PHP writes it. */
+    fun buildUseFqnIndex(file: PhelFile): Map<String, String> = cachedPerEnvironment(file, USED_CLASSES_KEY) {
+        PhelUseClauseAnalyzer.buildUseFqnIndex(environmentDeclaration(file))
     }
 
     fun isUseClassSymbol(symbol: PhelSymbol): Boolean = PhelUseClauseAnalyzer.isUseClassSymbol(symbol)
 
     fun extractShortClassName(text: String): String? = PhelUseClauseAnalyzer.extractShortClassName(text)
-
-    fun buildUseFqnIndex(file: PhelFile): Map<String, String> =
-        PhelUseClauseAnalyzer.buildUseFqnIndex(environmentDeclaration(file))
 
     internal fun extractImports(file: PhelFile): List<PhelRequireClauseAnalyzer.RequireImport> =
         cachedPerEnvironment(file, IMPORTS_KEY) { PhelRequireClauseAnalyzer.imports(environmentDeclaration(file)) }

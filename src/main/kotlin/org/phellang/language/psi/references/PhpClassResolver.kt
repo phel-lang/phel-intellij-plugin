@@ -41,36 +41,33 @@ object PhpClassResolver {
             .filter { seen.add("${it.kind}:${it.name}") }
     }
 
-    /**
-     * The full name of the PHP class that [symbol] names, or null when it is no PHP interop.
-     *
-     * `\Foo\Bar` is one already. The `Foo` of `Foo.` and `Foo/method` is the class that `(:use ...)` imports under that
-     * name, or else `\Foo`.
-     */
+    /** The full name of the PHP class that [symbol] names, or null when it names none. */
     private fun computeTargetFqn(symbol: PhelSymbol): String? {
-        val text = symbol.text
         val file = symbol.containingFile as? PhelFile ?: return null
+        val useFqnIndex = PhelNamespaceUtils.buildUseFqnIndex(file)
+        val text = symbol.text
 
         // An entry of the clause itself.
-        if (PhelNamespaceUtils.isUseClassSymbol(symbol)) return findUseFqn(file, text) ?: phpFqnFromUseEntry(text)
+        if (PhelNamespaceUtils.isUseClassSymbol(symbol)) return useFqnIndex[text] ?: phpFqnFromUseEntry(text)
 
-        if (text.startsWith("\\") && !text.contains("/")) return text
+        return classFqnIn(text, useFqnIndex)
+    }
 
-        if (!PhelInteropShorthands.isInteropShorthand(symbol)) return null
+    /**
+     * The full name of the class in [text], a spelling of [PhelInteropShorthands]: for `Foo.` and `Foo/method` the one
+     * that [useFqnIndex] has for `Foo`, or else `\Foo`. Null for those without a class, such as `.method` and `new`.
+     */
+    fun classFqnIn(text: String, useFqnIndex: Map<String, String>): String? {
+        if (!PhelInteropShorthands.isInteropShorthand(text, useFqnIndex.keys)) return null
 
-        val rawQualifier = when {
-            text.endsWith(".") -> text.dropLast(1)
-            text.contains("/") -> text.substringBeforeLast('/')
-            else -> text
+        val className = when {
+            text.endsWith('.') -> text.dropLast(1)
+            '/' in text -> text.substringBeforeLast('/')
+            text.startsWith('\\') -> text
+            else -> return null
         }
-        if (rawQualifier.isEmpty()) return null
 
-        if (rawQualifier.startsWith("\\")) return rawQualifier
-
-        val useFqn = findUseFqn(file, rawQualifier)
-        if (useFqn != null) return useFqn
-
-        return phpFqnFromUseEntry(rawQualifier)
+        return if (className.startsWith('\\')) className else useFqnIndex[className] ?: phpFqnFromUseEntry(className)
     }
 
     /**
@@ -102,7 +99,7 @@ object PhpClassResolver {
         PhelTypeTags.backingClass(name)?.let { return "\\$it" }
         if (name.startsWith('\\') || '.' in name) return phpFqnFromUseEntry(name)
 
-        return useFqnIndex[name]?.let(::phpFqnFromUseEntry)
+        return useFqnIndex[name]
     }
 
     /** `method` for `Foo/method`, `__construct` for `Foo.`, or null when [text] names no member. */
@@ -112,7 +109,4 @@ object PhpClassResolver {
         val tail = text.substringAfterLast('/')
         return tail.ifEmpty { null }
     }
-
-    private fun findUseFqn(file: PhelFile, shortName: String): String? =
-        PhelNamespaceUtils.buildUseFqnIndex(file)[shortName]
 }

@@ -36,7 +36,28 @@ class PhpClassResolverFqnTest {
         assertEquals("\\InvalidArgumentException", PhpClassResolver.phpFqnFromUseEntry("InvalidArgumentException"))
     }
 
-    private val useIndex = mapOf("DateTime" to "\\DateTime", "CompilerFacade" to "\\Phel.Compiler.CompilerFacade")
+    private val useIndex = mapOf("DateTime" to "\\DateTime", "CompilerFacade" to "\\Phel\\Compiler\\CompilerFacade")
+
+    @Test
+    fun `each spelling of a class in interop leads to that class`() {
+        val classes = mapOf(
+            "\\DateTime" to "\\DateTime",
+            "\\DateTime." to "\\DateTime",
+            "\\App\\User/find" to "\\App\\User",
+            "CompilerFacade." to "\\Phel\\Compiler\\CompilerFacade",
+            "CompilerFacade/VERSION" to "\\Phel\\Compiler\\CompilerFacade",
+            "ArrayObject." to "\\ArrayObject",
+        )
+
+        for ((text, expected) in classes) assertEquals(expected, PhpClassResolver.classFqnIn(text, useIndex), text)
+    }
+
+    @Test
+    fun `new, a method, a field and a name of Phel are no class`() {
+        for (text in listOf("new", ".format", ".-y", "map", "str/join", "..")) {
+            assertNull(PhpClassResolver.classFqnIn(text, useIndex), text)
+        }
+    }
 
     @Test
     fun `a short value tag names the class Phel backs it with, nullable or not`() {

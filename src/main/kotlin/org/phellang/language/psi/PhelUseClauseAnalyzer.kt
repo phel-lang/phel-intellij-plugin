@@ -17,8 +17,6 @@ internal object PhelUseClauseAnalyzer {
         val className: String = classSymbol.text
     }
 
-    fun computeUsedClasses(nsDeclaration: PhelList?): Set<String> = imports(nsDeclaration).mapTo(mutableSetOf()) { it.shortName }
-
     /** `Phel.Compiler.CompilerFacade` -> `CompilerFacade`. Null when [text] has no class name. */
     fun extractShortClassName(text: String): String? = text.split('.', '\\').last().ifEmpty { null }
 
