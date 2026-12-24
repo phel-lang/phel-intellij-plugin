@@ -1,6 +1,7 @@
 package org.phellang.unit.editor
 
 import com.intellij.psi.PsiFile
+import com.intellij.psi.TokenType
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -41,15 +42,17 @@ class PhelBraceMatcherTest {
     }
 
     @Test
-    fun `a brace is paired unless a closing brace follows`() {
+    fun `a brace is paired unless a form follows`() {
         val openingBraces = listOf(PhelTypes.PAREN1, PhelTypes.BRACKET1, PhelTypes.BRACE1)
         val closingBraces = listOf(PhelTypes.PAREN2, PhelTypes.BRACKET2, PhelTypes.BRACE2)
+        val noForm = closingBraces + listOf(TokenType.WHITE_SPACE, PhelTypes.LINE_COMMENT, null)
+        val startOfAForm = openingBraces + listOf(PhelTypes.SYM, PhelTypes.STRING, PhelTypes.QUOTE, PhelTypes.FORM_COMMENT)
 
         for (brace in openingBraces) {
-            for (next in openingBraces + null) {
+            for (next in noForm) {
                 Assertions.assertTrue(braceMatcher.isPairedBracesAllowedBeforeType(brace, next), "$brace before $next")
             }
-            for (next in closingBraces) {
+            for (next in startOfAForm) {
                 Assertions.assertFalse(braceMatcher.isPairedBracesAllowedBeforeType(brace, next), "$brace before $next")
             }
         }

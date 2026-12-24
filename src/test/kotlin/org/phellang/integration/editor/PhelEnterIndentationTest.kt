@@ -1,6 +1,7 @@
 package org.phellang.integration.editor
 
 import com.intellij.application.options.CodeStyle
+import com.intellij.psi.codeStyle.CommonCodeStyleSettings
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.infrastructure.PhelLanguage
 
@@ -85,6 +86,51 @@ class PhelEnterIndentationTest : PhelIntegrationTestCase() {
 
     fun testCharacterLiteralClosingParenthesisDoesNotDedent() {
         assertEquals(2, indentAfterEnter("(defn f []\n  (print \\))<caret>"))
+    }
+
+    fun testBracketsInAStringOverSeveralLinesDoNotCount() {
+        assertEquals(2, indentAfterEnter("(defn f []\n  \"one (\n  two (\"\n  (g)<caret>"))
+        assertEquals(0, indentAfterEnter("(def a \"one\n  two)\")\n(def b 1)<caret>"))
+    }
+
+    fun testABracketTooManyDoesNotMoveTheCodeAfterIt() {
+        assertEquals(2, indentAfterEnter("(def a 1))\n(defn f []<caret>"))
+    }
+
+    private fun afterEnter(source: String): String {
+        myFixture.configureByText("ei${fileIndex++}.phel", source)
+        myFixture.type('\n')
+
+        val caret = myFixture.editor.caretModel.offset
+        return StringBuilder(myFixture.editor.document.text).insert(caret, "|").toString()
+    }
+
+    fun testEnterBetweenBracketsKeepsTheClosingOneBehindTheCaret() {
+        assertEquals("(\n  |)", afterEnter("(<caret>)"))
+        assertEquals("(def a {\n    |})", afterEnter("(def a {<caret>})"))
+        assertEquals("(foo [\n    |])", afterEnter("(foo [<caret>])"))
+    }
+
+    fun testEnterInTheMiddleOfALineMovesTheRest() {
+        assertEquals("(foo a\n  |b)", afterEnter("(foo a<caret> b)"))
+    }
+
+    fun testEnterInAStringIndentsItsNextLine() {
+        assertEquals("(defn f\n  \"one\n  |two\")", afterEnter("(defn f\n  \"one<caret>two\")"))
+    }
+
+    fun testTabsIndentWithTabs() {
+        val indentOptions = CodeStyle.getSettings(project).getCommonSettings(PhelLanguage).indentOptions!!
+        val original = indentOptions.clone() as CommonCodeStyleSettings.IndentOptions
+        try {
+            indentOptions.USE_TAB_CHARACTER = true
+            indentOptions.INDENT_SIZE = 4
+            indentOptions.TAB_SIZE = 4
+            assertEquals("(defn f []\n\t(when true\n\t\t|))", afterEnter("(defn f []\n\t(when true<caret>))"))
+            assertEquals("(defn f []\n\t(\n\t\t|\n\t)", afterEnter("(defn f []\n\t(<caret>"))
+        } finally {
+            indentOptions.copyFrom(original)
+        }
     }
 
     fun testHonoursTheConfiguredIndentSize() {

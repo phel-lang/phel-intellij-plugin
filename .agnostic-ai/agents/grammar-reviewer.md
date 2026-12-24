@@ -31,7 +31,7 @@ JFlex is first-match-wins for rules matching the same prefix, longest-match othe
 
 ## Cross-cutting
 
-- A new token needs a handler in `syntax/classification/PhelTokenClassifier.kt` (category), `syntax/mapping/PhelTokenAttributeMapper.kt` (color), and `editor/matching/PhelBracePairProvider.kt` if it is a brace pair.
+- A new token needs a handler in `syntax/classification/PhelTokenClassifier.kt` (category), `syntax/mapping/PhelTokenAttributeMapper.kt` (color), and `editor/matching/PhelBraceMatcher.kt` if it is a brace pair.
 - A new PSI element class must be reachable from `PhelVisitor` (generated; the BNF rule must declare a name).
 - After changes run `./gradlew generatePhelLexer generatePhelParser compileKotlin test`. The PostToolUse hook regenerates; flag it if the diff shows `src/main/gen/` was not regenerated.
 

@@ -13,7 +13,7 @@ import org.phellang.language.psi.PhelTypes
 
 /**
  * One node of the formatting tree. Each bracketed form indents by one level, as the Enter handler does
- * (`PhelEnterHandlerIndentationCalculator`): the two have to agree about a line. Arguments are not aligned.
+ * (`PhelLineIndentProvider`): the two have to agree about a line. Arguments are not aligned.
  */
 class PhelBlock(
     node: ASTNode,
@@ -75,7 +75,8 @@ class PhelBlock(
     private fun Block.isPrefix(): Boolean {
         val node = (this as? PhelBlock)?.node ?: return false
 
-        return node.elementType in PREFIXES || node.elementType == PhelTypes.READER_MACRO && node.firstChildNode?.elementType != PhelTypes.TAG
+        return node.elementType in PREFIXES ||
+                node.elementType == PhelTypes.READER_MACRO && node.firstChildNode?.elementType != PhelTypes.TAG
     }
 
     /** `~ @x` unquotes what `x` holds, whereas `~@x` splices it. */
