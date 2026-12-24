@@ -21,17 +21,11 @@ import org.phellang.registry.PhelCompletionPriority
  */
 object PhelUsedClassCompletionHelper {
     fun addUsedClassCompletions(result: CompletionResultSet, file: PhelFile) {
-        val classes = PhelNamespaceUtils.extractUsedClasses(file)
-        if (classes.isEmpty()) return
-
-        val fqnByShort = PhelNamespaceUtils.buildUseFqnIndex(file)
-
-        for (className in classes) {
+        for ((className, fqn) in PhelNamespaceUtils.buildUseFqnIndex(file)) {
             result.addElement(usedClassLookup(className))
             result.addElement(constructorLookup(className))
             result.addElement(staticPrefixLookup(className))
 
-            val fqn = fqnByShort[className] ?: "\\$className"
             for (member in PhpClassResolver.listMembers(file.project, fqn)) {
                 result.addElement(memberLookup(className, member))
             }
