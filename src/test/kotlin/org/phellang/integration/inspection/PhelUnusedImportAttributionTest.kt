@@ -40,7 +40,7 @@ class PhelUnusedImportAttributionTest : PhelIntegrationTestCase() {
         assertFalse(unused("(ns app.main\n  (:require app.util :as u))\n(app.util/x)\n", "app.util"))
     }
 
-    /** The compiler keeps the last alias of a name: `util/` is lib.util's. */
+    /** Before Phel 1.0, which does not compile this, `util/` was lib.util's. */
     fun testAShortNameTakenOverByALaterRequireIsNoLongerTheFirstsUse() {
         val source = "(ns app.main\n  (:require app.util)\n  (:require lib.util))\n(util/x)\n"
 

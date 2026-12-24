@@ -2,69 +2,42 @@ package org.phellang.completion.infrastructure
 
 import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.completion.PrioritizedLookupElement
-import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.icons.AllIcons
 import org.phellang.completion.handlers.NamespacedInsertHandler
-import javax.swing.Icon
 import org.phellang.registry.PhelCompletionPriority
+import javax.swing.Icon
 
 object PhelCompletionUtils {
-    fun addLocalSymbolCompletion(result: CompletionResultSet, name: String, kind: PhelLocalSymbolKind, icon: Icon?) {
-        val element = createLookupElement(name, icon, null, kind.displayText, bold = true)
-        result.addElement(PrioritizedLookupElement.withPriority(element, kind.priority.value))
-    }
 
+    fun addLocalSymbolCompletion(result: CompletionResultSet, name: String, kind: PhelLocalSymbolKind, icon: Icon?) =
+        addMatching(result, name, kind.priority) {
+            withIcon(icon).withTailText(" ${kind.displayText}", true).withBoldness(true)
+        }
+
+    /** [namespace] is the one that a [name] with a qualifier needs a require of. */
     fun addRankedCompletion(
         result: CompletionResultSet,
         name: String,
         signature: String,
         description: String,
-        priority: PhelCompletionPriority
-    ) {
-        val element = createLookupElement(name, AllIcons.Nodes.Method, signature, description)
-        result.addElement(PrioritizedLookupElement.withPriority(element, priority.value))
+        priority: PhelCompletionPriority,
+        namespace: String? = null,
+    ) = addMatching(result, name, priority) {
+        withIcon(AllIcons.Nodes.Method).withTailText(" $description", true).withTypeText(signature)
+            .let { if ('/' in name) it.withInsertHandler(NamespacedInsertHandler(namespace)) else it }
     }
 
-    fun addRankedCompletionWithNamespace(
+    /** Builds no element for the many names that do not match. The platform would drop each one afterwards. */
+    private inline fun addMatching(
         result: CompletionResultSet,
         name: String,
-        signature: String,
-        description: String,
         priority: PhelCompletionPriority,
-        fullNamespace: String
+        build: LookupElementBuilder.() -> LookupElementBuilder,
     ) {
-        val element =
-            createLookupElement(name, AllIcons.Nodes.Method, signature, description, fullNamespace = fullNamespace)
+        if (!result.prefixMatcher.prefixMatches(name)) return
+
+        val element = LookupElementBuilder.create(name).build()
         result.addElement(PrioritizedLookupElement.withPriority(element, priority.value))
-    }
-
-    private fun createLookupElement(
-        name: String,
-        icon: Icon?,
-        signature: String?,
-        description: String,
-        bold: Boolean = false,
-        fullNamespace: String? = null
-    ): LookupElement {
-        var builder = LookupElementBuilder.create(name).withIcon(icon).withTailText(" $description", true)
-
-        if (signature != null) {
-            builder = builder.withTypeText(signature)
-        }
-
-        if (bold) {
-            builder = builder.withBoldness(true)
-        }
-
-        if (name.contains('/')) {
-            builder = builder.withInsertHandler(NamespacedInsertHandler())
-        }
-
-        if (fullNamespace != null) {
-            builder.putUserData(NamespacedInsertHandler.FULL_NAMESPACE_KEY, fullNamespace)
-        }
-
-        return builder
     }
 }

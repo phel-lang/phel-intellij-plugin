@@ -94,7 +94,7 @@ object PhelNamespaceUtils {
      *
      * An aliased import is reached by its alias, a plain one by its last part, and either by its full name
      * (`SymbolResolver::resolveWithAlias`), `clojure.string` for `phel.string` included. Of two imports with one alias
-     * the compiler keeps the last (`GlobalEnvironment::addRequireAlias`).
+     * the last counts. That is how it was before Phel 1.0, which rejects the second one.
      */
     internal fun importedNamespaceFor(file: PhelFile, qualifier: String): String? {
         val declaredName = PhelStandardLibraryNamespaces.declaredNameOf(qualifier)

@@ -13,13 +13,9 @@ import org.phellang.completion.handlers.PhelTemplateInsertHandler
 import org.phellang.completion.infrastructure.PhelProjectCompletionHelper
 import org.phellang.completion.infrastructure.PhelReferCompletionHelper
 import org.phellang.completion.infrastructure.PhelRegistryCompletionHelper
-import org.phellang.completion.infrastructure.PhelStandardLibraryQualifiers
 import org.phellang.completion.infrastructure.PhelTypeTagCompletionHelper
 import org.phellang.completion.infrastructure.PhelUsedClassCompletionHelper
 import org.phellang.language.infrastructure.PhelIcons
-import org.phellang.language.psi.PhelNamespaceNames
-import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.files.PhelFile
@@ -97,36 +93,13 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     }
 
     private fun addGeneralCompletions(element: PsiElement, result: CompletionResultSet) {
-        val psiFile = element.containingFile as? PhelFile
-        val aliasMap = psiFile?.let(::standardLibraryAliases) ?: emptyMap()
-
-        val position = PhelCallPosition.of(element)
+        val file = element.containingFile as? PhelFile ?: return
 
         PhelLocalSymbolCompletions.addLocalSymbols(result, element)
-        PhelRegistryCompletionHelper.addStandardLibraryFunctions(result, aliasMap, position) { registryNamespace ->
-            psiFile?.let { PhelStandardLibraryQualifiers.overrideFor(it, registryNamespace, aliasMap) }
-        }
-
-        if (psiFile != null) {
-            PhelProjectCompletionHelper.addProjectCompletions(result, psiFile)
-            PhelUsedClassCompletionHelper.addUsedClassCompletions(result, psiFile)
-        }
+        PhelRegistryCompletionHelper.addStandardLibraryFunctions(result, file, PhelCallPosition.of(element))
+        PhelProjectCompletionHelper.addProjectCompletions(result, file)
+        PhelUsedClassCompletionHelper.addUsedClassCompletions(result, file)
     }
-
-    /**
-     * Alias to registry namespace, for the requires of the standard library: `s` to `string`. In
-     * `(:require app.string :as s)`, `s/split` is no `phel.string/split`. An alias of core is left out: its
-     * functions are always offered bare, or typing `map` would not find `c/map`.
-     */
-    private fun standardLibraryAliases(file: PhelFile): Map<String, String> =
-        PhelNamespaceUtils.extractImports(file)
-            .mapNotNull { import ->
-                val alias = import.alias ?: return@mapNotNull null
-                PhelStandardLibraryNamespaces.registryNamespaceOf(import.fullNamespace)
-                    ?.takeUnless(PhelNamespaceNames::isCoreNamespace)
-                    ?.let { alias to it }
-            }
-            .toMap()
 
     private class FormTemplate(
         val lookupString: String,

@@ -189,7 +189,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertDoesntContain(offered, "l/only-in-app")
     }
 
-    /** Phel keeps the last alias of a name, so a plain `(:require app.util)` would take `util` from `lib.util`. */
+    /** `util` is `lib.util`'s, so a plain `(:require app.util)` would not compile. */
     fun testANamesakeOfARequiredNamespaceIsRequiredUnderAnAliasOfItsOwn() {
         myFixture.configureByText(
             "namesake_completion.phel",
@@ -203,7 +203,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         assertTrue(text, text.contains("(:require lib.util)"))
     }
 
-    /** `u` is `lib.util`'s now: the compiler keeps the last alias of a name. */
+    /** Before Phel 1.0, which does not compile this, `u` was `lib.util`'s. */
     fun testAnAliasTakenOverByALaterRequireIsNotOffered() {
         myFixture.configureByText(
             "retaken_alias.phel",
@@ -255,6 +255,28 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         myFixture.launchAction(myFixture.findSingleIntention("Import 'tools.paint'"))
 
         myFixture.checkResult("(ns app.main\n  (:require tools.paint))\n(tools\\paint/brush)\n")
+    }
+
+    /** `core/` alone means nothing to Phel. */
+    fun testANamespaceWhoseLastPartIsCoreIsRequiredToo() {
+        myFixture.addFileToProject("src/shop/core.phel", "(ns shop.core)\n(defn open-shop [] 1)\n")
+        myFixture.configureByText("core_of_a_project.phel", "(ns app.main)\n(core/open-<caret>)\n")
+        myFixture.completeBasic()
+
+        myFixture.checkResult("(ns app.main\n  (:require shop.core))\n(core/open-shop)\n")
+    }
+
+    /** For the compiler `php/render` is a function of PHP, even with a `(:require app.php)`. */
+    fun testANamespaceWhoseLastPartIsPhpIsNotOfferedAsPhp() {
+        myFixture.addFileToProject("src/app/php.phel", "(ns app.php)\n(defn render [] 1)\n")
+
+        myFixture.configureByText("php_of_a_project.phel", "(ns app.main)\n(app-php/ren<caret>)\n")
+        myFixture.completeBasic()
+        myFixture.checkResult("(ns app.main\n  (:require app.php :as app-php))\n(app-php/render)\n")
+
+        myFixture.configureByText("required_php.phel", "(ns app.main\n  (:require app.php))\n(app.php/ren<caret>)\n")
+        myFixture.completeBasic()
+        myFixture.checkResult("(ns app.main\n  (:require app.php))\n(app.php/render)\n")
     }
 
     fun testAnotherNamespaceWithTheCurrentShortNameIsOffered() {
