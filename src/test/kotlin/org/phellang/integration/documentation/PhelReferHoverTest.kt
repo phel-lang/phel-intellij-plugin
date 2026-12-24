@@ -45,6 +45,41 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
         assertTrue("expected the project docstring, got: $doc", doc.contains("Project update."))
     }
 
+    fun testAPrivateFunctionHidesTheReferredAndTheCoreOneOfItsName() {
+        val requires = mapOf("join" to "\n  (:require phel.string :refer [join])", "map" to "")
+
+        for ((name, require) in requires) {
+            val doc = hoverAtLast(
+                "(ns my.app$require)\n(defn- $name \"For this namespace.\" [a b] a)\n(defn f [] ($name 1 2))\n", name
+            )
+
+            assertTrue("$name: $doc", doc.startsWith("app/$name ($name a b) For this namespace."))
+        }
+    }
+
+    fun testAPrivateFunctionOfAnotherFileOfTheNamespaceShowsItsDocumentation() {
+        myFixture.addFileToProject("src/xhover/more.phel", "(in-ns xhover.main)\n(defn- hidden \"In more.\" [a] a)\n")
+
+        val doc = hoverAtLast("(ns xhover.main)\n(defn f [] (hidden 1))\n", "hidden")
+
+        assertTrue(doc, doc.startsWith("main/hidden (hidden a) In more."))
+    }
+
+    fun testADeclaredFunctionShowsTheDocumentationOfItsDefinition() {
+        val source = "(ns my.app)\n(declare count)\n(defn f [] (count 1 2))\n(defn count \"Mine.\" [a b] a)\n"
+
+        val doc = hoverAtLast(source, "count 1 2")
+
+        assertTrue(doc, doc.startsWith("app/count (count a b) Mine."))
+    }
+
+    fun testAFunctionInACommentHidesNothing() {
+        val doc = hoverAtLast("(ns my.app)\n(comment (defn- map \"Not me.\" [a] a))\n(defn f [] (map inc []))\n", "map")
+
+        assertFalse(doc, doc.contains("Not me."))
+        assertTrue(doc, doc.contains("(map f"))
+    }
+
     /** Phel warns that the file's `update` replaces the referred one, and calls the file's. */
     fun testAFunctionOfTheFileHidesTheReferredOneOfItsName() {
         myFixture.addFileToProject(

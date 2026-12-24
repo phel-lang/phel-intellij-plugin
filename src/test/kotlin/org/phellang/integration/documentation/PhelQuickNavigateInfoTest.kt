@@ -20,8 +20,11 @@ class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
     fun testAFunctionOfTheStandardLibraryShowsItsSignature() {
         val signatures = mapOf(
             "(<caret>map inc [])" to "map (map f",
+            "(<caret>defn f [] 1)" to "defn (defn ",
             "#_(defn map [f xs] xs)\n(<caret>map inc [])" to "map (map f",
             "(ns app.main (:require phel.string :as s))\n(<caret>s/join [])" to "s/join (join ",
+            "(ns app.main (:require phel.string :refer [<caret>join]))\n(def join 1)" to "join (join ",
+            "(<caret>map inc [])\n(def map {})" to "map (map f",
         )
 
         for ((source, start) in signatures) {
@@ -30,14 +33,30 @@ class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testAFunctionOfCoreShowsItsSignatureInCoreItself() {
+        myFixture.addFileToProject("src/phel/core.phel", "(ns phel.core)\n(defn map [f xs] xs)\n")
+
+        assertTrue(infoIn("(in-ns phel.core)\n(<caret>map inc [])").orEmpty().startsWith("map (map f"))
+    }
+
+    fun testADefinitionInAnotherFileOfTheNamespaceHidesAFunctionToo() {
+        myFixture.addFileToProject("src/quick/more.phel", "(in-ns quick.main)\n(defn- join [a] a)\n(def map {})\n")
+
+        assertNull(infoIn("(ns quick.main (:require phel.string :refer [join]))\n(<caret>join [])"))
+        assertNull(infoIn("(ns quick.main)\n(<caret>map :a)"))
+        assertNotNull(infoIn("(ns quick.other)\n(<caret>map inc [])"))
+    }
+
     fun testANameThatHidesAFunctionShowsNoSignature() {
         for (source in listOf(
             "(defn f [<caret>name] name)",
             "(defn f [name] <caret>name)",
             "(let [map 1] <caret>map)",
             "(defn map [f xs] xs)\n(<caret>map inc [])",
+            "(def map {})\n(<caret>map :a)",
             "(defn <caret>map [f xs] xs)",
             "(ns app.main (:require app.util :as s))\n(<caret>s/join [])",
+            "(<caret>no-such-function 1)",
         )) {
             assertNull(source, infoIn(source))
         }

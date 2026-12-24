@@ -128,6 +128,34 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testRenamingANamespaceLeavesADefinitionOfItsNameAlone() {
+        assertFullRename(
+            source = "(ns config)\n(def config 1)\n(println config)\n",
+            symbolText = "config",
+            newName = "settings",
+            expected = "(ns settings)\n(def config 1)\n(println config)\n",
+        )
+    }
+
+    fun testRenamingARequiredNamespaceLeavesADefinitionOfItsNameAlone() {
+        assertFullRename(
+            source = "(ns app.main (:require [loader :as l]))\n(def loader 1)\n(println loader)\n",
+            symbolText = "loader",
+            newName = "reader",
+            expected = "(ns app.main (:require [reader :as l]))\n(def loader 1)\n(println loader)\n",
+        )
+    }
+
+    fun testRenamingADefinitionLeavesANamespaceOfItsNameAlone() {
+        assertFullRename(
+            source = "(ns config (:require loader))\n(def config 1)\n(println config)\n",
+            symbolText = "config",
+            newName = "settings",
+            expected = "(ns config (:require loader))\n(def settings 1)\n(println settings)\n",
+            occurrence = 1,
+        )
+    }
+
     fun testRenamingAKeyWithANamespaceKeepsTheNamespace() {
         assertFullRename(
             source = "(ns app.main)\n(let [{:keys [user/id]} {:user/id 1}] (println id))\n",

@@ -23,21 +23,21 @@ internal object PhelDefinitionPrivacy {
 
     private const val PRIVATE_KEY = ":private"
 
-    fun isPrivateKeyword(keyword: String): Boolean = keyword in PRIVATE_KEYWORDS
-
     /** [nameSymbol] is the defined name, so the nearest list around it is the defining form. */
     fun isPrivateDefinition(nameSymbol: PsiElement): Boolean {
         val list = PsiTreeUtil.getParentOfType(nameSymbol, PhelList::class.java) ?: return false
-        val forms = PhelPsiUtils.activeForms(list)
-        if (forms.size < 2) return false
 
-        val keyword = PhelPsiUtils.asSymbol(forms[0])?.text ?: return false
-        return isPrivateKeyword(keyword) || isPrivate(forms)
+        return isPrivate(PhelPsiUtils.activeForms(list))
     }
 
-    /** [forms] are the forms of the definition, at least two. A `:private` in the body does not count. */
-    fun isPrivate(forms: List<PhelForm>): Boolean =
-        hasPrivateNameFlag(forms[1]) || hasPrivateMetadataSlot(forms)
+    /** [forms] are the forms of the definition. A `:private` in the body does not count. */
+    fun isPrivate(forms: List<PhelForm>): Boolean {
+        if (forms.size < 2) return false
+
+        return PhelPsiUtils.asSymbol(forms[0])?.text in PRIVATE_KEYWORDS ||
+                hasPrivateNameFlag(forms[1]) ||
+                hasPrivateMetadataSlot(forms)
+    }
 
     /** `^:private` or `^{:private true}` on the name. */
     private fun hasPrivateNameFlag(nameForm: PhelForm): Boolean {

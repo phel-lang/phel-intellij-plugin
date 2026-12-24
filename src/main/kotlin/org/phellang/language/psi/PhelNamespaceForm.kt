@@ -19,8 +19,8 @@ object PhelNamespaceForm {
     private val USE_FORMS_KEY: Key<CachedValue<List<PhelList>>> = Key.create("phel.namespace.useForms")
     private val DECLARED_NAMESPACE_KEY: Key<CachedValue<Optional<String>>> = Key.create("phel.declaredNamespace")
 
-    private const val NS = "ns"
-    private const val IN_NS = "in-ns"
+    const val NS = "ns"
+    const val IN_NS = "in-ns"
     private val QUOTES = setOf("'", "`")
 
     fun findNamespaceDeclaration(file: PhelFile): PhelList? {

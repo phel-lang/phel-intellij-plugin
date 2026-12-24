@@ -43,11 +43,33 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
         }
     }
 
-    fun testAPrivateValueIsDescribedByItsKindOnHover() {
-        val zebra = zebraIn("(ns app.hover)\n(def- zebra 1)\n")
+    fun testADefinitionOfAFileWithoutANamespaceIsDescribedByItsKindOnHover() {
+        val zebra = zebraIn("(def- zebra 1)\n")
         val doc = PhelSymbolDocumentationResolver().resolveDocumentation(zebra, zebra).orEmpty()
 
         assertTrue(doc, doc.contains("Variable Definition"))
+    }
+
+    fun testAPrivateDefinitionShowsWhatAPublicOneShows() {
+        val definitions = mapOf(
+            "(def- zebra 1)" to "def in app.hover",
+            "(defn- zebra [x & more] x)" to "(zebra x & more)",
+            "(defn ^:private zebra ([] 1) ([x] x))" to "(zebra)<br />(zebra x)",
+            "(do (defn zebra [x] x))" to "(zebra x)",
+            "(declare zebra)\n(defn- zebra [x y] x)" to "(zebra x y)",
+            "(defprotocol ^:private Stripes (zebra [this n]))" to "(zebra this n)",
+            "(defrecord ^:private zebra [stripes])" to "defrecord in app.hover",
+        )
+
+        for ((definition, expected) in definitions) {
+            for (source in listOf(definition, "$definition\n(println zebra)")) {
+                val file = myFixture.configureByText("private_hover${fileIndex++}.phel", "(ns app.hover)\n$source\n") as PhelFile
+                val zebra = symbolAtLast(file, "zebra")
+                val doc = PhelSymbolDocumentationResolver().resolveDocumentation(zebra, zebra).orEmpty()
+
+                assertTrue("$source: $doc", doc.contains("hover/zebra") && doc.contains(expected))
+            }
+        }
     }
 
     fun testWhatDefinesNothingIsNoDefinition() {
@@ -103,7 +125,7 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
             val doc = hoverOn(definition)
 
             assertFalse(doc, doc.contains("localhost"))
-            assertTrue(doc, doc.contains("Variable Definition"))
+            assertTrue(doc, doc.contains("def in app.hover"))
         }
     }
 

@@ -38,7 +38,7 @@ internal object PhelUnusedPrivateDefinitionFinder {
 
         val keyword = PhelPsiUtils.asSymbol(forms[0])?.text
         if (keyword == null || keyword !in PhelSpecialForms.DEFINITION_FORMS) return null
-        if (!PhelDefinitionPrivacy.isPrivateKeyword(keyword) && !PhelDefinitionPrivacy.isPrivate(forms)) return null
+        if (!PhelDefinitionPrivacy.isPrivate(forms)) return null
 
         return PhelPsiUtils.asSymbol(forms[1])
     }

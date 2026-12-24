@@ -8,6 +8,7 @@ import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
+import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -16,8 +17,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Checks that the namespace of an `ns/name` symbol is imported and exists. */
 object PhelNamespaceValidator {
-
-    private const val CORE_NAMESPACE = "phel.core"
 
     fun validateNamespace(symbol: PhelSymbol): List<PhelValidationProblem> {
         val text = symbol.text

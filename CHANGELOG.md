@@ -78,6 +78,13 @@ refreshed, since completion, hover and arity checking are all driven by it.
   last part under an alias, such as `(:require app.string :as s)`. The require was missing.
 - Go to declaration on `s/join` with `(:require app.string :as s)` opens your function. It went to the one in
   `phel.string` first.
+- Go to declaration on a name that `:refer` brings in and that the file defines too opens the definition in the file for
+  the calls below it, as Phel 1.0 calls that one there.
+- Go to declaration opens a definition that is commented out, such as `#_(defn total ...)`, only when there is no other.
+- Renaming a namespace leaves a definition of the same name alone, as in `(ns config)` with a `(def config {})`, and
+  renaming the definition leaves the namespace alone.
+- Hover on a private function of your own shows its parameters and its documentation. It said "Symbol", or showed the
+  function of `phel.core` that has the same name.
 - Go to declaration works on a Clojure name in a require, such as `(:require clojure.string)`, and on core functions in
   a project that contains `phel.core` itself, such as Phel's own repository.
 - A `phel.*` namespace that is newer than the plugin is no longer reported as missing in a `:require` when the project
