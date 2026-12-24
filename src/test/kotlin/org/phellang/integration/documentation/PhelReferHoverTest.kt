@@ -2,7 +2,6 @@ package org.phellang.integration.documentation
 
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
@@ -26,10 +25,9 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
 
     /** `xhover.string` shares a short name with `phel.string`, and is another namespace. */
     fun testAReferredProjectFunctionShowsItsOwnDocumentation() {
-        val util = myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/xhover/string.phel", "(ns xhover.string)\n(defn join \"Project join.\" [a b] a)\n"
-        ) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(util)
+        )
 
         val doc = hoverAtLast("(ns my\\app\n  (:require xhover.string :refer [join]))\n(defn f [] (join 1 2))\n", "join")
 
@@ -38,10 +36,9 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
     }
 
     fun testAReferredProjectFunctionNamedLikeACoreOneShowsItsOwnDocumentation() {
-        val tools = myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/xhover/tools.phel", "(ns xhover.tools)\n(defn update \"Project update.\" [a] a)\n"
-        ) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(tools)
+        )
 
         val doc = hoverAtLast("(ns my.app\n  (:require xhover.tools :refer [update]))\n(defn f [] (update 1))\n", "update")
 
@@ -50,13 +47,12 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
 
     /** Phel warns that the file's `update` replaces the referred one, and calls the file's. */
     fun testAFunctionOfTheFileHidesTheReferredOneOfItsName() {
-        val tools = myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/xhover/tools.phel", "(ns xhover.tools)\n(defn update \"Project update.\" [a] a)\n"
-        ) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(tools)
+        )
         val source = "(ns my.app\n  (:require xhover.tools :refer [update]))\n" +
             "(defn update \"The file's update.\" [a b] a)\n(defn f [] (update 1 2))\n"
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(myFixture.configureByText("refer_hover.phel", source) as PhelFile)
+        myFixture.configureByText("refer_hover.phel", source)
 
         val doc = hoverAtLast(source, "update")
 

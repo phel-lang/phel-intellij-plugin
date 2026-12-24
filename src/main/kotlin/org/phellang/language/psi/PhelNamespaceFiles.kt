@@ -1,22 +1,10 @@
 package org.phellang.language.psi
 
-import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.roots.ProjectRootModificationTracker
-import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
-import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.util.CachedValue
-import com.intellij.psi.util.CachedValueProvider
-import com.intellij.psi.util.CachedValuesManager
-import com.intellij.psi.util.PsiModificationTracker
-import org.jetbrains.annotations.TestOnly
-import org.phellang.language.infrastructure.PhelLanguage
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.language.psi.files.phelFiles
-import org.phellang.language.psi.utils.cachedPerPsi
+import org.phellang.language.psi.files.PhelProjectView
 
 /**
  * The files of each namespace, and the files that require it.
@@ -24,14 +12,11 @@ import org.phellang.language.psi.utils.cachedPerPsi
  * The compiler only looks into a namespace it knows: the current one, a `:refer`'d one, or the one a qualifier names
  * (`SymbolResolver::resolveWithoutAlias`). So a name is resolved in the files of one namespace, never in all files.
  *
- * The answers come from one snapshot of the project, see [dependencies] for when it is rebuilt. It holds
- * [VirtualFile]s and no PSI.
+ * The answers come from the [PhelNamespaceIndex], so no file is parsed to find the ones that matter.
  */
 internal object PhelNamespaceFiles {
 
-    private val OWN_IMPORTS_KEY: Key<CachedValue<List<PhelRequireClauseAnalyzer.RequireImport>>> =
-        Key.create("phel.namespace.ownImports")
-    private val SNAPSHOT_KEY: Key<CachedValue<Snapshot>> = Key.create("phel.namespaceFiles")
+    private val VIEW = PhelProjectView(PhelNamespaceIndex.NAME, ::Snapshot)
 
     /** Whether [namespace], in either spelling, is in the standard library or has files. */
     fun namespaceExists(project: Project, namespace: String): Boolean =
@@ -55,8 +40,7 @@ internal object PhelNamespaceFiles {
 
     /** The first project namespace whose last part is [shortNamespace], with dots, or null. */
     fun findByShortName(project: Project, shortNamespace: String): String? =
-        snapshot(project).filesByNamespace.keys
-            .firstOrNull { PhelNamespaceNames.extractShortNamespace(it) == shortNamespace }
+        snapshot(project).namespacesByShortName[shortNamespace]?.first()
 
     /**
      * The project files that declare [namespace], then, for a `phel.*` one, its files under `vendor/`.
@@ -77,12 +61,10 @@ internal object PhelNamespaceFiles {
 
     /** The files of every namespace whose last part is [shortNamespace]. */
     fun filesWithShortNamespace(project: Project, shortNamespace: String): List<PhelFile> {
-        val files = snapshot(project).filesByNamespace
-            .filterKeys { PhelNamespaceNames.extractShortNamespace(it) == shortNamespace }
-            .values
-            .flatten()
+        val snapshot = snapshot(project)
+        val namespaces = snapshot.namespacesByShortName[shortNamespace].orEmpty()
 
-        return toPhelFiles(project, files)
+        return toPhelFiles(project, namespaces.flatMap(snapshot.filesByNamespace::getValue))
     }
 
     fun importersOf(project: Project, namespace: String): List<PhelFile> {
@@ -90,53 +72,19 @@ internal object PhelNamespaceFiles {
         return toPhelFiles(project, snapshot(project).importersByNamespace[normalized].orEmpty())
     }
 
-    /** A new instance after each rebuild. */
-    @TestOnly
-    fun snapshotForTest(project: Project): Any = snapshot(project)
+    private class Snapshot(headers: Map<VirtualFile, PhelNamespaceIndex.Header>) {
+        val filesByNamespace: Map<String, List<VirtualFile>> =
+            headers.entries.filter { it.value.namespace != null }.groupBy({ it.value.namespace!! }, { it.key })
 
-    private class Snapshot(
-        val filesByNamespace: Map<String, List<VirtualFile>>,
-        val importersByNamespace: Map<String, List<VirtualFile>>,
-    )
+        val namespacesByShortName: Map<String, List<String>> =
+            filesByNamespace.keys.groupBy(PhelNamespaceNames::extractShortNamespace)
 
-    private fun snapshot(project: Project): Snapshot =
-        CachedValuesManager.getManager(project).getCachedValue(project, SNAPSHOT_KEY, {
-            CachedValueProvider.Result.create(buildSnapshot(project), *dependencies(project))
-        }, false)
-
-    /**
-     * What a value read from the snapshot, or from another Phel file, depends on.
-     * Dumb mode is part of it, because the file name index can be incomplete while indexing runs.
-     */
-    fun dependencies(project: Project): Array<Any> = arrayOf(
-        PsiModificationTracker.getInstance(project).forLanguage(PhelLanguage),
-        VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
-        ProjectRootModificationTracker.getInstance(project),
-        DumbService.getInstance(project).modificationTracker,
-    )
-
-    private fun buildSnapshot(project: Project): Snapshot {
-        val filesByNamespace = LinkedHashMap<String, MutableList<VirtualFile>>()
-        val importersByNamespace = LinkedHashMap<String, MutableList<VirtualFile>>()
-
-        for (file in phelFiles(project, GlobalSearchScope.projectScope(project))) {
-            val virtualFile = file.viewProvider.virtualFile
-            PhelNamespaceForm.declaredNamespace(file)?.let { filesByNamespace.getOrPut(it) { mutableListOf() } += virtualFile }
-
-            // Its own requires: the environment of an `in-ns` file is found through this very snapshot.
-            ownImports(file)
-                .map { PhelNamespaceNames.normalizeNamespace(it.fullNamespace) }
-                .distinct()
-                .forEach { importersByNamespace.getOrPut(it) { mutableListOf() } += virtualFile }
-        }
-
-        return Snapshot(filesByNamespace, importersByNamespace)
+        val importersByNamespace: Map<String, List<VirtualFile>> = headers
+            .flatMap { (file, header) -> header.required.map { it to file } }
+            .groupBy({ it.first }, { it.second })
     }
 
-    private fun ownImports(file: PhelFile): List<PhelRequireClauseAnalyzer.RequireImport> =
-        cachedPerPsi(file, OWN_IMPORTS_KEY) {
-            PhelRequireClauseAnalyzer.imports(PhelNamespaceForm.findNamespaceDeclaration(file))
-        }
+    private fun snapshot(project: Project): Snapshot = VIEW.of(project)
 
     private fun toPhelFiles(project: Project, files: List<VirtualFile>): List<PhelFile> {
         val psiManager = PsiManager.getInstance(project)

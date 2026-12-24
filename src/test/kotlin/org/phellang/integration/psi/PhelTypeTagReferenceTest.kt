@@ -3,7 +3,6 @@ package org.phellang.integration.psi
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
@@ -66,12 +65,8 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
         assertEmpty(tag(file, "map").reference!!.variants)
     }
 
-    private fun configure(source: String): PhelFile {
-        val file = myFixture.configureByText("tag_ref${fileIndex++}.phel", source) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-
-        return file
-    }
+    private fun configure(source: String): PhelFile =
+        myFixture.configureByText("tag_ref${fileIndex++}.phel", source) as PhelFile
 
     private fun symbols(file: PhelFile, text: String): List<PhelSymbol> =
         PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).filter { it.text == text }

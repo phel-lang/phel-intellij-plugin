@@ -3,7 +3,7 @@ package org.phellang.inspection.analysis
 import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.CachedValue
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
@@ -91,7 +91,7 @@ internal object PhelUnresolvedSymbolFinder {
         val usedClasses = PhelNamespaceUtils.extractUsedClasses(file)
         if (name in usedClasses || PhelInteropShorthands.isInteropShorthand(name, usedClasses)) return true
 
-        return PhelProjectSymbolIndex.getInstance(file.project).findByName(name).isNotEmpty()
+        return PhelProjectSymbols.of(file.project).findByName(name).isNotEmpty()
     }
 
     private fun isHiddenCoreName(name: String, file: PhelFile): Boolean =
@@ -172,12 +172,12 @@ internal object PhelUnresolvedSymbolFinder {
 
     /** A macro may bind names that the source does not show. */
     private fun isMacroOfTheProject(name: String, file: PhelFile): Boolean =
-        PhelProjectSymbolIndex.getInstance(file.project).findByName(name).any { it.type == SymbolType.MACRO }
+        PhelProjectSymbols.of(file.project).findByName(name).any { it.type == SymbolType.MACRO }
 
-    /** Read from the file itself: the index is refreshed later, and could miss a macro that was just written. */
+    /** Read from the file itself: the index holds no private macro, and no file outside the project. */
     private fun macrosDefinedIn(file: PhelFile): Set<String> = cachedPerPsi(file, MACROS_KEY) {
-        PhelPsiUtils.activeForms(file)
-            .filter { it is PhelList && PhelFormWalker.headText(it) in SymbolType.MACRO.keywords }
+        PhelFormWalker.topLevelCalls(file)
+            .filter { PhelFormWalker.headText(it) in SymbolType.MACRO.keywords }
             .mapNotNullTo(HashSet()) { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).getOrNull(1))?.text }
     }
 

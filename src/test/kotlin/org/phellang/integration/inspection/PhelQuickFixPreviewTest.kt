@@ -2,7 +2,6 @@ package org.phellang.integration.inspection
 
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInspection.LocalInspectionTool
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.inspection.PhelUnusedImportInspection
 import org.phellang.inspection.PhelUnusedLetBindingInspection
@@ -11,7 +10,6 @@ import org.phellang.inspection.deprecated.PhelDeprecatedFunctionInspection
 import org.phellang.inspection.deprecated.PhelKeyFirstDestructuringInspection
 import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.files.PhelFile
 
 class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
 
@@ -144,9 +142,7 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
         "(ns app.main\n  (:require phel.walk))\n(walk/walk inc inc [1])\n",
     )
 
-    private fun addUtilNamespace() = PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(
-        myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n") as PhelFile
-    )
+    private fun addUtilNamespace() = myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n")
 
     private fun assertPreview(inspection: LocalInspectionTool?, name: String, source: String, expected: String) {
         inspection?.let { myFixture.enableInspections(it) }

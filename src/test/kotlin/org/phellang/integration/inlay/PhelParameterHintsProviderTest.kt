@@ -11,7 +11,6 @@ import com.intellij.codeInsight.hints.declarative.InlineInlayPosition
 import com.intellij.codeInsight.hints.declarative.PresentationTreeBuilder
 import com.intellij.codeInsight.hints.declarative.SharedBypassCollector
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inlay.PhelParameterHintsProvider
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelList
@@ -23,7 +22,6 @@ class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
 
     private fun shown(call: String, definitions: String = ""): String {
         val file = myFixture.configureByText("hints${fileIndex++}.phel", "(ns app.hints\n  (:require phel.string :as s))\n$definitions\n$call") as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
 
         val collector = PhelParameterHintsProvider().createCollector(file, myFixture.editor) as SharedBypassCollector
         val sink = RecordingSink()

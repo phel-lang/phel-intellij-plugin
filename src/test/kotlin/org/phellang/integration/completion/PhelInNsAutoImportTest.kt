@@ -5,7 +5,6 @@ import com.intellij.openapi.command.impl.UndoManagerImpl
 import com.intellij.openapi.command.undo.UndoManager
 import com.intellij.openapi.fileEditor.impl.text.TextEditorProvider
 import com.intellij.psi.PsiDocumentManager
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
@@ -16,9 +15,7 @@ class PhelInNsAutoImportTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(
-            myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n") as PhelFile
-        )
+        myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n")
     }
 
     private fun namespaceFile(requires: String = "") {

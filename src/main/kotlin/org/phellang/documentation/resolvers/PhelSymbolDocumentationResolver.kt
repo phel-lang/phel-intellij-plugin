@@ -2,7 +2,7 @@ package org.phellang.documentation.resolvers
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.analysis.PhelDocstringReader
@@ -94,7 +94,7 @@ class PhelSymbolDocumentationResolver {
         val file = symbol.containingFile as? PhelFile ?: return null
         PhelStandardLibraryFunctions.namedBy(symbol)?.let { return PhelApiDocumentation.getDocumentation(it.name) }
 
-        val projectSymbol = PhelProjectSymbolIndex.getInstance(symbol.project).findQualified(file, qualifier, functionName)
+        val projectSymbol = PhelProjectSymbols.of(symbol.project).findQualified(file, qualifier, functionName)
         return projectSymbol?.let(PhelDocHtml::projectSymbol)
     }
 
@@ -118,13 +118,8 @@ class PhelSymbolDocumentationResolver {
     /** [namespace] is a full name. */
     private fun resolveProjectSymbolDocumentation(
         symbol: PhelSymbol, namespace: String, functionName: String
-    ): String? {
-        val project = symbol.project
-        val index = PhelProjectSymbolIndex.getInstance(project)
-        val projectSymbol = index.findInNamespace(namespace, functionName) ?: return null
-
-        return PhelDocHtml.projectSymbol(projectSymbol)
-    }
+    ): String? =
+        PhelProjectSymbols.of(symbol.project).findInNamespace(namespace, functionName)?.let(PhelDocHtml::projectSymbol)
 
     private fun generateBasicDocumentation(symbol: PhelSymbol, symbolName: String): String {
         val docstring = extractDefinitionDocstring(symbol)?.takeIf { it.isNotBlank() }

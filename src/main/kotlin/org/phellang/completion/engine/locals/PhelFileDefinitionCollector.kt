@@ -26,9 +26,7 @@ internal object PhelFileDefinitionCollector {
     fun collect(position: PsiElement, sink: PhelLocalSymbolSink) {
         val file = position.containingFile as? PhelFile ?: return
 
-        for (list in PhelPsiUtils.activeForms(file).filterIsInstance<PhelList>()) {
-            if (!PhelFormWalker.isInQuoteContext(list)) offer(list, sink)
-        }
+        for (call in PhelFormWalker.topLevelCalls(file)) offer(call, sink)
     }
 
     private fun offer(list: PhelList, sink: PhelLocalSymbolSink) {

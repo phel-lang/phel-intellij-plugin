@@ -33,6 +33,9 @@ internal object PhelRequireClauseAnalyzer {
 
     fun imports(nsDeclaration: PhelList?): List<RequireImport> = specsOf(nsDeclaration).map(::importOf)
 
+    /** As written. */
+    fun requiredNamespaces(nsDeclaration: PhelList?): List<String> = specsOf(nsDeclaration).map { it.namespace }
+
     private fun importOf(spec: Spec): RequireImport = RequireImport(spec.namespace, spec.defaultAlias, spec.alias)
 
     fun computeReferredSymbols(nsDeclaration: PhelList?): Set<String> =

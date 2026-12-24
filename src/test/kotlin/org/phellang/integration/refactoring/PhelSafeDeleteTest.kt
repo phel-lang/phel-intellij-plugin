@@ -5,7 +5,6 @@ import com.intellij.refactoring.BaseRefactoringProcessor
 import com.intellij.refactoring.safeDelete.SafeDeleteProcessor
 import com.intellij.refactoring.safeDelete.usageInfo.SafeDeleteReferenceSimpleDeleteUsageInfo
 import com.intellij.usageView.UsageInfo
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
@@ -18,11 +17,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
     private var fileIndex = 0
 
     private fun configure(source: String): PhelFile {
-        val file = myFixture.configureByText("sd${fileIndex++}.phel", source) as PhelFile
-        // Indexed for the index-backed lookups. PhelReference reads no index, only the files of the namespace.
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-
-        return file
+        return myFixture.configureByText("sd${fileIndex++}.phel", source) as PhelFile
     }
 
     private fun definitionNamed(file: PhelFile, name: String): PhelSymbol =

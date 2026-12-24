@@ -8,6 +8,7 @@ import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 internal object PhelFormWalker {
@@ -33,6 +34,10 @@ internal object PhelFormWalker {
     fun headText(call: PsiElement): String? = headSymbol(call)?.text
 
     fun symbolTextOf(element: PsiElement): String? = PhelPsiUtils.asSymbol(element)?.text
+
+    /** The calls at the top of [file]: no list after a `#_`, and none under a quote. */
+    fun topLevelCalls(file: PhelFile): List<PhelList> =
+        PhelPsiUtils.activeForms(file).filterIsInstance<PhelList>().filterNot(::isInQuoteContext)
 
     /**
      * True when the compiler does not evaluate [list]: it is under a `'` or `` ` ``, in a `(quote ...)` or `(var ...)`,

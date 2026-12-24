@@ -6,7 +6,7 @@ import com.intellij.psi.PsiDocumentManager
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelReferSymbolValidator
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.language.psi.files.PhelFile
@@ -19,31 +19,26 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     override fun setUp() {
         super.setUp()
         // app.util first, so a lookup that merges the two namespaces finds app.util's entries first.
-        index(myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/app/util.phel",
             "(ns app.util)\n(defn helper \"App helper.\" [x] x)\n(defn only-in-app [] 1)\n",
-        ) as PhelFile)
-        index(myFixture.addFileToProject(
+        )
+        myFixture.addFileToProject(
             "src/lib/util.phel",
             "(ns lib.util)\n(defn helper \"Lib helper.\" [a b c] a)\n(defn count [a b] a)\n",
-        ) as PhelFile)
+        )
         // Shares its short name with phel.string, whose registry entries are keyed by `string`.
-        index(myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/app/string.phel",
             "(ns app.string)\n(defn join \"App join.\" [a b] a)\n",
-        ) as PhelFile)
+        )
     }
 
-    private fun index(file: PhelFile) = PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-
-    private fun main(source: String): PhelFile {
-        val file = myFixture.configureByText("main${fileIndex++}.phel", source) as PhelFile
-        index(file)
-        return file
-    }
+    private fun main(source: String): PhelFile =
+        myFixture.configureByText("main${fileIndex++}.phel", source) as PhelFile
 
     fun testEachNamespaceKeepsItsOwnSymbols() {
-        val index = PhelProjectSymbolIndex.getInstance(project)
+        val index = PhelProjectSymbols.of(project)
 
         assertSameElements(index.symbolsInNamespace("app.util").map { it.name }, "helper", "only-in-app")
         assertSameElements(index.symbolsInNamespace("lib.util").map { it.name }, "helper", "count")
@@ -51,7 +46,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     }
 
     fun testABackslashNamespaceIsTheSameNamespace() {
-        val index = PhelProjectSymbolIndex.getInstance(project)
+        val index = PhelProjectSymbols.of(project)
 
         assertEquals("Lib helper.", index.findInNamespace("lib\\util", "helper")?.docstring)
     }
@@ -62,9 +57,8 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
         val document = documentManager.getDocument(file)!!
         WriteCommandAction.runWriteCommandAction(project) { document.replaceString(4, 13, "new.place") }
         documentManager.commitDocument(document)
-        index(file)
 
-        val index = PhelProjectSymbolIndex.getInstance(project)
+        val index = PhelProjectSymbols.of(project)
         assertEmpty(index.symbolsInNamespace("old.place"))
         assertEquals(listOf("moved"), index.symbolsInNamespace("new.place").map { it.name })
     }
@@ -246,7 +240,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
 
     /** Phel deprecated the backslash, so a require the plugin adds never has one. */
     fun testCompletionRequiresANamespaceWithDotsHoweverItsFileSpellsIt() {
-        index(myFixture.addFileToProject("src/tools/paint.phel", "(ns tools\\paint)\n(defn brush [] 1)\n") as PhelFile)
+        myFixture.addFileToProject("src/tools/paint.phel", "(ns tools\\paint)\n(defn brush [] 1)\n")
         myFixture.configureByText("dotted_completion.phel", "(ns app.main)\n(paint/bru<caret>)\n")
         myFixture.completeBasic()
 
@@ -255,7 +249,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     }
 
     fun testTheImportQuickFixRequiresANamespaceWithDots() {
-        index(myFixture.addFileToProject("src/tools/paint.phel", "(ns tools\\paint)\n(defn brush [] 1)\n") as PhelFile)
+        myFixture.addFileToProject("src/tools/paint.phel", "(ns tools\\paint)\n(defn brush [] 1)\n")
         myFixture.configureByText("dotted_import.phel", "(ns app.main)\n(tools\\paint/bru<caret>sh)\n")
 
         myFixture.launchAction(myFixture.findSingleIntention("Import 'tools.paint'"))

@@ -1,7 +1,7 @@
 package org.phellang.annotator.validators
 
 import org.phellang.registry.PhelFunctionRegistry
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelReferUtils
 import org.phellang.language.psi.PhelSymbol
@@ -49,5 +49,5 @@ object PhelReferSymbolValidator {
     }
 
     private fun existsInProject(file: PhelFile, namespace: String, symbolName: String): Boolean =
-        PhelProjectSymbolIndex.getInstance(file.project).findInNamespace(namespace, symbolName) != null
+        PhelProjectSymbols.of(file.project).findInNamespace(namespace, symbolName) != null
 }

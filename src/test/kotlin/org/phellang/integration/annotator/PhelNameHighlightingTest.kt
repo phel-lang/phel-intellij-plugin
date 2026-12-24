@@ -44,6 +44,7 @@ class PhelNameHighlightingTest : PhelIntegrationTestCase() {
         assertColour(FUNCTION_CALL, "(defn f [xs] (<caret>map inc xs))")
         assertColour(FUNCTION_NAME, "(defn map [f xs] xs)\n(defn f [xs] (<caret>map inc xs))")
         assertColour(FUNCTION_CALL, "#_(defn map [f xs] xs)\n(defn f [xs] (<caret>map inc xs))")
+        assertColour(FUNCTION_CALL, "'(defn map [f xs] xs)\n(defn f [xs] (<caret>map inc xs))")
     }
 
     fun testTheMarkerOfTheRestParameter() {

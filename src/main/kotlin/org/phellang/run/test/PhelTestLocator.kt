@@ -17,7 +17,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * Finds the `deftest` behind a node of the test tree, for navigation and the state of the gutter icon.
  *
  * The report has no file or line, so this searches by namespace and test name. It walks the files, because
- * [org.phellang.indexing.PhelProjectSymbolIndex] holds no `deftest`.
+ * [org.phellang.indexing.PhelProjectSymbols] holds no `deftest`.
  */
 object PhelTestLocator : SMTestLocator {
 

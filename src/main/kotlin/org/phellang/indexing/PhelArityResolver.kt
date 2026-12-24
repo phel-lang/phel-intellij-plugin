@@ -20,7 +20,6 @@ import org.phellang.language.psi.references.PhelDefinitionSearcher
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
 import org.phellang.registry.PhelFunctionRegistry
-import org.phellang.registry.PhelProjectSymbol
 import org.phellang.registry.SymbolType
 
 /**
@@ -67,7 +66,7 @@ object PhelArityResolver {
         // The registry first: the index may hold a vendored copy, and hover shows the registry's signature.
         PhelStandardLibraryFunctions.namedBy(head)?.let { return it.arities.ifEmpty { null } }
 
-        return PhelProjectSymbolIndex.getInstance(head.project).findQualified(file, qualifier, name)?.let(::aritiesOf)
+        return PhelProjectSymbols.of(head.project).findQualified(file, qualifier, name)?.let(::aritiesOf)
     }
 
     /**
