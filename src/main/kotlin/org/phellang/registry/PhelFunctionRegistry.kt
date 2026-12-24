@@ -129,10 +129,6 @@ object PhelFunctionRegistry {
         return functionsByRegistryNamespace[registryNamespace].orEmpty()
     }
 
-    fun getFunctions(priority: PhelCompletionPriority): List<PhelFunction> {
-        return flattenedFunctions.filter { it.completion.priority == priority }
-    }
-
     // Cache of function names grouped by completion priority for fast membership checks.
     // Used by syntax highlighting, which probes every symbol against several categories.
     private val functionNamesByPriority: Map<PhelCompletionPriority, Set<String>> by lazy {

@@ -29,7 +29,7 @@ class PhelArityMismatchInspection : LocalInspectionTool() {
 
                 val head = PhelPsiUtils.asSymbol(forms[0]) ?: return
                 val name = head.text ?: return
-                if (PhelArityCallSite.shouldSkip(o, head, name, forms)) return
+                if (PhelArityCallSite.shouldSkip(o, head, name)) return
 
                 val arities = PhelArityCallSite.specialFormArities(name) ?: PhelArityResolver.resolve(head, name) ?: return
                 if (arities.isEmpty()) return

@@ -13,7 +13,6 @@ import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
-import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import java.util.Collections
@@ -36,10 +35,10 @@ import java.util.IdentityHashMap
  * A type tag (`^map` in `[^map m]`) is none of these: it names a type, so [resolveTypeTag] answers it
  * before anything else is consulted.
  */
-class PhelReference @JvmOverloads constructor(
+class PhelReference(
     element: PhelSymbol,
     /** True: find usages of this definition. False: resolve this usage to its definitions. */
-    private val findUsages: Boolean = PhelSymbolAnalyzer.isDefinition(element)
+    private val findUsages: Boolean
 ) : PsiReferenceBase<PhelSymbol>(element, calculateRangeInElement(element)), PsiPolyVariantReference {
 
     private val symbolName: String? = PhelPsiUtils.getName(element)

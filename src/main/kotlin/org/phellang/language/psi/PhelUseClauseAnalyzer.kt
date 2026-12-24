@@ -14,7 +14,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 internal object PhelUseClauseAnalyzer {
     /** One class of a `:use` clause. [nameSource] is what gives it its [shortName]: the alias, or the class itself. */
-    class Import(val classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
+    class Import(classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
         val className: String = classSymbol.text
     }
 

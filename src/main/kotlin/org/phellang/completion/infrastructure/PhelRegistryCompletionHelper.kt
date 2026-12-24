@@ -18,13 +18,11 @@ object PhelRegistryCompletionHelper {
      * [overrideFor] answers, per registry namespace (`string`), how to write its functions when the
      * registry spelling would name another namespace in the file; null keeps the registry spelling.
      */
-    @JvmStatic
-    @JvmOverloads
     fun addStandardLibraryFunctions(
         result: CompletionResultSet,
-        aliasMap: Map<String, String> = emptyMap(),
-        position: PhelCallPosition = PhelCallPosition.OTHER,
-        overrideFor: (String) -> PhelStandardLibraryQualifiers.Override? = { null },
+        aliasMap: Map<String, String>,
+        position: PhelCallPosition,
+        overrideFor: (String) -> PhelStandardLibraryQualifiers.Override?,
     ) {
         val overrides = HashMap<String, PhelStandardLibraryQualifiers.Override?>()
         val cachedOverrideFor = { registryNamespace: String ->

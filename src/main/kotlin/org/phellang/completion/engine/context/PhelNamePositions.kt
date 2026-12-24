@@ -3,9 +3,7 @@ package org.phellang.completion.engine.context
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.PhelSpecialForms
-import org.phellang.language.psi.PhelVec
 
 /**
  * The caret sitting on the *name* a definition introduces, e.g. `(defn <caret> [x] ...)`.

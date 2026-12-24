@@ -21,7 +21,7 @@ import org.phellang.language.psi.utils.cachedPerPsi
  *
  * Shared by every resolver: scanning a file's lists for a matching definition is the one operation
  * they all perform. Locating the parameter vector those forms introduce is a different question,
- * answered by `PhelSymbolAnalyzer.findParameterVector`.
+ * answered by `PhelParameterAnalyzer.findParameterVector`.
  */
 internal object PhelDefinitionFinder {
 

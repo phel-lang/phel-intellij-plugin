@@ -13,7 +13,7 @@ import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.PhelVendorUtils
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
-import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
+import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.references.PhelDefinitionFinder
 import org.phellang.language.psi.references.PhelLocalScopeResolver
 import org.phellang.language.psi.references.PhelUsageFinder
@@ -117,7 +117,7 @@ class PhelPerFileCachingTest : PhelIntegrationTestCase() {
         for (name in listOf("x", "y", "z", "more", "h", "missing")) {
             val walked = PsiTreeUtil.findChildrenOfType(file, PhelList::class.java)
                 .flatMap { list ->
-                    PhelSymbolAnalyzer.findParameterVector(list)
+                    PhelParameterAnalyzer.findParameterVector(list)
                         ?.let(PhelDestructuringAnalyzer::parameterSymbols)
                         .orEmpty()
                 }

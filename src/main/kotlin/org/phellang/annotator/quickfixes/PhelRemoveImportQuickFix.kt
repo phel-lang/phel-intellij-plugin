@@ -14,7 +14,7 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.utils.PhelImportRemoval
 
 class PhelRemoveImportQuickFix(
-    symbolToRemove: PhelSymbol, private val actionText: String = "Remove import"
+    symbolToRemove: PhelSymbol, private val actionText: String
 ) : PsiElementBaseIntentionAction(), IntentionAction {
 
     private val symbolPointer: SmartPsiElementPointer<PhelSymbol> =
