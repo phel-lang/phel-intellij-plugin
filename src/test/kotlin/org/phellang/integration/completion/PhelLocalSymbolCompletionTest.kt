@@ -1,6 +1,7 @@
 package org.phellang.integration.completion
 
 import com.intellij.codeInsight.lookup.Lookup
+import com.intellij.codeInsight.lookup.LookupElementPresentation
 import org.phellang.integration.PhelIntegrationTestCase
 
 /**
@@ -182,5 +183,51 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
 
         assertTrue("expected kept in $completions", completions.contains("kept"))
         assertFalse("discarded parameter must not be offered in $completions", completions.contains("dropped"))
+    }
+
+    /** One file name for every case: the index would offer the `zebra` of another file as well. */
+    private fun completedBodyAfter(definition: String): String {
+        myFixture.configureByText("own.phel", "(ns own.app)\n$definition\n(defn g [] zeb<caret>)")
+        myFixture.completeBasic()
+
+        return myFixture.file.text.substringAfterLast("(defn g [] ").removeSuffix(")")
+    }
+
+    fun testEveryKindOfDefinitionOfTheSameFileIsOffered() {
+        val definitions = listOf(
+            "(def zebra 1)", "(def- zebra 1)", "(defonce zebra 1)",
+            "(defn zebra [x] x)", "(defn- zebra [x] x)", "(deftrace zebra [x] x)",
+            "(defmacro zebra [x] x)", "(defmulti zebra :kind)",
+            "(defstruct zebra [x])", "(defrecord zebra [x])", "(deftype zebra [x])", "(defenum zebra :a)",
+            "(defprotocol zebra (stripes [this]))", "(definterface zebra (stripes [this]))", "(defexception zebra)",
+            "(t/deftrace zebra [x] x)",
+        )
+
+        for (definition in definitions) assertEquals(definition, "zebra", completedBodyAfter(definition))
+    }
+
+    fun testWhatIsNotCalledByItsNameIsNotOffered() {
+        val forms = listOf(
+            "(deftest zebra 1)", "(defspec zebra 1)", "(defbench zebra 1)", "(declare zebra)",
+            "(println zebra)", "(let [zebra 1] 1)", "(defmethod zebra :small [x] x)", "#_(defonce zebra 1)",
+            "'(def zebra 1)",
+        )
+
+        for (form in forms) assertEquals(form, "zeb", completedBodyAfter(form))
+    }
+
+    fun testADefinitionIsLabelledByItsKind() {
+        myFixture.configureByText(
+            "labels.phel",
+            "(ns own.labels)\n(defrecord zebra-point [x])\n(defmulti zebra-area :kind)\n(defonce zebra-state 1)\n(defn g [] zebra-<caret>)",
+        )
+        myFixture.completeBasic()
+
+        val labels = myFixture.lookupElements.orEmpty().associate { element ->
+            element.lookupString to LookupElementPresentation().also(element::renderElement).tailText?.trim()
+        }
+        assertEquals("Local Record", labels["zebra-point"])
+        assertEquals("Local Multimethod", labels["zebra-area"])
+        assertEquals("Local Variable", labels["zebra-state"])
     }
 }

@@ -104,6 +104,18 @@ refreshed, since completion, hover and arity checking are all driven by it.
   namespace of the same clause.
 - Completion offers the names of a namespace in the `:refer [...]` of a require written in a vector, as in
   `(:require [phel.string :refer [join]])`, where it offered `:as`. It describes them without HTML tags.
+- The Structure view lists the top-level definitions of a file. It left them out, and showed only definitions nested in
+  another form. It also knows `defonce`, `defrecord`, `deftype`, `defenum`, `defprotocol`, `defmulti`, `deftrace`,
+  `defspec` and `defbench`.
+- Completion offers names that the same file defines with `def-`, `defonce`, `deftrace`, `defenum`, `defprotocol`,
+  `defrecord`, `deftype` or `defmulti`.
+- An unused parameter of a `deftrace` function is reported, and completion no longer offers existing names where its
+  parameters are written.
+- Completion offers the functions of the namespaces below `phel.schema` and `phel.test` by a name that works:
+  `coercer/coerce`, or `c/coerce` with `(:require phel.schema.coercer :as c)`. It wrote `schema.coercer/coerce`, which
+  Phel does not know.
+- Hover on a definition says what it is, such as "Record Definition", for every form that defines a name. Many of them
+  showed only "Definition".
 
 ## [1.8.0] - 2026-12-23
 

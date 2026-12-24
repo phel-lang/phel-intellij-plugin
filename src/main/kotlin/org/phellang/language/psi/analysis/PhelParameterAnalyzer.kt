@@ -19,8 +19,6 @@ internal object PhelParameterAnalyzer {
 
     private val FUNCTION_PARAMS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.functionParameters")
 
-    private val FUNCTION_DEFINING_FORMS = PhelSpecialForms.FUNCTION_DEFINING
-
     /**
      * True when [symbol] is declared in the parameter vector of a function-defining form, at any
      * depth of destructuring — `x` in `(fn [x] …)`, `(fn [[x y]] …)` and `(fn [{x :x}] …)` alike.
@@ -57,7 +55,7 @@ internal object PhelParameterAnalyzer {
 
         return when (functionType) {
             "fn" -> vectorAt(children, if (selfNameOf(functionList) == null) 1 else 2)
-            in FUNCTION_DEFINING_FORMS -> children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(::vectorIn)
+            in PhelSpecialForms.FUNCTION_DEFINING -> children.drop(2).firstOrNull { !isSignaturePrelude(it) }?.let(::vectorIn)
             DEFMETHOD -> vectorAt(children, 3)
             ARE -> vectorAt(children, 1)
             else -> if (isNamedFunction(functionList)) vectorAt(children, 1) else null
@@ -149,7 +147,7 @@ internal object PhelParameterAnalyzer {
      * function without such a word in front, `(area [this] ...)` in a type or `(twice [x] ...)` in a `letfn`.
      */
     fun declaresParameters(list: PhelList): Boolean = when (PhelFormWalker.headText(list)) {
-        in FUNCTION_DEFINING_FORMS, DEFMETHOD, ARE -> true
+        in PhelSpecialForms.FUNCTION_DEFINING, DEFMETHOD, ARE -> true
         else -> isNamedFunction(list)
     }
 

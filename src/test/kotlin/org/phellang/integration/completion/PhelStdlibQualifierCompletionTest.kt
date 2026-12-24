@@ -121,4 +121,59 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
             PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "c/nope")).map { it.message },
         )
     }
+
+    /** Phel knows `phel.schema.coercer` as `coercer`. */
+    fun testAStdlibSubnamespaceIsOfferedUnderItsLastPart() {
+        val text = completed("(ns app.main)\n(coercer/coer<caret>)\n")
+
+        assertTrue(text, text.contains("(coercer/coerce)"))
+        assertTrue(text, text.contains("(:require phel.schema.coercer)"))
+    }
+
+    fun testARequiredStdlibSubnamespaceIsOfferedWithoutAnotherRequire() {
+        val text = completed("(ns app.main\n  (:require phel.schema.coercer))\n(coercer/coer<caret>)\n")
+
+        assertTrue(text, text.contains("(coercer/coerce)"))
+        assertEquals(text, 1, Regex(":require").findAll(text).count())
+    }
+
+    /** `schema.coercer/coerce` does not compile, with or without a require. */
+    fun testTheRegistrySpellingOfASubnamespaceIsNotOffered() {
+        myFixture.configureByText("sub_registry.phel", "(ns app.main)\n(schema.<caret>)\n")
+        myFixture.completeBasic()
+
+        assertDoesntContain(myFixture.lookupElementStrings.orEmpty(), "schema.coercer/coerce")
+    }
+
+    fun testTheClojureNameOfAStdlibNamespaceKeepsItsShortName() {
+        val text = completed("(ns app.main\n  (:require clojure.string))\n(string/upper-ca<caret>)\n")
+
+        assertTrue(text, text.contains("(string/upper-case)"))
+    }
+
+    fun testAnAliasedStdlibSubnamespaceIsOfferedUnderItsAlias() {
+        myFixture.configureByText("sub_alias.phel", "(ns app.main\n  (:require phel.schema.coercer :as c))\n(c/<caret>)\n")
+        myFixture.completeBasic()
+
+        assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "c/coerce", "c/conform")
+    }
+
+    fun testAcceptingAnAliasedStdlibSubnamespaceAddsNoRequire() {
+        val text = completed("(ns app.main\n  (:require phel.schema.coercer :as c))\n(c/coer<caret>)\n")
+
+        assertTrue(text, text.contains("(c/coerce)"))
+        assertEquals(text, 1, Regex(":require").findAll(text).count())
+    }
+
+    /** `clojure.set` stands for core. */
+    fun testAnAliasOfClojureSetLeavesTheCoreFunctionsBare() {
+        val requires = "(ns app.main\n  (:require clojure.set :as set))\n"
+
+        myFixture.configureByText("clojure_set.phel", "$requires(map<caret>)\n")
+        myFixture.completeBasic()
+        assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "map", "mapcat")
+
+        assertTrue(completed("$requires(set/map<caret>)\n").endsWith("(set/map)\n"))
+        assertEmpty(myFixture.lookupElementStrings.orEmpty())
+    }
 }

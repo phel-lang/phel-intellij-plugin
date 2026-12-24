@@ -1,13 +1,10 @@
 package org.phellang.language.psi.analysis
 
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.registry.PhelCompletionPriority
-import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.utils.SymbolCategory
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -22,29 +19,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * * [PhelFormWalker]          — walking enclosing forms and reading their heads
  */
 object PhelSymbolAnalyzer {
-
-    /**
-     * Top-level forms that bind a name in their second position.
-     *
-     * Derived rather than listed: this copy had drifted to omit `defonce`, `defenum`, `defprotocol`,
-     * `defrecord`, `deftype`, `defmulti` and the starred variants.
-     */
-    private val DEFINITION_FORMS = PhelSpecialForms.DEFINITION_FORMS
-
-    /** True when [symbolText] belongs to [category] according to the generated function registry. */
-    @JvmStatic
-    fun isSymbolType(symbolText: String?, category: SymbolCategory): Boolean {
-        if (symbolText == null) return false
-
-        val priority = when (category) {
-            SymbolCategory.SPECIAL_FORMS -> PhelCompletionPriority.SPECIAL_FORMS
-            SymbolCategory.CONTROL_FLOW -> PhelCompletionPriority.CONTROL_FLOW
-            SymbolCategory.MACROS -> PhelCompletionPriority.MACROS
-            SymbolCategory.CORE_FUNCTIONS -> PhelCompletionPriority.CORE_FUNCTIONS
-            SymbolCategory.COLLECTION_FUNCTIONS -> PhelCompletionPriority.COLLECTION_FUNCTIONS
-        }
-        return PhelFunctionRegistry.hasFunctionWithName(priority, symbolText)
-    }
 
     /** True when [symbol] declares a name: a parameter, a `let` binding, or a top-level definition. */
     @JvmStatic
@@ -61,7 +35,7 @@ object PhelSymbolAnalyzer {
         val firstForm = PsiTreeUtil.findChildOfType(containingList, PhelForm::class.java) ?: return false
         // `t/deftest` defines a name like a referred `deftest` does.
         val head = PhelPsiUtils.asSymbol(firstForm)?.let(PhelPsiUtils::getName) ?: return false
-        if (head !in DEFINITION_FORMS) return false
+        if (head !in PhelSpecialForms.DEFINITION_FORMS) return false
 
         val forms = PsiTreeUtil.getChildrenOfType(containingList, PhelForm::class.java) ?: return false
         if (forms.size <= 1) return false
@@ -105,7 +79,7 @@ object PhelSymbolAnalyzer {
     fun isLocalFunctionReference(symbol: PhelSymbol): Boolean {
         val symbolText = symbol.text ?: return false
 
-        return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, DEFINITION_FORMS)
+        return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, PhelSpecialForms.DEFINITION_FORMS)
     }
 
     /**
@@ -129,6 +103,6 @@ object PhelSymbolAnalyzer {
         if (PhelLetBindingAnalyzer.isReferenceToLetBinding(symbol, symbolText)) return true
         if (PhelNamedLocals.find(symbol, symbolText) != null) return true
 
-        return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, DEFINITION_FORMS)
+        return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, PhelSpecialForms.DEFINITION_FORMS)
     }
 }

@@ -6,7 +6,7 @@ argument-hint: "<new-version>"
 Usage: `/bump-phel-version <new-version>` (for example `0.3.7`).
 
 1. Confirm the version is newer than the `version` property in `build.gradle.kts`.
-2. Run `./gradlew updatePhelRegistry` (fetches `https://phel-lang.org/api.json`, regenerates `src/main/kotlin/org/phellang/registry/data/register*Functions.kt`). Report each `Unknown namespace` warning: it needs an entry in `NamespaceConfig` (enum and wiring regenerate) plus hand-curated entries in `PhelProjectNamespaceFinder.STANDARD_LIBRARY_SHORT_TO_FULL` and `PhelVendorUtils.NAMESPACE_TO_FILE`.
+2. Run `./gradlew updatePhelRegistry` (fetches `https://phel-lang.org/api.json`, regenerates `src/main/kotlin/org/phellang/registry/data/register*Functions.kt`). Report each `Unknown namespace` warning: it needs one entry in `NamespaceConfig`, then run the task again (the enum, the wiring and the list of standard library namespaces follow from it). Add the namespace to the expected list in `PhelProjectNamespaceFinderTest`.
 3. Check `git status` on `src/main/kotlin/org/phellang/registry/`: only generated files may change.
 4. Set the new version in `build.gradle.kts`.
 5. If `CHANGELOG.md` exists, add an entry under `## Unreleased` or a new version section.

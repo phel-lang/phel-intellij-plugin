@@ -18,7 +18,7 @@ object PhelFunctionReferenceValidator {
         if (!text.contains("/")) return emptyList()
 
         // php/ interop resolves to PHP, whose functions this validator cannot check.
-        val qualifier = PhelPsiUtils.getQualifier(symbol)?.takeIf { it != "php" } ?: return emptyList()
+        val qualifier = PhelPsiUtils.getQualifier(symbol)?.takeIf { it != PhelNamespaceUtils.PHP_INTEROP_QUALIFIER } ?: return emptyList()
         val functionName = PhelPsiUtils.getName(symbol) ?: return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()

@@ -13,8 +13,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  */
 internal object PhelLetBindingAnalyzer {
 
-    private val LET_LIKE_FORMS = PhelSpecialForms.LET_LIKE
-
     /**
      * True when [symbol] IS one of the names a let-like form binds, at any depth of destructuring.
      *
@@ -32,7 +30,7 @@ internal object PhelLetBindingAnalyzer {
     /** True when [symbolText] names a binding of some enclosing let-like form — i.e. a *reference*. */
     fun isReferenceToLetBinding(symbol: PhelSymbol, symbolText: String): Boolean {
         return PhelFormWalker.enclosingCalls(symbol)
-            .filter { PhelFormWalker.headText(it) in LET_LIKE_FORMS }
+            .filter { PhelFormWalker.headText(it) in PhelSpecialForms.LET_LIKE }
             .mapNotNull { PhelPsiUtils.activeForms(it).getOrNull(1) as? PhelVec }
             .any { bindingVec -> bindsName(bindingVec, symbolText) }
     }

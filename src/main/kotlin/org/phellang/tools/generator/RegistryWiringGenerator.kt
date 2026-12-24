@@ -12,15 +12,17 @@ import java.io.File
 class RegistryWiringGenerator(private val dataDirectory: File) {
 
     private data class Wiring(
+        val registryName: String,
         val enumName: String,
         val functionName: String,
         val import: String,
     )
 
     fun generate() {
-        val wirings = NamespaceConfig.all().values
-            .map { info ->
+        val wirings = NamespaceConfig.all()
+            .map { (registryName, info) ->
                 Wiring(
+                    registryName = registryName,
                     enumName = enumName(info.functionName),
                     functionName = info.functionName,
                     import = info.subfolder?.let { "$DATA_PACKAGE.$it.${info.functionName}" }
@@ -35,7 +37,7 @@ class RegistryWiringGenerator(private val dataDirectory: File) {
 
     private fun updateNamespaceEnum(wirings: List<Wiring>) {
         val file = File(dataDirectory, "Namespace.kt")
-        val body = wirings.joinToString("\n") { "    ${it.enumName}," }
+        val body = wirings.joinToString("\n") { "    ${it.enumName}(\"${it.registryName}\")," }
         file.writeText(replaceRegion(file.readText(), ENUM_MARKER, body))
         println("Updated Namespace.kt enum (${wirings.size} namespaces)")
     }

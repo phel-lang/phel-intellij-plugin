@@ -1,0 +1,59 @@
+package org.phellang.integration.documentation
+
+import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.documentation.resolvers.PhelBasicDocumentation
+import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
+import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.psi.PhelSymbol
+
+/** What hover says about a definition that has no documentation of its own. */
+class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
+
+    private var fileIndex = 0
+
+    private fun zebraIn(source: String): PhelSymbol {
+        val file = myFixture.configureByText("definition_hover${fileIndex++}.phel", source)
+
+        return PsiTreeUtil.findElementOfClassAtOffset(file, source.indexOf("zebra"), PhelSymbol::class.java, false)!!
+    }
+
+    fun testADefinitionIsDescribedByItsKind() {
+        val descriptions = mapOf(
+            "(def zebra 1)" to "Variable Definition",
+            "(def- zebra 1)" to "Variable Definition",
+            "(defonce zebra 1)" to "Variable Definition",
+            "(defn zebra [x] x)" to "Function Definition",
+            "(deftrace zebra [x] x)" to "Function Definition",
+            "(defmacro- zebra [x] x)" to "Macro Definition",
+            "(defstruct* zebra [x])" to "Struct Definition",
+            "(definterface zebra (m [this]))" to "Interface Definition",
+            "(defexception zebra)" to "Exception Definition",
+            "(defenum zebra :a)" to "Enum Definition",
+            "(defprotocol zebra (m [this]))" to "Protocol Definition",
+            "(defrecord zebra [x])" to "Record Definition",
+            "(deftype zebra [x])" to "Type Definition",
+            "(defmulti zebra :kind)" to "Multimethod Definition",
+            "(deftest zebra 1)" to "Test Definition",
+            "(defbench zebra 1)" to "Benchmark Definition",
+            "(declare zebra)" to "Declaration",
+        )
+
+        for ((source, description) in descriptions) {
+            assertEquals(source, description, PhelBasicDocumentation.generateBasicDocForElement(zebraIn(source)))
+        }
+    }
+
+    fun testAPrivateValueIsDescribedByItsKindOnHover() {
+        val zebra = zebraIn("(ns app.hover)\n(def- zebra 1)\n")
+        val doc = PhelSymbolDocumentationResolver().resolveDocumentation(zebra, zebra).orEmpty()
+
+        assertTrue(doc, doc.contains("Variable Definition"))
+    }
+
+    fun testWhatDefinesNothingIsNoDefinition() {
+        for (source in listOf("(println zebra)", "(defmethod zebra :small [x] x)")) {
+            assertEquals(source, "Symbol", PhelBasicDocumentation.generateBasicDocForElement(zebraIn(source)))
+        }
+        assertEquals("Let Binding", PhelBasicDocumentation.generateBasicDocForElement(zebraIn("(let [zebra 1] 1)")))
+    }
+}

@@ -24,6 +24,7 @@ import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.PhelVisitor
+import org.phellang.language.psi.analysis.PhelBindingVector
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelLocalBindingScope
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -60,13 +61,13 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 if (PhelFormWalker.isInQuoteContext(list)) return
                 if (isNameOfTheFile(head)) return
 
-                if (name in PhelLoopHeadFinder.LOOPS && isBrokenLoop(name, forms)) return
+                if (name in PhelBindingVector.LOOPS && isBrokenLoop(name, forms)) return
                 for (problem in PhelPatternProblemFinder.problemsIn(list)) report(problem.element, "PHEL008", problem.message)
                 if (name !in CHECKED_HEADS || PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return
                 if (name in PhelSpecialForms.DEFINITION_FORMS) checkDefinedNames(name, forms)
 
                 val isThreaded = PhelThreadedSteps.isStep(list)
-                if (name in WITH_CLAUSES) checkClauses(head, if (isThreaded) forms.size else forms.size - 1)
+                if (name in PhelSpecialForms.CONDITIONAL_THREADING) checkClauses(head, if (isThreaded) forms.size else forms.size - 1)
                 if (isThreaded) return
 
                 when (name) {
@@ -76,7 +77,7 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                         report(problem.element, problem.code, problem.message)
                     }
 
-                    in WITH_FIELDS -> checkFields(forms)
+                    in PhelSpecialForms.WITH_FIELDS -> checkFields(forms)
                     DECLARE -> checkDeclaredNames(forms)
                     PROTOCOL -> checkMethods(forms, "PHEL005", "Give all its arities in one form")
                     INTERFACE -> checkMethods(forms, "PHEL009", "Give each arity a name of its own")
@@ -225,12 +226,10 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
         const val DECLARE = "declare"
         const val PROTOCOL = "defprotocol"
         const val INTERFACE = "definterface"
-        val WITH_FIELDS = setOf("defstruct", "defrecord", "deftype")
-        val WITH_CLAUSES = setOf("cond->", "cond->>")
         val PAIRED = setOf("let", "loop")
         val PAIRED_BY_MACRO = setOf("binding", "with-redefs", "with-open")
         val SINGLE_PAIR = setOf("if-let", "when-let", "if-some", "when-some", "when-first", "dotimes")
-        val CHECKED_HEADS = PhelSpecialForms.DEFINITION_FORMS + WITH_CLAUSES + PAIRED + PAIRED_BY_MACRO + SINGLE_PAIR +
-                setOf(NS, RECUR, CASE, FOREACH)
+        val CHECKED_HEADS = PhelSpecialForms.DEFINITION_FORMS + PhelSpecialForms.CONDITIONAL_THREADING +
+                PAIRED + PAIRED_BY_MACRO + SINGLE_PAIR + setOf(NS, RECUR, CASE, FOREACH)
     }
 }

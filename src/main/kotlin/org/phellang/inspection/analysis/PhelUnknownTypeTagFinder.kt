@@ -37,7 +37,6 @@ internal object PhelUnknownTypeTagFinder {
 
     /** Classes of PHP extensions that a type is one letter away from. */
     private val ALMOST_TYPES = setOf("pool", "stats")
-    private val WITH_FIELDS = setOf("defstruct", "defrecord", "deftype")
     private const val REIFY = "reify"
 
     /** The methods of these have no `this` parameter in PHP, so its tag goes nowhere. */
@@ -93,7 +92,7 @@ internal object PhelUnknownTypeTagFinder {
 
     private fun isParameterOrField(tagged: PhelForm): Boolean {
         val vector = tagged.parent as? PhelVec ?: return false
-        if (!PhelParameterAnalyzer.isParameterVector(vector)) return isAt(2, vector, WITH_FIELDS)
+        if (!PhelParameterAnalyzer.isParameterVector(vector)) return isAt(2, vector, PhelSpecialForms.WITH_FIELDS)
 
         return holderOf(vector) !in DROPS_THE_RECEIVER || PhelPsiUtils.activeForms(vector).first() !== tagged
     }

@@ -93,6 +93,10 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
 
     fun testSuppressedInsideADefnParameterVector() = assertSuppressed("(defn f [<caret>] 1)")
 
+    fun testSuppressedInsideADeftraceParameterVector() = assertSuppressed("(deftrace f [<caret>] 1)")
+
+    fun testOffersCompletionsInAVectorOfAFormWithoutParameters() = assertOffersCompletions("(println f [<caret>] 1)")
+
     fun testSuppressedOnTheNameHalfOfALetBinding() = assertSuppressed("(defn f [] (let [<caret> 1] 1))")
 
     /** The value half of a binding is an ordinary expression position. */

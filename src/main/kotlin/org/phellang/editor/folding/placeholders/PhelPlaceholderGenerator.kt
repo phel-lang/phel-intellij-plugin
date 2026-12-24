@@ -5,14 +5,6 @@ import org.phellang.language.psi.*
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 object PhelPlaceholderGenerator {
-    /**
-     * Derived rather than listed: this copy had drifted to omit `defonce`, `defenum`, `defprotocol`,
-     * `defrecord`, `deftype`, `defmulti` and the starred variants, which folded as bare `(head...`.
-     *
-     * `ns` is excluded by construction and matched first below, since it renders its own placeholder.
-     */
-    private val DEFINING_FORMS = PhelSpecialForms.DEFINITION_FORMS
-
     fun generateListPlaceholder(list: PhelList): String {
         val forms = PsiTreeUtil.getChildrenOfType(list, PhelForm::class.java) ?: return "(...)"
         if (forms.isEmpty()) return "(...)"
@@ -25,7 +17,7 @@ object PhelPlaceholderGenerator {
                 generateNamespacePlaceholder(forms[1])
             }
 
-            firstText in DEFINING_FORMS && forms.size >= 2 -> {
+            firstText in PhelSpecialForms.DEFINITION_FORMS && forms.size >= 2 -> {
                 generateDefiningFormPlaceholder(firstText, forms[1])
             }
 

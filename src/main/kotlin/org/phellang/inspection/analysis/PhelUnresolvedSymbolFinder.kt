@@ -215,12 +215,10 @@ internal object PhelUnresolvedSymbolFinder {
             val forms = PhelPsiUtils.activeForms(list)
 
             forms.size >= 2 &&
-                    PhelPsiUtils.asSymbol(forms[0])?.text in MACRO_DEFINING &&
+                    PhelPsiUtils.asSymbol(forms[0])?.text in SymbolType.MACRO.keywords &&
                     PhelPsiUtils.asSymbol(forms[1])?.text == head
         }
     }
-
-    private val MACRO_DEFINING = setOf("defmacro", "defmacro-")
 
     /**
      * Phel's resolution order: locals, current-namespace globals, `use` aliases, then `phel.core`.
