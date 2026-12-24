@@ -64,15 +64,11 @@
 
   extends("symbol|keyword|literal|access")=s_form
 
-  extends("symbol_.*")=symbol
-  elementType("symbol_.*")=symbol
   elementType("access_.*")=access
   pin("list|vec|map")="'[\(\[\{]'"
   pin("hash_fn|reader_conditional|reader_conditional_splice")=1
 
   name("metadata")=form
-
-  consumeTokenMethod("symbol_nsq")="fast"
 }
 
 root ::= form *
@@ -100,12 +96,9 @@ list ::= '(' list_body ')'
 vec ::= '[' vec_body ']'
 map ::= ns_map_prefix? '{' map_body '}'
 set ::= '#{' set_body '}'
-symbol ::= symbol_qualified
+symbol ::= sym
   {mixin="org.phellang.language.psi.impl.PhelNamedElementImpl" implements="com.intellij.psi.PsiNameIdentifierOwner"}
 keyword ::= keyword_token | ':' | '::'
-private symbol_qualified ::= symbol_plain symbol_nsq?
-symbol_plain ::= sym
-left symbol_nsq ::= '/' (sym | coloncolon | dot | dotdash | hat | tilde)
 literal ::= ratio | number | hexnum | binnum | octnum | radixnum | bool | nil | nan | symbolic_num | string | char | regex_literal
   {mixin="org.phellang.language.psi.mixins.PhelLiteralMixin"}
 

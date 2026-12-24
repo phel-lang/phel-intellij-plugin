@@ -45,6 +45,24 @@ class PhelAsSymbolTest : PhelIntegrationTestCase() {
         }
     }
 
+    /** `/` divides, and can be an argument like any other function. */
+    fun testALoneSlashIsASymbolOfItsOwn() {
+        for (next in listOf("args", "::kind", "~args", "^int x", "*", "/", "[4 6]")) {
+            val list = firstList("(ns app.m)\n(apply / $next)\n", head = "apply")
+
+            assertEquals(listOf("apply", "/", next), list.forms.map { it.text })
+            assertEquals("/", PhelPsiUtils.asSymbol(list.forms[1])?.text)
+        }
+    }
+
+    fun testAQualifiedNameIsOneSymbol() {
+        for (name in listOf("str/join", "phel.core//", "php//", "\\DateTime/createFromFormat", "a/b/c")) {
+            val list = firstList("(ns app.m)\n(call $name)\n", head = "call")
+
+            assertEquals(name, PhelPsiUtils.asSymbol(list.forms[1])?.text)
+        }
+    }
+
     fun testNothingElseIsASymbol() {
         for (form in listOf("(x)", "[x]", "{:a x}", "#{x}", "#(x)", "^x [1]", "^x :a", ":x", "\"x\"", "1", "#?(:phel x)")) {
             val argument = firstList("(ns app\\m)\n(call $form)\n", head = "call").forms[1]

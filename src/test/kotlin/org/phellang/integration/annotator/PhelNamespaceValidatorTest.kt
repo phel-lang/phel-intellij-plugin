@@ -53,6 +53,13 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testALoneSlashIsNoQualifier() {
+        val source = "(ns nsval.main)\n(defn mean [xs] (apply / xs))\n"
+
+        assertEmpty(problemsOf("apply", source))
+        assertEmpty(problemsOf("/", source))
+    }
+
     fun testCoreAndPhpNeedNoImport() {
         assertEmpty(problemsOf("core/map", "(ns nsval.main)\n(core/map inc [1])\n"))
         assertEmpty(problemsOf("php/strlen", "(ns nsval.main)\n(php/strlen \"a\")\n"))
