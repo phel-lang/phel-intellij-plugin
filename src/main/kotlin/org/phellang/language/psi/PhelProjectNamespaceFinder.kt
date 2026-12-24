@@ -1,50 +1,8 @@
 package org.phellang.language.psi
 
+import org.phellang.registry.Namespace
+
 object PhelProjectNamespaceFinder {
-
-    // Canonical Phel 0.35+ form is dot-separated. The legacy backslash form is still
-    // accepted on input via [normalize] but never emitted from this finder.
-    val STANDARD_LIBRARY_SHORT_TO_FULL = mapOf(
-        "ai" to "phel.ai",
-        "async" to "phel.async",
-        "base64" to "phel.base64",
-        "bench" to "phel.bench",
-        "cli" to "phel.cli",
-        "core" to "phel.core",
-        "edn" to "phel.edn",
-        "html" to "phel.html",
-        "http" to "phel.http",
-        "http-client" to "phel.http-client",
-        "json" to "phel.json",
-        "match" to "phel.match",
-        "mock" to "phel.mock",
-        "pprint" to "phel.pprint",
-        "reader" to "phel.reader",
-        "reflect" to "phel.reflect",
-        "repl" to "phel.repl",
-        "router" to "phel.router",
-        "schema" to "phel.schema",
-        "string" to "phel.string",
-        "test" to "phel.test",
-        "trace" to "phel.trace",
-        "transit" to "phel.transit",
-        "walk" to "phel.walk",
-        "watch" to "phel.watch",
-    )
-
-    // Sub-namespaces that don't have a short-form alias (mapped only by full name)
-    private val EXTRA_STANDARD_LIBRARY_NAMESPACES = setOf(
-        "phel.schema.coercer",
-        "phel.schema.explainer",
-        "phel.schema.generator",
-        "phel.schema.instrument",
-        "phel.schema.registry",
-        "phel.schema.validator",
-        "phel.test.gen",
-        "phel.test.rose",
-        "phel.test.selector",
-        "phel.test.shrink",
-    )
 
     private const val STANDARD_LIBRARY_PREFIX = "phel."
     private const val CORE = "core"
@@ -52,8 +10,9 @@ object PhelProjectNamespaceFinder {
     private const val CLOJURE_PREFIX = "clojure."
     private const val CLOJURE_SET = "clojure.set"
 
-    val STANDARD_LIBRARY_NAMESPACES: Set<String> =
-        STANDARD_LIBRARY_SHORT_TO_FULL.values.toSet() + EXTRA_STANDARD_LIBRARY_NAMESPACES
+    val STANDARD_LIBRARY_NAMESPACES: Set<String> = Namespace.entries.map { it.registryName }
+        .filter { it != PhelNamespaceUtils.PHP_INTEROP_QUALIFIER }
+        .mapTo(LinkedHashSet()) { STANDARD_LIBRARY_PREFIX + it }
 
     /**
      * Returns the trailing segment of a namespace regardless of whether the segments
@@ -108,7 +67,10 @@ object PhelProjectNamespaceFinder {
         return if (registryNamespace == CORE) name else "$registryNamespace/$name"
     }
 
+    /** `phel.string` for `string`. The sub-namespaces are left out: a bare `registry` is hardly `phel.schema.registry`. */
     fun getStandardLibraryFullNamespace(shortName: String): String? {
-        return STANDARD_LIBRARY_SHORT_TO_FULL[shortName.lowercase()]
+        if ('.' in shortName) return null
+
+        return (STANDARD_LIBRARY_PREFIX + shortName.lowercase()).takeIf { it in STANDARD_LIBRARY_NAMESPACES }
     }
 }

@@ -5,10 +5,10 @@ import com.intellij.ide.util.treeView.smartTree.SortableTreeElement
 import com.intellij.ide.util.treeView.smartTree.TreeElement
 import com.intellij.navigation.ItemPresentation
 import com.intellij.psi.NavigatablePsiElement
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 import javax.swing.Icon
 
 class PhelStructureViewElement(private val element: NavigatablePsiElement) :
@@ -33,11 +33,9 @@ class PhelStructureViewElement(private val element: NavigatablePsiElement) :
 
     override fun getChildren(): Array<TreeElement> {
         val container = element as? PhelFile ?: return TreeElement.EMPTY_ARRAY
-        val topLevelForms = PsiTreeUtil.getChildrenOfType(container, PhelForm::class.java)
-            ?: return TreeElement.EMPTY_ARRAY
-        return topLevelForms
-            .mapNotNull { PsiTreeUtil.findChildOfType(it, PhelList::class.java) }
-            .filter { PhelStructuralFormRecognizer.classify(it) != null }
+        return PhelPsiUtils.activeForms(container)
+            .filterIsInstance<PhelList>()
+            .filter { PhelStructuralFormRecognizer.iconOf(it) != null && !PhelFormWalker.isInQuoteContext(it) }
             // The generated PhelList interface only declares PsiElement, but every implementation
             // descends from ASTWrapperPsiElement (PhelListImpl -> PhelListMixin -> ... ->
             // PhelFormMixin), which is navigable. An unchecked cast rather than `as?`: if that ever
@@ -48,19 +46,13 @@ class PhelStructureViewElement(private val element: NavigatablePsiElement) :
 
     private fun presentationText(): String? = when (element) {
         is PhelFile -> element.name
-        is PhelList -> textFor(element)
+        is PhelList -> PhelStructuralFormRecognizer.labelOf(element)
         else -> null
     }
 
     private fun presentationIcon(): Icon? = when (element) {
         is PhelFile -> element.fileType.icon
-        is PhelList -> PhelStructuralFormRecognizer.classify(element)?.icon
+        is PhelList -> PhelStructuralFormRecognizer.iconOf(element)
         else -> null
-    }
-
-    private fun textFor(list: PhelList): String? {
-        val form = PhelStructuralFormRecognizer.classify(list) ?: return null
-        val name = PhelStructuralFormRecognizer.definedNameOf(list)
-        return if (name != null) name else form.keyword
     }
 }

@@ -15,7 +15,7 @@ import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
  */
 internal object PhelBindingPositions {
 
-    private val MULTI_ARITY_FORMS = setOf("defn", "defn-", "defmacro", "defmacro-")
+    private val MULTI_ARITY_FORMS = PhelSpecialForms.FUNCTION_DEFINING - "fn"
 
     /**
      * Forms whose second element must be a vector, per their registry signatures —

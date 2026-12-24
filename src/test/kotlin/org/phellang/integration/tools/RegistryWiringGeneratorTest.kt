@@ -28,11 +28,11 @@ class RegistryWiringGeneratorTest {
             """
             package org.phellang.registry
 
-            enum class Namespace {
+            enum class Namespace(val registryName: String) {
                 // region GENERATED — updatePhelRegistry; do not edit by hand
-                PLACEHOLDER,
+                PLACEHOLDER("placeholder"),
                 // endregion GENERATED — updatePhelRegistry
-                PHP_NATIVE,
+                PHP_NATIVE("php"),
             }
             """.trimIndent()
         )
@@ -66,8 +66,9 @@ class RegistryWiringGeneratorTest {
 
         val enumText = File(tempDir, "Namespace.kt").readText()
         // php config key maps to the PHP_INTEROP enum constant via the function name.
-        assertTrue(enumText.contains("    PHP_INTEROP,"), "expected derived PHP_INTEROP constant")
-        assertTrue(enumText.contains("    HTTP_CLIENT,"), "expected derived HTTP_CLIENT constant")
+        assertTrue(enumText.contains("    PHP_INTEROP(\"php\"),"), "expected derived PHP_INTEROP constant")
+        assertTrue(enumText.contains("    HTTP_CLIENT(\"http-client\"),"), "expected derived HTTP_CLIENT constant")
+        assertTrue(enumText.contains("    SCHEMA_COERCER(\"schema.coercer\"),"), "expected derived SCHEMA_COERCER constant")
         assertTrue(!enumText.contains("PLACEHOLDER"), "placeholder should be replaced")
     }
 
@@ -123,5 +124,15 @@ class RegistryWiringGeneratorTest {
             .lines()
             .filter { it.contains("functions[Namespace.") }
         assertEquals(NamespaceConfig.all().size, initLines.size)
+    }
+
+    @Test
+    fun `the committed wiring is what the generator writes`() {
+        val committed = listOf("Namespace.kt", "PhelFunctionRegistry.kt").map { File("src/main/kotlin/org/phellang/registry", it) }
+        committed.forEach { it.copyTo(File(tempDir, it.name)) }
+
+        RegistryWiringGenerator(tempDir).generate()
+
+        committed.forEach { assertEquals(it.readText(), File(tempDir, it.name).readText(), it.name) }
     }
 }

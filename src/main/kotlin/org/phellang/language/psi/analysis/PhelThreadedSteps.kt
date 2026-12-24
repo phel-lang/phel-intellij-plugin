@@ -1,6 +1,7 @@
 package org.phellang.language.psi.analysis
 
 import com.intellij.psi.PsiElement
+import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Finds the calls a threading macro completes: `(-> x (f 1))` runs `(f x 1)`, one argument more than is written. */
@@ -8,7 +9,6 @@ internal object PhelThreadedSteps {
 
     private val ADDS_IN_FRONT = setOf("->", "some->", "doto", "cond->")
     private val ADDS_AT_THE_END = setOf("->>", "some->>", "cond->>")
-    private val WITH_TESTS = setOf("cond->", "cond->>")
 
     fun isStep(call: PsiElement): Boolean = macroCompleting(call) != null
 
@@ -24,7 +24,7 @@ internal object PhelThreadedSteps {
         val written = PhelPsiUtils.activeForms(macro).indexOfFirst { PhelFormWalker.unwrapped(it) === call }
         if (written < 1) return null
         val position = if (isCompletedInFront(macro)) written + 1 else written
-        val isStep = if (name in WITH_TESTS) position >= 3 && position % 2 == 1 else position >= 2
+        val isStep = if (name in PhelSpecialForms.CONDITIONAL_THREADING) position >= 3 && position % 2 == 1 else position >= 2
 
         return name.takeIf { isStep }
     }

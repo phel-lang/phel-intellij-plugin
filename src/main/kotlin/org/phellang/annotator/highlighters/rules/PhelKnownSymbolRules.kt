@@ -3,8 +3,8 @@ package org.phellang.annotator.highlighters.rules
 import org.phellang.core.highlighting.PhelAnnotationConstants.DEPRECATED_SYMBOL
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_CALL
 import org.phellang.language.psi.PhelStandardLibraryFunctions
-import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
-import org.phellang.language.psi.utils.SymbolCategory
+import org.phellang.registry.PhelCompletionPriority
+import org.phellang.registry.PhelFunctionRegistry
 
 /** Standard library and PHP functions the registry marks deprecated. Applies strikethrough. */
 object DeprecatedSymbolRule : PhelHighlightRule {
@@ -17,16 +17,16 @@ object DeprecatedSymbolRule : PhelHighlightRule {
 
 /** Anything the language layer recognises as a built-in form, macro, or core/collection function. */
 object KnownFormRule : PhelHighlightRule {
-    private val CATEGORIES = listOf(
-        SymbolCategory.SPECIAL_FORMS,
-        SymbolCategory.CONTROL_FLOW,
-        SymbolCategory.CORE_FUNCTIONS,
-        SymbolCategory.COLLECTION_FUNCTIONS,
-        SymbolCategory.MACROS,
+    private val PRIORITIES = listOf(
+        PhelCompletionPriority.SPECIAL_FORMS,
+        PhelCompletionPriority.CONTROL_FLOW,
+        PhelCompletionPriority.CORE_FUNCTIONS,
+        PhelCompletionPriority.COLLECTION_FUNCTIONS,
+        PhelCompletionPriority.MACROS,
     )
 
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
-        if (CATEGORIES.none { PhelSymbolAnalyzer.isSymbolType(context.text, it) }) return null
+        if (PRIORITIES.none { PhelFunctionRegistry.hasFunctionWithName(it, context.text) }) return null
 
         return PhelHighlightDecision.Paint(FUNCTION_CALL)
     }

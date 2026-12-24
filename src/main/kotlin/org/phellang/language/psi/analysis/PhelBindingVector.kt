@@ -29,7 +29,7 @@ internal object PhelBindingVector {
     private val REBINDING = setOf("binding", "with-redefs")
     private const val FOREACH = "foreach"
     val LOOPS = setOf("for", "dofor", "doseq")
-    private val LOOP_VERBS = setOf(":in", ":range", ":keys", ":pairs")
+    val LOOP_VERBS = setOf(":in", ":range", ":keys", ":pairs")
     private const val REDUCE = ":reduce"
     private val BINDING_MODIFIERS = setOf(":let", REDUCE)
 

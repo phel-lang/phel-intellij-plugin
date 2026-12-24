@@ -32,6 +32,9 @@ object PhelSpecialForms {
         "fn", "defn", "defn-", "defmacro", "defmacro-", "deftrace",
     )
 
+    /** Threading macros whose steps each follow a test: `(cond-> x test (f 1))`. */
+    val CONDITIONAL_THREADING: Set<String> = setOf("cond->", "cond->>")
+
     /**
      * Macros that thread an expression through their remaining forms.
      *
@@ -44,32 +47,18 @@ object PhelSpecialForms {
      * `clauses:` hints while every other threading macro was left alone.
      */
     val THREADING: Set<String> = setOf(
-        "->", "->>", "as->", "some->", "some->>", "cond->", "cond->>", "doto",
-    )
+        "->", "->>", "as->", "some->", "some->>", "doto",
+    ) + CONDITIONAL_THREADING
+
+    /** The forms that declare a program symbol. `ns` is none: it names a namespace. */
+    val DEFINITION_FORMS: Set<String> = PhelDefinitionKind.coveredKeywords
 
     /**
      * Forms whose *second* element is a name being introduced: `(defn name ...)`, `(ns name ...)`.
      *
-     * Completion has nothing to offer at such a slot — every candidate is a name that already
-     * exists, and accepting one silently redefines it.
-     *
-     * Membership is per-form, verified against each form's registry signature, because there is no
-     * completion-priority bucket that means this. Consumers previously asked
-     * `isSymbolType(head, SPECIAL_FORMS)`, which is a *ranking* bucket: it holds `do`, `try`,
-     * `throw`, `recur`, `catch` and `quote` — whose second element is an ordinary expression — while
-     * omitting `defn`, `defmacro` and the private and starred variants. The answer it gave was
-     * close to inverted.
-     *
-     * `defmethod` is deliberately absent: `(defmethod multi-name dispatch-val ...)` names an
-     * existing multimethod, so completing it there is exactly what the user wants.
+     * `defmethod` is absent: `(defmethod multi-name dispatch-val ...)` names an existing multimethod.
      */
-    val NAME_DECLARING: Set<String> = setOf(
-        "def", "def-", "defn", "defn-", "defmacro", "defmacro-",
-        "defstruct", "defstruct*", "definterface", "definterface*",
-        "defexception", "defexception*", "defonce", "defenum",
-        "declare", "defprotocol", "defrecord", "deftype", "defmulti", "deftest", "defspec",
-        "defbench", "deftrace", "ns",
-    )
+    val NAME_DECLARING: Set<String> = DEFINITION_FORMS + "ns"
 
     /** Forms that declare a type: a field vector, or method signatures, and method implementations after it. */
     val TYPE_DECLARING: Set<String> = setOf(
@@ -77,17 +66,11 @@ object PhelSpecialForms {
         "defrecord", "deftype", "defprotocol", "defenum",
     )
 
+    /** Forms whose third element is a vector of fields. */
+    val WITH_FIELDS: Set<String> = setOf("defstruct", "defrecord", "deftype")
+
     /** Forms that hold methods, `(name [this x] ...)`, which read like calls and are none. */
     val METHOD_HOLDING: Set<String> = TYPE_DECLARING + setOf("reify", "extend-type", "extend-protocol")
-
-    /**
-     * [NAME_DECLARING] minus `ns`: the forms that declare a *program symbol*.
-     *
-     * `ns` names a namespace, which the consumers of this set either render specially (the folding
-     * placeholder) or must not treat as a definition at all — marking a namespace name as one would
-     * have the annotator paint it like a local binding.
-     */
-    val DEFINITION_FORMS: Set<String> = NAME_DECLARING - "ns"
 
     /**
      * Heads whose textual argument list is not a plain positional call: special forms, variadic

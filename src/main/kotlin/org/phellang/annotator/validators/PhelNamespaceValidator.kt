@@ -16,8 +16,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 /** Checks that the namespace qualifying a `ns/name` symbol is both imported and real. */
 object PhelNamespaceValidator {
 
-    /** `php/` is interop and `core/` needs no import, so neither is ever missing. */
-    private val EXEMPT_QUALIFIERS = setOf("php", "core")
     private const val CORE_NAMESPACE = "phel.core"
 
     fun validateNamespace(symbol: PhelSymbol): List<PhelValidationProblem> {
@@ -25,7 +23,7 @@ object PhelNamespaceValidator {
         if (!text.contains("/")) return emptyList()
 
         val qualifier = PhelPsiUtils.getQualifier(symbol) ?: return emptyList()
-        if (qualifier in EXEMPT_QUALIFIERS) return emptyList()
+        if (PhelNamespaceUtils.isNeverRequired(qualifier)) return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
         if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()

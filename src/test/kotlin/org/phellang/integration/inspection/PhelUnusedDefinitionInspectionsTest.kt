@@ -128,6 +128,16 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Parameter 'title' is never used."), problems)
     }
 
+    fun testReportsAnUnusedParameterOfADeftrace() {
+        assertEquals(listOf("Parameter 'y' is never used."), parameters("(deftrace f [x y] x)\n"))
+        assertEmpty(parameters("(deftrace f [x y] (+ x y))\n"))
+    }
+
+    fun testDoesNotReportAVectorOfAFormWithoutParameters() {
+        assertEmpty(parameters("(println [x y] 1)\n"))
+        assertEmpty(parameters("(defstruct point [x y] 1)\n"))
+    }
+
     fun testDoesNotReportAnUnderscoreParameter() {
         assertEmpty(parameters("(defn greet [_ignored name] (println name))\n"))
     }

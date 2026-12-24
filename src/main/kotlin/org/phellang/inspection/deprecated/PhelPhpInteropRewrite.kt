@@ -52,7 +52,6 @@ internal object PhelPhpInteropRewrite {
 
     /** Macros that put the threaded value where the shorthand expects its object. */
     private val THREADS_AS_OBJECT = setOf("->", "some->", "doto")
-    private val THREADS_CONDITIONALLY = setOf("cond->", "cond->>")
 
     /** The edits for the call [head] opens, in document order, or null when what it calls is not certain. */
     fun editsFor(head: PhelSymbol): List<Edit>? {
@@ -216,7 +215,7 @@ internal object PhelPhpInteropRewrite {
         val macro = threadingHead(parent)?.takeIf { it != "as->" } ?: return null
 
         val position = PhelPsiUtils.activeForms(parent).indexOfFirst { PsiTreeUtil.isAncestor(it, form, false) }
-        val isTest = macro in THREADS_CONDITIONALLY && position % 2 == 0
+        val isTest = macro in PhelSpecialForms.CONDITIONAL_THREADING && position % 2 == 0
 
         return macro.takeIf { position >= 2 && !isTest }
     }

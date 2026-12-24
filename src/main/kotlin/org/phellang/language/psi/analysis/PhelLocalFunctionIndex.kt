@@ -14,8 +14,6 @@ internal object PhelLocalFunctionIndex {
 
     private val LOCAL_FUNCTION_NAMES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.localFunctionNames")
 
-    private val FUNCTION_DEFINING_FORMS = PhelSpecialForms.FUNCTION_DEFINING
-
     /** True when [symbolText] calls a function this file defines — and [symbol] is not that definition. */
     fun isReferenceToLocalFunction(symbol: PhelSymbol, symbolText: String, definitionForms: Set<String>): Boolean {
         if (isFunctionName(symbol, definitionForms)) return false
@@ -35,7 +33,7 @@ internal object PhelLocalFunctionIndex {
 
     private fun computeNames(file: PhelFile): Set<String> = file.children
         .filterIsInstance<PhelList>()
-        .filter { PhelFormWalker.headText(it) in FUNCTION_DEFINING_FORMS }
+        .filter { PhelFormWalker.headText(it) in PhelSpecialForms.FUNCTION_DEFINING }
         .mapNotNull { it.children.getOrNull(1) }
         .filter(PhelFormWalker::isSymbolLike)
         .mapNotNull { it.text }

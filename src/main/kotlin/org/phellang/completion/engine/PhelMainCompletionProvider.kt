@@ -129,15 +129,18 @@ class PhelMainCompletionProvider : CompletionProvider<CompletionParameters>() {
     }
 
     /**
-     * alias -> short namespace, for the stdlib requires only. A project namespace's alias spells that
+     * alias -> registry namespace, for the stdlib requires only. A project namespace's alias spells that
      * namespace's own names: with `(:require app.string :as s)`, `s/split` is no `phel.string/split`.
      * Core's functions stay bare whatever its alias, or typing `map` would not find `c/map`.
      */
     private fun standardLibraryAliases(file: PhelFile): Map<String, String> =
         PhelNamespaceUtils.extractImports(file)
-            .filter { PhelProjectNamespaceFinder.isStandardLibrary(it.fullNamespace) }
-            .filterNot { PhelNamespaceUtils.isCoreNamespace(it.shortNamespace) }
-            .mapNotNull { import -> import.alias?.let { it to import.shortNamespace } }
+            .mapNotNull { import ->
+                val alias = import.alias ?: return@mapNotNull null
+                PhelProjectNamespaceFinder.registryNamespaceOf(import.fullNamespace)
+                    ?.takeUnless(PhelNamespaceUtils::isCoreNamespace)
+                    ?.let { alias to it }
+            }
             .toMap()
 
     /** A structural suggestion offered at top level, where there is no form to complete against. */

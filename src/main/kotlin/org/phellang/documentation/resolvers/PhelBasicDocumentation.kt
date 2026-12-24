@@ -1,6 +1,7 @@
 package org.phellang.documentation.resolvers
 
 import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.PhelDefinitionKind
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 
@@ -14,13 +15,8 @@ object PhelBasicDocumentation {
             if (PhelSymbolAnalyzer.isFunctionParameter(element)) return "Function Parameter"
             if (PhelSymbolAnalyzer.isLetBinding(element)) return "Let Binding"
 
-            return when (PhelPsiUtils.getDefiningKeyword(element)) {
-                "defn", "defn-" -> "Function Definition"
-                "defmacro", "defmacro-" -> "Macro Definition"
-                "def" -> "Variable Definition"
-                "defstruct" -> "Struct Definition"
-                else -> "Definition"
-            }
+            val kind = PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(element)) ?: return "Definition"
+            return if (kind == PhelDefinitionKind.DECLARATION) kind.title else "${kind.title} Definition"
         }
 
         return "Symbol"
