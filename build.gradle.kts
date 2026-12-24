@@ -60,7 +60,7 @@ sourceSets {
 dependencies {
     intellijPlatform {
         intellijIdea("2025.3.6.4")
-        bundledPlugin("com.intellij.java")
+        bundledModule("intellij.spellchecker")
 
         pluginVerifier()
         zipSigner()
