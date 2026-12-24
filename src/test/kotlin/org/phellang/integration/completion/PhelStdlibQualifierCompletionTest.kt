@@ -1,12 +1,10 @@
 package org.phellang.integration.completion
 
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
 /**
@@ -73,6 +71,27 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testADiscardedRequireDoesNotCount() {
+        val text = completed("(ns app.main\n  (:require #_phel.string phel.walk))\n(string/upper-ca<caret>)\n")
+
+        assertTrue(text, text.contains("(string/upper-case)"))
+        assertTrue(text, text.contains("(:require phel.string)"))
+    }
+
+    fun testARequireByTheClojureNameCounts() {
+        val text = completed("(ns app.main\n  (:require clojure.string))\n(string/upper-ca<caret>)\n")
+
+        assertTrue(text, text.contains("(string/upper-case)"))
+        assertEquals(text, 1, Regex(":require").findAll(text).count())
+    }
+
+    fun testARequireByTheClojureNameWhoseShortNameIsTakenCounts() {
+        val text = completed("(ns app.main\n  (:require clojure.string)\n  (:require app.string))\n(phel.string/upper-ca<caret>)\n")
+
+        assertTrue(text, text.contains("(phel.string/upper-case)"))
+        assertEquals(text, 2, Regex(":require").findAll(text).count())
+    }
+
     // What completion now writes must be accepted.
 
     private fun configured(source: String): PhelFile {
@@ -80,9 +99,6 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
         return file
     }
-
-    private fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
-        PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!
 
     fun testAStdlibCallByFullNameIsChecked() {
         val file = configured(
@@ -143,12 +159,6 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
         myFixture.completeBasic()
 
         assertDoesntContain(myFixture.lookupElementStrings.orEmpty(), "schema.coercer/coerce")
-    }
-
-    fun testTheClojureNameOfAStdlibNamespaceKeepsItsShortName() {
-        val text = completed("(ns app.main\n  (:require clojure.string))\n(string/upper-ca<caret>)\n")
-
-        assertTrue(text, text.contains("(string/upper-case)"))
     }
 
     fun testAnAliasedStdlibSubnamespaceIsOfferedUnderItsAlias() {

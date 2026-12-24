@@ -72,9 +72,7 @@ object PhpClassResolver {
 
         if (text.startsWith("\\") && !text.contains("/")) return text
 
-        if (!PhelInteropShorthands.isInteropShorthand(text, PhelNamespaceUtils.extractUsedClasses(file))) {
-            return null
-        }
+        if (!PhelInteropShorthands.isInteropShorthand(symbol)) return null
 
         val rawQualifier = when {
             text.endsWith(".") -> text.dropLast(1)

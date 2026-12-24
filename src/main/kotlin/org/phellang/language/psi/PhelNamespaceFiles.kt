@@ -1,6 +1,5 @@
 package org.phellang.language.psi
 
-import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootModificationTracker
@@ -8,7 +7,6 @@ import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
-import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
@@ -17,6 +15,7 @@ import com.intellij.psi.util.PsiModificationTracker
 import org.jetbrains.annotations.TestOnly
 import org.phellang.language.infrastructure.PhelLanguage
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.files.phelFiles
 import org.phellang.language.psi.utils.cachedPerPsi
 
 /**
@@ -126,14 +125,11 @@ internal object PhelNamespaceFiles {
     )
 
     private fun buildSnapshot(project: Project): Snapshot {
-        val psiManager = PsiManager.getInstance(project)
         val filesByNamespace = LinkedHashMap<String, MutableList<VirtualFile>>()
         val importersByNamespace = LinkedHashMap<String, MutableList<VirtualFile>>()
 
-        for (virtualFile in FilenameIndex.getAllFilesByExt(project, "phel", GlobalSearchScope.projectScope(project))) {
-            ProgressManager.checkCanceled()
-            val file = psiManager.findFile(virtualFile) as? PhelFile ?: continue
-
+        for (file in phelFiles(project, GlobalSearchScope.projectScope(project))) {
+            val virtualFile = file.viewProvider.virtualFile
             PhelNamespaceForm.declaredNamespace(file)?.let { filesByNamespace.getOrPut(it) { mutableListOf() } += virtualFile }
 
             // Its own requires: an `in-ns` file's environment is found through this very snapshot.

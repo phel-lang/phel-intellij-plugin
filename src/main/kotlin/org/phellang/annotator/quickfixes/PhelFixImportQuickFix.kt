@@ -7,11 +7,10 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.SmartPointerManager
 import com.intellij.psi.SmartPsiElementPointer
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.infrastructure.PhelLanguage
+import org.phellang.language.psi.PhelPsiFactory
 import org.phellang.language.psi.PhelSymbol
 
 class PhelFixImportQuickFix(
@@ -30,11 +29,7 @@ class PhelFixImportQuickFix(
     }
 
     override fun invoke(project: Project, editor: Editor?, element: PsiElement) {
-        val symbolToFix = symbolPointer.element ?: return
-        val tempFile =
-            PsiFileFactory.getInstance(project).createFileFromText("temp.phel", PhelLanguage, correctNamespace)
-        val newSymbol = PsiTreeUtil.findChildOfType(tempFile, PhelSymbol::class.java) ?: return
-        symbolToFix.replace(newSymbol)
+        symbolPointer.element?.replace(PhelPsiFactory.createSymbol(project, correctNamespace))
     }
 
     override fun getFileModifierForPreview(target: PsiFile): FileModifier? =

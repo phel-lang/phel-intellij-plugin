@@ -10,8 +10,9 @@ import org.phellang.registry.SymbolType
 /** Renders the call signature shown for an indexed definition, e.g. `(my-fn x & rest)`. */
 internal object PhelSignatureBuilder {
 
-    /** The signature shown for a definition, one line for each parameter list. */
+    /** The signature shown for a definition, one line for each parameter list. A `def` is no call, so just its name. */
     fun signatureFor(type: SymbolType, name: String, parameterLists: List<List<String>>): String = when {
+        type == SymbolType.VALUE -> name
         type == SymbolType.INTERFACE -> "($name ...)"
         parameterLists.isEmpty() -> nameOnly(name)
         else -> parameterLists.joinToString("\n") { format(name, it) }

@@ -25,6 +25,10 @@ class PhelNamespaceFormTest : PhelIntegrationTestCase() {
 
     fun testADiscardedNsIsSkipped() = assertOwnNsIsBelow("#_(ns old.name)")
 
+    fun testADiscardedNameIsNotTheNamespace() {
+        assertEquals("app.main", PhelNamespaceForm.fileNamespace(phel("(ns #_old.name app.main)\n")))
+    }
+
     fun testAQuotedNsIsSkipped() = assertOwnNsIsBelow("'(ns old.name)")
 
     fun testANsInsideAnotherFormIsSkipped() = assertOwnNsIsBelow("(comment (ns old.name))")

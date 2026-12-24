@@ -1,6 +1,10 @@
 package org.phellang.integration.psi
 
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
+import org.phellang.language.psi.files.PhelFile
 
 /**
  * What go-to-definition treats as a definition.
@@ -106,5 +110,17 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
     fun testTracedFunctionsAndBenchmarksResolve() {
         assertEquals(2, resolvedLineOf("(ns my.app)\n(deftrace traced [x] x)\n(traced 1)", "traced"))
         assertEquals(2, resolvedLineOf("(ns my.app)\n(defbench sorting (sort [2 1]))\n(sorting)", "sorting"))
+    }
+
+    fun testTheNameAfterADiscardedOneIsTheDefinition() {
+        val file = myFixture.configureByText("discarded_name.phel", "(ns my.app)\n(defn #_old fresh [x] x)\n(fresh 1)\n(old 1)\n") as PhelFile
+        val names = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
+        val (definition, call) = names.filter { it.text == "fresh" }
+
+        assertTrue(PhelSymbolAnalyzer.isDefinition(definition))
+        assertFalse(names.filter { it.text == "old" }.any(PhelSymbolAnalyzer::isDefinition))
+        assertSame(definition, call.reference?.resolve())
+        assertTrue(PhelSymbolAnalyzer.isLocalFunctionReference(call))
+        assertFalse(PhelSymbolAnalyzer.isLocalFunctionReference(symbolAtLast(file, "old")))
     }
 }

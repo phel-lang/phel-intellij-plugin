@@ -75,6 +75,19 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.m)\n(defn extracted [x]\n  (+ x ((fn [x] x) 1)))\n\n(defn f [x] (extracted x))\n", extracted)
     }
 
+    /** The value of the inner `x` reads the outer one. */
+    fun testTakesALocalThatTheSelectionBindsAgainFromItsOwnValue() {
+        val extracted = extracted("(ns app.m)\n(defn f [x] <selection>(let [x (+ x 1)] x)</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [x]\n  (let [x (+ x 1)] x))\n\n(defn f [x] (extracted x))\n", extracted)
+    }
+
+    fun testTakesALocalThatAKeywordBinds() {
+        val extracted = extracted("(ns app.m)\n(defn f [m] (let [{:keys [:id]} m] <selection>(inc id)</selection>))\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [id]\n  (inc id))\n\n(defn f [m] (let [{:keys [:id]} m] (extracted id)))\n", extracted)
+    }
+
     fun testTakesALocalThatOnlyAnotherArityBinds() {
         val extracted = extracted("(ns app.m)\n(defn f [x] <selection>(fn ([x] 1) ([y z] x))</selection>)\n")
 

@@ -47,9 +47,6 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
         return file
     }
 
-    private fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
-        PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!
-
     private fun namespaceOf(target: PsiElement?): String? =
         (target?.containingFile as? PhelFile)?.let(PhelNamespaceForm::extractNamespaceFromFile)
 

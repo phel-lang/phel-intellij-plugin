@@ -1,9 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
@@ -18,15 +14,7 @@ class PhelSupersededFormInspectionTest : PhelIntegrationTestCase() {
 
     private fun inspect(source: String): List<String> {
         val file = myFixture.configureByText("s${fileIndex++}.phel", "(ns app\\m)\n$source") as PhelFile
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelSupersededFormInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelSupersededFormInspection()).map { it.descriptionTemplate }
     }
 
     fun testPhpNewIsFlaggedWithItsClojureSpelling() {

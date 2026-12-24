@@ -36,6 +36,13 @@ class PhelReferCompletionTest : PhelIntegrationTestCase() {
         assertDoesntContain(offered, "join")
     }
 
+    fun testStillOffersANameTheListDiscards() {
+        val offered = offeredIn("(ns app.main\n  (:require phel.string :refer [split #_join <caret>]))")
+
+        assertContainsElements(offered, "join")
+        assertDoesntContain(offered, "split")
+    }
+
     /** The documentation holds HTML, which a completion list would show as it is written. */
     fun testDescribesANameWithoutMarkup() {
         val item = itemsIn("(ns app.main\n  (:require phel.bench :refer [<caret>]))").first { it.lookupString == "defbench" }

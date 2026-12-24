@@ -34,7 +34,7 @@ internal object PhelPatternProblemFinder {
 
     private fun MutableList<Problem>.check(pattern: PhelForm) {
         if (pattern.readerMacros.isNotEmpty() || PhelReadForms.mayStandForSeveralForms(pattern)) return
-        when (val node = PhelFormWalker.unwrapped(pattern)) {
+        when (val node = PhelPsiUtils.unwrapped(pattern)) {
             is PhelVec -> checkVector(node)
             is PhelMap -> PhelDestructuringAnalyzer.pairsOf(node).forEach { checkPair(it) }
             is PhelSymbol, is PhelAccess -> checkName(node)

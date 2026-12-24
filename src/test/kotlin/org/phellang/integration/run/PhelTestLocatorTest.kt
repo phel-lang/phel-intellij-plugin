@@ -55,6 +55,18 @@ class PhelTestLocatorTest : PhelIntegrationTestCase() {
         assertEquals(file, locations.single().psiElement)
     }
 
+    /** A namespace can go on in more files, which join it with `(in-ns ...)`. */
+    fun testLocatesATestInAFileThatJoinsTheNamespace() {
+        val joined = myFixture.addFileToProject("tests/a_more.phel", "(in-ns app.core-test)\n(deftest multiplies (is (= 4 (* 2 2))))\n")
+        val main = myFixture.addFileToProject("tests/core_test.phel", testFile)
+
+        val test = locate("app\\core-test/multiplies").single().psiElement
+        assertEquals("multiplies", test?.text)
+        assertEquals(joined, test?.containingFile)
+        assertEquals("adds", locate("app\\core-test/adds").single().psiElement?.text)
+        assertEquals("a suite opens the file with the ns form", main, locate("app\\core-test").single().psiElement)
+    }
+
     fun testReturnsNothingForAnUnknownTest() {
         myFixture.addFileToProject("tests/core_test.phel", testFile)
 

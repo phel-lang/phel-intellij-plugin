@@ -7,6 +7,7 @@ import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
+import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Finds bindings that reuse a name already bound by an enclosing form. */
@@ -40,7 +41,7 @@ internal object PhelShadowedBindingFinder {
         var current: PsiElement? = innerForm.parent
 
         while (current != null) {
-            val match = (current as? PhelList)?.let { bindingIn(it, name) }
+            val match = (current as? PhelList)?.let { bindingIn(it, innerForm, name) }
             if (match != null && match !== innerForm) return match
 
             current = current.parent
@@ -49,13 +50,13 @@ internal object PhelShadowedBindingFinder {
         return null
     }
 
-    private fun bindingIn(form: PhelList, name: String): PsiElement? {
+    private fun bindingIn(form: PhelList, innerForm: PhelList, name: String): PsiElement? {
         val forms = PhelPsiUtils.activeForms(form)
         val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return null
 
         return when (head) {
             in PhelSpecialForms.LET_LIKE -> findInBindingVector(forms, name)
-            in PhelSpecialForms.FUNCTION_DEFINING -> findInParameterVector(forms, name)
+            in PhelSpecialForms.FUNCTION_DEFINING -> findInParameters(form, innerForm, name)
             else -> null
         }
     }
@@ -66,15 +67,9 @@ internal object PhelShadowedBindingFinder {
         return declaredNames(vector).firstOrNull { PhelDestructuringAnalyzer.localNameOf(it) == name }
     }
 
-    /**
-     * The parameter vector is the first vector after the head, which covers `(fn [params] ...)`,
-     * `(defn name [params] ...)` and `(defn name "doc" [params] ...)` alike. Only that first vector
-     * is searched: a later one is a value in the body, not a parameter list.
-     */
-    private fun findInParameterVector(forms: List<PhelForm>, name: String): PsiElement? {
-        val vector = forms.drop(1).filterIsInstance<PhelVec>().firstOrNull() ?: return null
-
-        return PhelDestructuringAnalyzer.parameterSymbols(vector)
+    /** Of a function with several arities, only the parameters of the one [innerForm] is in count. */
+    private fun findInParameters(function: PhelList, innerForm: PhelList, name: String): PsiElement? =
+        PhelParameterAnalyzer.parameterVectorsAround(innerForm, function)
+            .flatMap(PhelDestructuringAnalyzer::parameterSymbols)
             .firstOrNull { PhelDestructuringAnalyzer.localNameOf(it) == name }
-    }
 }

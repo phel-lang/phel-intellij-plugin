@@ -4,7 +4,6 @@ import com.intellij.openapi.util.Key
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.files.PhelFile
 import java.util.Optional
 
@@ -65,14 +64,12 @@ object PhelNamespaceUtils {
             }
         }
 
+    /** Whether a require of [nsDeclaration] loads [namespace], which `clojure.string` does for `phel.string`. */
     fun isNamespaceRequired(nsDeclaration: PhelList, namespace: String): Boolean {
-        val target = PhelNamespaceNames.normalizeNamespace(namespace)
-        val requireForms = PhelNamespaceForm.findRequireForms(nsDeclaration)
-        return requireForms.any { requireForm ->
-            // Check if the require form contains the namespace (either dot or backslash form)
-            val symbols = PsiTreeUtil.findChildrenOfType(requireForm, PhelSymbol::class.java)
-            symbols.any { sym -> sym.text?.let { PhelNamespaceNames.normalizeNamespace(it) } == target }
-        }
+        val target = PhelProjectNamespaceFinder.declaredNameOf(namespace)
+
+        return PhelRequireClauseAnalyzer.imports(nsDeclaration)
+            .any { PhelProjectNamespaceFinder.declaredNameOf(it.fullNamespace) == target }
     }
 
     /** The core names [file] cannot use unqualified, as a test on the name. */
@@ -111,17 +108,21 @@ object PhelNamespaceUtils {
      *
      * An aliased import is reached by its alias, a plain one by its short name (the compiler's default
      * alias), and either by its full name, which a qualifier that is no alias always means
-     * (`SymbolResolver::resolveWithAlias`). Two imports claiming one alias: the compiler keeps the last
-     * (`GlobalEnvironment::addRequireAlias`), so this does too.
+     * (`SymbolResolver::resolveWithAlias`), `clojure.string` for `phel.string` included. Two imports
+     * claiming one alias: the compiler keeps the last (`GlobalEnvironment::addRequireAlias`), so this does too.
      */
     internal fun importedNamespaceFor(file: PhelFile, qualifier: String): String? {
-        val asWritten = PhelNamespaceNames.normalizeNamespace(qualifier)
+        val declaredName = PhelProjectNamespaceFinder.declaredNameOf(qualifier)
 
         return extractImports(file).lastOrNull { spec ->
             val byAlias = if (spec.alias != null) spec.alias == qualifier else spec.shortNamespace == qualifier
-            byAlias || PhelNamespaceNames.normalizeNamespace(spec.fullNamespace) == asWritten
+            byAlias || PhelProjectNamespaceFinder.declaredNameOf(spec.fullNamespace) == declaredName
         }?.fullNamespace
     }
+
+    /** [importedNamespaceFor], normalized to dots. */
+    internal fun normalizedNamespaceFor(file: PhelFile, qualifier: String): String? =
+        importedNamespaceFor(file, qualifier)?.let(PhelNamespaceNames::normalizeNamespace)
 
     fun extractReferredSymbols(file: PhelFile): Set<String> {
         return cachedPerEnvironment(file, REFERRED_SYMBOLS_KEY) {

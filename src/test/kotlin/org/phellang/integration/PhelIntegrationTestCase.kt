@@ -1,9 +1,19 @@
 package org.phellang.integration
 
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.openapi.util.Disposer
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.files.PhelFile
 
 /**
  * Base class for integration tests that exercise PSI/reference/inspection features.
@@ -38,6 +48,24 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
             PsiTestUtil.removeExcludedRoot(module, vendor)
         }
     }
+
+    /** What [inspection] reports in [file], element by element as a real run visits it. */
+    protected fun problemsIn(file: PsiFile, inspection: LocalInspectionTool): List<ProblemDescriptor> {
+        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
+        val visitor = inspection.buildVisitor(holder, true)
+        file.accept(object : PsiRecursiveElementVisitor() {
+            override fun visitElement(element: PsiElement) {
+                element.accept(visitor)
+                super.visitElement(element)
+            }
+        })
+
+        return holder.results
+    }
+
+    /** The symbol where [needle] is last written in [file]. */
+    protected fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
+        PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!
 
     override fun tearDown() {
         try {

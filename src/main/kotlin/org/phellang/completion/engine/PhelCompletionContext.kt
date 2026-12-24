@@ -25,11 +25,10 @@ class PhelCompletionContext(parameters: CompletionParameters) {
      * complete against.
      */
     fun shouldSuppressCompletions(): Boolean =
-        PhelNamePositions.isFunctionName(element) ||
+        PhelNamePositions.isDefinitionName(element) ||
                 PhelBindingPositions.isParameterVector(element) ||
                 PhelBindingPositions.isBindingName(element) ||
-                PhelBindingPositions.isAwaitingVector(element) ||
-                PhelNamePositions.isDefinitionName(element)
+                PhelBindingPositions.isAwaitingVector(element)
 
     fun isInsideReferVector(): Boolean = PhelReferUtils.isInsideReferVector(element)
 

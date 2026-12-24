@@ -1,9 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -25,16 +21,7 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         // this is no longer load-bearing for isolation.
         val file = myFixture.configureByText("i${fileIndex++}.phel", "(ns my\\app)\n$source") as PhelFile
 
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelUnresolvedSymbolInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate }
     }
 
     private fun assertSilent(source: String) {

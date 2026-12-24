@@ -146,4 +146,16 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
      */
     fun testOffersCompletionsInsideALiteralVectorInTheBody() =
         assertOffersCompletions("(defn f [x] [<caret>])")
+
+    fun testSuppressedWhileNamingAHalfTypedDefinition() {
+        assertSuppressed("(defn <caret>")
+        assertSuppressed("(defn <caret> \"abc")
+        assertSuppressed("(defn ] <caret>)")
+    }
+
+    /** `#_` leaves the old name in the tree, and the new one is still to be written. */
+    fun testSuppressedOnTheNameAfterADiscardedOne() {
+        assertSuppressed("(defn #_old <caret>)")
+        assertOffersCompletions("(defn #_old fresh [x] <caret>)")
+    }
 }

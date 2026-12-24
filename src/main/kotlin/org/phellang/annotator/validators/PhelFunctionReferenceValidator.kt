@@ -23,7 +23,7 @@ object PhelFunctionReferenceValidator {
         val functionName = PhelPsiUtils.getName(symbol) ?: return emptyList()
 
         val file = symbol.containingFile as? PhelFile ?: return emptyList()
-        if (isPhpClassInterop(text, file) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
+        if (PhelInteropShorthands.isInteropShorthand(symbol) || PhelFormWalker.isQuotedData(symbol)) return emptyList()
 
         if (PhelStandardLibraryFunctions.namedBy(symbol) != null) return emptyList()
         if (existsInProjectSymbols(file, qualifier, functionName)) return emptyList()
@@ -34,13 +34,6 @@ object PhelFunctionReferenceValidator {
         // what they meant, which is why no fix is offered.
         return listOf(PhelValidationProblem("Cannot resolve function '$functionName' in namespace '$qualifier'"))
     }
-
-    /**
-     * `DateTime/createFromFormat` and `\Foo\Bar/CONST` look namespaced, but the qualifier is a PHP
-     * class rather than a Phel namespace, so the regular function lookup cannot validate them.
-     */
-    private fun isPhpClassInterop(text: String, file: PhelFile): Boolean =
-        PhelInteropShorthands.isInteropShorthand(text, PhelNamespaceUtils.extractUsedClasses(file))
 
     private fun existsInProjectSymbols(file: PhelFile, qualifier: String, functionName: String): Boolean =
         PhelProjectSymbolIndex.getInstance(file.project).findQualified(file, qualifier, functionName) != null

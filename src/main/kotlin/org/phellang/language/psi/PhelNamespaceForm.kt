@@ -6,6 +6,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelFormReader
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 import java.util.Optional
@@ -80,11 +81,7 @@ object PhelNamespaceForm {
     }
 
     fun extractNamespaceFromDeclaration(nsDeclaration: PhelList): String? {
-        val forms = nsDeclaration.forms
-        if (forms.size < 2) return null
-
-        val namespaceSymbol = PhelPsiUtils.asSymbol(forms[1])
-        return namespaceSymbol?.text
+        return PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(nsDeclaration).getOrNull(1))?.text
     }
 
     fun extractNamespaceFromFile(file: PhelFile): String? {
@@ -134,17 +131,9 @@ object PhelNamespaceForm {
         if (head != NS && head != IN_NS) return null
 
         val nameForm = forms.getOrNull(1) ?: return null
-        if (head == IN_NS) stringLiteralOf(nameForm)?.let { return it }
+        if (head == IN_NS) PhelFormReader.stringLiteralOf(nameForm)?.let { return it }
         if (nameForm is PhelList || nameForm is PhelVec || nameForm is PhelMap || nameForm is PhelKeyword) return null
 
         return PhelPsiUtils.asSymbol(nameForm)?.text
-    }
-
-    /** The contents of a double-quoted string literal, otherwise null. */
-    private fun stringLiteralOf(form: PhelForm): String? {
-        val text = (form as? PhelLiteral)?.text ?: return null
-        if (text.length < 2 || !text.startsWith("\"") || !text.endsWith("\"")) return null
-
-        return text.substring(1, text.length - 1)
     }
 }

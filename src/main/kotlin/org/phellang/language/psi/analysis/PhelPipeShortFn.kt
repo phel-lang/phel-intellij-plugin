@@ -27,7 +27,7 @@ object PhelPipeShortFn {
         if (marker.text != MARKER) return null
         val next = outermostForm(marker).nextSibling ?: return null
 
-        return PhelFormWalker.unwrapped(next) as? PhelList
+        return PhelPsiUtils.unwrapped(next) as? PhelList
     }
 
     fun isMarker(symbol: PhelSymbol): Boolean = bodyOf(symbol) != null

@@ -4,12 +4,9 @@ import com.intellij.lang.parameterInfo.CreateParameterInfoContext
 import com.intellij.lang.parameterInfo.ParameterInfoHandler
 import com.intellij.lang.parameterInfo.ParameterInfoUIContext
 import com.intellij.lang.parameterInfo.UpdateParameterInfoContext
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.PhelArityResolver
-import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.PhelSpecialForms
-import org.phellang.language.psi.analysis.PhelLocalBindingScope
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
 import org.phellang.language.psi.analysis.PhelPipeShortFn
@@ -21,8 +18,8 @@ import org.phellang.language.psi.analysis.PhelPipeShortFn
  * already matched. This is what answers "what else could I pass?" — for a multi-arity function the
  * popup lists all of them and highlights the one the current argument count selects.
  *
- * Both features skip the same heads for the same reason, so both ask [PhelSpecialForms.VARIADIC_HEADS]
- * and [PhelInteropShorthands.isInteropCall] rather than keeping their own idea of what is positional.
+ * Both features skip the same heads for the same reason, so both ask [PhelArityResolver.positionalArities]
+ * rather than keeping their own idea of what is positional.
  */
 class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
 
@@ -92,23 +89,12 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
     private fun callAt(context: com.intellij.lang.parameterInfo.ParameterInfoContext): PhelList? {
         val at = context.file.findElementAt(context.offset) ?: return null
 
-        return generateSequence(PsiTreeUtil.getParentOfType(at, PhelList::class.java)) {
-            PsiTreeUtil.getParentOfType(it, PhelList::class.java)
-        }.firstOrNull { aritiesOf(it) != null }
+        return PhelFormWalker.enclosingLists(at).firstOrNull { aritiesOf(it) != null }
     }
 
     /** Null whenever the head is not a plain positional call, which is the same rule the hints use. */
-    private fun aritiesOf(call: PhelList): List<PhelArity>? {
-        val forms = PhelPsiUtils.activeForms(call)
-        val head = PhelPsiUtils.asSymbol(forms.firstOrNull()) ?: return null
-        val name = head.text ?: return null
-
-        if (name in PhelSpecialForms.VARIADIC_HEADS) return null
-        if (PhelInteropShorthands.isInteropCall(name)) return null
-        if (PhelLocalBindingScope.resolvesToLocalBinding(head, name)) return null
-
-        return PhelArityResolver.resolve(head, name)?.takeIf { it.isNotEmpty() }
-    }
+    private fun aritiesOf(call: PhelList): List<PhelArity>? =
+        PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(call).firstOrNull())?.let(PhelArityResolver::positionalArities)
 
     /** Which argument the caret sits in: 0 for the first, counting the head as -1. */
     private fun argumentIndexAt(call: PhelList, offset: Int): Int {

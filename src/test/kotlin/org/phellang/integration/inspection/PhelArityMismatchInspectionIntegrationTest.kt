@@ -1,9 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelArityMismatchInspection
@@ -229,14 +225,6 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         // project (only the first index-dependent test in a class sees it built),
         // so priming here keeps namespace-qualified resolution deterministic.
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelArityMismatchInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
     }
 }

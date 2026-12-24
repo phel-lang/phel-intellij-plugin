@@ -1,9 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelShadowedLetBindingInspection
 import org.phellang.language.psi.files.PhelFile
@@ -42,16 +38,17 @@ class PhelShadowedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase(
         assertEquals(listOf("Binding 'x' shadows an outer binding."), warnings)
     }
 
+    fun testLetShadowsAParameterOfALaterArity() {
+        val warnings = inspect("(ns app.m)\n(defn f\n  ([x] x)\n  ([y z] (let [z 2] (+ y z))))\n")
+        assertEquals(listOf("Binding 'z' shadows an outer binding."), warnings)
+    }
+
+    fun testLetDoesNotShadowAParameterOfAnotherArity() {
+        assertEmpty(inspect("(ns app.m)\n(defn f\n  ([x] x)\n  ([y z] (let [x 2] (+ x y z))))\n"))
+    }
+
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = PhelShadowedLetBindingInspection().buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results.map { it.descriptionTemplate }
+        return problemsIn(file, PhelShadowedLetBindingInspection()).map { it.descriptionTemplate }
     }
 }

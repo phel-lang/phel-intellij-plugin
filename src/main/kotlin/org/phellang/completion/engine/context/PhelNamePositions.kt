@@ -4,6 +4,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * The caret sitting on the *name* a definition introduces, e.g. `(defn <caret> [x] ...)`.
@@ -17,28 +18,14 @@ import org.phellang.language.psi.PhelSpecialForms
  */
 internal object PhelNamePositions {
 
-    /** `(defn <caret> ...)` read through the list's forms, skipping any `#_`-discarded entries. */
-    fun isFunctionName(element: PsiElement): Boolean {
-        val list = PsiTreeUtil.getParentOfType(element, PhelList::class.java) ?: return false
-        val forms = list.forms
-        if (forms.isEmpty()) return false
-
-        val head = PhelFormHead.symbolTextOf(forms[0]) ?: return false
-        if (head !in PhelSpecialForms.NAME_DECLARING) return false
-        if (forms.size < 2) return false
-
-        return PhelFormHead.occupiesSlot(element, forms[1])
-    }
-
-    /** The same slot read through the list's raw children, which is what catches a partial parse. */
     fun isDefinitionName(element: PsiElement): Boolean {
         val list = PsiTreeUtil.getParentOfType(element, PhelList::class.java) ?: return false
-        val children = list.children
-        if (children.size < 2) return false
+        val forms = PhelPsiUtils.activeForms(list)
+        if (PhelFormHead.symbolTextOf(forms.firstOrNull()) !in PhelSpecialForms.NAME_DECLARING) return false
 
-        val head = PhelFormHead.symbolTextOf(children[0]) ?: return false
-        if (head !in PhelSpecialForms.NAME_DECLARING) return false
+        // With no second form, the caret is in something the parser could not read, where the name belongs.
+        val name = forms.getOrNull(1) ?: return true
 
-        return PhelFormHead.occupiesSlot(element, children[1])
+        return PhelFormHead.occupiesSlot(element, name)
     }
 }

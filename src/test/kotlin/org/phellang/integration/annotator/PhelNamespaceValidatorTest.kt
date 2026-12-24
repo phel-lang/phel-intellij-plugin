@@ -63,4 +63,44 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         assertEmpty(problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry))\n(geometry/area 1)\n"))
         assertEmpty(problemsOf("s/join", "(ns nsval.main\n  (:require phel.string :as s))\n(s/join [1])\n"))
     }
+
+    /** An `:as` takes the place of the short name, which then names nothing. */
+    fun testTheShortNameOfANamespaceRequiredUnderAnAliasIsReported() {
+        val geometry = problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry :as g))\n(geometry/area 1)\n").single()
+        assertEquals("Namespace 'nsval.geometry' is required as 'g'", geometry.message)
+        assertNull(geometry.quickFix)
+
+        val string = problemsOf("string/join", "(ns nsval.main\n  (:require phel.string :as s))\n(string/join [1])\n").single()
+        assertEquals("Namespace 'phel.string' is required as 's'", string.message)
+        assertNull(string.quickFix)
+    }
+
+    fun testANamespaceRequiredUnderAnAliasIsReachedByTheAliasAndItsFullName() {
+        val requires = "(ns nsval.main\n  (:require nsval.geometry :as g))\n"
+
+        assertEmpty(problemsOf("g/area", "$requires(g/area 1)\n"))
+        assertEmpty(problemsOf("nsval.geometry/area", "$requires(nsval.geometry/area 1)\n"))
+    }
+
+    /** Phel loads `phel.string` for either name, and knows it by both from then on. */
+    fun testTheClojureNameOfARequiredNamespaceIsFine() {
+        for (require in listOf("phel.string", "phel.string :as s", "clojure.string")) {
+            assertEmpty(problemsOf("clojure.string/join", "(ns nsval.main\n  (:require $require))\n(clojure.string/join [1])\n"))
+        }
+
+        val unrequired = problemsOf("clojure.string/join", "(ns nsval.main)\n(clojure.string/join [1])\n").single()
+        assertEquals("Import 'clojure.string'", unrequired.quickFix?.text)
+    }
+
+    /** The namespace that the short name means may be another one than the aliased. */
+    fun testAnAliasOfAnotherNamespaceDoesNotHideTheMissingImport() {
+        val problem = problemsOf("string/join", "(ns nsval.main\n  (:require app.string :as s))\n(string/join [1])\n").single()
+
+        assertEquals("Namespace 'string' is not imported", problem.message)
+        assertEquals("Import 'phel.string'", problem.quickFix?.text)
+    }
+
+    fun testTheShortNameWorksWhenTheNamespaceIsAlsoRequiredPlainly() {
+        assertEmpty(problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry :as g)\n  (:require nsval.geometry))\n(geometry/area 1)\n"))
+    }
 }

@@ -49,7 +49,7 @@ internal object PhelDefinitionFinder {
 
     /** The name symbol of `(def name …)` / `(defn name …)`, whatever the name, or null when [list] defines nothing. */
     private fun definedNameIn(list: PhelList): PsiElement? {
-        val forms = list.forms
+        val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return null
 
         val defKeyword = PhelPsiUtils.asSymbol(forms[0]) ?: return null

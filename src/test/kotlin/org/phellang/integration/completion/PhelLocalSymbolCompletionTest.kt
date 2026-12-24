@@ -57,6 +57,14 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertFalse("failure is bound in its catch only: $completions", completions.contains("failure"))
     }
 
+    fun testBindingsInAShortFunctionOrATemplateAreOffered() {
+        for (body in listOf("#(let [yankee %] <caret>)", "`(let [yankee 1] <caret>)", "(let [yankee 1] #(println % <caret>))")) {
+            val completions = completionsFor("(defn f [] $body)")
+
+            assertTrue("$body: expected yankee in $completions", completions.contains("yankee"))
+        }
+    }
+
     fun testLetBindingsAreOffered() {
         val completions = completionsFor("(defn f [] (let [total 1] to<caret>))")
 

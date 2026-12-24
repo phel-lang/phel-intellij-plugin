@@ -1,7 +1,6 @@
 package org.phellang.language.psi.analysis
 
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
@@ -30,19 +29,12 @@ object PhelSymbolAnalyzer {
 
     /** True when [symbol] is the name in `(def <symbol> …)` / `(defn <symbol> …)`. */
     private fun isDefinedName(symbol: PhelSymbol): Boolean {
-        val containingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
-
-        val firstForm = PsiTreeUtil.findChildOfType(containingList, PhelForm::class.java) ?: return false
+        val forms = PhelPsiUtils.activeForms(PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false)
         // `t/deftest` defines a name like a referred `deftest` does.
-        val head = PhelPsiUtils.asSymbol(firstForm)?.let(PhelPsiUtils::getName) ?: return false
-        if (head !in PhelSpecialForms.DEFINITION_FORMS) return false
-
-        val forms = PsiTreeUtil.getChildrenOfType(containingList, PhelForm::class.java) ?: return false
-        if (forms.size <= 1) return false
+        val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.let(PhelPsiUtils::getName)
 
         // asSymbol, not the first symbol under the form: in `(defn ^map build ...)` that is the tag, not the name.
-        val definedName = PhelPsiUtils.asSymbol(forms[1]) ?: return false
-        return symbol === definedName
+        return head in PhelSpecialForms.DEFINITION_FORMS && PhelPsiUtils.asSymbol(forms.getOrNull(1)) === symbol
     }
 
     @JvmStatic
@@ -76,11 +68,8 @@ object PhelSymbolAnalyzer {
 
     /** True when [symbol] names a function defined at top level in the same file — a call, not a local. */
     @JvmStatic
-    fun isLocalFunctionReference(symbol: PhelSymbol): Boolean {
-        val symbolText = symbol.text ?: return false
-
-        return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, PhelSpecialForms.DEFINITION_FORMS)
-    }
+    fun isLocalFunctionReference(symbol: PhelSymbol): Boolean =
+        PhelLocalFunctionIndex.namesLocalFunction(symbol) && !isDefinedName(symbol)
 
     /**
      * True when [symbol] is a local binding *or* a reference to one — i.e. anything occurrence
@@ -103,6 +92,6 @@ object PhelSymbolAnalyzer {
         if (PhelLetBindingAnalyzer.isReferenceToLetBinding(symbol, symbolText)) return true
         if (PhelNamedLocals.find(symbol, symbolText) != null) return true
 
-        return PhelLocalFunctionIndex.isReferenceToLocalFunction(symbol, symbolText, PhelSpecialForms.DEFINITION_FORMS)
+        return isLocalFunctionReference(symbol)
     }
 }

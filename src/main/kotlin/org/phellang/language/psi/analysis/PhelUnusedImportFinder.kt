@@ -53,10 +53,7 @@ object PhelUnusedImportFinder {
         val qualifiers = usedNamespaceQualifiers(containingFile) +
                 filesSharingRequires(containingFile).flatMap(::usedNamespaceQualifiers)
 
-        return qualifiers.none { qualifier ->
-            PhelNamespaceUtils.importedNamespaceFor(containingFile, qualifier)
-                ?.let(PhelNamespaceNames::normalizeNamespace) == namespace
-        }
+        return qualifiers.none { PhelNamespaceUtils.normalizedNamespaceFor(containingFile, it) == namespace }
     }
 
     /**

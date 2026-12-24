@@ -148,6 +148,13 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.main\n  ; imports\n  )\n\n(defn f [] 1)\n", optimized)
     }
 
+    /** Requiring `phel.walk` makes `clojure.walk/walk` work too. */
+    fun testKeepsAnImportUsedByItsClojureName() {
+        val source = "(ns app.main\n  (:require phel.walk))\n\n(clojure.walk/walk inc inc [1])\n"
+
+        assertEquals(source, optimized(source))
+    }
+
     /** `my.walk` is the alias of a used import, not an import. */
     fun testKeepsAnImportWithADottedAlias() {
         val source = "(ns app.main\n  (:require phel.walk :as my.walk))\n\n(my.walk/walk inc inc [1])\n"

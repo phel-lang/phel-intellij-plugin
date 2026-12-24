@@ -1,11 +1,6 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiRecursiveElementVisitor
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
@@ -28,19 +23,7 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
         return file
     }
 
-    private fun problems(file: PhelFile, inspection: com.intellij.codeInspection.LocalInspectionTool): List<ProblemDescriptor> {
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = inspection.buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
-        return holder.results
-    }
-
-    private fun removed(source: String) = problems(configured(source), PhelRemovedShortFnInspection())
+    private fun removed(source: String) = problemsIn(configured(source), PhelRemovedShortFnInspection())
 
     fun testAPipeShortFunctionIsReported() {
         val problems = removed("(defn f [xs] (map |(inc $) xs))")
@@ -59,7 +42,7 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
 
     private fun fixed(source: String): String {
         val file = configured(source)
-        val problem = problems(file, PhelRemovedShortFnInspection()).single()
+        val problem = problemsIn(file, PhelRemovedShortFnInspection()).single()
         WriteCommandAction.runWriteCommandAction(project) { problem.fixes!!.single().applyFix(project, problem) }
         return myFixture.file.text.substringAfter("(ns app.m)\n").trimEnd()
     }
@@ -86,12 +69,12 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
     fun testTheCallAroundItCountsItAsOneArgument() {
         val file = configured("(defn- match-with [m p f] m)\n(defn g [m p xs] (match-with m p |(get xs $)))")
 
-        assertEmpty(problems(file, PhelArityMismatchInspection()).map { it.descriptionTemplate })
+        assertEmpty(problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate })
     }
 
     fun testItsPartsAreNotReportedAsUnresolved() {
         val file = configured("(defn g [xs] (map |(+ $1 $2) xs xs))")
 
-        assertEmpty(problems(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate })
+        assertEmpty(problemsIn(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate })
     }
 }

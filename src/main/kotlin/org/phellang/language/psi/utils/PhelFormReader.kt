@@ -1,10 +1,9 @@
-package org.phellang.language.psi.analysis
+package org.phellang.language.psi.utils
 
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelLiteral
 import org.phellang.language.psi.PhelMap
-import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * The two primitive reads the definition scanners share: unwrapping a string literal and looking a
@@ -24,7 +23,7 @@ internal object PhelFormReader {
     /** The form bound to [key] in [map], or null when the key is absent. */
     fun mapValueFor(map: PhelMap, key: String): PhelForm? {
         val forms = PhelPsiUtils.activeForms(map)
-        for (i in 0 until forms.size - 1) {
+        for (i in 0 until forms.size - 1 step 2) {
             if ((forms[i] as? PhelKeyword)?.text == key) return forms[i + 1]
         }
 

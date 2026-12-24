@@ -62,6 +62,13 @@ class PhelParameterInfoHandlerTest : PhelIntegrationTestCase() {
         assertEquals(listOf("name", "greeting"), arities!!.single().params)
     }
 
+    /** The slash of `/` separates nothing. */
+    fun testOffersTheAritiesOfTheDivisionFunction() {
+        val arities = aritiesAt("(ns app.m)\n(defn f [] (/ <caret>))\n")
+
+        assertEquals(listOf(emptyList<String>(), listOf("x"), listOf("x", "y")), arities?.filterNot { it.variadic }?.map { it.params })
+    }
+
     fun testAPatternOverTwoLinesIsOneParameterOnOneLine() {
         val source = "(ns app\\m)\n(defn greet [{:keys [a\n b]} c] 1)\n(defn f [] (greet <caret>))\n"
         val arities = aritiesAt(source)
