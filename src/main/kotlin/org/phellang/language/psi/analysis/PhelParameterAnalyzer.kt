@@ -30,7 +30,6 @@ internal object PhelParameterAnalyzer {
      * friends carry the first vector after the name, past any docstring or metadata;
      * `(defn name "doc" {:meta} [params] …)`. `(defmethod name :dispatch [params] …)` has it fourth.
      */
-    @JvmStatic
     fun findParameterVector(functionList: PhelList): PhelVec? {
         val children = PhelPsiUtils.activeForms(functionList)
         val functionType = children.firstOrNull()?.let(PhelFormWalker::symbolTextOf) ?: return null

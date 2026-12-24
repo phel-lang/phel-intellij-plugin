@@ -46,5 +46,4 @@ internal class PhelParserDefinition : ParserDefinition {
     }
 }
 
-@JvmField
 val FILE: IFileElementType = IFileElementType(PhelLanguage)

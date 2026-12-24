@@ -12,6 +12,5 @@ object PhelIcons {
      * icons drawn in theme-dependent greys, and inverting the Phel purple would make it a different
      * logo. The white stroke keeps the shape legible against a dark background.
      */
-    @JvmField
     val FILE: Icon = getIcon("/icons/phel.svg", PhelIcons::class.java)
 }

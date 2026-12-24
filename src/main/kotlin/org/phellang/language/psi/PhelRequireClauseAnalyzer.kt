@@ -32,7 +32,7 @@ internal object PhelRequireClauseAnalyzer {
 
         /** What the compiler calls it without an `:as`: the last part of the namespace it loads, `core` for `clojure.set`. */
         val defaultAlias: String
-            get() = PhelNamespaceNames.extractShortNamespace(PhelProjectNamespaceFinder.declaredNameOf(namespace))
+            get() = PhelNamespaceNames.extractShortNamespace(PhelStandardLibraryNamespaces.declaredNameOf(namespace))
 
         /** The bare names the spec refers. */
         val referredSymbols: List<PhelSymbol> get() = referVectors.flatMap(::referredSymbolsIn)

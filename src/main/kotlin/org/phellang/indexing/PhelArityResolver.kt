@@ -8,9 +8,9 @@ import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelStandardLibraryFunctions
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelLocalBindingScope
@@ -101,7 +101,7 @@ object PhelArityResolver {
     /** The project's definitions of [name] in the namespace that a `:refer` of [file] takes it from. */
     private fun referredDefinitions(head: PhelSymbol, file: PhelFile, name: String): List<PsiElement> {
         val namespace = PhelNamespaceUtils.findReferSource(file, name) ?: return emptyList()
-        if (PhelProjectNamespaceFinder.isStandardLibrary(namespace)) return emptyList()
+        if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) return emptyList()
 
         return PhelDefinitionSearcher.findInNamespace(head, namespace, name, publicOnly = true)
     }

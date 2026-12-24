@@ -20,7 +20,6 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 object PhelSymbolAnalyzer {
 
     /** True when [symbol] declares a name: a parameter, a `let` binding, or a top-level definition. */
-    @JvmStatic
     fun isDefinition(symbol: PhelSymbol): Boolean = isLocalBinding(symbol) || isDefinedName(symbol)
 
     /** True when [symbol] declares a name that only its own form sees: a parameter, a `let` name, or the `e` of a `catch`. */
@@ -37,16 +36,13 @@ object PhelSymbolAnalyzer {
         return head in PhelSpecialForms.DEFINITION_FORMS && PhelPsiUtils.asSymbol(forms.getOrNull(1)) === symbol
     }
 
-    @JvmStatic
     fun isInParameterVector(symbol: PhelSymbol): Boolean =
         PhelBindingSites.isFunctionParameter(symbol, excludeSymbols = emptySet())
 
     /** `&` introduces a rest parameter rather than naming one, so it is excluded by default. */
-    @JvmStatic
     fun isFunctionParameter(symbol: PhelSymbol, excludeSymbols: Set<String> = setOf("&")): Boolean =
         PhelBindingSites.isFunctionParameter(symbol, excludeSymbols)
 
-    @JvmStatic
     fun isLetBinding(symbol: PhelSymbol): Boolean = PhelLetBindingAnalyzer.isLetBinding(symbol)
 
     /**
@@ -57,7 +53,6 @@ object PhelSymbolAnalyzer {
      * function defined in the same file. That is a call, not an argument: the recursive `factorial`
      * in `(* n (factorial (dec n)))` was being described as a "Function Argument" on hover.
      */
-    @JvmStatic
     fun isParameterReference(symbol: PhelSymbol): Boolean {
         val symbolText = symbol.text
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return false
@@ -67,7 +62,6 @@ object PhelSymbolAnalyzer {
     }
 
     /** True when [symbol] names a function defined at top level in the same file — a call, not a local. */
-    @JvmStatic
     fun isLocalFunctionReference(symbol: PhelSymbol): Boolean =
         PhelLocalFunctionIndex.namesLocalFunction(symbol) && !isDefinedName(symbol)
 
@@ -78,7 +72,6 @@ object PhelSymbolAnalyzer {
      * Prefer this over calling [isParameterReference], [isFunctionParameter] and [isLetBinding]
      * separately: it computes each underlying check once instead of re-walking the PSI for them.
      */
-    @JvmStatic
     fun isLocalBindingOrReference(symbol: PhelSymbol): Boolean {
         val symbolText = symbol.text
         if (isFunctionParameter(symbol) || isLetBinding(symbol)) return true

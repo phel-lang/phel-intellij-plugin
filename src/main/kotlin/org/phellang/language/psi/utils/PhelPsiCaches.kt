@@ -28,10 +28,6 @@ import com.intellij.psi.util.CachedValuesManager
  *
  * Lives in `language/psi/utils` rather than `core`: `core` already depends on `language`, so putting
  * it the other way round would add an edge back.
- *
- * Only the element-scoped overload is offered. `PhelProjectNamespaceFinder` caches on the *project*
- * via `CachedValuesManager.getManager(project)` with a different `trackValue` argument; folding that
- * in would mean a flag parameter, so it deliberately keeps its own call.
  */
 internal fun <T> cachedPerPsi(holder: PsiElement, key: Key<CachedValue<T>>, compute: () -> T): T =
     CachedValuesManager.getCachedValue(holder, key) {

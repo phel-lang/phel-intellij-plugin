@@ -26,17 +26,20 @@ internal object PhelStandardLibraryFunctions {
         if (!PhelFunctionRegistry.hasFunctionCalled(name)) return null
 
         val imported = file?.let { PhelNamespaceUtils.importedNamespaceFor(it, qualifier) }
-        if (imported != null && !PhelProjectNamespaceFinder.isStandardLibrary(imported)) return null
+        if (imported != null && !PhelStandardLibraryNamespaces.isStandardLibrary(imported)) return null
 
-        return PhelFunctionRegistry.getFunction(PhelProjectNamespaceFinder.registryNameOf(imported ?: qualifier, name))
+        return functionOf(imported ?: qualifier, name)
     }
 
     /** Core's, unless a `:refer` takes [name] from a namespace that has it, as the compiler reads it. */
     private fun unqualified(file: PhelFile?, name: String): PhelFunction? {
         val ofCore = PhelFunctionRegistry.getFunction(name)
         val referredFrom = file?.let { PhelNamespaceUtils.findReferSource(it, name) } ?: return ofCore
-        if (!PhelProjectNamespaceFinder.isStandardLibrary(referredFrom)) return null
+        if (!PhelStandardLibraryNamespaces.isStandardLibrary(referredFrom)) return null
 
-        return PhelFunctionRegistry.getFunction(PhelProjectNamespaceFinder.registryNameOf(referredFrom, name)) ?: ofCore
+        return functionOf(referredFrom, name) ?: ofCore
     }
+
+    private fun functionOf(namespace: String, name: String): PhelFunction? =
+        PhelFunctionRegistry.getFunction(PhelStandardLibraryNamespaces.registryNameOf(namespace, name))
 }

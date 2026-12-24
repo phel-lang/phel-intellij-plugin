@@ -5,8 +5,8 @@ import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
-import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelStandardLibraryFunctions
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
@@ -46,12 +46,12 @@ object PhelFunctionReferenceValidator {
     private fun knowsFunctionsOf(file: PhelFile, qualifier: String): Boolean {
         val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)
         if (imported != null) {
-            return PhelProjectNamespaceFinder.isStandardLibrary(imported) ||
+            return PhelStandardLibraryNamespaces.isStandardLibrary(imported) ||
                     PhelNamespaceFiles.isDeclaredInProject(file.project, imported)
         }
 
-        return PhelProjectNamespaceFinder.isStandardLibrary(qualifier) ||
-                PhelProjectNamespaceFinder.getStandardLibraryFullNamespace(qualifier) != null ||
+        return PhelStandardLibraryNamespaces.isStandardLibrary(qualifier) ||
+                PhelStandardLibraryNamespaces.fullNameOf(qualifier) != null ||
                 PhelNamespaceFiles.findByShortName(file.project, qualifier) != null
     }
 }

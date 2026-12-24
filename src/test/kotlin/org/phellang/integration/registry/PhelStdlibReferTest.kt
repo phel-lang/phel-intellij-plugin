@@ -4,7 +4,7 @@ import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelFunctionRegistry
 
@@ -17,8 +17,8 @@ import org.phellang.registry.PhelFunctionRegistry
 class PhelStdlibReferTest : PhelIntegrationTestCase() {
 
     fun testEveryStdlibNamespaceHasItsFunctions() {
-        val empty = PhelProjectNamespaceFinder.STANDARD_LIBRARY_NAMESPACES.filter {
-            PhelFunctionRegistry.getFunctionsIn(PhelProjectNamespaceFinder.registryNamespaceOf(it)!!).isEmpty()
+        val empty = PhelStandardLibraryNamespaces.ALL.filter {
+            PhelFunctionRegistry.getFunctionsIn(PhelStandardLibraryNamespaces.registryNamespaceOf(it)!!).isEmpty()
         }
 
         assertEmpty(empty)

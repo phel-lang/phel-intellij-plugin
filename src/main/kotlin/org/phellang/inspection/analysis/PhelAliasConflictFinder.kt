@@ -3,8 +3,8 @@ package org.phellang.inspection.analysis
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceNames
-import org.phellang.language.psi.PhelProjectNamespaceFinder
 import org.phellang.language.psi.PhelRequireClauseAnalyzer
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelUseClauseAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
@@ -47,7 +47,8 @@ internal object PhelAliasConflictFinder {
 
     /** `clojure.string` is `phel.string`. */
     private fun namespaceIdentity(namespace: String): String =
-        PhelProjectNamespaceFinder.standardLibraryNamespaceOf(namespace) ?: PhelNamespaceNames.normalizeNamespace(namespace)
+        PhelStandardLibraryNamespaces.standardLibraryNamespaceOf(namespace)
+            ?: PhelNamespaceNames.normalizeNamespace(namespace)
 
     /** PHP ignores the case of a class name. */
     private fun classIdentity(className: String): String = className.replace('\\', '.').removePrefix(".").lowercase()

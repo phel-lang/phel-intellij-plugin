@@ -6,7 +6,7 @@ import com.intellij.codeInsight.lookup.LookupElementBuilder
 import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.infrastructure.PhelIcons
-import org.phellang.language.psi.PhelProjectNamespaceFinder
+import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelCompletionPriority
 
@@ -19,7 +19,6 @@ object PhelReferCompletionHelper {
      * @param file The current file (for project symbol lookup)
      * @param alreadyReferred Symbols already in the :refer vector (to exclude from suggestions)
      */
-    @JvmStatic
     fun addReferCompletions(
         result: CompletionResultSet,
         namespaceText: String,
@@ -27,7 +26,7 @@ object PhelReferCompletionHelper {
         alreadyReferred: Set<String> = emptySet()
     ) {
         // Null for a project's `app.string`, which offers its own names, not `phel.string`'s.
-        val registryNamespace = PhelProjectNamespaceFinder.registryNamespaceOf(namespaceText)
+        val registryNamespace = PhelStandardLibraryNamespaces.registryNamespaceOf(namespaceText)
         if (registryNamespace != null) {
             addStandardLibraryCompletions(result, registryNamespace, alreadyReferred)
         }

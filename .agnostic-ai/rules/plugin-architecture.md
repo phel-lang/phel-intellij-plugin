@@ -42,7 +42,7 @@ Each layer uses only the ones before it:
 
 1. `PhelNamespaceNames`: how namespaces and qualified names are spelled, text only
 2. `PhelNamespaceForm`: the `ns` form of one file, read from that file alone
-3. `PhelProjectNamespaceFinder`: the standard library's namespaces, text only
+3. `PhelStandardLibraryNamespaces`: the standard library's namespaces, text only
 4. `PhelRequireClauseAnalyzer`, `PhelUseClauseAnalyzer`, `PhelReferClojureFilter`: the clauses of a given `ns` form
 5. `PhelNamespaceFiles`: the project snapshot, which files make up a namespace and which require it
 6. `PhelNamespaceUtils`: what is in force in a file, which for an `in-ns` file is another file's `ns` form
