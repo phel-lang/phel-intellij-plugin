@@ -20,6 +20,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - PHP functions that PHP deprecated, such as `php/strftime`, `php/spl_object_hash` and the `php/mb_ereg` family, are
   struck through and reported, with the PHP version and, where the PHP docs give one, the reason or what to use
   instead. They come last in completion.
+- Completion and hover documentation for 107 more PHP functions: aliases such as `php/join` and `php/sizeof`, the
+  function form of date and `XMLWriter` methods, such as `php/date_add` and `php/xmlwriter_text`, and
+  `php/getimagesize` and its siblings. A deprecated alias, such as `php/is_long`, comes with a quick-fix that calls
+  the function it stands for.
 
 ### Changed
 

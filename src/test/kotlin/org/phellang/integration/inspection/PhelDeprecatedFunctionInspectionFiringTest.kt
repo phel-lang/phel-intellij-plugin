@@ -53,6 +53,16 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         assertEquals(listOf(expected), inspect("(ns app\\m)\n(map php/spl_object_hash xs)\n"))
     }
 
+    fun testDeprecatedPhpAliasIsReplacedByItsFunctionWithoutARequire() {
+        myFixture.enableInspections(PhelDeprecatedFunctionInspection())
+        myFixture.configureByText("alias.phel", "(ns app\\m)\n(php/is_<caret>long 1)\n")
+        assertTrue(myFixture.doHighlighting().any { it.description == "'php/is_long' is deprecated since PHP 8.6. Use 'php/is_int' instead" })
+
+        myFixture.launchAction(myFixture.findSingleIntention("Replace with 'php/is_int'"))
+
+        myFixture.checkResult("(ns app\\m)\n(php/is_int 1)\n")
+    }
+
     fun testOwnFunctionNamedLikeADeprecatedPhpFunctionIsNotFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn metaphone [s] s)\n(metaphone \"a\")\n(text/metaphone \"a\")\n")
         assertTrue("only php/metaphone is deprecated, got $warnings", warnings.isEmpty())

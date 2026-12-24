@@ -11,9 +11,9 @@ import kotlin.system.exitProcess
  *
  * Usage: `./gradlew updatePhpRegistry`
  *
- * Scope is the docs sections of the extensions in the official PHP Docker image (see [CORE_EXTENSIONS]);
- * widen coverage by adding an extension directory name. This is separate from `updatePhelRegistry`, which owns the
- * api.json-driven files under `registry/data/`.
+ * Scope is the docs sections of the extensions in the official PHP Docker image (see [CORE_EXTENSIONS]), plus
+ * [CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS]; widen coverage by adding an extension directory name. This is separate
+ * from `updatePhelRegistry`, which owns the api.json-driven files under `registry/data/`.
  */
 private val CORE_EXTENSIONS = setOf(
     "strings", "array", "math", "json", "var", "ctype",
@@ -22,7 +22,16 @@ private val CORE_EXTENSIONS = setOf(
     "errorfunc", "outcontrol", "exec", "network", "dir", "mail", "stream",
     "filter", "iconv", "curl", "session", "openssl", "sodium", "zlib",
     "posix", "readline", "fileinfo", "tokenizer", "libxml", "simplexml",
-    "xml", "dom", "opcache",
+    "xml", "xmlwriter", "dom", "pdo", "opcache",
+)
+
+/** What every PHP has although the docs list it under an extension that is optional, by that extension's directory. */
+private val CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS = mapOf(
+    "image" to setOf(
+        "getimagesize", "getimagesizefromstring", "image_type_to_extension", "image_type_to_mime_type",
+        "iptcembed", "iptcparse",
+    ),
+    "sem" to setOf("ftok"),
 )
 
 fun main() {
@@ -33,12 +42,10 @@ fun main() {
     try {
         val registryDir = registryDirectory()
 
-        val snapshot = PhpDocFetcher(CORE_EXTENSIONS).fetchCoreFunctions()
+        val snapshot = PhpDocFetcher(CORE_EXTENSIONS + CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS.keys).fetch()
 
-        val functions = snapshot.functions
-            .mapNotNull { PhpDocParser.parse(it.xml, it.extension) }
-            // A handful of names appear in more than one extension's docs; keep the first.
-            .distinctBy { it.name }
+        val functions = PhpDocParser.parse(snapshot.pages)
+            .filter { CORE_FUNCTIONS_OF_OPTIONAL_EXTENSIONS[it.extension]?.contains(it.name) ?: true }
             .sortedBy { it.name }
         println("Parsed ${functions.size} functions")
 

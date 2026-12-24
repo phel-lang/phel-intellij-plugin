@@ -34,7 +34,8 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
                 val signature = StringEscaper.toKotlinString(doc.signature)
                 val summary = StringEscaper.toKotlinString(StringEscaper.escapeHtml(doc.summary))
                 val deprecation = doc.deprecation?.let { ", ${renderDeprecation(it)}" }.orEmpty()
-                out.appendLine("    php($name, $signature, $summary$deprecation),")
+                val page = doc.page?.let { ", page = ${StringEscaper.toKotlinString(it)}" }.orEmpty()
+                out.appendLine("    php($name, $signature, $summary$deprecation$page),")
             }
             out.appendLine(")")
             out.appendLine()
@@ -51,7 +52,8 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
     private fun renderDeprecation(deprecation: PhpDeprecation): String {
         val version = StringEscaper.toKotlinString("PHP ${deprecation.since}")
         val advice = deprecation.advice?.let { ", advice = ${StringEscaper.toKotlinString(it)}" }.orEmpty()
-        return "DeprecationInfo($version$advice)"
+        val replacement = deprecation.replacement?.let { ", replacement = ${StringEscaper.toKotlinString("php/$it")}" }.orEmpty()
+        return "DeprecationInfo($version$replacement$advice)"
     }
 
     private fun appendHeader(out: StringBuilder, count: Int, extensions: Set<String>, ref: String) {
@@ -70,15 +72,15 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
     }
 
     private fun appendHelpers(out: StringBuilder) {
-        out.appendLine("/** The php.net manual URL for a bare PHP function name (array_map -> function.array-map.php). */")
-        out.appendLine("private fun phpDoc(function: String): String =")
-        out.appendLine("    \"https://www.php.net/manual/en/function.\${function.replace('_', '-')}.php\"")
+        out.appendLine("/** The php.net manual page of a bare PHP function name (array_map -> function.array-map). */")
+        out.appendLine("private fun functionPage(function: String): String = \"function.\${function.replace('_', '-')}\"")
         out.appendLine()
         out.appendLine("private fun php(")
         out.appendLine("    name: String,")
         out.appendLine("    signature: String,")
         out.appendLine("    summary: String,")
         out.appendLine("    deprecation: DeprecationInfo? = null,")
+        out.appendLine("    page: String = functionPage(name.removePrefix(\"php/\")),")
         out.appendLine("): PhelFunction = PhelFunction(")
         out.appendLine("    namespace = \"php\",")
         out.appendLine("    name = name,")
@@ -90,7 +92,7 @@ class PhpRegistryGenerator(private val registryDirectory: File) {
         out.appendLine("    documentation = DocumentationInfo(")
         out.appendLine("        summary = summary,")
         out.appendLine("        deprecation = deprecation,")
-        out.appendLine("        links = DocumentationLinks(docs = phpDoc(name.removePrefix(\"php/\"))),")
+        out.appendLine("        links = DocumentationLinks(docs = \"https://www.php.net/manual/en/\$page.php\"),")
         out.appendLine("    ),")
         out.appendLine(")")
         out.appendLine()
