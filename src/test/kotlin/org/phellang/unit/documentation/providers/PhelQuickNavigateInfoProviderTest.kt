@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.*
-import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.documentation.providers.PhelQuickNavigateInfoProvider
 import org.phellang.language.psi.PhelSymbol
 
@@ -65,29 +64,7 @@ class PhelQuickNavigateInfoProviderTest {
         
         val result = provider.getQuickNavigateInfo(symbol)
         
-        // The result will depend on what's in the registry
-        // If defn is registered, it should return name + signature
-        if (PhelFunctionRegistry.getFunction("defn") != null) {
-            assertNotNull(result)
-            assertTrue(result!!.startsWith("defn "))
-        }
+        assertNotNull(result)
+        assertTrue(result!!.startsWith("defn "))
     }
-
-
-    @Test
-    fun `should be consistent across multiple calls`() {
-        val symbol = mock(PhelSymbol::class.java)
-        `when`(symbol.text).thenReturn("test-symbol")
-        
-        val result1 = provider.getQuickNavigateInfo(symbol)
-        val result2 = provider.getQuickNavigateInfo(symbol)
-        
-        assertEquals(result1, result2)
-    }
-
-
-
-
-
-
 }

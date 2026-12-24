@@ -26,10 +26,7 @@ class PhelFoldingCollector {
             is PhelList -> addFold(psi, document, descriptors) { PhelPlaceholderGenerator.generateListPlaceholder(psi) }
             is PhelVec -> addFold(psi, document, descriptors) { "[...]" }
             is PhelMap -> addFold(psi, document, descriptors) { node.findChildByType(PhelTypes.NS_MAP_PREFIX)?.text.orEmpty() + "{...}" }
-        }
-
-        if (psi is PhelFormCommentMacro) {
-            handleCommentFolding(psi, document, descriptors)
+            is PhelFormCommentMacro -> addFold(psi, document, descriptors) { "#_..." }
         }
 
         // Always process children - let individual handlers decide what to fold
@@ -49,17 +46,5 @@ class PhelFoldingCollector {
         if (!PhelFoldingValidator.isValidFoldingRange(range, document)) return
 
         descriptors.add(FoldingDescriptor(element.node, range, null, placeholder()))
-    }
-
-    private fun handleCommentFolding(
-        commentForm: PhelFormCommentMacro, document: Document, descriptors: MutableList<FoldingDescriptor>
-    ) {
-        val range = commentForm.textRange
-        if (!PhelFoldingValidator.isValidFoldingRange(range, document)) return
-
-        // Only fold multi-line commented forms
-        if (PhelFoldingValidator.isMultiLine(range, document)) {
-            descriptors.add(FoldingDescriptor(commentForm.node, range, null, "#_..."))
-        }
     }
 }

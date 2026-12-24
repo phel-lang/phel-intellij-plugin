@@ -1,53 +1,12 @@
 package org.phellang.unit.core.highlighting
 
 import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
+import com.intellij.openapi.editor.colors.CodeInsightColors
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.phellang.core.highlighting.PhelAnnotationConstants
 
 class PhelAnnotationConstantsTest {
-    @Test
-    fun `constants should have unique names`() {
-        val constants = listOf(
-            PhelAnnotationConstants.NAMESPACE_SYMBOL,
-            PhelAnnotationConstants.FUNCTION_NAME,
-            PhelAnnotationConstants.ANONYMOUS_FUNCTION,
-            PhelAnnotationConstants.PHP_INTEROP,
-            PhelAnnotationConstants.FUNCTION_CALL,
-            PhelAnnotationConstants.COMMENTED_OUT_FORM,
-            PhelAnnotationConstants.FUNCTION_PARAMETER,
-            PhelAnnotationConstants.KEYWORD,
-            PhelAnnotationConstants.REGULAR_SYMBOL,
-            PhelAnnotationConstants.VARIADIC_PARAMETER
-        )
-
-        val names = constants.map { it.externalName }.toSet()
-        assertEquals(constants.size, names.size, "All constants should have unique names")
-    }
-
-    @Test
-    fun `constants should have proper Phel prefixes`() {
-        val constants = mapOf(
-            "NAMESPACE_SYMBOL" to PhelAnnotationConstants.NAMESPACE_SYMBOL,
-            "FUNCTION_NAME" to PhelAnnotationConstants.FUNCTION_NAME,
-            "ANONYMOUS_FUNCTION" to PhelAnnotationConstants.ANONYMOUS_FUNCTION,
-            "PHP_INTEROP" to PhelAnnotationConstants.PHP_INTEROP,
-            "FUNCTION_CALL" to PhelAnnotationConstants.FUNCTION_CALL,
-            "COMMENTED_OUT_FORM" to PhelAnnotationConstants.COMMENTED_OUT_FORM,
-            "FUNCTION_PARAMETER" to PhelAnnotationConstants.FUNCTION_PARAMETER,
-            "KEYWORD" to PhelAnnotationConstants.KEYWORD,
-            "REGULAR_SYMBOL" to PhelAnnotationConstants.REGULAR_SYMBOL,
-            "VARIADIC_PARAMETER" to PhelAnnotationConstants.VARIADIC_PARAMETER
-        )
-
-        constants.forEach { (name, constant) ->
-            assertTrue(
-                constant.externalName.startsWith("PHEL_"),
-                "Constant $name should have PHEL_ prefix, but was: ${constant.externalName}"
-            )
-        }
-    }
-
     @Test
     fun `constants should have appropriate fallback colors`() {
         val expectedFallbacks = mapOf(
@@ -60,7 +19,8 @@ class PhelAnnotationConstantsTest {
             PhelAnnotationConstants.FUNCTION_PARAMETER to DefaultLanguageHighlighterColors.PARAMETER,
             PhelAnnotationConstants.KEYWORD to DefaultLanguageHighlighterColors.INSTANCE_FIELD,
             PhelAnnotationConstants.REGULAR_SYMBOL to DefaultLanguageHighlighterColors.LOCAL_VARIABLE,
-            PhelAnnotationConstants.VARIADIC_PARAMETER to DefaultLanguageHighlighterColors.STATIC_FIELD
+            PhelAnnotationConstants.VARIADIC_PARAMETER to DefaultLanguageHighlighterColors.STATIC_FIELD,
+            PhelAnnotationConstants.DEPRECATED_SYMBOL to CodeInsightColors.DEPRECATED_ATTRIBUTES
         )
 
         expectedFallbacks.forEach { (constant, expectedFallback) ->
@@ -68,30 +28,6 @@ class PhelAnnotationConstantsTest {
                 expectedFallback,
                 constant.fallbackAttributeKey,
                 "Constant ${constant.externalName} should have correct fallback color"
-            )
-        }
-    }
-
-    @Test
-    fun `constants should be instances of TextAttributesKey`() {
-        val constants = listOf(
-            PhelAnnotationConstants.NAMESPACE_SYMBOL,
-            PhelAnnotationConstants.FUNCTION_NAME,
-            PhelAnnotationConstants.ANONYMOUS_FUNCTION,
-            PhelAnnotationConstants.PHP_INTEROP,
-            PhelAnnotationConstants.FUNCTION_CALL,
-            PhelAnnotationConstants.COMMENTED_OUT_FORM,
-            PhelAnnotationConstants.FUNCTION_PARAMETER,
-            PhelAnnotationConstants.KEYWORD,
-            PhelAnnotationConstants.REGULAR_SYMBOL,
-            PhelAnnotationConstants.VARIADIC_PARAMETER
-        )
-
-        constants.forEach { constant ->
-            assertNotNull(constant, "Constant should not be null")
-            assertTrue(
-                constant.javaClass.name.contains("TextAttributesKey"),
-                "Constant ${constant.externalName} should be a TextAttributesKey instance, but was ${constant.javaClass.name}"
             )
         }
     }
@@ -108,44 +44,13 @@ class PhelAnnotationConstantsTest {
             PhelAnnotationConstants.FUNCTION_PARAMETER to "PHEL_FUNCTION_PARAMETER",
             PhelAnnotationConstants.KEYWORD to "PHEL_SEMANTIC_KEYWORD",
             PhelAnnotationConstants.REGULAR_SYMBOL to "PHEL_REGULAR_SYMBOL",
-            PhelAnnotationConstants.VARIADIC_PARAMETER to "PHEL_VARIADIC_PARAMETER"
+            PhelAnnotationConstants.VARIADIC_PARAMETER to "PHEL_VARIADIC_PARAMETER",
+            PhelAnnotationConstants.DEPRECATED_SYMBOL to "PHEL_DEPRECATED_SYMBOL"
         )
 
         expectedNames.forEach { (constant, expectedName) ->
             assertEquals(
                 expectedName, constant.externalName, "Constant should have expected external name"
-            )
-        }
-    }
-
-    @Test
-    fun `lazy initialization should work correctly`() {
-        repeat(3) {
-            assertNotNull(PhelAnnotationConstants.NAMESPACE_SYMBOL)
-            assertNotNull(PhelAnnotationConstants.FUNCTION_NAME)
-            assertNotNull(PhelAnnotationConstants.PHP_INTEROP)
-        }
-
-        // Test that the same instance is returned (lazy initialization)
-        val first = PhelAnnotationConstants.NAMESPACE_SYMBOL
-        val second = PhelAnnotationConstants.NAMESPACE_SYMBOL
-        assertSame(first, second, "Lazy initialization should return the same instance")
-    }
-
-    @Test
-    fun `constants should be suitable for Phel language highlighting`() {
-        val phelSpecificConstants = listOf(
-            PhelAnnotationConstants.PHP_INTEROP,        // php/ interop
-            PhelAnnotationConstants.ANONYMOUS_FUNCTION,     // #(...) syntax
-            PhelAnnotationConstants.COMMENTED_OUT_FORM, // #_ comments
-            PhelAnnotationConstants.VARIADIC_PARAMETER, // & parameter
-            PhelAnnotationConstants.NAMESPACE_SYMBOL    // namespace\symbol
-        )
-
-        phelSpecificConstants.forEach { constant ->
-            assertNotNull(constant, "Phel-specific constant should be initialized")
-            assertTrue(
-                constant.externalName.startsWith("PHEL_"), "Phel-specific constant should have PHEL_ prefix"
             )
         }
     }

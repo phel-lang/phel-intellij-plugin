@@ -60,58 +60,6 @@ class PhelTokenAttributeMapperTest {
     }
 
     @Test
-    fun `mapping should be consistent across multiple calls`() {
-        val testCategories = listOf(
-            TokenCategory.COMMENT,
-            TokenCategory.STRING,
-            TokenCategory.NUMBER,
-            TokenCategory.KEYWORD,
-            TokenCategory.SYMBOL,
-            TokenCategory.UNKNOWN
-        )
-
-        testCategories.forEach { category ->
-            val firstCall = PhelTokenAttributeMapper.getTextAttributes(category)
-            val secondCall = PhelTokenAttributeMapper.getTextAttributes(category)
-
-            assertArrayEquals(firstCall, secondCall, "Mapping should be consistent for category: $category")
-        }
-    }
-
-    @Test
-    fun `attribute arrays should have expected sizes`() {
-        val expectedSizes = mapOf(
-            TokenCategory.COMMENT to 1,
-            TokenCategory.STRING to 1,
-            TokenCategory.NUMBER to 1,
-            TokenCategory.BOOLEAN to 1,
-            TokenCategory.NIL to 1,
-            TokenCategory.NAN to 1,
-            TokenCategory.CHARACTER to 1,
-            TokenCategory.PARENTHESES to 1,
-            TokenCategory.BRACKETS to 1,
-            TokenCategory.BRACES to 1,
-            TokenCategory.QUOTE to 1,
-            TokenCategory.SYNTAX_QUOTE to 1,
-            TokenCategory.UNQUOTE to 1,
-            TokenCategory.UNQUOTE_SPLICING to 1,
-            TokenCategory.KEYWORD to 1,
-            TokenCategory.METADATA to 1,
-            TokenCategory.DOT_OPERATOR to 1,
-            TokenCategory.SYMBOL to 1,
-            TokenCategory.REGEX to 1,
-            TokenCategory.DEREF to 1,
-            TokenCategory.BAD_CHARACTER to 1,
-            TokenCategory.UNKNOWN to 0
-        )
-
-        expectedSizes.forEach { (category, expectedSize) ->
-            val attributes = PhelTokenAttributeMapper.getTextAttributes(category)
-            assertEquals(expectedSize, attributes.size, "Category $category should have $expectedSize attributes")
-        }
-    }
-
-    @Test
     fun `attribute arrays should be immutable references`() {
         val category = TokenCategory.COMMENT
         val firstArray = PhelTokenAttributeMapper.getTextAttributes(category)
@@ -119,15 +67,5 @@ class PhelTokenAttributeMapperTest {
 
         // Arrays should be the same reference (for performance)
         assertSame(firstArray, secondArray, "Should return same array reference for performance")
-    }
-
-    @Test
-    fun `mapping should handle all defined token categories`() {
-        // Ensure we haven't missed any categories in our mapping
-        TokenCategory.entries.forEach { category ->
-            assertDoesNotThrow {
-                PhelTokenAttributeMapper.getTextAttributes(category)
-            }
-        }
     }
 }

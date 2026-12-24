@@ -8,8 +8,6 @@ import org.phellang.language.psi.PhelVec
 
 object PhelFoldingDefaults {
 
-    fun isCollapsedByDefault(): Boolean = false
-
     fun getDefaultPlaceholderText(node: ASTNode): String? {
         val psi = node.psi
         return when (psi) {

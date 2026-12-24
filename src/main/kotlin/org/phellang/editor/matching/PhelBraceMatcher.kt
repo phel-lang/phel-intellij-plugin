@@ -7,14 +7,13 @@ import com.intellij.psi.tree.IElementType
 
 class PhelBraceMatcher : PairedBraceMatcher {
     private val bracePairProvider = PhelBracePairProvider()
-    private val contextAnalyzer = PhelBraceContextAnalyzer(bracePairProvider)
 
     override fun getPairs(): Array<BracePair> {
         return bracePairProvider.getBracePairs()
     }
 
     override fun isPairedBracesAllowedBeforeType(lbraceType: IElementType, contextType: IElementType?): Boolean {
-        return contextAnalyzer.isPairedBracesAllowedBeforeType(contextType)
+        return contextType == null || !bracePairProvider.isClosingBrace(contextType)
     }
 
     override fun getCodeConstructStart(file: PsiFile, openingBraceOffset: Int): Int {

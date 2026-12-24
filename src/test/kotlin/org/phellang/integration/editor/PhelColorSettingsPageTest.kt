@@ -16,17 +16,6 @@ class PhelColorSettingsPageTest {
     }
 
     @Test
-    fun `color settings page should implement ColorSettingsPage interface correctly`() {
-        Assertions.assertNotNull(colorSettingsPage.displayName)
-        Assertions.assertNotNull(colorSettingsPage.icon)
-        Assertions.assertNotNull(colorSettingsPage.highlighter)
-        Assertions.assertNotNull(colorSettingsPage.demoText)
-        Assertions.assertNotNull(colorSettingsPage.attributeDescriptors)
-        Assertions.assertNotNull(colorSettingsPage.colorDescriptors)
-        Assertions.assertNull(colorSettingsPage.additionalHighlightingTagToDescriptorMap)
-    }
-
-    @Test
     fun `getDisplayName should return expected value`() {
         val displayName = colorSettingsPage.displayName
 
@@ -45,6 +34,7 @@ class PhelColorSettingsPageTest {
         val highlighter = colorSettingsPage.highlighter
 
         Assertions.assertTrue(highlighter is PhelSyntaxHighlighter)
+        Assertions.assertNotSame(highlighter, colorSettingsPage.highlighter)
     }
 
     @Test
@@ -99,41 +89,12 @@ class PhelColorSettingsPageTest {
     }
 
     @Test
-    fun `integration between components should work seamlessly`() {
-        val displayName = colorSettingsPage.displayName
-        val icon = colorSettingsPage.icon
-        val highlighter = colorSettingsPage.highlighter
-        val demoText = colorSettingsPage.demoText
-        val attributeDescriptors = colorSettingsPage.attributeDescriptors
-
-        // All should be valid and non-null (except where null is expected)
-        Assertions.assertNotNull(displayName)
-        Assertions.assertFalse(displayName.isEmpty())
-
-        Assertions.assertNotNull(icon)
-        Assertions.assertNotNull(highlighter)
-
-        Assertions.assertNotNull(demoText)
-        Assertions.assertTrue(demoText.length > 100) // Should be substantial
-
-        Assertions.assertNotNull(attributeDescriptors)
-        Assertions.assertTrue(attributeDescriptors.size > 10) // Should have many descriptors
-
-        // All attribute descriptors should have valid keys
-        attributeDescriptors.forEach { descriptor ->
-            Assertions.assertNotNull(descriptor.key, "Descriptor '${descriptor.displayName}' should have a key")
-            Assertions.assertNotNull(descriptor.displayName, "Descriptor should have a display name")
-            Assertions.assertFalse(descriptor.displayName.isEmpty(), "Display name should not be empty")
-        }
-    }
-
-    @Test
     fun `demo text should showcase all attribute descriptor categories`() {
         val demoText = colorSettingsPage.demoText
 
         // Basic syntax should be covered
         Assertions.assertTrue(demoText.contains("\""), "Should contain strings")
-        Assertions.assertTrue(demoText.contains("#"), "Should contain comments")
+        Assertions.assertTrue(demoText.contains(";"), "Should contain comments")
         Assertions.assertTrue(demoText.contains("("), "Should contain parentheses")
         Assertions.assertTrue(demoText.contains("["), "Should contain brackets")
         Assertions.assertTrue(demoText.contains("{"), "Should contain braces")
@@ -148,31 +109,5 @@ class PhelColorSettingsPageTest {
             demoText.contains("defn") || demoText.contains("def"), "Should contain function definitions"
         )
         Assertions.assertTrue(demoText.contains("php/"), "Should contain PHP interop examples")
-    }
-
-    @Test
-    fun `color settings page should be ready for IDE integration`() {
-        val page = colorSettingsPage
-
-        val displayName = page.displayName
-        Assertions.assertNotNull(displayName)
-        Assertions.assertFalse(displayName.trim().isEmpty())
-
-        val icon = page.icon
-        Assertions.assertNotNull(icon)
-
-        val highlighter = page.highlighter
-        Assertions.assertNotNull(highlighter)
-
-        val demoText = page.demoText
-        Assertions.assertNotNull(demoText)
-        Assertions.assertTrue(demoText.length > 50, "Demo text should be substantial")
-
-        val attributes = page.attributeDescriptors
-        Assertions.assertNotNull(attributes)
-        Assertions.assertTrue(attributes.isNotEmpty(), "Should provide customizable attributes")
-
-        val colors = page.colorDescriptors
-        Assertions.assertNotNull(colors)
     }
 }

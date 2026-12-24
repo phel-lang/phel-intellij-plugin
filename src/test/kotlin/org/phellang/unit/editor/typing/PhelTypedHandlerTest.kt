@@ -193,26 +193,6 @@ class PhelTypedHandlerTest {
     }
 
     @Test
-    fun `typed handler should be reusable across multiple calls`() {
-        val phelFileType = PhelFileType.INSTANCE
-        `when`(mockFile.fileType).thenReturn(phelFileType)
-
-        val mockController = mock(AutoPopupController::class.java)
-        mockStatic(AutoPopupController::class.java).use { mockedStatic ->
-            mockedStatic.`when`<AutoPopupController> { AutoPopupController.getInstance(mockProject) }
-                .thenReturn(mockController)
-
-            val result1 = typedHandler.charTyped('(', mockProject, mockEditor, mockFile)
-            val result2 = typedHandler.charTyped('(', mockProject, mockEditor, mockFile)
-            val result3 = typedHandler.charTyped('(', mockProject, mockEditor, mockFile)
-
-            assertEquals(result1, result2)
-            assertEquals(result2, result3)
-            assertEquals(TypedHandlerDelegate.Result.CONTINUE, result1)
-        }
-    }
-
-    @Test
     fun `beforeCharTyped should handle complex scenarios correctly`() {
         val phelFileType = PhelFileType.INSTANCE
         val text = "\"first\" "

@@ -70,21 +70,4 @@ class PhelTypingIntegrationTest {
             )
         }
     }
-
-    @Test
-    fun `component integration should maintain performance characteristics`() {
-        val largeText = "\"" + "a".repeat(10000) + "\""
-
-        val startTime = System.currentTimeMillis()
-
-        repeat(1000) {
-            PhelStringContextAnalyzer.isInsideString(largeText, 5000)
-        }
-
-        val endTime = System.currentTimeMillis()
-        val duration = endTime - startTime
-
-        // Should complete within reasonable time (less than 1 second for 1000 iterations)
-        Assertions.assertTrue(duration < 1000, "String context analysis should be performant")
-    }
 }

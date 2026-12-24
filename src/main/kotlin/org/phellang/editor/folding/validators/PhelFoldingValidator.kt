@@ -15,10 +15,4 @@ object PhelFoldingValidator {
         val endLine = document.getLineNumber(range.endOffset)
         return endLine > startLine
     }
-
-    fun isMultiLine(range: TextRange, document: Document): Boolean {
-        val startLine = document.getLineNumber(range.startOffset)
-        val endLine = document.getLineNumber(range.endOffset)
-        return endLine > startLine
-    }
 }

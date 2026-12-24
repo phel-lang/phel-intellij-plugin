@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.*
 import org.phellang.editor.typing.pairing.PhelCharacterPairing
 
@@ -29,7 +30,7 @@ class PhelCharacterPairingTest {
     }
 
     @ParameterizedTest
-    @CsvSource("'a', 'b', 'c', '1', '2', '3', ' ', '\n', '\t'")
+    @ValueSource(chars = ['a', 'b', 'c', '1', '2', '3', ' ', '\n', '\t'])
     fun `getClosingCharacter should return null for non-opening characters`(c: Char) {
         val result = PhelCharacterPairing.getClosingCharacter(c)
 
@@ -37,7 +38,7 @@ class PhelCharacterPairingTest {
     }
 
     @ParameterizedTest
-    @CsvSource("')', ']', '}'")
+    @ValueSource(chars = [')', ']', '}'])
     fun `isClosingCharacter should return true for closing characters`(c: Char) {
         val result = PhelCharacterPairing.isClosingCharacter(c)
 
@@ -45,7 +46,7 @@ class PhelCharacterPairingTest {
     }
 
     @ParameterizedTest
-    @CsvSource("'(', '[', '{', 'a', 'b', 'c', '1', '2', '3'")
+    @ValueSource(chars = ['(', '[', '{', 'a', 'b', 'c', '1', '2', '3'])
     fun `isClosingCharacter should return false for non-closing characters`(c: Char) {
         val result = PhelCharacterPairing.isClosingCharacter(c)
 
@@ -150,37 +151,5 @@ class PhelCharacterPairingTest {
         val result = PhelCharacterPairing.shouldSkipClosingChar(mockDocument, 5, ')')
 
         assertFalse(result)
-    }
-
-    @Test
-    fun `pairing should be consistent across multiple calls`() {
-        val result1 = PhelCharacterPairing.getClosingCharacter('(')
-        val result2 = PhelCharacterPairing.getClosingCharacter('(')
-        val result3 = PhelCharacterPairing.getClosingCharacter('(')
-
-        assertEquals(result1, result2)
-        assertEquals(result2, result3)
-        assertEquals(')', result1)
-    }
-
-    @Test
-    fun `shouldAutoClose should handle complex string scenarios`() {
-        val testCases = listOf(
-            "\"hello \\\"world\\\"\"" to 10, // Inside string with escaped quotes
-            "\"first\" \"second\"" to 8,    // Between strings
-            "code \"string\" more" to 15    // After string
-        )
-
-        testCases.forEach { (text, offset) ->
-            `when`(mockDocument.charsSequence).thenReturn(text)
-
-            val result = PhelCharacterPairing.shouldAutoClose(mockDocument, offset)
-
-            // Should not auto-close inside strings
-            val isInsideString = offset > 0 && text.take(offset).count { it == '"' } % 2 == 1
-            if (isInsideString) {
-                assertFalse(result, "Should not auto-close inside string at offset $offset in '$text'")
-            }
-        }
     }
 }

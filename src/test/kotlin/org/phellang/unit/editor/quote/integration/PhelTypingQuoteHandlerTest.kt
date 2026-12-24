@@ -63,72 +63,35 @@ class PhelTypingQuoteHandlerTest {
 
     @ParameterizedTest
     @CsvSource(
-        "'\"hello\"', 0, SKIP", "'hello world', 5, AUTO_CLOSE", "'\"hello world\"', 5, CONTINUE"
+        "'\"hello\"', 0, STOP, false",
+        "'\"hello\"', 6, STOP, false",
+        "'hello world', 5, STOP, true",
+        "'hello', 5, STOP, true",
+        "'\"hello world\"', 5, CONTINUE, false",
+        "'\"inside string\"', 5, CONTINUE, false"
     )
-    fun `analyzeTypingContext should return correct action`(
-        text: String, offset: Int, expectedAction: PhelTypingQuoteHandler.QuoteTypingAction
+    fun `a typed quote is skipped, closed or left to the editor`(
+        text: String, offset: Int, expectedResult: TypedHandlerDelegate.Result, insertsPair: Boolean
     ) {
-        val result = PhelTypingQuoteHandler.analyzeTypingContext(text, offset)
-
-        assertEquals(expectedAction, result)
-    }
-
-    @Test
-    fun `typing quote handler should handle complex scenarios`() {
         val editor = mock(Editor::class.java)
         val document = mock(Document::class.java)
         val caretModel = mock(CaretModel::class.java)
 
         `when`(editor.caretModel).thenReturn(caretModel)
+        `when`(document.charsSequence).thenReturn(text)
 
-        val testCases = listOf(
-            // (text, offset, expectedResult, shouldInsert, shouldMove, moveToOffset)
-            Triple("\"hello\"", 0, TypedHandlerDelegate.Result.STOP) to Triple(false, true, 1),
-            Triple("hello world", 5, TypedHandlerDelegate.Result.STOP) to Triple(true, true, 6),
-            Triple("\"inside string\"", 5, TypedHandlerDelegate.Result.CONTINUE) to Triple(false, false, null)
-        )
+        val result = PhelTypingQuoteHandler.handleQuoteCharacter(editor, document, offset)
 
-        testCases.forEach { (params, expectations) ->
-            reset(document, caretModel)
-            val (text, offset, expectedResult) = params
-            val (shouldInsert, shouldMove, moveOffset) = expectations
-
-            `when`(document.charsSequence).thenReturn(text)
-
-            val result = PhelTypingQuoteHandler.handleQuoteCharacter(editor, document, offset)
-
-            assertEquals(expectedResult, result, "Wrong result for '$text' at offset $offset")
-
-            if (shouldInsert) {
-                verify(document).insertString(offset, "\"\"")
-            } else {
-                verify(document, never()).insertString(anyInt(), anyString())
-            }
-
-            if (shouldMove && moveOffset != null) {
-                verify(caretModel).moveToOffset(moveOffset)
-            }
+        assertEquals(expectedResult, result)
+        if (insertsPair) {
+            verify(document).insertString(offset, "\"\"")
+        } else {
+            verify(document, never()).insertString(anyInt(), anyString())
         }
-    }
-
-    @Test
-    fun `typing quote handler should be consistent across multiple calls`() {
-        val text = "hello world"
-
-        val result1 = PhelTypingQuoteHandler.analyzeTypingContext(text, 5)
-        val result2 = PhelTypingQuoteHandler.analyzeTypingContext(text, 5)
-
-        assertEquals(result1, result2)
-        assertEquals(PhelTypingQuoteHandler.QuoteTypingAction.AUTO_CLOSE, result1)
-    }
-
-    @Test
-    fun `QuoteTypingAction enum should have all expected values`() {
-        val actions = PhelTypingQuoteHandler.QuoteTypingAction.values()
-
-        assertEquals(3, actions.size)
-        assertTrue(actions.contains(PhelTypingQuoteHandler.QuoteTypingAction.SKIP))
-        assertTrue(actions.contains(PhelTypingQuoteHandler.QuoteTypingAction.AUTO_CLOSE))
-        assertTrue(actions.contains(PhelTypingQuoteHandler.QuoteTypingAction.CONTINUE))
+        if (expectedResult == TypedHandlerDelegate.Result.STOP) {
+            verify(caretModel).moveToOffset(offset + 1)
+        } else {
+            verify(caretModel, never()).moveToOffset(anyInt())
+        }
     }
 }

@@ -51,28 +51,6 @@ class PhelFoldingValidatorTest {
     }
 
     @Test
-    fun `isMultiLine should return true for ranges spanning multiple lines`() {
-        val multiLineRange = TextRange(0, 50)
-        `when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        `when`(mockDocument.getLineNumber(50)).thenReturn(3)
-
-        val result = PhelFoldingValidator.isMultiLine(multiLineRange, mockDocument)
-
-        assertTrue(result)
-    }
-
-    @Test
-    fun `isMultiLine should return false for ranges on same line`() {
-        val singleLineRange = TextRange(10, 30)
-        `when`(mockDocument.getLineNumber(10)).thenReturn(1)
-        `when`(mockDocument.getLineNumber(30)).thenReturn(1)
-
-        val result = PhelFoldingValidator.isMultiLine(singleLineRange, mockDocument)
-
-        assertFalse(result)
-    }
-
-    @Test
     fun `MIN_FOLDING_LENGTH constant should be 15`() {
         assertEquals(15, PhelFoldingValidator.MIN_FOLDING_LENGTH)
     }
@@ -86,21 +64,6 @@ class PhelFoldingValidatorTest {
         val result = PhelFoldingValidator.isValidFoldingRange(exactMinRange, mockDocument)
 
         assertTrue(result)
-    }
-
-    @Test
-    fun `validator should be consistent across multiple calls`() {
-        val range = TextRange(0, 25)
-        `when`(mockDocument.getLineNumber(0)).thenReturn(0)
-        `when`(mockDocument.getLineNumber(25)).thenReturn(2)
-
-        val result1 = PhelFoldingValidator.isValidFoldingRange(range, mockDocument)
-        val result2 = PhelFoldingValidator.isValidFoldingRange(range, mockDocument)
-        val result3 = PhelFoldingValidator.isValidFoldingRange(range, mockDocument)
-
-        assertEquals(result1, result2)
-        assertEquals(result2, result3)
-        assertTrue(result1) // Should be valid
     }
 
     @Test

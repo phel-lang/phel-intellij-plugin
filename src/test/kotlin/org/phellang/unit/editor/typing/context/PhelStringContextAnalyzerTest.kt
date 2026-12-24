@@ -86,20 +86,6 @@ class PhelStringContextAnalyzerTest {
     }
 
     @Test
-    fun `analyzer should be consistent across multiple calls`() {
-        val text = "\"hello world\""
-        val offset = 5
-
-        val result1 = PhelStringContextAnalyzer.isInsideString(text, offset)
-        val result2 = PhelStringContextAnalyzer.isInsideString(text, offset)
-        val result3 = PhelStringContextAnalyzer.isInsideString(text, offset)
-
-        assertEquals(result1, result2)
-        assertEquals(result2, result3)
-        assertTrue(result1)
-    }
-
-    @Test
     fun `analyzer should handle edge cases gracefully`() {
         // Test with offset at text boundaries
         val text = "\"hello\""

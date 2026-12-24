@@ -1,5 +1,6 @@
 package org.phellang.integration.registry
 
+import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
@@ -38,6 +39,14 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testANameReferredTwiceIsReportedOnTheSecondOne() {
+        val duplicates = warningsIn("phel.walk :refer [postwalk prewalk postwalk]")
+            .filter { it.description.orEmpty().endsWith("is already referred") }
+
+        assertEquals(listOf("'postwalk' is already referred"), duplicates.map { it.description })
+        assertEquals(myFixture.file.text.lastIndexOf("postwalk"), duplicates.single().startOffset)
+    }
+
     fun testCompletionOffersTheNamesOfItsNamespace() {
         myFixture.configureByText("refer.phel", "(ns app.main\n  (:require phel.walk :refer [<caret>]))\n")
         myFixture.completeBasic()
@@ -45,12 +54,21 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
         assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "postwalk", "prewalk")
     }
 
-    private fun unresolvedIn(require: String): List<String> {
+    fun testCompletionLeavesOutTheNamesAlreadyReferred() {
+        myFixture.configureByText("refer.phel", "(ns app.main\n  (:require phel.walk :refer [postwalk <caret>]))\n")
+        myFixture.completeBasic()
+
+        val offered = myFixture.lookupElementStrings.orEmpty()
+        assertContainsElements(offered, "prewalk")
+        assertDoesntContain(offered, "postwalk")
+    }
+
+    private fun unresolvedIn(require: String): List<String> =
+        warningsIn(require).mapNotNull { it.description }.filter { it.startsWith("Cannot resolve") }
+
+    private fun warningsIn(require: String): List<HighlightInfo> {
         val file = myFixture.configureByText("refer.phel", "(ns app.main\n  (:require $require))\n") as PhelFile
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-        return myFixture.doHighlighting()
-            .filter { it.severity >= HighlightSeverity.WARNING }
-            .mapNotNull { it.description }
-            .filter { it.startsWith("Cannot resolve") }
+        return myFixture.doHighlighting().filter { it.severity >= HighlightSeverity.WARNING }
     }
 }

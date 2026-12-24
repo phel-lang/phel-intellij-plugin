@@ -96,28 +96,6 @@ class PhelFoldingConflictResolverTest {
         assertFalse(result.contains(innerDescriptor2))
     }
 
-    @Test
-    fun `conflict resolver should be consistent across multiple calls`() {
-        val outerList = mock(PhelList::class.java)
-        val innerVec = mock(PhelVec::class.java)
-
-        val outerNode = createMockNode(outerList)
-        val innerNode = createMockNode(innerVec)
-
-        val outerDescriptor = FoldingDescriptor(outerNode, TextRange(0, 50), null, "(...)")
-        val innerDescriptor = FoldingDescriptor(innerNode, TextRange(10, 30), null, "[...]")
-
-        val descriptors = listOf(outerDescriptor, innerDescriptor)
-
-        val result1 = PhelFoldingConflictResolver.removeConflictingDescriptors(descriptors)
-        val result2 = PhelFoldingConflictResolver.removeConflictingDescriptors(descriptors)
-        val result3 = PhelFoldingConflictResolver.removeConflictingDescriptors(descriptors)
-
-        assertEquals(result1.size, result2.size)
-        assertEquals(result2.size, result3.size)
-        assertEquals(1, result1.size) // Should consistently keep only the outer descriptor
-    }
-
     private fun createMockNode(psiElement: com.intellij.psi.PsiElement): ASTNode {
         val node = mock(ASTNode::class.java)
         `when`(node.psi).thenReturn(psiElement)

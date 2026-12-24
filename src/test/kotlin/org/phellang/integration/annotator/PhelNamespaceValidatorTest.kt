@@ -1,0 +1,66 @@
+package org.phellang.integration.annotator
+
+import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.annotator.validators.PhelNamespaceValidator
+import org.phellang.annotator.validators.PhelValidationProblem
+import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.psi.PhelSymbol
+
+/** What a `ns/name` call reports about its namespace. */
+class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
+
+    private var fileIndex = 0
+
+    override fun setUp() {
+        super.setUp()
+        myFixture.addFileToProject("src/nsval/geometry.phel", "(ns nsval.geometry)\n(defn area [r] r)\n")
+    }
+
+    private fun problemsOf(call: String, source: String): List<PhelValidationProblem> {
+        val file = myFixture.configureByText("namespace_validator${fileIndex++}.phel", source)
+        val symbol = PsiTreeUtil.findElementOfClassAtOffset(file, source.lastIndexOf(call), PhelSymbol::class.java, false)!!
+        return PhelNamespaceValidator.validateNamespace(symbol)
+    }
+
+    fun testAMissingImportSuggestsTheProjectNamespaceWithItsShortName() {
+        val problem = problemsOf("geometry/area", "(ns nsval.main\n  (:require wrong.geometry))\n(geometry/area 1)\n").single()
+
+        assertEquals("Imported namespace does not exist. Did you mean 'nsval.geometry'?", problem.message)
+        assertEquals("Import 'nsval.geometry'", problem.quickFix?.text)
+    }
+
+    fun testAMissingImportThatNothingResemblesHasNoFix() {
+        val problem = problemsOf("missing/go", "(ns nsval.main\n  (:require totally.missing))\n(missing/go)\n").single()
+
+        assertEquals("Imported namespace does not exist", problem.message)
+        assertNull(problem.quickFix)
+    }
+
+    fun testAnUnknownQualifierDoesNotExist() {
+        val problem = problemsOf("nowhere/go", "(ns nsval.main)\n(nowhere/go)\n").single()
+
+        assertEquals("Namespace 'nowhere' does not exist", problem.message)
+        assertNull(problem.quickFix)
+    }
+
+    fun testAShortNameOfAnExistingNamespaceIsNotImported() {
+        val namespaces = mapOf("geometry/area" to "nsval.geometry", "string/join" to "phel.string")
+
+        for ((call, namespace) in namespaces) {
+            val problem = problemsOf(call, "(ns nsval.main)\n($call 1)\n").single()
+
+            assertEquals("Namespace '${call.substringBefore('/')}' is not imported", problem.message)
+            assertEquals("Import '$namespace'", problem.quickFix?.text)
+        }
+    }
+
+    fun testCoreAndPhpNeedNoImport() {
+        assertEmpty(problemsOf("core/map", "(ns nsval.main)\n(core/map inc [1])\n"))
+        assertEmpty(problemsOf("php/strlen", "(ns nsval.main)\n(php/strlen \"a\")\n"))
+    }
+
+    fun testARequiredNamespaceIsFine() {
+        assertEmpty(problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry))\n(geometry/area 1)\n"))
+        assertEmpty(problemsOf("s/join", "(ns nsval.main\n  (:require phel.string :as s))\n(s/join [1])\n"))
+    }
+}
