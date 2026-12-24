@@ -55,6 +55,10 @@ internal object PhelDefinitionSearcher {
      */
     fun isOwnName(symbol: PhelSymbol): Boolean = !isInCore(symbol) && findOwnDefinitions(symbol).isNotEmpty()
 
+    /** True when the name of [symbol] can mean something else further up or down in its file. */
+    fun dependsOnPosition(symbol: PhelSymbol): Boolean =
+        findInCurrentFile(symbol, symbol.text).isNotEmpty() && isDefinedElsewhere(symbol)
+
     /** True when a `:refer` takes the bare name [symbol] from another namespace, or `phel.core` has it. */
     fun isDefinedElsewhere(symbol: PhelSymbol): Boolean {
         val file = symbol.containingFile as? PhelFile ?: return false

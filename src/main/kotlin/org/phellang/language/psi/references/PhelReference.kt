@@ -10,6 +10,7 @@ import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.util.IncorrectOperationException
 import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.analysis.PhelLocals
+import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.analysis.PhelTypeFunctions
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -19,16 +20,10 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * The reference of a symbol. It resolves to every match, because a name can be declared first and defined later, or
- * defined twice.
+ * The reference of a symbol. A definition leads to its usages, and a usage to every match, because a name can be
+ * declared first and defined later, or defined twice.
  */
-class PhelReference(
-    element: PhelSymbol,
-    /** True: lead from this definition to its usages. False: lead from this usage to its definitions. */
-    private val findUsages: Boolean
-) : PsiReferenceBase<PhelSymbol>(element, calculateRangeInElement(element)), PsiPolyVariantReference {
-
-    private val symbolName: String = PhelPsiUtils.getName(element)
+class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element), PsiPolyVariantReference {
 
     override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
         return ResolveCache.getInstance(myElement.project)
@@ -36,10 +31,11 @@ class PhelReference(
     }
 
     private fun resolveUncached(): Array<ResolveResult> {
+        val name = PhelPsiUtils.getName(myElement)
         val targets = when {
             PhelTypeTags.isTypeTag(myElement) -> resolveTypeTag()
-            findUsages -> PhelUsageFinder.findUsages(myElement, symbolName)
-            else -> findDefinitions(symbolName)
+            PhelSymbolAnalyzer.isDefinition(myElement) -> PhelUsageFinder.findUsages(myElement, name)
+            else -> findDefinitions(name)
         }
 
         return targets.map(::PsiElementResolveResult).toTypedArray()
@@ -123,7 +119,7 @@ class PhelReference(
         val results = multiResolve(false)
 
         // With null the platform lets the user choose among the usages, and does not jump to the first.
-        if (findUsages && results.size > 1) return null
+        if (results.size > 1 && PhelSymbolAnalyzer.isDefinition(myElement)) return null
 
         return results.firstOrNull()?.element
     }
@@ -145,22 +141,17 @@ class PhelReference(
     // bindToElement stays as it is in PsiReferenceBase: it throws, which tells the platform that a move is not
     // supported.
 
-    companion object {
+    /** The name without its qualifier: the `join` of `str/join`. */
+    override fun calculateDefaultRangeInElement(): TextRange {
+        val length = myElement.textLength
+
+        return TextRange(length - PhelPsiUtils.getName(myElement).length, length)
+    }
+
+    private companion object {
         /** Without state, so one is enough: [ResolveCache] keys on the reference. */
         private val RESOLVER = ResolveCache.PolyVariantResolver<PhelReference> { reference, _ ->
             reference.resolveUncached()
-        }
-
-        /** A qualified symbol references only the part after the `/`; an unqualified one, all of it. */
-        private fun calculateRangeInElement(element: PhelSymbol): TextRange {
-            val text = element.text
-
-            val slashIndex = text.lastIndexOf('/')
-            if (slashIndex >= 0 && slashIndex < text.length - 1) {
-                return TextRange.from(slashIndex + 1, text.length - slashIndex - 1)
-            }
-
-            return TextRange.from(0, text.length)
         }
     }
 }
