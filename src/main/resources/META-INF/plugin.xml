@@ -115,6 +115,8 @@
         <spellchecker.support
                 language="Phel"
                 implementationClass="org.phellang.editor.spellchecking.PhelSpellcheckingStrategy"/>
+        <!-- Without it, the IDE passes every element of a file to each of the inspections below. -->
+        <inspection.basicVisitor class="org.phellang.language.psi.PhelVisitor"/>
         <localInspection
                 language="Phel"
                 shortName="PhelDeprecatedFunction"
