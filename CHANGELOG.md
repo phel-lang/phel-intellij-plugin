@@ -36,6 +36,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
   languages, and only a changed file is read again.
 - The functions of Phel and PHP load faster and take less memory. The texts of their documentation are read when you
   hover over one.
+- Opening a test from the test results no longer parses all Phel files of the project.
 - Keywords have their color as soon as you type them, and in the diff view and the preview of the color settings too. It
   came a moment later, and only in the editor. The setting **Keywords (semantic)** is now called **Keywords**.
 
