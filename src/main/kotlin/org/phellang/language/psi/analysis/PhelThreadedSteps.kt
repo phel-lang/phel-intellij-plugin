@@ -15,7 +15,6 @@ internal object PhelThreadedSteps {
     /** True when the added argument moves the written ones, as that of `->` does and that of `->>` does not. */
     fun isCompletedInFront(call: PsiElement): Boolean = macroCompleting(call) in ADDS_IN_FRONT
 
-    /** The name of the macro that [call] is a step of, or null. */
     private fun macroCompleting(call: PsiElement): String? {
         val macro = PhelFormWalker.enclosingCalls(call).firstOrNull() ?: return null
         val name = PhelFormWalker.headText(macro)

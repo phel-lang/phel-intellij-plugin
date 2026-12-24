@@ -7,15 +7,8 @@ import org.phellang.inspection.deprecated.PhelDeprecatedFunctionInspection
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * Confirms the deprecated-function inspection actually fires against parsed PSI (it visits
- * symbols, so PhelAccess wrapping doesn't hide them) and skips local bindings that shadow a
- * deprecated core name.
- */
 class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
 
-    // 'put' and 'str-contains?' are supplied as fixtures; the inspection under test reaches them
-    // through the ordinary registry lookup.
     override fun setUp() {
         super.setUp()
         PhelFunctionRegistry.installTestFunctions(PhelDeprecatedFunctionFixtures.ALL)
@@ -34,11 +27,6 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         assertTrue("deprecated 'put' should be flagged, got $warnings", warnings.any { it.contains("put") })
     }
 
-    /**
-     * The one deprecation the 0.52.0 registry carries for real: Phel 0.51.0 deprecated
-     * `to-php-array` in favour of `to-array` (phel-lang #3076). It comes from the generated data,
-     * not from the fixtures, so this pins that the regenerated registry still feeds the inspection.
-     */
     fun testToPhpArrayIsReportedDeprecatedWithItsReplacement() {
         val warnings = inspect("(ns app\\m)\n(to-php-array [1 2 3])\n")
         assertEquals(listOf("'to-php-array' is deprecated since 0.51.0. Use 'to-array' instead"), warnings)
@@ -111,7 +99,6 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         assertTrue("local param shadowing 'put' should not be flagged: $warnings", warnings.isEmpty())
     }
 
-    /** The symbols painted as deprecated. */
     private fun struckThrough(text: String): List<String> {
         myFixture.configureByText("struck.phel", text)
         return myFixture.doHighlighting().filter { it.forcedTextAttributesKey == DEPRECATED_SYMBOL }.map { it.text }

@@ -39,17 +39,13 @@ import org.phellang.registry.data.test.registerTestSelectorFunctions
 import org.phellang.registry.data.test.registerTestShrinkFunctions
 // endregion GENERATED IMPORTS — updatePhelRegistry
 
-// Outside the GENERATED region on purpose: updatePhelRegistry rewrites only what is inside it.
+// Outside the GENERATED region, which updatePhelRegistry rewrites.
 import org.jetbrains.annotations.TestOnly
 
-/**
- * Based on official Phel API documentation: https://phel-lang.org/documentation/api/
- */
+/** The functions of Phel's standard library, generated from `api.json`, and those of PHP. */
 object PhelFunctionRegistry {
     private val functions = mutableMapOf<Namespace, List<PhelFunction>>()
 
-    // `functions` is populated once in init and never mutated afterwards, so the flattened
-    // view can be computed a single time and reused by every read path.
     private val flattenedFunctions: List<PhelFunction> by lazy { functions.values.flatten() }
 
     private val unqualifiedNames: Set<String> by lazy {
@@ -96,10 +92,7 @@ object PhelFunctionRegistry {
         functions[Namespace.WATCH] = registerWatchFunctions()
         // endregion GENERATED INIT — updatePhelRegistry
 
-        // Hand-wired native PHP functions (see PhpNativeFunctions.kt, same package so no import),
-        // plus the superglobals, which are variables and so appear in no function synopsis for
-        // updatePhpRegistry to find (see PhpSuperglobals.kt).
-        // Kept out of the GENERATED region so updatePhelRegistry does not overwrite it.
+        // Written by hand, so outside the GENERATED region. The superglobals are variables, not functions.
         functions[Namespace.PHP_NATIVE] = phpNativeFunctions() + phpSuperglobals()
     }
 
@@ -111,25 +104,23 @@ object PhelFunctionRegistry {
         flattenedFunctions.groupBy { it.namespace }
     }
 
-    /** The functions filed under [registryNamespace] as `api.json` names it: `string`, `schema.coercer`. */
+    /** [registryNamespace] is a name of `api.json`: `string`, `schema.coercer`. */
     fun getFunctionsIn(registryNamespace: String): List<PhelFunction> {
         return functionsByRegistryNamespace[registryNamespace].orEmpty()
     }
 
-    // Cache of function names grouped by completion priority for fast membership checks.
-    // Used by syntax highlighting, which probes every symbol against several categories.
+    // Highlighting asks for every symbol against several priorities.
     private val functionNamesByPriority: Map<PhelCompletionPriority, Set<String>> by lazy {
         flattenedFunctions
             .groupBy { it.completion.priority }
             .mapValues { (_, fns) -> fns.mapTo(HashSet()) { it.name } }
     }
 
-    /** O(1) check for whether a function with [name] exists in the given [priority] category. */
     fun hasFunctionWithName(priority: PhelCompletionPriority, name: String): Boolean {
         return functionNamesByPriority[priority]?.contains(name) == true
     }
 
-    // First-wins by exact name: duplicate names across namespaces keep the earliest entry.
+    // Of two functions with the same name, the first one wins.
     private val functionsByName: Map<String, PhelFunction> by lazy {
         val map = HashMap<String, PhelFunction>()
         for (fn in flattenedFunctions) {
@@ -142,29 +133,18 @@ object PhelFunctionRegistry {
         return testFunctionsByName[name] ?: functionsByName[name]
     }
 
-    /** Whether some namespace has a function called [name], given without its qualifier. */
+    /** [name] is given without its namespace. */
     fun hasFunctionCalled(name: String): Boolean =
         name in unqualifiedNames || testFunctionsByName.keys.any { it.substringAfter("/") == name }
 
-    // region Test overlay
-    //
-    // Which functions are deprecated changes with every Phel release: since 0.51 the registry holds one
-    // of Phel's own, `to-php-array`, next to the ones PHP deprecated. The tests of the deprecation
-    // feature (inspection, annotator rule, completion priority) install synthetic functions here
-    // instead of pinning to whichever names happen to be deprecated this release.
-    //
-    // Deliberately narrow: the overlay backs [getFunction] and [hasFunctionCalled] only. It is not part
-    // of `flattenedFunctions`, so it cannot leak into completion, `getFunctions`, or the
-    // priority caches. In production the map stays empty and each read costs one miss on an
-    // empty map.
+    // Test-only: api.json carries almost no deprecations, so tests install their own. Only [getFunction] and
+    // [hasFunctionCalled] read them; completion does not.
 
     private var testFunctionsByName: Map<String, PhelFunction> = emptyMap()
 
-    /** Overlays [overlay] onto name lookups. Always pair with [clearTestFunctions]. */
+    /** Pair with [clearTestFunctions]: the registry is shared by all tests. */
     @TestOnly
     fun installTestFunctions(overlay: List<PhelFunction>) {
-        // Indexed exactly like the production `functionsByName`, so a fixture is reachable under
-        // the same name shape the generated data would have used.
         testFunctionsByName = overlay.associateBy { it.name }
     }
 
@@ -172,5 +152,4 @@ object PhelFunctionRegistry {
     fun clearTestFunctions() {
         testFunctionsByName = emptyMap()
     }
-    // endregion Test overlay
 }

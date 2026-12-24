@@ -14,11 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.phellang.annotator.analyzers.PhelCommentAnalyzer
 import org.phellang.language.psi.PhelHashFn
 
-/**
- * Unit coverage of `isInsideAnonFunction`'s ancestor walk, in isolation from PSI. Mockito returns a
- * null `containingFile`, so these deliberately bypass the `#(`-in-file fast path — that branch needs
- * a real file and is covered by PhelAnonFunctionDetectionTest.
- */
+/** A mock has no `containingFile`, so these skip the `#(` check that PhelAnonFunctionDetectionTest covers. */
 @ExtendWith(MockitoExtension::class)
 class PhelCommentAnalyzerSimpleTest {
 
@@ -31,7 +27,6 @@ class PhelCommentAnalyzerSimpleTest {
     @ParameterizedTest
     @ValueSource(ints = [0, 1, 2, 5, 20])
     fun `returns true when a PhelHashFn is an ancestor at any depth`(intermediateDepth: Int) {
-        // element -> [intermediateDepth plain parents] -> hashFn
         var deepest = element
         repeat(intermediateDepth) {
             val link = mock(PsiElement::class.java)

@@ -4,11 +4,6 @@ import com.intellij.psi.PsiManager
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Ground-truth check that `(load "…")`, `(load-file "…")` and `(:require-file "…")`
- * string arguments produce a file reference that resolves, mirroring the user's
- * `(load "main")` / `(load "core/meta")` scenarios.
- */
 class PhelLoadReferenceTest : PhelIntegrationTestCase() {
     fun testLoadResolvesCallerRelativeSiblingWithoutExtension() {
         myFixture.addFileToProject("src/main.phel", "(ns app\\main)\n")
@@ -43,7 +38,6 @@ class PhelLoadReferenceTest : PhelIntegrationTestCase() {
         assertNull("missing target should not resolve", target)
     }
 
-    /** Finds the string literal [marker] in [file] and resolves the reference at it. */
     private fun resolveAtMarker(file: com.intellij.psi.PsiFile, marker: String): com.intellij.psi.PsiElement? {
         val phelFile = PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
         val offset = phelFile.text.indexOf(marker) + 1 // inside the opening quote

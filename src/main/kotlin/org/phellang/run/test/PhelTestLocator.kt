@@ -14,17 +14,10 @@ import org.phellang.language.psi.files.phelFiles
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Turns a `locationHint` from the test tree back into the `deftest` it came from.
+ * Finds the `deftest` behind a node of the test tree, for navigation and the state of the gutter icon.
  *
- * Without this a test node navigates nowhere: double-click does nothing, a failure cannot be jumped
- * to, and the run gutter shows no state from the last run. The report itself carries no file or
- * line — only a suite name and a test name — so the location is *resolved* rather than read, using
- * the same two facts the producer already relies on: a suite is a Phel namespace, and
- * [PhelTestDetection] knows a `deftest` when it sees one.
- *
- * `deftest` is deliberately absent from [org.phellang.indexing.PhelProjectSymbolIndex] — it names a
- * test entry point no other namespace calls — so the lookup walks `.phel` files rather than asking
- * the index.
+ * The report has no file or line, so this searches by namespace and test name. It walks the files, because
+ * [org.phellang.indexing.PhelProjectSymbolIndex] holds no `deftest`.
  */
 object PhelTestLocator : SMTestLocator {
 
@@ -46,7 +39,6 @@ object PhelTestLocator : SMTestLocator {
 
     /** `<namespace>` alone locates the file; `<namespace>/<test>` locates the `deftest` inside it. */
     private fun resolve(project: Project, scope: GlobalSearchScope, path: String): PsiElement? {
-        // Last separator, not first: a Phel namespace holds backslashes, never a slash.
         val namespace = path.substringBeforeLast('/', missingDelimiterValue = path)
         val testName = path.substringAfterLast('/', missingDelimiterValue = "")
 
@@ -64,10 +56,7 @@ object PhelTestLocator : SMTestLocator {
             .filter { PhelNamespaceForm.fileNamespace(it)?.let(PhelNamespaceNames::normalizeNamespace) == wanted }
     }
 
-    /**
-     * The name symbol rather than the whole form, so navigation lands on the test's name the way
-     * go-to-definition does.
-     */
+    /** The symbol of the test's name, so that navigation lands there. */
     private fun findDeftest(file: PhelFile, testName: String): PsiElement? =
         file.children
             .filterIsInstance<PhelList>()

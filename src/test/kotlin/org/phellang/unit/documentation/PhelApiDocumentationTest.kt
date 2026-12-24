@@ -9,10 +9,6 @@ import org.phellang.documentation.resolvers.PhelApiDocumentation
 import org.phellang.registry.Namespace
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * [PhelApiDocumentation] assembles the standard-library hover HTML. Native PHP functions get a
- * php.net link appended; Phel functions do not (their dormant links stay unrendered).
- */
 class PhelApiDocumentationTest {
 
     @Test

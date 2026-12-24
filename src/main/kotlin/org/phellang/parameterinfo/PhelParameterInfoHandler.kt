@@ -11,16 +11,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
 import org.phellang.language.psi.analysis.PhelPipeShortFn
 
-/**
- * The Ctrl+P popup: every arity of the called function, with the current parameter in bold.
- *
- * Distinct from the inlay hints, which label one argument each and can only ever show the arity that
- * already matched. This is what answers "what else could I pass?" — for a multi-arity function the
- * popup lists all of them and highlights the one the current argument count selects.
- *
- * Both features skip the same heads for the same reason, so both ask [PhelArityResolver.positionalArities]
- * rather than keeping their own idea of what is positional.
- */
+/** The Ctrl+P popup: every arity of the called function, with the current parameter in bold. */
 class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
 
     override fun findElementForParameterInfo(context: CreateParameterInfoContext): PhelList? {
@@ -42,10 +33,7 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         context.setCurrentParameter(argumentIndexAt(parameterOwner, context.offset))
     }
 
-    /**
-     * One line per arity. An arity that cannot accept the current argument count is greyed out, so a
-     * two-arity function shows at a glance which one is in play.
-     */
+    /** One line per arity, greyed out when it has no parameter for the argument at the caret. */
     override fun updateUI(p: PhelArity?, context: ParameterInfoUIContext) {
         if (p == null) return
 
@@ -72,7 +60,7 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         )
     }
 
-    /** Past the fixed parameters of a variadic arity every further argument belongs to the rest one. */
+    /** -1 for none. All arguments past the fixed ones belong to the rest parameter. */
     private fun highlightedIndex(arity: PhelArity, argumentIndex: Int): Int = when {
         argumentIndex < 0 -> -1
         argumentIndex < arity.params.size -> argumentIndex
@@ -92,11 +80,11 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         return PhelFormWalker.enclosingLists(at).firstOrNull { aritiesOf(it) != null }
     }
 
-    /** Null whenever the head is not a plain positional call, which is the same rule the hints use. */
+    /** Null when the head is no plain positional call, as in a special form. */
     private fun aritiesOf(call: PhelList): List<PhelArity>? =
         PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(call).firstOrNull())?.let(PhelArityResolver::positionalArities)
 
-    /** Which argument the caret sits in: 0 for the first, counting the head as -1. */
+    /** 0 for the first argument, -1 when the caret is still on the head. */
     private fun argumentIndexAt(call: PhelList, offset: Int): Int {
         val forms = PhelPipeShortFn.withoutMarkers(PhelPsiUtils.activeForms(call))
 

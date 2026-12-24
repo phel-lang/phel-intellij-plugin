@@ -19,7 +19,6 @@ class PhelImportNamespaceQuickFix(
 
     override fun isAvailable(project: Project, editor: Editor?, element: PsiElement): Boolean {
         val file = element.containingFile as? PhelFile ?: return false
-        // Only available if not already imported
         return !isAlreadyImported(file)
     }
 
@@ -28,7 +27,7 @@ class PhelImportNamespaceQuickFix(
         PhelNamespaceImporter.ensureNamespaceImportedByFullName(file, fullNamespace)
     }
 
-    /** Against the namespace's requires: for an `in-ns` file they are in its `ns` file. */
+    /** Asks the namespace's requires: for an `in-ns` file they are in its `ns` file. */
     private fun isAlreadyImported(file: PhelFile): Boolean {
         val nsDeclaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return false
         return PhelNamespaceUtils.isNamespaceRequired(nsDeclaration, fullNamespace)

@@ -4,10 +4,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.phellang.language.psi.references.PhpClassResolver
 
-/**
- * Pure-string checks for [PhpClassResolver.phpFqnFromUseEntry] — the normalisation
- * that powers go-to-definition from a `(:use ...)` class entry to its PHP class.
- */
 class PhpClassResolverFqnTest {
 
     @Test
@@ -39,8 +35,6 @@ class PhpClassResolverFqnTest {
         assertEquals("\\Countable", PhpClassResolver.phpFqnFromUseEntry("Countable"))
         assertEquals("\\InvalidArgumentException", PhpClassResolver.phpFqnFromUseEntry("InvalidArgumentException"))
     }
-
-    // ---- type tags: which PHP classes `^tag` names ----
 
     private val useIndex = mapOf("DateTime" to "\\DateTime", "CompilerFacade" to "\\Phel.Compiler.CompilerFacade")
 

@@ -14,25 +14,22 @@ import org.phellang.language.psi.analysis.PhelNamedLocals
 import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/**
- * Resolves a symbol to a binding introduced in an enclosing scope: a `let`-like binding vector, or a
- * function's parameter vector.
- */
+/** Resolves a symbol to the local it reads: a `let` name, a parameter, or one of [PhelNamedLocals]. */
 internal object PhelLocalScopeResolver {
 
-    /** The forms with an `else` that runs without the binding, and where it is: `(if-let [x v] then else)`. */
+    /** The forms whose `else` does not see the binding: `(if-let [x v] then else)`. */
     private val WITH_ELSE = setOf("if-let", "if-some")
     private const val ELSE_INDEX = 3
 
-    /** The nearest enclosing binding or parameter that declares [symbolName] where [symbol] is, or null. A quoted name reads none. */
+    /** The local that [symbolName] means where [symbol] stands, or null. A quoted name means none. */
     fun resolve(symbol: PhelSymbol, symbolName: String): PsiElement? =
         bindersOf(symbol, symbolName).firstOrNull { it is PhelSymbol }?.takeUnless { PhelFormWalker.isQuotedData(symbol) }
 
-    /** What binds [symbolName] where [symbol] is: as [resolve], or the keyword that names it in `{:keys [:id]}`. */
+    /** Like [resolve], but the result can also be the keyword that names the local in `{:keys [:id]}`. */
     fun binderOf(symbol: PhelSymbol, symbolName: String): PsiElement? =
         bindersOf(symbol, symbolName).firstOrNull()?.takeUnless { PhelFormWalker.isQuotedData(symbol) }
 
-    /** Everything that binds [symbolName] around [symbol], the one it leads to first. */
+    /** Everything around [symbol] that binds [symbolName], the one that counts first. */
     private fun bindersOf(symbol: PhelSymbol, symbolName: String): Sequence<PsiElement> = sequence {
         for (call in PhelFormWalker.enclosingCalls(symbol)) {
             // Of a name bound twice in one vector, the last counts.
@@ -43,11 +40,9 @@ internal object PhelLocalScopeResolver {
         }
     }
 
-    /** A pattern may destructure, so every name it introduces is a candidate. */
     private fun bindersIn(patterns: List<PhelForm>, symbolName: String): List<PsiElement> =
         patterns.flatMap(PhelDestructuringAnalyzer::binders).filter { symbolName == PhelDestructuringAnalyzer.nameBoundBy(it) }
 
-    /** The patterns in the binding vector of [letForm] whose names [symbol] sees. */
     private fun letPatternsAround(letForm: PsiElement, symbol: PhelSymbol): List<PhelForm> {
         val head = PhelFormWalker.headText(letForm)
         if (head !in PhelSpecialForms.LET_LIKE) return emptyList()

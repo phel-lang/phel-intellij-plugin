@@ -3,16 +3,6 @@ package org.phellang.integration.editor
 import com.intellij.codeInsight.actions.OptimizeImportsProcessor
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Optimize Imports over a `.phel` file.
- *
- * Driven through [OptimizeImportsProcessor], the action's own entry point, so the registration is
- * exercised rather than the optimizer called directly.
- *
- * What counts as unused is `PhelUnusedImportFinder`, shared with `PhelUnusedImportInspection`, so
- * the cases here are about *removing several at once* and about leaving the file valid — the
- * judgement itself is already covered by `PhelUnusedImportTest`.
- */
 class PhelImportOptimizerTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -38,7 +28,6 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
         assertEquals(source, optimized(source))
     }
 
-    /** The whole point of the action over the per-import quick fix: several go in one pass. */
     fun testRemovesEveryUnusedRequireInOnePass() {
         val optimized = optimized(
             "(ns app\\m\n" +
@@ -65,7 +54,6 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
         assertFalse("the unused one must go: $optimized", optimized.contains("phel\\str"))
     }
 
-    /** A `:refer` pulls names in unqualified, so no qualifier ever appears for it. */
     fun testKeepsAReferRequire() {
         val source = "(ns app\\m\n  (:require phel\\test :refer [deftest is]))\n\n(defn f [] 1)\n"
 
@@ -78,16 +66,12 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
         assertEquals(source, optimized(source))
     }
 
-    /** The namespace's own name is namespace-shaped and never a qualifier in its own file. */
     fun testNeverRemovesTheNamespaceDeclarationItself() {
         val optimized = optimized("(ns app\\m\n  (:require phel\\str :as str))\n\n(defn f [] 1)\n")
 
         assertTrue("the ns declaration must survive: $optimized", optimized.contains("(ns app\\m"))
     }
 
-    // ---- several namespaces in one clause ----
-
-    /** Flat and vector specs, options and metadata; the first and the last of the clause go. */
     fun testKeepsTheUsedNamespaceOfAClause() {
         val optimized = optimized(
             "(ns app.main\n" +
@@ -148,14 +132,12 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.main\n  ; imports\n  )\n\n(defn f [] 1)\n", optimized)
     }
 
-    /** Requiring `phel.walk` makes `clojure.walk/walk` work too. */
     fun testKeepsAnImportUsedByItsClojureName() {
         val source = "(ns app.main\n  (:require phel.walk))\n\n(clojure.walk/walk inc inc [1])\n"
 
         assertEquals(source, optimized(source))
     }
 
-    /** `my.walk` is the alias of a used import, not an import. */
     fun testKeepsAnImportWithADottedAlias() {
         val source = "(ns app.main\n  (:require phel.walk :as my.walk))\n\n(my.walk/walk inc inc [1])\n"
 

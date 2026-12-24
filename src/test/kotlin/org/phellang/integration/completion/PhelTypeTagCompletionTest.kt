@@ -2,11 +2,6 @@ package org.phellang.integration.completion
 
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Completion after `^` offers what a type tag can name: Phel's short value tags, PHP types, and the
- * classes the namespace imports. Nothing else fits there, least of all the functions `^map` shares a
- * name with, and a tag inside a parameter vector must not be caught by the "naming a parameter" silence.
- */
 class PhelTypeTagCompletionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -18,7 +13,7 @@ class PhelTypeTagCompletionTest : PhelIntegrationTestCase() {
         return myFixture.lookupElementStrings ?: emptyList()
     }
 
-    /** Completes where only one candidate matches, which the fixture inserts; returns the file text. */
+    /** Completes where one candidate matches, which the fixture inserts; returns the file text. */
     private fun completedText(source: String): String {
         myFixture.configureByText("tag_completion${fileIndex++}.phel", source)
         myFixture.completeBasic()

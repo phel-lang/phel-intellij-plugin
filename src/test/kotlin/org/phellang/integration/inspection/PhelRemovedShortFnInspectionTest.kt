@@ -8,11 +8,6 @@ import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The `|(...)` short function Phel 0.50 removed (phel-lang #2827). The plugin read it as a `|`
- * symbol and a separate list, as Phel itself does since: the user saw "Cannot resolve symbol '|'"
- * and, around it, a call counted one argument too many.
- */
 class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -38,8 +33,6 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
         assertEmpty(removed("(defn f [] (php/| 1 2))"))
     }
 
-    // The quick fix
-
     private fun fixed(source: String): String {
         val file = configured(source)
         val problem = problemsIn(file, PhelRemovedShortFnInspection()).single()
@@ -63,9 +56,6 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
         assertTrue(problem.fixes.isNullOrEmpty())
     }
 
-    // Around it
-
-    /** `match-with` takes three: `|` and its list are one argument, as they were written. */
     fun testTheCallAroundItCountsItAsOneArgument() {
         val file = configured("(defn- match-with [m p f] m)\n(defn g [m p xs] (match-with m p |(get xs $)))")
 

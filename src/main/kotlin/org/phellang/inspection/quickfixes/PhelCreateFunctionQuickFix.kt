@@ -11,13 +11,8 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Creates a `defn` for a name that is being called but does not exist.
- *
- * Inserted *above* the form that calls it, never appended. Phel resolves a symbol against the
- * namespace's globals as they stand at that point in the file, so a definition placed after its
- * caller does not compile — `(defn caller [] (callee))` before `(defn callee [] 42)` fails with
- * `PHEL001 Cannot resolve symbol 'callee'`. Appending would have produced code as broken as the code
- * it was fixing.
+ * Creates a `defn` for a name that is called but does not exist. It goes above the calling form: Phel resolves a
+ * symbol against what the file has defined so far, and fails with `PHEL001` for a definition further down.
  */
 class PhelCreateFunctionQuickFix(private val functionName: String) : LocalQuickFix {
 
@@ -38,7 +33,7 @@ class PhelCreateFunctionQuickFix(private val functionName: String) : LocalQuickF
         PsiDocumentManager.getInstance(project).commitDocument(document)
     }
 
-    /** The outermost list around [call] — the definition it sits in, which the new one goes above. */
+    /** The top-level form [call] is in, or [call] itself. */
     private fun topLevelFormContaining(call: PhelList): PsiElement? {
         var current: PsiElement = call
 
@@ -49,18 +44,13 @@ class PhelCreateFunctionQuickFix(private val functionName: String) : LocalQuickF
         }
     }
 
-    /**
-     * Parameter names taken from the call's own arguments, so `(greet user count)` yields
-     * `[user count]` rather than `[arg1 arg2]`. An argument that is not a plain symbol — or one
-     * whose name is already taken — falls back to its position.
-     */
+    /** The arguments' own names, so `(greet user 1)` gives `[user arg2]`. */
     private fun parameterNames(call: PhelList): List<String> {
         val arguments = PhelPsiUtils.activeForms(call).drop(1)
         val names = mutableListOf<String>()
 
         arguments.forEachIndexed { index, argument ->
-            // The symbol has to *be* the argument, not merely sit inside it: asSymbol digs into a
-            // form, so `(dec n)` would otherwise contribute its head and name the parameter `dec`.
+            // Only a bare symbol: asSymbol also reads through a prefix, as in `'n`.
             val candidate = PhelPsiUtils.asSymbol(argument)
                 ?.takeIf { it.textRange == argument.textRange }
                 ?.text
@@ -71,7 +61,7 @@ class PhelCreateFunctionQuickFix(private val functionName: String) : LocalQuickF
         return names
     }
 
-    /** `&` marks a rest parameter and `%`/`$` are short-fn anaphors; none can name a parameter. */
+    /** `&` marks a rest parameter, and `%` and `$` start the arguments of a short function. */
     private fun String.isValidName(): Boolean =
         isNotBlank() && !startsWith("&") && !startsWith("%") && !startsWith("$") && !contains("/")
 }

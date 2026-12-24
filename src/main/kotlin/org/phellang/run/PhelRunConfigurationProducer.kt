@@ -9,12 +9,9 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.run.test.PhelTestDetection
 
 /**
- * Makes Run available from a `.phel` file's context menu, editor gutter and Run Anything.
+ * Runs a `.phel` file that is no test file.
  *
- * Parameterised on [PhelCliRunConfiguration] for the same reason as [PhelTestConfigurationProducer]:
- * the file, REPL and test configurations share one `ConfigurationType`, so the platform offers this
- * producer configurations that are not [PhelRunConfiguration]s, and a narrower type parameter turns
- * that into a `ClassCastException` in the generated bridge method.
+ * The type parameter must stay [PhelCliRunConfiguration], for the reason given at [PhelTestConfigurationProducer].
  */
 class PhelRunConfigurationProducer : LazyRunConfigurationProducer<PhelCliRunConfiguration>() {
 
@@ -44,11 +41,7 @@ class PhelRunConfigurationProducer : LazyRunConfigurationProducer<PhelCliRunConf
         return phelFilePath(context) == runConfiguration.scriptPath
     }
 
-    /**
-     * Test files are declined so [PhelTestConfigurationProducer] takes them. Declining outright,
-     * rather than leaning on producer precedence, keeps which one wins independent of the platform's
-     * ordering rules.
-     */
+    /** Null for a test file, which [PhelTestConfigurationProducer] takes. */
     private fun phelFilePath(context: ConfigurationContext): String? {
         val file = context.psiLocation?.containingFile as? PhelFile ?: return null
         if (PhelTestDetection.isTestFile(file)) return null

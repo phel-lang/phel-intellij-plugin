@@ -14,13 +14,11 @@ class PhelDeprecatedFunctionQuickFix(private val replacement: String) : LocalQui
 
     override fun getName(): String = "Replace with '$replacement'"
 
-    // Not guarded: the two steps below must succeed or fail together. Swallowing an exception
-    // from ensureNamespaceImported left the call renamed with no `(:require ...)` added — code
-    // that no longer compiles, and no indication why. Letting it out rolls the whole fix back.
+    // Let an exception out: the platform then undoes the rename too, which does not compile without the require.
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val element = descriptor.psiElement
 
-        // Grab the file before replace() invalidates the element.
+        // Read before replace() invalidates the element.
         val file = element.containingFile as? PhelFile
 
         val newElement = PhelPsiFactory.createSymbol(project, replacement)

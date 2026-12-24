@@ -120,7 +120,6 @@ class MarkdownToHtmlTransformerTest {
             val result = MarkdownToHtmlTransformer.transform(input)
             assertTrue(result.contains("(func-a)"), "Result should contain (func-a): $result")
             assertTrue(result.contains("(func-b)"), "Result should contain (func-b): $result")
-            // Count occurrences of <pre><code>
             val count = Regex("<pre><code>").findAll(result).count()
             assertEquals(2, count, "Should have 2 code blocks: $result")
         }
@@ -147,7 +146,6 @@ class MarkdownToHtmlTransformerTest {
         fun `should normalize excessive newlines`() {
             val input = "A\n\n\n\n\nB"
             val result = MarkdownToHtmlTransformer.transform(input)
-            // Should not have more than 2 consecutive <br /> tags
             val brCount = Regex("<br />").findAll(result).count()
             assertTrue(brCount <= 3) // Allow for some formatting
         }

@@ -4,7 +4,6 @@ import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** `(:refer-clojure ...)` takes names of `phel.core` out of the namespace, as Phel 1.0.0 answers for each source. */
 class PhelReferClojureTest : PhelIntegrationTestCase() {
 
     private fun problemsIn(clause: String, body: String): List<String> {

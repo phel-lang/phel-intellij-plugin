@@ -14,13 +14,7 @@ class PhelEnterHandlerDocumentProcessor {
         return LineInformation(currentLineNumber, textBeforeCaret, currentLineText)
     }
 
-    /**
-     * Replaces the new line's leading whitespace with [indentation], rather than adding to it.
-     *
-     * The platform's enter handler has already run and copied the previous line's indentation, so
-     * inserting could only ever indent further. Setting it is what allows a line to be *less*
-     * indented than the one above — which is the normal case the moment a form closes.
-     */
+    /** Replaces the indentation that the platform copied from the previous line: after a closed form it is too deep. */
     fun applyIndentationAndParenthesis(
         document: Document,
         editor: Editor,
@@ -33,7 +27,7 @@ class PhelEnterHandlerDocumentProcessor {
         val lineStart = document.getLineStartOffset(lineNumber)
         val lineEnd = document.getLineEndOffset(lineNumber)
 
-        // Only the leading run: text already on the line (enter pressed mid-line) must survive.
+        // Only the leading whitespace: Enter in the middle of a line leaves text behind it.
         val existing = document.text.substring(lineStart, lineEnd).takeWhile { it == ' ' || it == '\t' }.length
 
         if (document.text.substring(lineStart, lineStart + existing) != indentation) {

@@ -10,13 +10,8 @@ import org.phellang.registry.PhelFunctionRegistry
 
 object PhelRegistryCompletionHelper {
     /**
-     * Offers every namespace the registry knows. Iterating `Namespace.entries` (generated from
-     * `api.json`) rather than a hand-maintained list keeps a namespace added to `NamespaceConfig`
-     * from being loaded but never suggested.
-     */
-    /**
-     * [overrideFor] answers, per registry namespace (`string`), how to write its functions when the
-     * registry spelling would name another namespace in the file; null keeps the registry spelling.
+     * [overrideFor] says how to write the functions of a registry namespace (`string`) when the registry's spelling
+     * names another namespace in the file. Null keeps the registry's spelling.
      */
     fun addStandardLibraryFunctions(
         result: CompletionResultSet,
@@ -43,7 +38,7 @@ object PhelRegistryCompletionHelper {
     ) {
         val functions = PhelFunctionRegistry.getFunctions(namespace)
         functions.forEach { function ->
-            // A macro or special form cannot be an argument, so offering one there is always wrong.
+            // `(map if xs)` does not compile.
             if (position == PhelCallPosition.PLAIN_CALL_ARGUMENT && function.isCallOnly) return@forEach
             // Removed as source in Phel 0.52: still listed, and documented on hover, but not written.
             if (function.name in PhelSpecialForms.SUPERSEDED) return@forEach
@@ -72,14 +67,7 @@ object PhelRegistryCompletionHelper {
         }
     }
 
-    /**
-     * Definition forms sink in head position.
-     *
-     * They rank above every function by default, which is right at top level — where the templates
-     * offer them anyway — but inside a body you are calling something, and `def`, `defstruct` and
-     * `definterface` were burying `map`, `str` and `println` at the top of the list. Nesting a
-     * definition inside a body is legal, so they are demoted rather than removed.
-     */
+    /** A definition form is legal in a body but rare there, so it ranks below the functions one would call. */
     private fun priorityFor(function: PhelFunction, position: PhelCallPosition): PhelCompletionPriority {
         if (position != PhelCallPosition.HEAD) return function.completion.priority
         if (function.name.substringAfter("/") !in PhelSpecialForms.NAME_DECLARING) return function.completion.priority
@@ -87,10 +75,8 @@ object PhelRegistryCompletionHelper {
         return PhelCompletionPriority.PROJECT_SYMBOLS
     }
 
-    /** Renders `string/join` as `s/join` when the file aliased `string` to `s` via `(:require ... :as s)`. */
+    /** `string/join` is `s/join` in a file with `(:require phel.string :as s)`. */
     internal fun transformNameWithAlias(function: PhelFunction, aliasMap: Map<String, String>): String {
-        // aliasMap is: alias -> namespace (e.g., "s" -> "string")
-        // We need reverse lookup: namespace -> alias
         val alias = aliasMap.entries.find { it.value == function.namespace }?.key
         return if (alias != null) {
             val functionName = function.name.substringAfter("/")

@@ -14,21 +14,17 @@ import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
-/** Everything about function parameters: locating the parameter vector, and naming what it binds. */
 internal object PhelParameterAnalyzer {
 
     private val FUNCTION_PARAMS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.functionParameters")
 
-    /** The parameter names visible to [symbol] from the functions around it, empty when outside one. */
+    /** The parameter names of the functions around [symbol], of every arity. */
     fun parametersInScopeOf(symbol: PhelSymbol): Set<String> =
         PhelFormWalker.enclosingLists(symbol).filter(::declaresParameters).flatMapTo(mutableSetOf(), ::parameterNamesOf)
 
     /**
-     * The parameter vector a function-defining form declares.
-     *
-     * `fn` carries it first, or after the name it may give itself, `(fn self [params] …)`; `defn` and
-     * friends carry the first vector after the name, past any docstring or metadata;
-     * `(defn name "doc" {:meta} [params] …)`. `(defmethod name :dispatch [params] …)` has it fourth.
+     * The parameter vector that stands directly in [functionList]: `(fn [x] ...)`, `(fn self [x] ...)`,
+     * `(defn f "doc" {:meta 1} [x] ...)`, `(defmethod area :circle [x] ...)`. Null for a function with several arities.
      */
     fun findParameterVector(functionList: PhelList): PhelVec? {
         val children = PhelPsiUtils.activeForms(functionList)
@@ -48,21 +44,15 @@ internal object PhelParameterAnalyzer {
     private fun vectorIn(form: PsiElement): PhelVec? = PhelPsiUtils.unwrapped(form) as? PhelVec
 
     /**
-     * A docstring or a metadata map may sit between the name and the parameter vector; nothing else
-     * may. Skipping them explicitly is what keeps a vector *inside* the metadata — Phel's standard
-     * library writes `{:see-also ["update-in" "assoc"]}` on most of its definitions — from being
-     * taken for the parameter vector, or from ending the search before the real one is reached.
-     *
-     * Only the form's own node is judged, through [PhelPsiUtils.unwrapped]. Judging a form by
-     * what it *contains* took `[{:id id}]`, a parameter vector whose first entry destructures a
-     * map, for the metadata map, and the function lost its parameters.
+     * A docstring or a metadata map can stand before the parameter vector, and nothing else.
+     * A vector inside the map, as in `{:see-also ["assoc"]}`, is not the parameters.
      */
     private fun isSignaturePrelude(form: PsiElement): Boolean {
         val node = PhelPsiUtils.unwrapped(form)
         return node is PhelLiteral || node is PhelMap
     }
 
-    /** Names bound by every arity of [functionList]. Cached: highlighting asks once per symbol. */
+    /** Cached, because highlighting asks once per symbol. */
     private fun parameterNamesOf(functionList: PhelList): Set<String> =
         cachedPerPsi(functionList, FUNCTION_PARAMS_KEY) { computeParameterNames(functionList) }
 
@@ -70,21 +60,19 @@ internal object PhelParameterAnalyzer {
         parameterVectorsOf(functionList).flatMapTo(mutableSetOf()) { namesIn(it) }
 
     /**
-     * Every parameter vector [functionList] declares: the one sitting directly in the list, or else the
-     * head vector of each `([params] body)` arity list. A function has one or the other, so `([1 2] 0)` in
-     * the body of the first kind is a call.
+     * The parameter vector directly in [functionList], or else the first form of each `([params] body)` arity.
+     * A function has one or the other, so `([1 2] 0)` in the body of the first kind is a call.
      */
     fun parameterVectorsOf(functionList: PhelList): List<PhelVec> {
         findParameterVector(functionList)?.let { return listOf(it) }
 
-        // An arity list's *head* must itself be the vector: a deep search would also claim the
-        // parameter vector of a call like `((fn [x] x) m)` sitting in the body.
+        // Only the head of an arity: the body can hold a call such as `((fn [x] x) m)`.
         return PhelPsiUtils.activeForms(functionList)
             .mapNotNull { PhelPsiUtils.unwrapped(it) as? PhelList }
             .mapNotNull { arity -> PhelPsiUtils.activeForms(arity).firstOrNull()?.let(::vectorIn) }
     }
 
-    /** The parameter vectors of [functionList] whose names [element] sees: of several arities, only the one it is in. */
+    /** The parameter vectors of [functionList] whose names [element] sees: of several arities, only that of its own. */
     fun parameterVectorsAround(element: PsiElement, functionList: PhelList): List<PhelVec> {
         if (!declaresParameters(functionList)) return emptyList()
 
@@ -93,7 +81,6 @@ internal object PhelParameterAnalyzer {
         }
     }
 
-    /** Every name the vector binds, destructured ones included; `&` marks a rest parameter rather than naming one. */
     private fun namesIn(paramVec: PhelVec): List<String> =
         PhelDestructuringAnalyzer.parameterNames(paramVec).filter { it.isNotEmpty() }
 
@@ -101,9 +88,7 @@ internal object PhelParameterAnalyzer {
     private const val ARE = "are"
 
     /**
-     * True when [paramVec] is a function's parameter vector rather than an ordinary vector in its
-     * body. Two shapes qualify: the vector of a single-arity form, and the head of an arity list
-     * inside a multi-arity form — `(defn name ([] body) ([x] body))`.
+     * True for a function's parameter vector, also that of one arity of several: `(defn name ([] body) ([x] body))`.
      */
     fun isParameterVector(paramVec: PhelVec): Boolean {
         val list = PhelFormWalker.enclosingLists(paramVec).firstOrNull() ?: return false
@@ -114,10 +99,7 @@ internal object PhelParameterAnalyzer {
         return declaresParameters(function) && parameterVectorsOf(function).any { it === paramVec }
     }
 
-    /**
-     * True for a list that takes parameters: a `defn` or a `fn`, a `defmethod`, the `are` of a test, and a
-     * function without such a word in front, `(area [this] ...)` in a type or `(twice [x] ...)` in a `letfn`.
-     */
+    /** True for a list that takes parameters: a function, a `defmethod`, or the `are` of a test. */
     fun declaresParameters(list: PhelList): Boolean = when (PhelFormWalker.headText(list)) {
         in PhelSpecialForms.FUNCTION_DEFINING, DEFMETHOD, ARE -> true
         else -> isNamedFunction(list)

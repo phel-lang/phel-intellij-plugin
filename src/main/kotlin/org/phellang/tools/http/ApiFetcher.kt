@@ -52,7 +52,7 @@ class ApiFetcher {
 
         override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): ApiFunctionMeta? {
             if (!json.isJsonObject) {
-                // meta is sometimes an array (e.g., empty PHP array []) — skip it
+                // PHP writes an empty map as `[]`.
                 return null
             }
             return defaultGson.fromJson(json, ApiFunctionMeta::class.java)

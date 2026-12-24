@@ -9,13 +9,6 @@ import org.phellang.run.test.PhelTestReport
 import org.phellang.run.test.PhelTestServiceMessages
 import org.phellang.run.test.PhelTestSuite
 
-/**
- * What the test tree is actually built from.
- *
- * Pure by design: the report is rendered to service messages the platform's default converter
- * parses, so the tree's contents can be asserted here without a `phel` binary, a project or a
- * console.
- */
 class PhelTestServiceMessagesTest {
 
     private fun render(report: PhelTestReport) = PhelTestServiceMessages.render(report)
@@ -40,10 +33,6 @@ class PhelTestServiceMessagesTest {
         )
     }
 
-    /**
-     * The location hint is what makes a tree node navigable. The report carries no file or line, so
-     * the namespace and test name it does carry are handed to `PhelTestLocator` to resolve.
-     */
     @Test
     fun `a test carries a location hint naming its namespace and itself`() {
         val messages = render(PhelTestReport(listOf(PhelTestSuite("app\\core-test", listOf(passing("adds"))))))
@@ -54,7 +43,6 @@ class PhelTestServiceMessagesTest {
         )
     }
 
-    /** A suite locates its file, so the namespace node navigates too. */
     @Test
     fun `a suite carries a location hint naming its namespace`() {
         val messages = render(PhelTestReport(listOf(PhelTestSuite("app\\core-test", emptyList()))))
@@ -88,7 +76,6 @@ class PhelTestServiceMessagesTest {
         )
     }
 
-    /** `error='true'` is what separates a crash from a failed assertion in the tree. */
     @Test
     fun `an error is marked as one`() {
         val messages = renderXml(
@@ -108,7 +95,7 @@ class PhelTestServiceMessagesTest {
         assertTrue(messages.none { it.contains("testFailed") }, messages.toString())
     }
 
-    /** Phel namespaces carry backslashes, so this path is hit by every real suite name. */
+    /** Phel namespaces carry backslashes, so every suite name takes this path. */
     @Test
     fun `escapes a namespace name`() {
         val messages = render(PhelTestReport(listOf(PhelTestSuite("app\\core-test", emptyList()))))
@@ -175,7 +162,6 @@ class PhelTestServiceMessagesTest {
         assertEquals(2, messages.count { it.startsWith("##teamcity[testStarted") })
     }
 
-    /** Every started test must be finished, or the tree shows it running forever. */
     @Test
     fun `every started test is finished`() {
         val messages = renderXml(
@@ -194,11 +180,7 @@ class PhelTestServiceMessagesTest {
         )
     }
 
-    // ---- real reporter output ----
-    //
-    // Both documents below are verbatim `phel test --reporter=junit-xml` output, captured from a
-    // real project. They are the end-to-end check that the tree gets one node per `deftest`: the
-    // reporter emits one entry per `is` form, and every one of them carries the test's name.
+    // Verbatim `phel test --reporter=junit-xml` output of a real project: one entry per `is` form.
 
     @Test
     fun `four passing assertions become one passing node`() {
@@ -229,7 +211,7 @@ class PhelTestServiceMessagesTest {
 
         val failure = messages.single { it.startsWith("##teamcity[testFailed") }
         assertTrue(failure.contains("message='3 of 3 assertions failed'"), failure)
-        // Every failing form survives into the detail pane, `[` and `]` service-message escaped.
+        // `[` and `]` are escaped for service messages.
         for (tag in listOf(":br", ":img", ":input")) {
             assertTrue(failure.contains(tag), "expected $tag in: $failure")
         }

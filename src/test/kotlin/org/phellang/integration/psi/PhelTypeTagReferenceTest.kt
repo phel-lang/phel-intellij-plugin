@@ -10,11 +10,7 @@ import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * A type tag names a type, so it resolves only to PHP (the PHP plugin is not on the test classpath, so here
- * that means to nothing) and is never a usage of a Phel name it happens to spell. Both directions go through
- * `PhelReference`: a tag resolving to a definition, and a definition listing a tag among its usages.
- */
+/** The PHP plugin is not on the test classpath, so here a type tag resolves to nothing. */
 class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -54,10 +50,7 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
         assertEquals(listOf(symbols(file, "atom").last()), usages)
     }
 
-    /**
-     * A return tag on a definition's name, `(defn ^map build ...)`. The name is `build`; reading the tag as
-     * the name made `map` a definition, so every `(map ...)` call resolved to the tag and `(build)` to nothing.
-     */
+    /** In `(defn ^map build ...)` the name is `build`, so `(map ...)` must not resolve to the tag. */
     fun testTagOnADefinitionNameIsNotTheDefinedName() {
         val file = configure("(ns app\\t)\n(defn ^map build [] {})\n(defn g [xs] [(build) (map inc xs)])\n")
 
@@ -75,8 +68,6 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
 
     private fun configure(source: String): PhelFile {
         val file = myFixture.configureByText("tag_ref${fileIndex++}.phel", source) as PhelFile
-        // PhelReference resolves project-wide through the index; prime it so the result does not depend
-        // on which test ran first.
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
 
         return file
@@ -88,7 +79,6 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
     private fun tag(file: PhelFile, text: String): PhelSymbol =
         symbols(file, text).single(PhelTypeTags::isTypeTag)
 
-    /** The name symbol of the definition form, i.e. the first occurrence. */
     private fun definition(file: PhelFile, text: String): PhelSymbol = symbols(file, text).first()
 
     private fun targetsOf(symbol: PhelSymbol): List<PsiElement?> =

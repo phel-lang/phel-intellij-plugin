@@ -18,7 +18,7 @@ object PhelFunctionReferenceValidator {
         val text = symbol.text
         if (!text.contains("/")) return emptyList()
 
-        // php/ interop resolves to PHP, whose functions this validator cannot check.
+        // The functions of PHP are not checked here.
         val qualifier = PhelPsiUtils.getQualifier(symbol)?.takeIf { it != PhelNamespaceNames.PHP_INTEROP_QUALIFIER } ?: return emptyList()
         val functionName = PhelPsiUtils.getName(symbol)
 
@@ -30,8 +30,6 @@ object PhelFunctionReferenceValidator {
 
         if (!knowsFunctionsOf(file, qualifier) || !PhelReadForms.isRead(symbol)) return emptyList()
 
-        // The namespace is real, so the function name itself is wrong — and only the user can say
-        // what they meant, which is why no fix is offered.
         return listOf(PhelValidationProblem("Cannot resolve function '$functionName' in namespace '$qualifier'"))
     }
 
@@ -40,8 +38,8 @@ object PhelFunctionReferenceValidator {
 
     /**
      * Whether the plugin knows every function of the namespace [qualifier] names, so that a missing one is a
-     * mistake. It does not for a namespace that does not exist, which the namespace validator reports, nor for a
-     * `phel.*` one under `vendor/` that it does not list.
+     * mistake. False for a namespace that does not exist, which [PhelNamespaceValidator] reports, and for a
+     * `phel.*` one under `vendor/` that the registry does not list.
      */
     private fun knowsFunctionsOf(file: PhelFile, qualifier: String): Boolean {
         val imported = PhelNamespaceUtils.importedNamespaceFor(file, qualifier)

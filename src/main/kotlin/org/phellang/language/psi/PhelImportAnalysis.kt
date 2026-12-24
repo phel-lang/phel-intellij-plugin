@@ -2,22 +2,11 @@ package org.phellang.language.psi
 
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Questions about the imports in an `(ns …)` declaration that more than one feature package asks.
- *
- * Lives in `language` because the annotator reports a duplicate import while the unused-import
- * inspection has to stay quiet on that same symbol, and a feature package may not reach into
- * another's internals. Keeping one copy is what makes the precedence rule hold: a duplicate is
- * trivially also unused, and saying both on the same symbol is noise.
- */
 object PhelImportAnalysis {
 
     /**
-     * True when [currentSymbol] is a *later* occurrence of a namespace already imported above it, and adds
-     * neither an alias nor a referred name.
-     *
-     * The first occurrence is the original and is never a duplicate, so the warning lands on the
-     * copy the user should delete. A `#_`-discarded namespace is no import, so it is neither.
+     * True when [currentSymbol] requires [namespace] again and adds neither an alias nor a referred name.
+     * The first require is never the duplicate, and one that `#_` discards is no import.
      */
     fun isDuplicateImport(file: PhelFile, currentSymbol: PhelSymbol, namespace: String): Boolean {
         val nsDeclaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return false

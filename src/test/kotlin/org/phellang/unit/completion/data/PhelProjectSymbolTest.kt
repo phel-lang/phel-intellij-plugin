@@ -84,7 +84,6 @@ class PhelProjectSymbolTest {
             assertEquals("definterface", SymbolType.INTERFACE.primaryKeyword)
             assertEquals("defexception", SymbolType.EXCEPTION.primaryKeyword)
 
-            // Private and starred spellings resolve to the same type as their public form.
             assertEquals(SymbolType.FUNCTION, SymbolType.fromKeyword("defn-"))
             assertEquals(SymbolType.VALUE, SymbolType.fromKeyword("defonce"))
             assertEquals(SymbolType.STRUCT, SymbolType.fromKeyword("defstruct*"))
@@ -92,8 +91,6 @@ class PhelProjectSymbolTest {
 
         @Test
         fun `all entries are accessible`() {
-            // Membership is pinned against PhelSpecialForms.DEFINITION_FORMS by
-            // PhelDefinitionFormCoverageTest; this only guards the enum being reachable at all.
             assertTrue(SymbolType.entries.isNotEmpty())
         }
     }

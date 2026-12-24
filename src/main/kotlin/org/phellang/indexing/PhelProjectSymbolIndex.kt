@@ -20,46 +20,33 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 @Service(Service.Level.PROJECT)
 class PhelProjectSymbolIndex(private val project: Project) : Disposable {
-    /**
-     * Cache: namespace, normalized to dots -> List of symbols.
-     *
-     * Keyed by the full name: `app.util` and `lib.util` are two namespaces. Under the short name they
-     * shared one entry, so a `lib.util` lookup also answered with `app.util`'s definitions.
-     */
+    /** Keyed by the full name, with dots: `app.util` and `lib.util` are two namespaces. */
     private val symbolsByNamespace = ConcurrentHashMap<String, List<PhelProjectSymbol>>()
 
-    /** Cache: simple name -> List of symbols. Used for fast cross-namespace lookups by name. */
     private val symbolsByName = ConcurrentHashMap<String, List<PhelProjectSymbol>>()
 
-    /** Cache: file path -> List of symbols */
+    /** Keyed by path. */
     private val symbolsByFile = ConcurrentHashMap<String, List<PhelProjectSymbol>>()
 
-    /** Whether a full-project scan has completed. Only ever set true by a scan that finished. */
+    /** True once a scan of the whole project has finished. */
     @Volatile
     private var indexBuilt = false
 
-    /** Single-flight guard so at most one thread runs the full scan at a time. */
+    /** Lets only one thread scan the project at a time. */
     private val buildInProgress = AtomicBoolean(false)
 
     init {
-        // Register file change listener to keep index in sync (for file saves)
+        // Saved files and changes from outside.
         val connection = project.messageBus.connect(this)
         connection.subscribe(VirtualFileManager.VFS_CHANGES, PhelFileChangeListener(project))
 
-        // Register PSI change listener to keep index in sync (for live edits)
+        // Live edits.
         PsiManager.getInstance(project).addPsiTreeChangeListener(PhelPsiChangeListener(project), this)
     }
 
     override fun dispose() = clear()
 
-    /**
-     * Drops everything indexed.
-     *
-     * [indexBuilt] is deliberately left alone. Resetting it would have the very next read rebuild
-     * from the project, so "cleared" would last exactly one call — which defeats the isolation this
-     * exists to provide, and makes the emptiness unobservable. The flag only gates the lazy
-     * full-project scan; an explicit [refreshFileFromPsi] repopulates a cleared index either way.
-     */
+    /** Leaves [indexBuilt] alone: otherwise the next read would scan the project and fill the index again. */
     fun clear() {
         symbolsByNamespace.clear()
         symbolsByName.clear()
@@ -86,10 +73,9 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
         symbolsInNamespace(namespace).find { it.name == name }
 
     /**
-     * The definition `qualifier/name` reaches from [file], read the way resolution reads a qualifier:
-     * the namespace a require gives it (alias, default alias or full name), else the namespace it
-     * spells. Failing both, a namespace whose short name it is, the file's own first: a leniency
-     * resolution keeps for a qualifier no require accounts for.
+     * The definition `qualifier/name` reaches from [file]: in the namespace a require gives the qualifier, else in the
+     * one it spells. Failing both, in a namespace with that short name, the file's own first, although the compiler
+     * would not resolve such a qualifier.
      */
     fun findQualified(file: PhelFile, qualifier: String, name: String): PhelProjectSymbol? {
         PhelNamespaceUtils.importedNamespaceFor(file, qualifier)?.let { return findInNamespace(it, name) }
@@ -103,15 +89,12 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
 
     private fun namespaceKey(namespace: String): String = PhelNamespaceNames.normalizeNamespace(namespace)
 
-    /** Serializes the per-file remove-then-add so concurrent refreshers can't duplicate a file. */
+    /** Held while the entries of a file are swapped or removed. */
     private val refreshLock = Any()
 
     /**
-     * Refreshes the index from the current PSI state (used for live updates during editing and by
-     * the background VFS refresh). The scan runs outside [refreshLock] since it only reads PSI, but
-     * the swap of a file's entries is done under the lock: without it two threads refreshing the
-     * same file — the VFS listener's pooled thread and the PSI listener, say — can both read the
-     * same old set and both append, duplicating every symbol.
+     * Replaces the entries of [psiFile] by what its PSI holds. The scan only reads PSI and needs no lock. The swap
+     * does: two threads refreshing one file could both read the same old entries and both add theirs.
      */
     fun refreshFileFromPsi(psiFile: PhelFile) {
         val virtualFile = psiFile.virtualFile ?: return
@@ -139,7 +122,7 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
         key: String,
         symbol: PhelProjectSymbol,
     ) {
-        // Atomic read-modify-write so concurrent VFS/PSI listener updates can't lose entries.
+        // Atomic, so that concurrent updates lose no entry.
         map.compute(key) { _, existing -> (existing ?: emptyList()) + symbol }
     }
 
@@ -148,20 +131,15 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
         key: String,
         filePath: String,
     ) {
-        // Returning null from computeIfPresent removes the key entirely.
+        // Null removes the key.
         map.computeIfPresent(key) { _, current ->
             current.filterNot { it.file.path == filePath }.ifEmpty { null }
         }
     }
 
     /**
-     * Drops a deleted file's entries.
-     *
-     * Under [refreshLock] for the same reason [refreshFileFromPsi] is, and against the same two
-     * threads: this used to mutate the three maps unsynchronised, so a delete racing a refresh of the
-     * same path could interleave into `symbolsByFile` losing the path while `symbolsByNamespace` and
-     * `symbolsByName` kept the symbols. Nothing would ever evict them after that, because eviction
-     * reads the entry that had just been removed.
+     * Under [refreshLock]: a refresh of the same path could otherwise leave symbols in the maps by name and namespace
+     * that no entry by file points to, and nothing would ever remove them.
      */
     fun removeFile(file: VirtualFile) {
         synchronized(refreshLock) {
@@ -176,16 +154,11 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
     private fun ensureIndexBuilt() {
         if (indexBuilt) return
 
-        // Single-flight without holding a monitor across the read action. The old
-        // `synchronized(this) { runReadAction { … } }` acquired the read lock while holding the
-        // monitor — a lock-ordering deadlock shape against the EDT taking the monitor inside a
-        // write action. A concurrent caller that finds a build already running returns whatever is
-        // indexed so far rather than blocking on the monitor.
+        // No monitor across the read action: it can deadlock with the EDT's write action. A caller that finds a scan
+        // running gets what is indexed so far.
         if (!buildInProgress.compareAndSet(false, true)) return
         try {
-            // `indexBuilt` flips only when a scan actually completed. A build cut short by
-            // cancellation (ProcessCanceledException) or a disposed project leaves it false, so the
-            // next call rebuilds instead of trusting a partial/empty index.
+            // Stays false after a cancelled scan or a disposed project, so that the next call scans again.
             if (buildIndex()) {
                 indexBuilt = true
             }
@@ -194,7 +167,7 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
         }
     }
 
-    /** @return true only if the scan ran to completion (not disposed, not cancelled). */
+    /** False when the project is disposed. A cancelled scan throws. */
     private fun buildIndex(): Boolean {
         var completed = false
         ApplicationManager.getApplication().runReadAction {
@@ -206,10 +179,8 @@ class PhelProjectSymbolIndex(private val project: Project) : Disposable {
     }
 
     /**
-     * Scans [files] into the index, checking for cancellation before each one so a large project's
-     * scan can be abandoned (e.g. the user keeps typing during completion). Re-scanning replaces a
-     * file's prior entries via [refreshFileFromPsi], so re-running after a cancelled build is safe
-     * and never duplicates. Caller must hold read access.
+     * The caller must hold read access. Can be cancelled before each file, and started again: scanning a file twice
+     * replaces its entries.
      */
     internal fun indexFiles(files: Iterable<PhelFile>) {
         for (file in files) {

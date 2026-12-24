@@ -22,19 +22,16 @@ class PhelFileChangeListener(private val project: Project) : BulkFileListener {
         val update = collectUpdates(events, index)
 
         when {
-            // Refreshing calls PhelProjectSymbolScanner.scanFile, which forces a full PSI parse.
-            // after() runs inside the VFS write action on the EDT, so parsing here would freeze the
-            // UI for the whole changeset — e.g. a git checkout touching many .phel files. Move it
-            // off the write action onto a pooled thread.
+            // Refreshing parses the file, and after() runs in the VFS write action on the EDT: a git checkout of many
+            // files would freeze the UI. So it runs on a pooled thread.
             update.toRefresh.isNotEmpty() -> scheduleBackgroundRefresh(index, update.toRefresh)
             update.changed -> triggerRehighlight()
         }
     }
 
-    /** What a batch of VFS events means for the index. Removals are applied as they are found. */
+    /** Removes deleted files from the index, and returns what is left to do. */
     private fun collectUpdates(events: List<VFileEvent>, index: PhelProjectSymbolIndex): IndexUpdate {
-        // A set: one batch can carry several events for the same file (e.g. content + property
-        // change), and re-scanning it once is enough.
+        // A set: one batch can carry several events for the same file.
         val toRefresh = LinkedHashSet<VirtualFile>()
         var changed = false
 
@@ -42,9 +39,7 @@ class PhelFileChangeListener(private val project: Project) : BulkFileListener {
             val file = event.file ?: continue
 
             when (actionFor(event)) {
-                // Removal is cheap (no parse) and idempotent: dropping a path that was never
-                // indexed — e.g. a foreign file filtered out by shouldIndex — is a harmless no-op,
-                // so there is no need to scope-check a file that is already gone.
+                // A deleted file is in no project, so shouldIndex cannot be asked. An unknown path does nothing.
                 Action.REMOVE -> if (isPhelFile(file)) {
                     index.removeFile(file)
                     changed = true
@@ -62,11 +57,10 @@ class PhelFileChangeListener(private val project: Project) : BulkFileListener {
         return IndexUpdate(toRefresh, changed)
     }
 
-    /** What [event] asks of the index, before any scope filtering. */
     private fun actionFor(event: VFileEvent): Action = when (event) {
         is VFileDeleteEvent -> Action.REMOVE
         is VFileContentChangeEvent, is VFileCreateEvent, is VFileMoveEvent -> Action.REINDEX
-        // A rename changes the path the index is keyed on; other property changes do not.
+        // The index is keyed by path.
         is VFilePropertyChangeEvent ->
             if (event.propertyName == VirtualFile.PROP_NAME) Action.REINDEX else Action.IGNORE
 
@@ -78,18 +72,14 @@ class PhelFileChangeListener(private val project: Project) : BulkFileListener {
     private class IndexUpdate(val toRefresh: Set<VirtualFile>, val changed: Boolean)
 
     /**
-     * A file this project should index: associated with [PhelFileType] and inside project content.
-     *
-     * `VirtualFileManager.VFS_CHANGES` is an application-level topic, so a project-bus subscription
-     * still receives events for `.phel` files anywhere on disk — another open project, a temp or
-     * scratch directory. Without the [ProjectFileIndex] check those symbols would leak into this
-     * project's completion and go-to-definition.
+     * Whether [file] is a Phel file in this project. `VirtualFileManager.VFS_CHANGES` covers the whole application,
+     * so events also arrive for files of other open projects and temporary folders.
      */
     internal fun shouldIndex(file: VirtualFile): Boolean {
         return isPhelFile(file) && ProjectFileIndex.getInstance(project).isInContent(file)
     }
 
-    /** File-type association rather than a raw extension string, so custom mappings are honored. */
+    /** Asks for the file type, not the extension: users can map other extensions to Phel. */
     private fun isPhelFile(file: VirtualFile): Boolean {
         return FileTypeRegistry.getInstance().isFileOfType(file, PhelFileType.INSTANCE)
     }

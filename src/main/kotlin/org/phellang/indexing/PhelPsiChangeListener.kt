@@ -13,20 +13,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class PhelPsiChangeListener(private val project: Project) : PsiTreeChangeAdapter() {
 
-    /**
-     * Every file edited since the last pass, not just the most recent one.
-     *
-     * This was a single slot. Editing file A and then file B before the scheduled pass ran overwrote
-     * A's entry, and the already-set `refreshScheduled` flag meant no second pass was queued — so A's
-     * symbols stayed stale until something else happened to touch it. A split editor, a multi-file
-     * quick fix or a rename across files hit this every time.
-     *
-     * VirtualFile rather than PsiFile: it stays valid across the reparse, and the PSI is resolved
-     * freshly when the pass runs.
-     */
+    /** Every file edited since the last pass. Holds VirtualFile because PSI can be reparsed before the pass runs. */
     private val pendingRefresh: MutableSet<VirtualFile> = ConcurrentHashMap.newKeySet()
 
-    /** Coalesces one typing burst into a single pass. */
+    /** Turns a burst of edits into one pass. */
     private val refreshScheduled = AtomicBoolean(false)
 
     override fun childAdded(event: PsiTreeChangeEvent) {
@@ -58,11 +48,7 @@ class PhelPsiChangeListener(private val project: Project) : PsiTreeChangeAdapter
         }
     }
 
-    /**
-     * The flag is cleared before the set is drained, so an edit arriving mid-pass schedules the next
-     * pass rather than being swallowed by this one. The cost is an occasional redundant refresh,
-     * which [PhelProjectSymbolIndex.refreshFileFromPsi] is idempotent under.
-     */
+    /** The flag is cleared before the files are taken, so an edit during the pass schedules another one. */
     private fun refreshPending() {
         refreshScheduled.set(false)
 

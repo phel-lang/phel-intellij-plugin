@@ -37,10 +37,7 @@ class PhelSymbolDocumentationResolver {
         return PhelDocHtml.page(content)
     }
 
-    /**
-     * `^map`, `^?int`, `^map|null`: what each member of the tag names. Never the documentation of the
-     * function a tag happens to spell, which is what the API lookup below would find for `map`.
-     */
+    /** `^map`, `^?int`, `^map|null`: what each member of the tag names, never the function `map`. */
     private fun typeTagDocumentation(tag: String): String =
         PhelDocHtml.typeTag(tag, PhelTypeTags.members(tag).map { it.name to describeTagMember(it) })
 
@@ -55,7 +52,6 @@ class PhelSymbolDocumentationResolver {
     private fun isInsideReferVector(symbol: PhelSymbol): Boolean {
         val symbolName = symbol.text
 
-        // Symbols in :refer vectors don't have backslashes (they're simple names)
         if (symbolName.contains("\\")) {
             return false
         }
@@ -66,7 +62,6 @@ class PhelSymbolDocumentationResolver {
     private fun resolveReferSymbolDocumentation(symbol: PhelSymbol, symbolName: String): String {
         val namespace = PhelReferUtils.getReferNamespace(symbol) ?: return generateBasicDocumentation(symbol, symbolName)
 
-        // The registry holds the stdlib only.
         if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) {
             PhelApiDocumentation.getDocumentation(PhelStandardLibraryNamespaces.registryNameOf(namespace, symbolName))
                 ?.let { return it }
@@ -79,8 +74,7 @@ class PhelSymbolDocumentationResolver {
     }
 
     private fun isLocalSymbol(symbol: PhelSymbol): Boolean {
-        // A call to a function defined in this file is not a local: it has documentation of its own,
-        // and describing it as a binding hides the very docstring the user hovered for.
+        // A function defined in this file has documentation of its own.
         if (PhelSymbolAnalyzer.isLocalFunctionReference(symbol)) return false
 
         return PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)
@@ -101,10 +95,7 @@ class PhelSymbolDocumentationResolver {
         return doc ?: generateBasicDocumentation(symbol, symbolName)
     }
 
-    /**
-     * A qualified symbol such as `string/replace` or `s/replace`: the standard library's function of the
-     * namespace the qualifier names, else the project's.
-     */
+    /** `string/replace` or `s/replace`: from the standard library, else from the project. */
     private fun qualifiedDocumentation(symbol: PhelSymbol, qualifier: String, functionName: String): String? {
         val file = symbol.containingFile as? PhelFile ?: return null
         PhelStandardLibraryFunctions.namedBy(symbol)?.let { return PhelApiDocumentation.getDocumentation(it.name) }
@@ -113,7 +104,7 @@ class PhelSymbolDocumentationResolver {
         return projectSymbol?.let(PhelDocHtml::projectSymbol)
     }
 
-    /** A bare symbol such as `map`: from the file's own namespace, else from the one a `:refer` names, else from core. */
+    /** `map`: from the file's own namespace, else from the one a `:refer` names, else from core. */
     private fun unqualifiedDocumentation(symbol: PhelSymbol, symbolName: String): String? {
         val file = symbol.containingFile as? PhelFile
         if (file != null) ownNamespaceDocumentation(symbol, file, symbolName)?.let { return it }
@@ -130,7 +121,7 @@ class PhelSymbolDocumentationResolver {
         return resolveProjectSymbolDocumentation(symbol, namespace, symbolName)
     }
 
-    /** The project's definition of [functionName] in [namespace], a full name. */
+    /** [namespace] is a full name. */
     private fun resolveProjectSymbolDocumentation(
         symbol: PhelSymbol, namespace: String, functionName: String
     ): String? {
@@ -147,7 +138,7 @@ class PhelSymbolDocumentationResolver {
         return PhelDocHtml.basic(symbolName, description)
     }
 
-    /** The docstring of the definition that [symbol] names, or null when it names none. */
+    /** Null when [symbol] is not the name of a definition. */
     private fun extractDefinitionDocstring(symbol: PhelSymbol): String? {
         if (!PhelSymbolAnalyzer.isDefinition(symbol)) return null
         val definition = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return null

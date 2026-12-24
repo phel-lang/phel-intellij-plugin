@@ -7,16 +7,7 @@ import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Verifies the PSI shape and detection that wire go-to-definition from PHP class
- * entries inside `(:use ...)` to their PHP class declaration (issue #120).
- *
- * The PHP plugin isn't on the test classpath, so the actual jump into PHP source
- * can't be asserted here — these tests pin the two load-bearing facts instead:
- *  1. each `:use` entry (bare / dot / backslash) lexes as a single [PhelSymbol]
- *     carrying the full class path as its text;
- *  2. [PhelNamespaceUtils.isUseClassSymbol] recognises those entries and nothing else.
- */
+/** The PHP plugin is not on the test classpath: these check the PSI shape and what counts as a class. */
 class PhelUseClassNavigationTest : PhelIntegrationTestCase() {
 
     fun testDotFormUseEntryIsSingleSymbol() {
@@ -65,9 +56,7 @@ class PhelUseClassNavigationTest : PhelIntegrationTestCase() {
     }
 
     fun testBareUseEntryDoesNotResolveToSameNamedInFileUsage() {
-        // A bare `(:use Foo)` shares its text with the interop usage `(php/new Foo)`.
-        // The reference must resolve only to a PHP class (absent here → no target), never
-        // to the in-file usage symbol — otherwise Cmd+B would jump to the usage instead.
+        // `(:use Foo)` shares its text with `(php/new Foo)`: it must resolve to a PHP class or nothing, never there.
         val file = myFixture.addFileToProject(
             "src/useclass_main.phel",
             "(ns app\\main\n  (:use Foo))\n(defn bar [] (php/new Foo))\n"

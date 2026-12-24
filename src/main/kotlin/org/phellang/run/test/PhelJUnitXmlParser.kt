@@ -10,10 +10,6 @@ import org.xml.sax.InputSource
 /**
  * Reads the report written by `phel test --reporter=junit-xml --output=<file>`.
  *
- * JUnit XML rather than the `tap` reporter: it is a de-facto standard, so this parser can be pinned
- * down by tests without a `phel` binary to run. The cost is that a tree built from it appears when
- * the run finishes rather than filling in live.
- *
  * Throws a [org.xml.sax.SAXException] for a report that is no XML, such as the half of one that a killed run leaves.
  */
 object PhelJUnitXmlParser {
@@ -29,7 +25,7 @@ object PhelJUnitXmlParser {
         return PhelTestReport(suites)
     }
 
-    /** Depth-first so a `<testsuites>` wrapper, a bare `<testsuite>`, and nesting all work. */
+    /** Handles a `<testsuites>` wrapper, a bare `<testsuite>` and nested suites. */
     private fun collectSuites(element: Element, into: MutableList<PhelTestSuite>) {
         if (element.tagName == SUITE) {
             into += PhelTestSuite(element.getAttribute("name"), casesOf(element))
@@ -50,21 +46,11 @@ object PhelJUnitXmlParser {
             )
         }.let(::foldAssertions)
 
-    /**
-     * Folds the repeated entries `phel` emits per assertion into one case per test.
-     *
-     * `--reporter=junit-xml` writes one `<testcase>` per `is` form, each carrying the *enclosing
-     * test's* name, so a `deftest` with four assertions arrived as four identically named siblings in
-     * the tree. Running a single test from the gutter made that unmistakable.
-     *
-     * Grouping by name is safe because a namespace cannot define the same `deftest` twice, and
-     * `groupBy` keeps first-appearance order so the tree still follows the file.
-     */
+    /** One case per test: the reporter writes a `<testcase>` for each `is`, all with the name of the `deftest`. */
     private fun foldAssertions(cases: List<PhelTestCase>): List<PhelTestCase> =
         cases.groupBy { it.name }.map { (_, assertions) -> merge(assertions) }
 
     private fun merge(assertions: List<PhelTestCase>): PhelTestCase {
-        // A test reported as a single case is left exactly as it was parsed.
         if (assertions.size == 1) return assertions.single()
 
         val durations = assertions.mapNotNull { it.durationSeconds }
@@ -76,11 +62,7 @@ object PhelJUnitXmlParser {
         )
     }
 
-    /**
-     * The worst outcome in the group wins, since one failed assertion fails the test. Errors outrank
-     * failures because a crash is not a comparison that came out false, and a test counts as skipped
-     * only when nothing in it ran.
-     */
+    /** The worst outcome wins: an error, then a failure. A test counts as skipped only when nothing in it ran. */
     private fun mergedOutcome(outcomes: List<PhelTestCase.Outcome>): PhelTestCase.Outcome {
         val errored = outcomes.filterIsInstance<PhelTestCase.Outcome.Errored>()
         if (errored.isNotEmpty()) {
@@ -104,11 +86,7 @@ object PhelJUnitXmlParser {
         return PhelTestCase.Outcome.Passed
     }
 
-    /**
-     * One bad assertion keeps its own message, which for Phel is the failing form. Several would
-     * otherwise be reduced to whichever came first, so the count is reported instead and every form
-     * stays in the details.
-     */
+    /** The message of a single bad assertion, or how many there were. The details hold every one. */
     private fun summarize(messages: List<String>, total: Int, verb: String): String =
         messages.singleOrNull() ?: "${messages.size} of $total assertions $verb"
 
@@ -139,10 +117,7 @@ object PhelJUnitXmlParser {
         return children
     }
 
-    /**
-     * External entities disabled: the report is a file this plugin asks a subprocess to write, and a
-     * parser that resolves entities from it would read whatever the document names.
-     */
+    /** No doctype and no external entities: a parser that resolves them reads whatever file the document names. */
     private fun documentBuilder() = DocumentBuilderFactory.newInstance().apply {
         setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
         setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
@@ -154,6 +129,5 @@ object PhelJUnitXmlParser {
     private const val SUITE = "testsuite"
     private const val CASE = "testcase"
 
-    /** A blank line between the folded assertions, so the tree's detail pane stays readable. */
     private const val DETAIL_SEPARATOR = "\n\n"
 }

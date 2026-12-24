@@ -31,11 +31,6 @@ import org.phellang.fixtures.PhelDeprecatedFunctionFixtures
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * Covers the rules whose decision is driven by the symbol's text alone, which is every rule that
- * can decline without consulting PSI. The PSI-dependent branches (parameter vectors, call position,
- * constructor arguments) are exercised end-to-end by the annotator integration tests.
- */
 class PhelHighlightRuleTest {
 
     private fun contextFor(text: String): PhelSymbolContext {
@@ -84,8 +79,7 @@ class PhelHighlightRuleTest {
     @Nested
     inner class Deprecation {
 
-        // The rule asks the registry, which has held no deprecated functions since Phel v0.50.0
-        // dropped them all, so the names below are supplied as fixtures.
+        // The registry holds few deprecated functions, so the names below are fixtures.
         @BeforeEach
         fun installFixtures() {
             PhelFunctionRegistry.installTestFunctions(PhelDeprecatedFunctionFixtures.ALL)
@@ -96,7 +90,6 @@ class PhelHighlightRuleTest {
             PhelFunctionRegistry.clearTestFunctions()
         }
 
-        /** `function?` and `push` were deprecated core functions up to Phel v0.49.0. */
         @ParameterizedTest
         @ValueSource(strings = ["function?", "push"])
         fun `paints deprecated core functions`(text: String) {

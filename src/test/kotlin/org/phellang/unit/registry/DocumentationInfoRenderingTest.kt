@@ -9,14 +9,6 @@ import org.phellang.registry.DocumentationInfo
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunction
 
-/**
- * Rendering of the standard-library documentation popup ([DocumentationInfo.toHtml]).
- *
- * Multi-arity stdlib functions carry every arity in a single newline-separated signature
- * string (see KotlinCodeGenerator); the popup must render each arity on its own line, the
- * same way the project-symbol popup does (PhelDocHtml.projectSymbol). Deprecated functions
- * must also surface a notice consistent with the deprecated-function inspection.
- */
 class DocumentationInfoRenderingTest {
 
     private fun functionWithSignature(signature: String, deprecation: DeprecationInfo? = null) = PhelFunction(

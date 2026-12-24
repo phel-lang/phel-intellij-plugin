@@ -22,7 +22,7 @@ object PhelPsiFactory {
     }
 
     fun createWhitespace(project: Project, text: String): PsiWhiteSpace {
-        // Wrap the requested text between two symbols so the parser emits a whitespace token.
+        // Between two symbols, so that the parser makes a whitespace node of it.
         val file = createFile(project, "a${text}b")
         var child = file.firstChild
         while (child != null) {

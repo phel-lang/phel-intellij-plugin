@@ -12,17 +12,8 @@ import com.intellij.psi.formatter.common.AbstractBlock
 import org.phellang.language.psi.PhelTypes
 
 /**
- * One node in the formatting tree.
- *
- * Deliberately simple: every form nested inside a bracket indents by exactly one level, matching
- * what the Enter handler already does (`PhelEnterHandlerIndentationCalculator`, one level per open
- * paren). Reformat and Enter disagreeing about the same line would be worse than either rule alone.
- *
- * No call-argument alignment. Clojure-family formatters align arguments under the first one for
- * calls while keeping a fixed body indent for special forms, which needs a per-head rule table and
- * gets the remaining cases visibly wrong. `phel format` is the canonical formatter and stays the
- * preferred path; this is the fallback for projects that have no `phel` binary yet, so predictable
- * beats clever.
+ * One node of the formatting tree. Each bracketed form indents by one level, as the Enter handler does
+ * (`PhelEnterHandlerIndentationCalculator`): the two have to agree about a line. Arguments are not aligned.
  */
 class PhelBlock(
     node: ASTNode,
@@ -32,10 +23,7 @@ class PhelBlock(
     private val rules: PhelFormattingRules,
 ) : AbstractBlock(node, wrap, alignment) {
 
-    /**
-     * Resolved once per block rather than per sibling pair. [getSpacing] runs for every pair, and
-     * reaching through `ASTNode.psi` there is what the element-type matching below already avoids.
-     */
+    /** Read once, because [getSpacing] runs for every pair of siblings. */
     private val isFileRoot: Boolean = node.elementType is IFileElementType
 
     override fun buildChildren(): List<Block> {
@@ -47,8 +35,7 @@ class PhelBlock(
 
         while (child != null) {
             if (!child.isWhitespaceOrEmpty()) {
-                // Brackets sit at the enclosing level; applying the body indent to the closing one
-                // would push it off the end of the body it closes. So does what stands before them, as in `'(a b)`.
+                // Brackets stay at the outer level, and so does what stands before them, as in `'(a b)`.
                 val isBracket = child.elementType in BRACKETS
                 val indentForChild = if (isBracket || !isInsideBrackets) Indent.getNoneIndent() else childIndent
                 if (isBracket) isInsideBrackets = true
@@ -62,17 +49,11 @@ class PhelBlock(
 
     override fun getIndent(): Indent = indent
 
-    /**
-     * One space between forms, none against a bracket.
-     *
-     * `keepLineBreaks = true` throughout: a line break the author put between two forms is a
-     * deliberate layout choice, and collapsing it would reflow the file onto one line.
-     */
+    /** One space between forms, none next to a bracket. The author's line breaks stay. */
     override fun getSpacing(child1: Block?, child2: Block): Spacing? {
         if (child1 == null) return null
 
-        // Top-level forms each start their own line, with however many blank lines between them the
-        // Code Style page asks for. Zero, the default, leaves the author's spacing untouched.
+        // Each top-level form starts a line. Zero blank lines, the default, keeps the author's spacing.
         if (isFileRoot) {
             val lineFeeds = rules.blankLinesBetweenTopLevelForms + 1
             return Spacing.createSpacing(0, 0, lineFeeds, true, rules.keepBlankLines)
@@ -90,7 +71,7 @@ class PhelBlock(
 
     private fun Block.isBracket(): Boolean = this is PhelBlock && node?.elementType in BRACKETS
 
-    /** What belongs to the form right after it: `'x`, `^:a`, and `#"` with the pattern, where a space would change it. */
+    /** What belongs to the form right after it: `'x`, `^:a`, and `#"` with the pattern, which a space would change. */
     private fun Block.isPrefix(): Boolean {
         val node = (this as? PhelBlock)?.node ?: return false
 
@@ -105,27 +86,14 @@ class PhelBlock(
     /** `#_x` and `#_ x` are both common, so either stays as written. */
     private fun Block.isFormComment(): Boolean = this is PhelBlock && node?.elementType == PhelTypes.FORM_COMMENT
 
-    /**
-     * Only a bracketed container introduces an indent level.
-     *
-     * The tree also holds wrapper nodes — the file itself, and the `form` rule around every element
-     * — which are structural, not visual. Indenting inside those too gave three levels of
-     * indentation for two levels of parentheses.
-     */
+    /** The tree also has wrapper nodes, such as the `form` around an element. They add no level. */
     private fun ASTNode.isBracketed(): Boolean = elementType in CONTAINERS
 
     private fun ASTNode.isWhitespaceOrEmpty(): Boolean =
         elementType == TokenType.WHITE_SPACE || textRange.isEmpty
 
     private companion object {
-        /**
-         * The bracketed containers. Matched on element type: `getSpacing` runs per sibling pair.
-         *
-         * The same seven `PhelPareditContainers.isContainer` recognises. `HASH_FN` and the two reader
-         * conditionals were missing, so Reformat left the body of a `#(...)` or `#?(...)` flush left
-         * while the Enter handler indented it — the two disagreeing about the same line, which is
-         * exactly what the class doc above says must not happen.
-         */
+        /** Every form with brackets, the same ones as in `PhelPareditContainers.isContainer`. */
         val CONTAINERS = setOf(
             PhelTypes.LIST, PhelTypes.VEC, PhelTypes.MAP, PhelTypes.SET,
             PhelTypes.HASH_FN, PhelTypes.READER_CONDITIONAL, PhelTypes.READER_CONDITIONAL_SPLICE,

@@ -9,12 +9,7 @@ import com.intellij.util.indexing.IdFilter
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.navigation.item.PhelSymbolNavigationItem
 
-/**
- * Backs Go to Symbol (Navigate > Symbol) with the project's Phel definitions.
- *
- * The index this reads was already built and kept current for completion and arity resolution; it
- * simply had no route into the platform's name popups.
- */
+/** Go to Symbol (Navigate > Symbol) over the project's Phel definitions. */
 class PhelGotoSymbolContributor : ChooseByNameContributorEx {
 
     override fun processNames(
@@ -23,9 +18,7 @@ class PhelGotoSymbolContributor : ChooseByNameContributorEx {
         filter: IdFilter?,
     ) {
         val project = scope.project ?: return
-        // Distinct: two namespaces may define the same name, and the popup's name list would
-        // otherwise carry it twice. Both definitions still surface — processElementsWithName
-        // returns one item each.
+        // Two namespaces may define the same name: one entry here, one item each from processElementsWithName.
         val seen = HashSet<String>()
         for (symbol in PhelProjectSymbolIndex.getInstance(project).getAllSymbols()) {
             if (!seen.add(symbol.name)) continue
@@ -41,8 +34,7 @@ class PhelGotoSymbolContributor : ChooseByNameContributorEx {
         val project = parameters.project
         val scope = parameters.searchScope
         for (symbol in PhelProjectSymbolIndex.getInstance(project).findByName(name)) {
-            // A symbol whose file falls outside the requested scope is not a match: Go to Symbol
-            // honours the "project vs all places" toggle through this.
+            // The popup's choice between the project and all places arrives as the scope.
             if (!scope.contains(symbol.file)) continue
             if (!processor.process(PhelSymbolNavigationItem(project, symbol))) return
         }

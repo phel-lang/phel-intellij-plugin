@@ -10,15 +10,9 @@ import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * What the unresolved-symbol inspection costs, rather than what it reports.
- *
- * Resolving a reference scans every project file and walks the whole of `phel.core`: ~24 ms a symbol
- * on a realistic project. The inspection used to ask it first, for every bare symbol, so one file of
- * stdlib calls took ~11 s to highlight, again after every edit. A name the registry, the local scope
- * or the project index already answers must never reach it.
- *
- * Observed through the platform's [ResolveCache], which holds an entry for every reference that was
- * resolved since the last PSI change.
+ * Resolving a reference reads the files of a namespace, so the inspection must not ask for one when the
+ * registry, the local scope or the project index already answers. Observed through [ResolveCache], which holds
+ * each reference resolved since the last PSI change.
  */
 class PhelUnresolvedSymbolResolveCostTest : PhelIntegrationTestCase() {
 
@@ -30,7 +24,7 @@ class PhelUnresolvedSymbolResolveCostTest : PhelIntegrationTestCase() {
         return file to problemsIn(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate }
     }
 
-    /** The occurrences of [name] that read it, i.e. not the one that declares it. */
+    /** The occurrences of [name] that read it, not the one that declares it. */
     private fun usagesOf(file: PhelFile, name: String): List<PhelSymbol> =
         PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java)
             .filter { it.text == name && !PhelSymbolAnalyzer.isDefinition(it) }
@@ -77,9 +71,8 @@ class PhelUnresolvedSymbolResolveCostTest : PhelIntegrationTestCase() {
     }
 
     /**
-     * The resolve stays as the fallback: the project index skips private definitions and the local
-     * function index covers only the `fn`/`defn` family, so a private value is answered by nothing
-     * else. Also proves [wasResolved] can observe a resolve, so the assertions above are not vacuous.
+     * The index skips private definitions and the local function index covers only the `fn`/`defn` family, so only
+     * the resolve answers a private value. Also shows that [wasResolved] can see a resolve.
      */
     fun testAPrivateValueStillResolvesThroughTheReference() {
         val (file, problems) = inspect("(def- secret 42)\n(defn f [] secret)")

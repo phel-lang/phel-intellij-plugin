@@ -43,8 +43,6 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         assertEmpty(loaded.arguments())
     }
 
-    // ---- program arguments ----
-
     fun testPassesNoArgumentsByDefault() {
         assertEmpty(newConfiguration().arguments())
     }
@@ -55,7 +53,6 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         assertEquals(listOf("alpha", "beta"), configuration.arguments())
     }
 
-    /** Quoted, so an argument is one argument however many spaces are in it. */
     fun testKeepsAQuotedArgumentWhole() {
         val configuration = newConfiguration().apply { programArguments = "\"two words\" beta" }
 
@@ -76,10 +73,7 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         assertEquals(listOf("two words", "-v"), loaded.arguments())
     }
 
-    /**
-     * The key is append-only: a configuration saved before program arguments existed must load as
-     * the plain script run it was, rather than failing to read.
-     */
+    /** A configuration saved without the program arguments key must load as a plain script run. */
     fun testLoadsAnElementSavedBeforeProgramArgumentsExisted() {
         val element = Element("configuration")
         com.intellij.openapi.util.JDOMExternalizerUtil.writeField(element, "SCRIPT_PATH", "/project/src/main.phel")
@@ -124,7 +118,6 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         assertTrue(message, message.startsWith("Phel file does not exist"))
     }
 
-    /** A project without `bin/phel` or `vendor/bin/phel` cannot run anything; say so before launching. */
     fun testRejectsAProjectWithNoPhelBinary() {
         val script = File.createTempFile("phel-run-", ".phel")
         try {

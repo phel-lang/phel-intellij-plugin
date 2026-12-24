@@ -49,8 +49,6 @@ class PhelBackslashNamespaceInspection : LocalInspectionTool() {
     private class ConvertToDotSeparatorQuickFix : LocalQuickFix {
         override fun getFamilyName(): String = "Convert to dot-separated name"
 
-        // Runs in the platform's write action: a failed document edit rolls back and is
-        // reported. Catching it here made the quick fix a silent no-op.
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val symbol = descriptor.psiElement as? PhelSymbol ?: return
             val replacement = symbol.text.removePrefix("\\").replace('\\', '.')

@@ -9,22 +9,18 @@ data class PhelArity(
     val fixedCount: Int get() = if (variadic) params.size - 1 else params.size
 
     companion object {
-        /**
-         * Parses a signature string like "(name a b)" or "(name a b & rest)".
-         * For multi-arity (newline-separated), call [parseAll].
-         */
+        /** Reads one arity, such as `(name a b)` or `(name a b & rest)`. [parseAll] reads a signature with several. */
         fun parseSignature(signature: String): PhelArity? {
             val trimmed = signature.trim()
             if (!trimmed.startsWith("(") || !trimmed.endsWith(")")) return null
             val inner = trimmed.substring(1, trimmed.length - 1).trim()
             if (inner.isEmpty()) return null
 
-            // A `^string` or `^{:tag int}` before a parameter is its type tag, not one more parameter:
-            // `(defn f [^string s] ...)` takes one argument, and was flagged when called with one.
+            // `^string` and `^{:tag int}` are type tags of the parameter after them.
             val tokens = tokenize(inner).filterNot { it.startsWith("^") }
             if (tokens.isEmpty()) return null
 
-            return fromTokens(withRestSpelledOut(tokens.drop(1))) // first token is the function name
+            return fromTokens(withRestSpelledOut(tokens.drop(1))) // the first token is the function name
         }
 
         /** The registry also writes "zero or more" as a trailing `expr*`, as in `(apply f expr*)`. */
@@ -35,11 +31,10 @@ data class PhelArity(
             return tokens.dropLast(1) + "&" + last.dropLast(1)
         }
 
-        /** One arity for each parameter list a definition writes out. */
         fun fromParameterLists(parameterLists: List<List<String>>): List<PhelArity> =
             parameterLists.map(::fromParameters)
 
-        /** A form still carries its `^tag`, and is one parameter however it is laid out. */
+        /** Drops the `^tag` of each parameter. A destructuring form is one parameter. */
         private fun fromParameters(parameters: List<String>): PhelArity =
             fromTokens(parameters.mapNotNull(::labelOf))
 
@@ -64,10 +59,7 @@ data class PhelArity(
                 .mapNotNull { parseSignature(it) }
                 .toList()
 
-        /**
-         * Splits the parameter region into top-level tokens. Vectors and maps used for
-         * destructuring count as a single token; their inner text is preserved literally.
-         */
+        /** Splits at whitespace outside of brackets, so `[a b]` and `{n :name}` are one token each. */
         private fun tokenize(text: String): List<String> {
             val tokens = mutableListOf<String>()
             val current = StringBuilder()
@@ -101,7 +93,7 @@ data class PhelArity(
 }
 
 fun List<PhelArity>.accepts(argCount: Int): Boolean {
-    if (isEmpty()) return true // unknown arity -- don't flag
+    if (isEmpty()) return true // the arities are unknown
     for (arity in this) {
         if (arity.variadic) {
             if (argCount >= arity.fixedCount) return true
@@ -119,9 +111,8 @@ fun List<PhelArity>.describe(): String {
     }
 }
 
-/** Returns the arity that best matches the given argument count, or null when none does. */
+/** The arity that takes [argCount] arguments, a fixed one before a variadic one, or null when none does. */
 fun List<PhelArity>.selectFor(argCount: Int): PhelArity? {
-    // Prefer exact-fixed match first.
     val exact = firstOrNull { !it.variadic && it.params.size == argCount }
     if (exact != null) return exact
     return firstOrNull { it.variadic && argCount >= it.fixedCount }

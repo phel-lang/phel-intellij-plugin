@@ -21,7 +21,6 @@ class PhelDemoTextProviderTest {
         assertTrue(demoText.isNotEmpty())
         assertTrue(demoText.length > 1000, "Should be substantial")
 
-        // Key Phel language elements
         assertTrue(demoText.contains("(ns "))
         assertTrue(demoText.contains("(defn "))
         assertTrue(demoText.contains(":require"))

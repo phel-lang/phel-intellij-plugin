@@ -9,11 +9,7 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 
-/**
- * `PATH` entries are passed explicitly throughout. The production overload reads them from the login
- * shell, which would otherwise make every assertion here depend on whether the machine running the
- * suite happens to have `phel` installed.
- */
+/** `PATH` entries are passed in: the production overload reads the login shell, which may have `phel`. */
 class PhelCliLocatorTest {
 
     private val noPath = emptyList<String>()
@@ -61,7 +57,6 @@ class PhelCliLocatorTest {
         assertEquals(onPath.toFile().absolutePath, located?.absolutePath)
     }
 
-    /** A project pinning a version through Composer must win over whatever is installed globally. */
     @Test
     fun `prefers the project binary over one on PATH`(@TempDir root: Path, @TempDir elsewhere: Path) {
         val vendor = createExecutable(root, "vendor/bin/phel")

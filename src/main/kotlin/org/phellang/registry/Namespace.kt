@@ -41,8 +41,6 @@ enum class Namespace(val registryName: String) {
     WATCH("watch"),
     // endregion GENERATED — updatePhelRegistry
 
-    // Hand-wired: native PHP library functions surfaced through the php/ prefix. Kept outside the
-    // GENERATED region so updatePhelRegistry preserves it (RegistryWiringGenerator only rewrites
-    // between the markers). See registry/PhpNativeFunctions.kt.
+    // Written by hand, so outside the GENERATED region: see PhpNativeFunctions.kt.
     PHP_NATIVE("php"),
 }

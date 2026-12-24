@@ -8,10 +8,6 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 
-/**
- * [PhelTypeTags.isTypeTag] against real PSI: the symbol after `^` is a type tag, whatever it spells, and no
- * other symbol is, including one that merely shares a tag's name.
- */
 class PhelTypeTagPsiTest : PhelIntegrationTestCase() {
 
     fun testShortValueTagOnAParameterIsATag() {
@@ -50,7 +46,6 @@ class PhelTypeTagPsiTest : PhelIntegrationTestCase() {
         assertFalse(isTypeTag("(def x {:tag map})", "map"))
     }
 
-    /** A return tag on the name is not the name: the structure view and folding show `build`. */
     fun testTaggedDefinitionIsNamedByItsNameNotItsTag() {
         val file = myFixture.configureByText("tags.phel", "(defn ^map build []\n  {})")
         val list = PsiTreeUtil.findChildOfType(file, PhelList::class.java)!!

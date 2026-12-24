@@ -9,13 +9,7 @@ import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Auto-import from a file that joins a namespace with `(in-ns ...)`. Such a file has no `ns` form;
- * its requires are its namespace's, in the `ns` file, so that is where a new one goes.
- *
- * Completion inserted `util/helper` and required nothing, and "Import 'app.util'" did nothing,
- * leaving a call the editor then reported as not imported.
- */
+/** A file joining a namespace with `(in-ns ...)` has no `ns` form: a new require goes into the `ns` file. */
 class PhelInNsAutoImportTest : PhelIntegrationTestCase() {
 
     private lateinit var nsFile: PhelFile
@@ -92,11 +86,7 @@ class PhelInNsAutoImportTest : PhelIntegrationTestCase() {
         assertEmpty(myFixture.filterAvailableIntentions("Import 'app.util'"))
     }
 
-    /**
-     * The require lands in another file, but in the same command as the completion, so one undo in
-     * the file being edited takes back both. Undoing across files asks for confirmation in the IDE;
-     * the test answers it.
-     */
+    /** The require lands in another file; undoing across files asks for confirmation, which the test answers. */
     fun testOneUndoTakesBackTheCompletionAndTheRequire() {
         namespaceFile()
         val nsBefore = nsFile.text

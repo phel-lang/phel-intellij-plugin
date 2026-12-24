@@ -7,8 +7,8 @@ import com.intellij.psi.util.elementType
 import org.phellang.language.psi.PhelTypes
 
 /**
- * Deletes forms from a list or a vector, with the whitespace on one side of them: no blank line stays
- * behind, no two forms run together, and no bracket ends up behind a line comment.
+ * Deletes forms from a list or a vector, with the whitespace on one side of them: no blank line stays behind, no two
+ * forms run together, and no bracket ends up behind a line comment.
  */
 internal object PhelFormRemoval {
 

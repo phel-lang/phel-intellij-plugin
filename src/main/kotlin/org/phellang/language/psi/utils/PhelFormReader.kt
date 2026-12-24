@@ -5,14 +5,9 @@ import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelLiteral
 import org.phellang.language.psi.PhelMap
 
-/**
- * The two primitive reads the definition scanners share: unwrapping a string literal and looking a
- * key up in a literal map. Both privacy detection and docstring extraction need them, and neither
- * owns the other.
- */
 internal object PhelFormReader {
 
-    /** The contents of [form] when it is a double-quoted string literal, otherwise null. */
+    /** The text between the quotes of a string literal, with its escapes as written, or null for any other form. */
     fun stringLiteralOf(form: PhelForm): String? {
         val text = (form as? PhelLiteral)?.text ?: return null
         if (!text.startsWith("\"") || !text.endsWith("\"") || text.length < 2) return null
@@ -20,7 +15,6 @@ internal object PhelFormReader {
         return text.substring(1, text.length - 1)
     }
 
-    /** The form bound to [key] in [map], or null when the key is absent. */
     fun mapValueFor(map: PhelMap, key: String): PhelForm? {
         val forms = PhelPsiUtils.activeForms(map)
         for (i in 0 until forms.size - 1 step 2) {

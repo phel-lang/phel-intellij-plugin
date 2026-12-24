@@ -10,17 +10,11 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.run.test.PhelTestDetection
 
-/**
- * Puts a Run gutter icon on the `ns` of a file's namespace declaration, and on each `deftest`.
- *
- * Still no marker on a top-level `defn`: that would suggest the CLI can run a single function, which
- * `phel run <path>` cannot, since it takes a file or a namespace. A `deftest` is different because
- * `phel test --filter` genuinely can run one test, so the icon offers something that exists.
- */
+/** A Run icon on a file's `ns` and on each `deftest`. None on a `defn`: `phel run` takes a file, not a function. */
 class PhelRunLineMarkerContributor : RunLineMarkerContributor() {
 
     override fun getInfo(element: PsiElement): Info? {
-        // Called for every element in the file, so reject non-leaves before touching the tree.
+        // Runs for every element of the file, and a marker belongs on a leaf.
         if (element.firstChild != null) return null
 
         return namespaceInfo(element) ?: testInfo(element)
@@ -32,8 +26,6 @@ class PhelRunLineMarkerContributor : RunLineMarkerContributor() {
         val file = element.containingFile as? PhelFile ?: return null
         val declaration = PhelNamespaceForm.findNamespaceDeclaration(file) ?: return null
         val head = PhelPsiUtils.asSymbol(declaration.forms.firstOrNull()) ?: return null
-        // The `ns` text sits on a leaf beneath the symbol; `strict = false` also accepts the symbol
-        // itself, so this covers both shapes without a separate identity check.
         if (!PsiTreeUtil.isAncestor(head, element, false)) return null
 
         return info("Run ${file.name}")

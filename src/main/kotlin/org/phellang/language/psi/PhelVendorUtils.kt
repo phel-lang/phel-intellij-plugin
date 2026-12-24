@@ -37,12 +37,10 @@ object PhelVendorUtils {
     }
 
     /**
-     * The `phel-lang/phel-lang/src/phel` folder under the project's `vendor/`, or null.
+     * The standard library's folder under the project's `vendor/`, or null.
      *
-     * Cached per project. Resolving any standard-library name asks for it, so uncached it cost a
-     * `composer.json` index query for every symbol resolved. Only a file or folder being created,
-     * deleted, moved or renamed, or a change to the project's roots, can change the answer, so those
-     * are the dependencies; edits to file contents leave it alone.
+     * Cached, because resolving any standard library name asks for it. Only a file that is created, deleted, moved or
+     * renamed, or a change of the project's roots, can change the answer.
      */
     fun findPhelLibraryFolder(project: Project): VirtualFile? =
         CachedValuesManager.getManager(project).getCachedValue(project, PHEL_LIBRARY_FOLDER_KEY, {
@@ -62,11 +60,9 @@ object PhelVendorUtils {
     }
 
     /**
-     * Returns every vendor `.phel` file that backs the given namespace.
+     * The files under `vendor/` that can hold [namespace]: for `phel.core`, `core.phel` and every file in `core/`.
      *
-     * Phel 0.35+ splits `phel.core` into many bucket files under `core/`
-     * (e.g. `core/arrays.phel`, `core/booleans.phel`). Sub-namespaces like
-     * `schema.coercer` map to `schema/coercer.phel`.
+     * A folder can hold sub-namespaces as well, so the caller has to check what each file declares.
      */
     fun findStandardLibraryFiles(project: Project, namespace: String): List<VirtualFile> {
         val phelFolder = findPhelLibraryFolder(project) ?: return emptyList()
@@ -75,16 +71,14 @@ object PhelVendorUtils {
         val results = mutableListOf<VirtualFile>()
 
         if (normalized.contains('.')) {
-            // Sub-namespace: schema.coercer -> schema/coercer.phel
+            // phel.schema.coercer is in schema/coercer.phel.
             val relPath = normalized.replace('.', '/') + ".phel"
             phelFolder.findFileByRelativePath(relPath)?.let { results.add(it) }
             return results
         }
 
-        // Root file (e.g. core.phel, string.phel)
         phelFolder.findChild("$normalized.phel")?.let { results.add(it) }
 
-        // Bucket files under <namespace>/ (core/* in Phel 0.35+, future-proof for other splits)
         phelFolder.findChild(normalized)?.takeIf { it.isDirectory }?.children
             ?.filter { !it.isDirectory && it.name.endsWith(".phel") }
             ?.forEach { results.add(it) }

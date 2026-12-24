@@ -3,8 +3,8 @@ package org.phellang.language.psi
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * What `(:refer-clojure :exclude [map])` or `(:refer-clojure :only [inc])` in an `ns` form leaves out of the
- * names every namespace gets from `phel.core`. `phel.core/map` still works, and special forms always do.
+ * The names of `phel.core` that `(:refer-clojure :exclude [map])` or `(:refer-clojure :only [inc])` hides from a file.
+ * `phel.core/map` still works, and so does every special form.
  */
 internal class PhelReferClojureFilter private constructor(private val only: Set<String>?, private val excluded: Set<String>) {
 

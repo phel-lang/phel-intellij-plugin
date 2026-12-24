@@ -8,16 +8,6 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelUnusedImportFinder
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Which uses belong to which require, read the way the compiler reads a qualifier: an import's alias,
- * or its short name for a plain require, while no later require takes that name over; and its full
- * name, always (`SymbolResolver::resolveWithAlias`).
- *
- * The finder looked an import's alias up by short namespace, so with `app.util :as u` and a plain
- * `lib.util`, `u/x` counted as a use of `lib.util`, and with the aliases swapped `app.util` was
- * reported unused while `util/x` called it. A call by full name counted for nothing, and one `:refer`
- * anywhere in a clause spared every namespace in it.
- */
 class PhelUnusedImportAttributionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0

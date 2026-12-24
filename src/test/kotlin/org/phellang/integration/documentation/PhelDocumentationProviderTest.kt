@@ -3,7 +3,6 @@ package org.phellang.integration.documentation
 import org.phellang.documentation.PhelDocumentationProvider
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** Hover the way the editor asks for it: the element at the caret first, then its documentation. */
 class PhelDocumentationProviderTest : PhelIntegrationTestCase() {
 
     private val provider = PhelDocumentationProvider()

@@ -13,7 +13,6 @@ import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/** What the bulb's popup shows for each fix has to be what choosing it does. */
 class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
 
     fun testCreateFunction() = assertPreview(
@@ -149,7 +148,6 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
         myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n") as PhelFile
     )
 
-    /** [inspection] is null for a fix the annotator offers. */
     private fun assertPreview(inspection: LocalInspectionTool?, name: String, source: String, expected: String) {
         inspection?.let { myFixture.enableInspections(it) }
         myFixture.configureByText("preview.phel", source)

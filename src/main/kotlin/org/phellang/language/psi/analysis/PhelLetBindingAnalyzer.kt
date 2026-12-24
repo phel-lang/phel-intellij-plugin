@@ -5,21 +5,9 @@ import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/**
- * Bindings introduced by `let`-like forms: `(let [x 1] …)`, `loop`, `for`, `binding`, `when-let`.
- *
- * Only the patterns of a binding vector declare anything, see [PhelBindingVector], and each may
- * destructure: `[[a b] xs]`, `[{n :name} m]`. [PhelDestructuringAnalyzer] reads the names out of one.
- */
 internal object PhelLetBindingAnalyzer {
 
-    /**
-     * True when [symbol] IS one of the names a let-like form binds, at any depth of destructuring.
-     *
-     * The vector asked is the *binding* vector the symbol sits in, not the nearest one: a nested
-     * pattern is a vector too, and the innermost enclosing `let` may be one whose value slot the
-     * symbol is read in rather than one that binds it.
-     */
+    /** True when a let-like form's binding vector declares [symbol], at any depth of destructuring. */
     fun isLetBinding(symbol: PhelSymbol): Boolean {
         val bindingVector = PhelBindingSites.enclosingBindingVector(symbol) ?: return false
         if (!bindingVector.isLetLike) return false
@@ -27,7 +15,7 @@ internal object PhelLetBindingAnalyzer {
         return PhelBindingSites.declares(bindingVector, symbol)
     }
 
-    /** True when [symbolText] names a binding of some enclosing let-like form — i.e. a *reference*. */
+    /** True when a let-like form around [symbol] binds [symbolText]. */
     fun isReferenceToLetBinding(symbol: PhelSymbol, symbolText: String): Boolean {
         return PhelFormWalker.enclosingCalls(symbol)
             .filter { PhelFormWalker.headText(it) in PhelSpecialForms.LET_LIKE }

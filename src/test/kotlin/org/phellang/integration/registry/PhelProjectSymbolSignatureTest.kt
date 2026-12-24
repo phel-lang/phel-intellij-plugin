@@ -4,11 +4,6 @@ import org.phellang.indexing.PhelProjectSymbolScanner
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Signature rendering and docstring lookup, the two things an indexed symbol shows in completion and
- * hover. Both read positional slots of a definition, so the cases that matter are the ones where a
- * slot is optional: metadata maps, multi-arity bodies, and a vector used as a function.
- */
 class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
 
     private fun scanOne(def: String) =
@@ -32,10 +27,7 @@ class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
         assertEquals("(f a)\n(f a b)", signatureOf("(defn f ([a] a) ([a b] b))"))
     }
 
-    /**
-     * `([10 20 30] i)` is a vector used as a function, not an arity clause. Reading it as one would
-     * render `(idx 10 20 30)`, so the direct parameter vector has to win.
-     */
+    /** `([10 20 30] i)` is a vector used as a function, not an arity clause. */
     fun testVectorCalledAsAFunctionIsNotMistakenForAnArityClause() {
         assertEquals("(idx i)", signatureOf("(defn idx [i] ([10 20 30] i))"))
     }

@@ -17,12 +17,7 @@ class PhelSurroundDescriptor : SurroundDescriptor {
         PhelBracketSurrounder("{", "}", "{ } map"),
     )
 
-    /**
-     * The top-level forms the selection covers.
-     *
-     * Only whole forms: a selection cutting through the middle of one has no valid surround, and
-     * wrapping it anyway would produce unbalanced brackets.
-     */
+    /** The whole forms in the selection: brackets that cut through a form would not balance. */
     override fun getElementsToSurround(file: PsiFile, startOffset: Int, endOffset: Int): Array<PsiElement> {
         if (startOffset >= endOffset) return PsiElement.EMPTY_ARRAY
 
@@ -30,7 +25,7 @@ class PhelSurroundDescriptor : SurroundDescriptor {
         val end = file.findElementAt(endOffset - 1) ?: return PsiElement.EMPTY_ARRAY
 
         val common = PsiTreeUtil.findCommonParent(start, end) ?: return PsiElement.EMPTY_ARRAY
-        // Falls back to the file so a selection spanning top-level forms still surrounds.
+        // The file itself, for a selection of top-level forms.
         val container = PhelPareditContainers.enclosingContainerOf(common) ?: file
 
         val covered = PsiTreeUtil.getChildrenOfType(container, PhelForm::class.java)

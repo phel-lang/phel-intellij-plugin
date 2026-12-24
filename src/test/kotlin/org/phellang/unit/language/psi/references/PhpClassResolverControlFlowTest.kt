@@ -12,14 +12,8 @@ import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 
 /**
- * The PHP plugin is loaded reflectively and is not a compile-time dependency, so the resolver's
- * behaviour against a real PhpIndex cannot be tested here. What *is* testable — and what actually
- * caused the bug — is the decision about which exceptions may be swallowed.
- *
- * `Method.invoke` wraps whatever the callee threw in an [InvocationTargetException]. A
- * [ProcessCanceledException] from a PHP stub-index query therefore does not arrive as a PCE, so a
- * PCE-aware catch upstream cannot see it and a `catch (Throwable)` here silently ate it — breaking
- * read-action cancellation on the go-to-definition path.
+ * `Method.invoke` wraps what the callee threw in an [InvocationTargetException], so a
+ * [ProcessCanceledException] from a PHP stub-index query must be unwrapped and rethrown.
  */
 class PhpClassResolverControlFlowTest {
 
@@ -31,18 +25,14 @@ class PhpClassResolverControlFlowTest {
             PhpIndexBridge.rethrowIfPlatformControlFlow(InvocationTargetException(pce))
         }
 
-        // The original PCE must escape, not a wrapper: the platform matches on identity/type.
+        // The platform needs the PCE itself, not a wrapper.
         assertSame(pce, thrown)
     }
 
     @Test
     fun `rethrows an IndexNotReadyException hidden inside an InvocationTargetException`() {
-        // Swallowing this reported "no PHP class found" during dumb mode instead of letting the
-        // platform re-run the resolve once indexing finished.
-        //
-        // Mocked rather than built via IndexNotReadyException.create(), which needs an initialised
-        // Application and therefore only works when some earlier test happened to boot the
-        // platform — an order-dependent test we do not want.
+        // Rethrown so the platform resolves again after indexing. A mock: `IndexNotReadyException.create()` needs an
+        // Application, which exists only if an earlier test booted the platform.
         val indexNotReady = mock(IndexNotReadyException::class.java)
 
         assertThrows(IndexNotReadyException::class.java) {
@@ -59,7 +49,6 @@ class PhpClassResolverControlFlowTest {
 
     @Test
     fun `rethrows an Error rather than absorbing it`() {
-        // catch (Throwable) previously swallowed StackOverflowError / OutOfMemoryError too.
         assertThrows(StackOverflowError::class.java) {
             PhpIndexBridge.rethrowIfPlatformControlFlow(InvocationTargetException(StackOverflowError()))
         }
@@ -67,8 +56,7 @@ class PhpClassResolverControlFlowTest {
 
     @Test
     fun `lets a genuine reflection failure through to the caller's fallback`() {
-        // "The PHP plugin's API is not the shape we expect" is the case the broad catch exists for:
-        // it must NOT be rethrown, so the resolver can degrade to "no PHP target found".
+        // A PHP plugin API of another shape must not be rethrown: the resolver then finds no target.
         assertDoesNotThrow {
             PhpIndexBridge.rethrowIfPlatformControlFlow(NoSuchMethodException("getAnyByFQN"))
         }

@@ -19,10 +19,7 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Phel file", "Phel REPL", "Phel tests"), factories().map { it.name })
     }
 
-    /**
-     * The original factory keeps its id: it is persisted alongside the type id, so renaming it
-     * would orphan every configuration saved before the REPL and test factories existed.
-     */
+    /** The factory id is saved in user files: renaming it orphans saved configurations. */
     fun testOriginalFactoryIdIsUnchanged() {
         assertEquals("Phel", factories()[0].id)
     }
@@ -30,8 +27,6 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
     fun testReplAndTestFactoryIdsAreDistinct() {
         assertEquals(listOf("Phel", "PhelRepl", "PhelTest"), factories().map { it.id })
     }
-
-    // ---- REPL ----
 
     fun testReplNamesItself() {
         assertEquals("Phel REPL", replConfiguration().suggestedName())
@@ -58,8 +53,6 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals("/project", loaded.workingDirectory)
     }
 
-    // ---- tests ----
-
     fun testTestConfigurationRunsEverythingByDefault() {
         val configuration = testConfiguration()
 
@@ -79,12 +72,6 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals(listOf("tests/a.phel"), configuration.paths())
     }
 
-    /**
-     * The bug: a path is one path however many spaces are in it.
-     *
-     * The producer stores an absolute path, so on a project under `/Users/me/My Projects` the
-     * space-separated split handed `phel test` two paths that do not exist.
-     */
     fun testTestConfigurationKeepsAPathContainingSpacesIntact() {
         val spaced = "/Users/me/My Projects/app/tests/html.phel"
         val configuration = testConfiguration().apply { setPaths(listOf(spaced)) }
@@ -101,7 +88,7 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals("Tests: a.phel b.phel", configuration.suggestedName())
     }
 
-    /** File names, not whole paths: the producer stores absolute ones and the run widget is narrow. */
+    /** File names, not whole paths: the stored paths are absolute and the run widget is narrow. */
     fun testTestConfigurationNamesItselfAfterItsPaths() {
         val configuration = testConfiguration().apply { testPaths = "tests/a.phel" }
 
@@ -147,10 +134,7 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals("basic-tags", loaded.testName)
     }
 
-    /**
-     * The new keys are append-only: a configuration saved before they existed must still load as
-     * the whole-file run it was, rather than silently acquiring a filter.
-     */
+    /** A configuration saved without the test fields must load as a whole-file run, with no filter. */
     fun testTestConfigurationLoadsAnElementSavedBeforeTheTestFieldsExisted() {
         val element = Element("configuration")
         com.intellij.openapi.util.JDOMExternalizerUtil.writeField(element, "TEST_PATHS", "tests/a.phel")
@@ -162,12 +146,7 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals("", loaded.testName)
     }
 
-    /**
-     * A value saved before the quoting existed still means what it meant.
-     *
-     * `parse` reads an unquoted run of paths exactly as the old space split did, which is what let
-     * the persistence key stay the same across the change.
-     */
+    /** Saved configurations may hold unquoted paths separated by spaces, under the same key. */
     fun testTestConfigurationStillReadsUnquotedLegacyPaths() {
         val element = Element("configuration")
         com.intellij.openapi.util.JDOMExternalizerUtil.writeField(
@@ -190,7 +169,6 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals(listOf(spaced), loaded.paths())
     }
 
-    /** Neither can run without a binary, and both must say so before launching. */
     fun testBothRejectAProjectWithNoPhelBinary() {
         for (configuration in listOf(replConfiguration(), testConfiguration())) {
             val message = try {

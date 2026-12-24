@@ -12,11 +12,7 @@ class PhelFileTemplateHandler {
         return "Create Phel File $fileName"
     }
 
-    /**
-     * Not guarded: swallowing a template failure and returning null made "New > Phel File" do
-     * nothing at all — no file, no error, no hint as to why. Letting it out means the platform
-     * reports the failure, which is the only way the user finds out.
-     */
+    /** A template failure is thrown on, so that the platform reports it. */
     fun createFileFromTemplate(name: String, template: FileTemplate, dir: PsiDirectory, namespace: String): PsiFile? {
         val properties = buildTemplateProperties(name, namespace)
 

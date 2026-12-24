@@ -4,14 +4,13 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.utils.PhelFormReader
 
-/** Finds the documentation string of a top-level definition. */
 internal object PhelDocstringReader {
 
     private const val DOC_KEY = ":doc"
 
     /**
-     * What stands right behind the name: a string, or the `:doc` of a map, as in `(def limit "..." 10)` and
-     * `(def limit {:doc "..."} 10)`. As the last form it is the value, and a string further on is part of the body.
+     * The string or the `:doc` of the map right behind the name: `(def limit "..." 10)`, `(def limit {:doc "..."} 10)`.
+     * As the last form it is the value and no docstring.
      */
     fun docstringOf(forms: List<PhelForm>): String? {
         if (forms.size < 4) return null

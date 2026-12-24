@@ -4,10 +4,7 @@ import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_PARAMETER
 import org.phellang.core.highlighting.PhelAnnotationConstants.VARIADIC_PARAMETER
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 
-/**
- * The `&` rest-parameter marker, but only where it actually introduces one. Outside a parameter
- * vector `&` is an ordinary symbol, so this rule declines and lets the chain continue.
- */
+/** The `&` of `[a & rest]`. Outside a parameter vector it is an ordinary symbol. */
 object VariadicMarkerRule : PhelHighlightRule {
     private const val VARIADIC_MARKER = "&"
 
@@ -19,12 +16,7 @@ object VariadicMarkerRule : PhelHighlightRule {
     }
 }
 
-/**
- * Function parameters and let bindings.
- *
- * Runs before the deprecation rule deliberately: a binding named after a deprecated core function
- * shadows it, and painting the local with strikethrough would report the wrong symbol as stale.
- */
+/** Function parameters and let bindings, where they are bound and where they are used. */
 object LocalBindingRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!PhelSymbolAnalyzer.isLocalBindingOrReference(context.symbol)) return null

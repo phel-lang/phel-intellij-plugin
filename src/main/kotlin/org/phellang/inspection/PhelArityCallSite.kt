@@ -11,20 +11,13 @@ import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.registry.PhelArity
 
-/**
- * Decides whether a list is a real function call whose argument count can be checked, or one of the
- * many shapes where the textual count is untrustworthy or the head isn't a registry function.
- *
- * Every rule here exists to prevent a *false* arity warning; the arity check itself is in
- * [PhelArityMismatchInspection]. Kept separate because "is this even a call site" is a distinct
- * question from "does this call have the right number of arguments".
- */
+/** Decides whether the arguments of a list can be counted: many lists are no call, or a macro changes their number. */
 internal object PhelArityCallSite {
     private val REMOVED_METHOD_CALLS = setOf("php/->", "php/::")
 
     /**
-     * The arguments of the special forms that take a fixed number, which Phel 1.0 checks (`PHEL002`). The
-     * registry documents `(if test then else?)`, where the last one reads as required.
+     * The special forms that take a fixed number of arguments, which Phel 1.0 checks (`PHEL002`). The registry
+     * documents `(if test then else?)`, where the last one reads as required.
      */
     private val SPECIAL_FORM_ARITIES: Map<String, List<PhelArity>> = buildMap {
         for (form in listOf("if", "if-not", "if-let", "if-some")) {
@@ -42,10 +35,9 @@ internal object PhelArityCallSite {
         put("set!", PhelArity.parseAll("(set! target value)"))
     }
 
-    /** The arities of the special form [name], or null when the registry's own signature will do. */
+    /** Null when the registry's own signature will do. */
     fun specialFormArities(name: String): List<PhelArity>? = SPECIAL_FORM_ARITIES[name]
 
-    /** True when the arity check must not run for [list] with head [name]. */
     fun shouldSkip(list: PhelList, head: PhelSymbol, name: String): Boolean {
         if (name in PhelSpecialForms.VARIADIC_HEADS && name !in SPECIAL_FORM_ARITIES) return true
         if (PhelInteropShorthands.isInteropCall(name)) return true
@@ -59,8 +51,8 @@ internal object PhelArityCallSite {
     }
 
     /**
-     * The `(put :k v)` of `(php/-> m (put :k v))` names a PHP method, not core's `put`. Phel removed the form,
-     * which is reported as that; a second report about its arguments would be wrong.
+     * The `(put :k v)` of `(php/-> m (put :k v))` names a PHP method, not core's `put`. Phel removed the form, and
+     * [PhelSupersededFormInspection][org.phellang.inspection.deprecated.PhelSupersededFormInspection] reports that.
      */
     private fun isMethodOfARemovedForm(list: PhelList): Boolean {
         val parent = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false
@@ -69,15 +61,11 @@ internal object PhelArityCallSite {
         return PhelPsiUtils.activeForms(parent).drop(2).any { PsiTreeUtil.isAncestor(it, list, false) }
     }
 
-    /**
-     * True when [list] is an *argument* of a threading macro (`->`, `->>`, `as->`, `some->`, …). The
-     * macro shifts the runtime argument count, so the textual count can't be trusted.
-     */
+    /** Whether [list] is a step of a threading macro. `(-> x (f 1))` calls `f` with two arguments. */
     private fun isThreadedArgList(list: PhelList): Boolean {
         val macro = PhelFormWalker.enclosingCalls(list).firstOrNull() ?: return false
         if (PhelFormWalker.headText(macro) !in PhelSpecialForms.THREADING) return false
 
-        // [list] is an argument (not the head form) of the threading macro.
         return !PhelPsiUtils.activeForms(macro).first().textRange.contains(list.textRange.startOffset)
     }
 }

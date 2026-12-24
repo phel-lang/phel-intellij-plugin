@@ -23,21 +23,15 @@ import org.phellang.registry.SymbolType
 import org.phellang.language.psi.analysis.PhelPipeShortFn
 
 /**
- * Decides whether a bare symbol names something that exists.
+ * Decides whether a bare symbol names something that exists, as the compiler does (`PHEL001`).
  *
- * Phel's own analyzer resolves a symbol against locals, then the current namespace's globals, then
- * `use` aliases, then `phel.core`, and throws `PHEL001 Cannot resolve symbol` on a miss. This mirrors
- * that order, so what the inspection reports is what the compiler will reject.
- *
- * The bias throughout is to under-report. A missed warning costs the user nothing; a false one on
- * working code costs them trust in every other warning the plugin raises. Every case this cannot
- * decide is therefore skipped rather than guessed at — see [isBeyondStaticAnalysis].
+ * What the plugin cannot decide is not reported: a false warning on working code is worse than a missed one.
  */
 internal object PhelUnresolvedSymbolFinder {
 
     /**
-     * The rest marker, the discard name, the two implicit parameters the compiler injects into
-     * every `defmacro` body, and the two names it replaces with where the source file is.
+     * The rest marker, the discard name, the two parameters the compiler adds to every `defmacro`, and the two names
+     * it replaces with where the source file is.
      */
     private val ALWAYS_IGNORED = setOf("&", "_", "&form", "&env", "__DIR__", "__FILE__")
 
@@ -58,24 +52,16 @@ internal object PhelUnresolvedSymbolFinder {
         return text.takeIf { PhelReadForms.isRead(symbol) }
     }
 
-    /**
-     * A bare symbol being *read*. Declarations, qualified names and interop are all somebody else's
-     * question: a qualified `ns/name` is already checked by the annotator's reference validator.
-     */
+    /** False for declarations and interop, and for qualified names, which the annotator checks. */
     private fun isReferencePosition(symbol: PhelSymbol, text: String): Boolean {
         if (text in ALWAYS_IGNORED) return false
-        // `%`, `%1`, `%2` are the short-fn anaphors. Bare `$` is the return value inside an `fn`
-        // `:post` condition — the one meaning of `$` Phel v0.50.0 kept when it removed the `|(...)`
-        // short fn, whose parameters were `$` and `$1`. A `$`-prefixed *name* is now an ordinary
-        // symbol and is checked like any other.
+        // `%` and `%1` are the arguments of a `#(...)`, and `$` the return value in the `:post` condition of a `fn`.
         if (text.startsWith("%") || text == "$") return false
-        // A removed `|(...)` reads as a `|` symbol and `$1`, `$&` placeholders. The removed-short-fn
-        // inspection reports it, with a fix; "Cannot resolve symbol '|'" would only hide the reason.
+        // PhelRemovedShortFnInspection reports a removed `|(...)`, with its `$1` and `$&`.
         if (PhelPipeShortFn.isMarker(symbol) || PhelPipeShortFn.isPlaceholder(symbol)) return false
         if (text.contains("/") || text.contains("\\")) return false
         if (text.startsWith(".") || text.startsWith(CLOJURE_CLASSES) || PhelInteropShorthands.isInteropClassName(text)) return false
 
-        // The name a definition or binding introduces is not a reference to anything.
         return !PhelSymbolAnalyzer.isDefinition(symbol) && !isMethodName(symbol)
     }
 
@@ -87,16 +73,8 @@ internal object PhelUnresolvedSymbolFinder {
     }
 
     /**
-     * Positions where a name need not exist, or where the plugin cannot know whether it does.
-     *
-     * Quoted forms are data — `'foo` never resolves `foo`. A user macro is the harder case: its
-     * expansion may bind names that appear nowhere in the source, so anything inside a call to one
-     * is unknowable without expanding it, which the plugin cannot do. Phel's own linter makes the
-     * same trade, suppressing alias-qualified symbols it cannot evaluate.
-     *
-     * The rest were found by running this over `phel-lang/src/phel` and grouping what it reported by
-     * the shape each symbol sat in. Every one is a position holding something that is not a Phel
-     * name at all, or a binding form whose exact shape the plugin does not model.
+     * Where a name need not exist, or where the plugin cannot know whether it does: a quoted form is data, and a
+     * macro of the project may bind names the source does not show.
      */
     private fun isBeyondStaticAnalysis(symbol: PhelSymbol): Boolean =
         PhelTypeTags.isTypeTag(symbol) ||
@@ -110,29 +88,20 @@ internal object PhelUnresolvedSymbolFinder {
                 enclosingHeads(symbol).any { it.substringAfterLast('/') == PATTERN_MATCH || it == "comment" }
 
     /**
-     * The arguments of a `php/` call may be PHP constants, and `(php/-> obj (getName))`, which Phel removed and
-     * another inspection reports, names a method. Neither is resolvable as a Phel name.
+     * An argument of a `php/` call may be a PHP constant, and the `getName` of the removed `(php/-> obj (getName))` is
+     * a method.
      */
     private fun isInsidePhpInterop(symbol: PhelSymbol): Boolean =
         enclosingHeads(symbol).any(PhelInteropShorthands::isPhpQualified)
 
-    /** The `ns` form is import syntax: namespace names and `:refer` lists, not expressions. */
     private fun isInsideNsForm(symbol: PhelSymbol): Boolean =
         enclosingHeads(symbol).any { it == "ns" }
 
-    /**
-     * Anywhere inside a type declaration: its field vector, and the protocol method implementations
-     * that follow it — `(defstruct R [routes] Router (match-by-path [this path] ...))`. The field
-     * names, the method names and their `this` receiver are all declarations.
-     */
+    /** `(defstruct R [routes] Router (match-by-path [this path] ...))` declares its fields, methods and parameters. */
     private fun isInsideATypeDeclaration(symbol: PhelSymbol): Boolean =
         enclosingHeads(symbol).any { it in PhelSpecialForms.TYPE_DECLARING }
 
-    /**
-     * `(catch \Exception e (println e))` — the class and the binding are declarations, and `e` is in
-     * scope for the whole body, so the name has to be recognised there too rather than only in the
-     * slot that introduces it.
-     */
+    /** `(catch \Exception e (println e))`: the class, and `e` in the clause and its body. */
     private fun isCatchBinding(symbol: PhelSymbol): Boolean {
         val name = symbol.text
 
@@ -146,12 +115,6 @@ internal object PhelUnresolvedSymbolFinder {
             }
     }
 
-    /**
-     * True when [symbol] is what its enclosing form calls.
-     *
-     * Only there is the name unambiguously a function: in an argument slot it could just as well be
-     * a `def`, and guessing wrong would generate the wrong kind of definition.
-     */
     fun isCalled(symbol: PhelSymbol): Boolean {
         val list = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
         val head = PhelPsiUtils.activeForms(list).firstOrNull() ?: return false
@@ -163,12 +126,7 @@ internal object PhelUnresolvedSymbolFinder {
     private fun enclosingHeads(symbol: PhelSymbol): Sequence<String> =
         PhelFormWalker.enclosingCalls(symbol).mapNotNull { PhelFormWalker.headText(it) }
 
-    /**
-     * A reader macro is a *prefix* of the form it applies to, not an ancestor of it: the grammar
-     * attaches it via `form ::= form_prefix* ...`, so `'foo` is a form carrying a `'` reader macro
-     * whose sibling is the symbol. Walking parents alone never sees it — every enclosing form has to
-     * be asked for its own prefixes.
-     */
+    /** A quote is a prefix of the form it applies to, not a parent, so every enclosing form is asked for its own. */
     private fun isInsideQuotedForm(symbol: PhelSymbol): Boolean {
         var current: PsiElement? = symbol
 
@@ -197,11 +155,7 @@ internal object PhelUnresolvedSymbolFinder {
         return false
     }
 
-    /**
-     * The edited file is checked directly rather than through the index. A macro the user is writing
-     * right now is the case most likely to produce a false report, and it is exactly the case the
-     * index has not caught up with — it refreshes off VFS events, asynchronously.
-     */
+    /** Reads the edited file itself: the index is refreshed later, and could miss a new macro. */
     private fun namesAMacro(symbol: PhelSymbol, head: String): Boolean {
         if (definesMacroInFile(symbol.containingFile as? PhelFile, head)) return true
 
@@ -222,24 +176,16 @@ internal object PhelUnresolvedSymbolFinder {
         }
     }
 
-    /**
-     * Phel's resolution order: locals, current-namespace globals, `use` aliases, then `phel.core`.
-     *
-     * Each check only answers yes, so their order decides the cost, not the result. The reference
-     * resolve goes last: it scans every project file and walks the whole of `phel.core`, ~24 ms a
-     * symbol on a realistic project, and asking it first made one file of stdlib calls take ~11 s to
-     * highlight, again after every edit.
-     */
+    /** Each check can only answer yes, so their order decides the cost: the reference resolve, the slowest, is last. */
     private fun resolves(symbol: PhelSymbol, text: String): Boolean {
         if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return true
 
-        // Language keywords are not always registry entries, and never resolve to a definition.
+        // Not all of these are in the registry, and none resolves to a definition.
         if (text in PhelSpecialForms.VARIADIC_HEADS || text in PhelSpecialForms.NAME_DECLARING) return true
 
         val file = symbol.containingFile as? PhelFile ?: return true
         val isHiddenCoreName = PhelNamespaceUtils.coreNameFilter(file).hides(text)
 
-        // phel.core and the rest of the bundled standard library.
         if (!isHiddenCoreName && PhelFunctionRegistry.getFunction(text) != null) return true
 
         if (PhelNamespaceUtils.isReferredSymbol(file, text)) return true
@@ -248,8 +194,7 @@ internal object PhelUnresolvedSymbolFinder {
 
         if (PhelProjectSymbolIndex.getInstance(symbol.project).findByName(text).isNotEmpty()) return true
 
-        // What none of the above sees: private definitions, which the index skips (a same-file
-        // `(def- x ...)`), and vendor definitions the registry does not list.
+        // Finds what the index skips, private definitions, and vendor definitions the registry does not list.
         val definition = symbol.reference?.resolve() ?: return false
         return !isHiddenCoreName || !isInCore(definition)
     }

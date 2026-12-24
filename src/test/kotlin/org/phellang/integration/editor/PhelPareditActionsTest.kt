@@ -2,12 +2,6 @@ package org.phellang.integration.editor
 
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * End-to-end coverage of the nine registered paredit actions, driven through the real action system
- * (`performEditorAction`) so registration, the handler and the operation are all exercised. Each
- * case pins the observed before -> after so a regression that silently rewrites the user's source
- * fails loudly. Behaviour was captured from the shipped actions, not assumed.
- */
 class PhelPareditActionsTest : PhelIntegrationTestCase() {
 
     private fun run(actionId: String, before: String, after: String) {
@@ -16,12 +10,9 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         myFixture.checkResult(after)
     }
 
-    /** The action finds nothing to do and leaves the source untouched. */
     private fun noOp(actionId: String, source: String) {
         run(actionId, source, source.replace("<caret>", ""))
     }
-
-    // --- Slurp forward ---
 
     fun testSlurpForwardPullsTheFollowingFormIn() {
         run("Phel.Paredit.SlurpForward", "(x (a<caret>) b)", "(x (a b))")
@@ -55,8 +46,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         noOp("Phel.Paredit.SlurpForward", "(x (a<caret>))")
     }
 
-    // --- Barf forward ---
-
     fun testBarfForwardEjectsTheLastFormToTheRight() {
         run("Phel.Paredit.BarfForward", "(a<caret> b)", "(a) b")
     }
@@ -77,8 +66,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
     fun testBarfForwardIsANoOpOnAnEmptyForm() {
         noOp("Phel.Paredit.BarfForward", "(<caret>)")
     }
-
-    // --- Slurp backward ---
 
     fun testSlurpBackwardPullsThePrecedingFormIn() {
         run("Phel.Paredit.SlurpBackward", "(a (b<caret>))", "((a b))")
@@ -105,8 +92,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         noOp("Phel.Paredit.SlurpBackward", "((b<caret>))")
     }
 
-    // --- Barf backward ---
-
     fun testBarfBackwardEjectsTheFirstFormToTheLeft() {
         run("Phel.Paredit.BarfBackward", "(a<caret> b)", "a (b)")
     }
@@ -118,8 +103,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
     fun testBarfBackwardLeavesADiscardedFormDiscarded() {
         run("Phel.Paredit.BarfBackward", "(a<caret> #_b c)", "a #_b (c)")
     }
-
-    // --- Splice ---
 
     fun testSpliceRemovesTheEnclosingListDelimiters() {
         run("Phel.Paredit.Splice", "(a (b<caret> c) d)", "(a b c d)")
@@ -158,8 +141,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         noOp("Phel.Paredit.Splice", "a<caret>")
     }
 
-    // --- Raise ---
-
     fun testRaiseReplacesTheContainerWithTheFormAtCaret() {
         run("Phel.Paredit.Raise", "(a (b<caret>) c)", "(b)")
     }
@@ -168,7 +149,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         run("Phel.Paredit.Raise", "[a (b<caret>) c]", "(b)")
     }
 
-    /** Only the brackets right around the form go. */
     fun testRaiseKeepsTheFormsFurtherOut() {
         run("Phel.Paredit.Raise", "(x (a ba<caret>r) c)", "(x bar c)")
         run("Phel.Paredit.Raise", "(x '#{a ba<caret>r} c)", "(x bar c)")
@@ -196,8 +176,6 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         noOp("Phel.Paredit.Raise", "(f (g #_ @coun<caret>ter y))")
         run("Phel.Paredit.Raise", "(f #_(g na<caret>me y))", "(f #_name)")
     }
-
-    // --- Wrap ---
 
     fun testWrapParenWrapsTheFormAtCaret() {
         run("Phel.Paredit.WrapParen", "foo<caret>", "(foo)")

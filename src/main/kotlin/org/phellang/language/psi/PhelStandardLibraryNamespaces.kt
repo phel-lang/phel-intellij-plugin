@@ -16,14 +16,14 @@ object PhelStandardLibraryNamespaces {
 
     fun isStandardLibrary(fullNamespace: String): Boolean = standardLibraryNamespaceOf(fullNamespace) != null
 
-    /** The stdlib namespace [namespace] names, or null for any other. */
+    /** The declared name of a standard library namespace, `phel.string` for `clojure.string`, or null for any other. */
     fun standardLibraryNamespaceOf(namespace: String): String? =
         declaredNameOf(namespace).takeIf { it in ALL }
 
     /**
      * [namespace] as its files declare it, with dots. Clojure's names stand for Phel's
-     * (`FrameworkNamespaces::clojureTarget`): `clojure.string` is `phel.string`, and `clojure.set`, whose
-     * functions Phel keeps in core, is `phel.core`.
+     * (`FrameworkNamespaces::clojureTarget`): `clojure.string` is `phel.string`, and `clojure.set` is `phel.core`,
+     * which has its functions.
      */
     fun declaredNameOf(namespace: String): String {
         val normalized = PhelNamespaceNames.normalizeNamespace(namespace)
@@ -35,28 +35,29 @@ object PhelStandardLibraryNamespaces {
         }
     }
 
-    /** Whether [namespace], written with dots, is Phel's own by its name, listed here or not. */
+    /** Whether [namespace], written with dots, is Phel's own by its name, even when the registry does not list it. */
     fun isPhelNamespace(namespace: String): Boolean = namespace.startsWith(STANDARD_LIBRARY_PREFIX)
 
     /**
-     * The name the registry files [namespace]'s functions under, or null for a namespace that is no
-     * stdlib one: its full name without `phel.`, so `string` for `phel.string` and `schema.coercer`
-     * for `phel.schema.coercer`, whose functions are `schema.coercer/coerce` and the like. A hyphen
-     * stays, as in `api.json` since Phel 1.0.0-rc3: `phel.http-client`'s functions are `http-client/get`.
+     * The registry's name for [namespace], or null outside the standard library: `string` for `phel.string`,
+     * `schema.coercer` for `phel.schema.coercer`. A hyphen stays: `http-client`.
      */
     fun registryNamespaceOf(namespace: String): String? =
         standardLibraryNamespaceOf(namespace)?.removePrefix(STANDARD_LIBRARY_PREFIX)
 
     /**
-     * The registry's name for [name] of [namespace]: `string/join`, or bare for core. [namespace] is a stdlib
-     * namespace, or a qualifier no require accounts for, taken as the registry namespace it spells.
+     * The registry's name for a function: `string/join`, or `map` for one of core. A [namespace] outside the standard
+     * library is taken for a qualifier that no require explains, and used as it is.
      */
     fun registryNameOf(namespace: String, name: String): String {
         val registryNamespace = registryNamespaceOf(namespace) ?: namespace
         return if (registryNamespace == CORE) name else "$registryNamespace/$name"
     }
 
-    /** `phel.string` for `string`. The sub-namespaces are left out: a bare `registry` is hardly `phel.schema.registry`. */
+    /**
+     * `phel.string` for `string`, or null. The last part of a sub-namespace is not enough:
+     * `registry` is not `phel.schema.registry`.
+     */
     fun fullNameOf(shortName: String): String? {
         if ('.' in shortName) return null
 

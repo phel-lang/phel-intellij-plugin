@@ -23,12 +23,11 @@ object PhelPsiUtils {
     }
 
     /**
-     * Resolves a form to its [PhelSymbol]. Simple symbols frequently parse as a [PhelAccess]
-     * wrapper — e.g. the `let` head of a list or a `[name ...]` binding entry — so a plain
-     * `as? PhelSymbol` cast misses them. Unwrap via the access's symbol.
+     * The symbol that [form] is, or null. Never cast a form to [PhelSymbol]: the grammar puts every symbol inside a
+     * [PhelAccess], except the tag of a `^tag`.
      *
-     * Only what the form *is* counts, never what it contains: `((get spec :x) y)` has no head symbol,
-     * and reading `get` as one checked `y` as an argument of `get`.
+     * Prefixes are skipped: the result is `x` for `'x` and for `^int x`. A container is not looked into:
+     * `((get spec :x) y)` has no head symbol.
      */
     fun asSymbol(form: PsiElement?): PhelSymbol? {
         return when (form) {
@@ -41,14 +40,10 @@ object PhelPsiUtils {
     }
 
     /**
-     * [form] with the reader's generic `form` wrapper peeled off: the node that decides what the
-     * form *is*.
+     * The node that says what [form] is.
      *
-     * A form carrying metadata or a reader macro (`^int x`, `'sym`) parses as a generic wrapper
-     * around the real node; a bare vector, map, symbol or literal is that node already. Only the
-     * wrapper is looked through, never a container: peeking into a vector's children to decide
-     * what it is made `[{:id id}]` read as a metadata *map*, so a function whose first parameter
-     * destructures a map had no parameter vector at all.
+     * A prefix, as in `^int x` or `'sym`, is a child of that node and does not wrap it. The generic `form` node stands
+     * only around a set, a `#(...)` and a reader conditional. A container is not looked into: `[{:id id}]` is a vector.
      */
     fun unwrapped(form: PsiElement): PsiElement {
         if (form.node?.elementType == PhelTypes.FORM) {
@@ -58,10 +53,6 @@ object PhelPsiUtils {
         return form
     }
 
-    /**
-     * Resolves a form to its [PhelKeyword], the keyword analog of [asSymbol]. A keyword may sit inside a
-     * wrapper form, so a plain `as? PhelKeyword` cast misses it. `[phel.string :as s]` is none.
-     */
     fun asKeyword(form: PsiElement?): PhelKeyword? {
         return when (form) {
             null -> null
@@ -72,13 +63,11 @@ object PhelPsiUtils {
     }
 
     /**
-     * The forms of [container] with `#_`-discarded forms removed. A `#_` (FORM_COMMENT) leaf
-     * discards the next form, and they stack (`#_#_` drops two), so callers that count
-     * call arguments must not treat a discarded form as a real argument. Without this,
-     * `(push #_skip coll x)` reads as three args instead of two.
+     * The forms of [container] without the ones `#_` discards. Use it to count arguments: `(push #_skip coll x)` has
+     * two.
      *
-     * [container] is any form container — a list, vector, map, or the file itself for a
-     * top-level `#_`.
+     * A `#_` is a leaf in front of the form it discards, and the form stays in the tree. They stack: `#_#_` discards
+     * two.
      */
     fun activeForms(container: PsiElement): List<PhelForm> {
         val result = mutableListOf<PhelForm>()
@@ -86,14 +75,7 @@ object PhelPsiUtils {
         return result
     }
 
-    /**
-     * True when [element] is inside a form discarded by `#_`. Walks the ancestor chain, so a
-     * symbol nested anywhere inside a discarded compound form (`#_(alpha beta)`) is reported
-     * too, not just the discarded form itself.
-     *
-     * This is the same language rule as [activeForms] over the same PSI walk — the `#_` is a
-     * leaf sibling of the form it discards, never its parent.
-     */
+    /** True when [element] is a form that `#_` discards, or is anywhere inside one. */
     fun isDiscardedByFormComment(element: PsiElement): Boolean {
         var current: PsiElement? = element
         while (current != null && current !is PsiFile) {
@@ -110,7 +92,6 @@ object PhelPsiUtils {
         return result
     }
 
-    /** Walks [container]'s direct children, reporting each form and whether `#_` discarded it. */
     private inline fun forEachChildForm(container: PsiElement, action: (PhelForm, Boolean) -> Unit) {
         var pendingDiscards = 0
         var child = container.firstChild
@@ -156,14 +137,14 @@ object PhelPsiUtils {
         }
     }
 
-    /** The first symbol inside the enclosing list — e.g. `defn` for `(defn foo [])`. */
+    /** The head of the list around [symbol]: `defn` for the `foo` of `(defn foo [])`. */
     fun getDefiningKeyword(symbol: PhelSymbol): String? {
         val containingList = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return null
         val firstForm = PsiTreeUtil.findChildOfType(containingList, PhelForm::class.java) ?: return null
         return PsiTreeUtil.findChildOfType(firstForm, PhelSymbol::class.java)?.text
     }
 
-    /** 1-based line number of [element] within its containing file. */
+    /** Counted from 1. */
     fun getLineNumber(element: PsiElement): Int {
         val fileText = element.containingFile.text
         val offset = element.textOffset
@@ -176,7 +157,7 @@ object PhelPsiUtils {
         return lineNumber
     }
 
-    /** `(file.phel:42)` location suffix. */
+    /** As in `(file.phel:42)`. */
     fun getLocationString(element: PsiElement): String =
         "(${element.containingFile.name}:${getLineNumber(element)})"
 }

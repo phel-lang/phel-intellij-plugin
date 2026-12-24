@@ -25,9 +25,10 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * Reports source Phel's reader rejects although its brackets match, so nothing in the file compiles. Phel 1.0 made
- * most of these errors (phel-lang #3524, #3607, #3709, #3802, #3998); it used to read something else instead.
+ * most of these errors (phel-lang #3524, #3607, #3709, #3802, #3998).
  *
- * What the reader never reads is not reported: a form after `#_`, or a reader conditional's branch for another language.
+ * What the reader never reads is not reported: a form after `#_`, or the branch of a reader conditional for
+ * another language.
  */
 class PhelReaderErrorInspection : LocalInspectionTool() {
 

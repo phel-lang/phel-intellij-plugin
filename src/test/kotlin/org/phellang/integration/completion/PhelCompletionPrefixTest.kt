@@ -3,16 +3,7 @@ package org.phellang.integration.completion
 import com.intellij.codeInsight.completion.CompletionType
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Completion invoked *at* an existing symbol, rather than typed character by character.
- *
- * The two paths derive the prefix differently. While a lookup is open, [org.phellang.completion
- * .PhelCompletionCharFilter] widens the prefix through Phel's identifier alphabet (`/`, `-`, `?`,
- * `!`, …), so typing `s` then `/` filters correctly. But the *initial* prefix on an explicit
- * invocation is computed by the platform using Java's identifier rules, which sever the symbol at
- * `/` — the prefix came out empty, so nothing filtered on the `s/` already written and the entire
- * registry was offered.
- */
+/** Completion invoked on a symbol already typed, `/` and `-` included, which Java identifiers do not allow. */
 class PhelCompletionPrefixTest : PhelIntegrationTestCase() {
 
     fun testInvokingCompletionAfterAnAliasOffersOnlyThatNamespace() {
@@ -58,7 +49,6 @@ class PhelCompletionPrefixTest : PhelIntegrationTestCase() {
     }
 
     fun testKebabCaseIsNotSeveredAtTheHyphen() {
-        // `-` is not a Java identifier char either, so the platform's prefix started *after* it.
         val suggestions = completeAt(
             """
             (ns app\m)
@@ -83,8 +73,7 @@ class PhelCompletionPrefixTest : PhelIntegrationTestCase() {
     private fun completeAt(text: String): List<String> {
         myFixture.configureByText("a.phel", text)
         myFixture.complete(CompletionType.BASIC)
-        // Null when a single candidate matched and the platform inserted it outright; these fixtures
-        // are written so that at least two candidates always match, so a null here is a real failure.
+        // Null when a sole candidate was inserted: the fixtures always leave at least two.
         return myFixture.lookupElementStrings ?: emptyList()
     }
 }

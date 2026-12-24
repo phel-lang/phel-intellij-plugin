@@ -23,14 +23,12 @@ class PhelColorSettingsProviderTest {
 
         assertTrue(descriptors.isNotEmpty())
 
-        // Verify key categories are present
         assertTrue(displayNames.contains("Comments"))
         assertTrue(displayNames.contains("Strings"))
         assertTrue(displayNames.contains("Parentheses"))
         assertTrue(displayNames.contains("Function names (in call position)"))
         assertTrue(displayNames.contains("PHP interop"))
 
-        // Verify all descriptors have valid keys and unique names
         assertEquals(descriptors.size, displayNames.size, "All display names should be unique")
         descriptors.forEach { descriptor ->
             assertNotNull(descriptor.key, "Key should not be null for: ${descriptor.displayName}")

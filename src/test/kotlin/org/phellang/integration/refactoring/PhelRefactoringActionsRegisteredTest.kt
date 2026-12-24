@@ -11,16 +11,7 @@ import com.intellij.testFramework.TestActionEvent
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
-/**
- * The refactorings are reachable from the menu, not merely implemented.
- *
- * This exists because Extract Variable shipped invisible: the handler was written and directly
- * tested, but `PhelRefactoringSupportProvider.getIntroduceVariableHandler` was never wired up.
- * `IntroduceVariableAction` asks the provider for a handler and hides itself when none comes back,
- * so the whole feature was absent from Refactor while every test passed.
- *
- * Driving the real actions through `ActionManager` is the only level at which that is visible.
- */
+/** Through `ActionManager`: an action hides itself when the refactoring support provider has no handler. */
 class PhelRefactoringActionsRegisteredTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -33,8 +24,7 @@ class PhelRefactoringActionsRegisteredTest : PhelIntegrationTestCase() {
             .add(CommonDataKeys.EDITOR, myFixture.editor)
             .add(CommonDataKeys.PSI_FILE, file)
 
-        // Safe Delete acts on an element, not a range: without PSI_ELEMENT the platform falls back to
-        // the file, which is why it greys out when a selection is active instead of a caret on a name.
+        // Safe Delete needs PSI_ELEMENT: without it the platform falls back to the file and the action greys out.
         onSymbol?.let { name ->
             val symbol = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).first { it.text == name }
             builder.add(CommonDataKeys.PSI_ELEMENT, symbol)
@@ -49,7 +39,6 @@ class PhelRefactoringActionsRegisteredTest : PhelIntegrationTestCase() {
         return event.presentation
     }
 
-    /** The regression: this was invisible, because the provider returned no handler. */
     fun testExtractVariableIsOfferedOnASelectedExpression() {
         val presentation = presentationOf(
             "IntroduceVariable",
@@ -81,7 +70,6 @@ class PhelRefactoringActionsRegisteredTest : PhelIntegrationTestCase() {
         assertTrue("Safe Delete should be enabled on a top-level definition name", presentation.isEnabled)
     }
 
-    /** Extract Function is Phel's own action and must not appear in other languages. */
     fun testExtractFunctionIsHiddenInAnotherLanguage() {
         myFixture.configureByText("notes.txt", "plain <selection>text</selection>")
 

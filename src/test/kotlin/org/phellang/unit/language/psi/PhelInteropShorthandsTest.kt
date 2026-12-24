@@ -125,8 +125,6 @@ class PhelInteropShorthandsTest {
 
         @Test
         fun `php-qualified names are not classified here`() {
-            // `php/new`, `php/->`, etc. are handled separately in the highlighter.
-            // The shorthand detector deliberately ignores them — they're not shorthand forms.
             assertFalse(PhelInteropShorthands.isInteropShorthand("php/new"))
             assertFalse(PhelInteropShorthands.isInteropShorthand("php/->"))
         }

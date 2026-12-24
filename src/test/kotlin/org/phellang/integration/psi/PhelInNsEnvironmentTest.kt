@@ -15,13 +15,8 @@ import org.phellang.language.psi.analysis.PhelUnusedImportFinder
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * A file that joins a namespace with `(in-ns ...)` works under that namespace's requires, refers and
- * `:use` classes, which the compiler keeps per namespace (`GlobalEnvironment::addRequireAlias`,
- * `addRefers`), not per file.
- *
- * They were read from the file's own `ns` form, which an `in-ns` file does not have: `(s/join ...)`
- * there was reported as "Namespace 's' does not exist", and a require used only from such a file was
- * reported unused in the `ns` file, where Optimize Imports would have deleted it.
+ * The compiler keeps requires, refers and `:use` classes per namespace (`GlobalEnvironment::addRequireAlias`,
+ * `addRefers`), so an `(in-ns ...)` file works under those of the `ns` file.
  */
 class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
 
@@ -52,8 +47,6 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
 
     private fun requireSymbol(namespace: String): PhelSymbol =
         PsiTreeUtil.findChildrenOfType(nsFile, PhelSymbol::class.java).first { it.text == namespace }
-
-    // Reading the namespace's environment
 
     fun testAnAliasOfTheNamespaceIsInForceInItsInNsFile() {
         val file = bucket("(defn f [] (s/join [1]))")
@@ -103,8 +96,6 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
 
         assertEquals("phel.string", PhelNamespaceUtils.importedNamespaceFor(file, "t"))
     }
-
-    // Unused imports across the namespace's files
 
     fun testARequireUsedOnlyFromAnInNsFileIsUsed() {
         bucket("(defn f [] (s/join [1]))")

@@ -6,7 +6,7 @@ import org.phellang.language.psi.files.PhelFile
 object PhelNamespaceImporter {
     fun ensureNamespaceImported(file: PhelFile, namespace: String): Boolean {
         if (PhelNamespaceNames.isNeverRequired(namespace)) {
-            return true // Already available: `core` is auto-referred, `php` is the interop prefix
+            return true
         }
 
         val nsDeclaration = targetDeclaration(file) ?: return false
@@ -19,7 +19,7 @@ object PhelNamespaceImporter {
         return addRequireToNamespace(file.project, nsDeclaration, phelNamespace)
     }
 
-    /** Requires [fullNamespace], written with dots, unless it already is, with `:as` [alias] when one is given. */
+    /** Requires [fullNamespace] unless it already is, with `:as` [alias] when one is given. */
     fun ensureNamespaceImportedByFullName(file: PhelFile, fullNamespace: String, alias: String? = null): Boolean {
         val nsDeclaration = targetDeclaration(file) ?: return false
 
@@ -33,13 +33,11 @@ object PhelNamespaceImporter {
     }
 
     /**
-     * The `(ns ...)` form a require for [file] goes into: its own, else, for a file that joins a
-     * namespace with `(in-ns ...)`, that namespace's `ns` form in another file, which is where the
-     * compiler reads the namespace's requires from.
+     * The `(ns ...)` form that a require for [file] goes into. For an `in-ns` file it is in another file of the
+     * namespace.
      *
-     * Null when there is none, or when that other file cannot be edited: it is read-only, a vendored
-     * namespace say, or [file] is the copy a quick-fix preview runs on, which must not touch a real
-     * file.
+     * Null when there is none, or when that other file must not change: it is read-only, or [file] is the copy that a
+     * quick-fix preview runs on.
      */
     private fun targetDeclaration(file: PhelFile): PhelList? {
         val declaration = PhelNamespaceUtils.environmentDeclaration(file) ?: return null
@@ -50,9 +48,7 @@ object PhelNamespaceImporter {
     }
 
     private fun addRequireToNamespace(project: Project, nsDeclaration: PhelList, namespace: String): Boolean {
-        // Runs inside the insert handler's write action. If PSI manipulation fails, let it out:
-        // the platform rolls the write action back and reports it. Swallowing it here left the
-        // user with the symbol inserted and no `(:require ...)`, with nothing to indicate why.
+        // No catch: when this fails, the platform rolls back the whole write action, the inserted name included.
         addNewRequireForm(project, nsDeclaration, namespace)
         return true
     }

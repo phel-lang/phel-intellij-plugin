@@ -6,13 +6,7 @@ import org.phellang.run.execution.PhelRunCommandLine
 import java.io.File
 import java.nio.charset.StandardCharsets
 
-/**
- * The `phel run` invocation, asserted without a run configuration.
- *
- * The environment case is the one that regressed for the formatter in #257: `vendor/bin/phel` starts
- * `#!/usr/bin/env php`, and an IDE launched from Dock or Spotlight hands its children a `PATH` with
- * no Homebrew, Herd, asdf or mise `php` on it. Running has exactly the same exposure.
- */
+/** The IDE's own `PATH` may lack `php`, which `vendor/bin/phel` needs, so the shell environment is used. */
 class PhelRunCommandLineTest : PhelIntegrationTestCase() {
 
     private val binary = File("/project/vendor/bin/phel")
@@ -25,19 +19,13 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
         assertEquals(listOf(binary.absolutePath, "run", script), command)
     }
 
-    /**
-     * `phel run [options] [--] <path> [<argv>...]`, so arguments follow the script.
-     *
-     * The `--` guards them: an argument of `-v` would otherwise be read as an option to `phel`
-     * itself rather than passed through to the script.
-     */
+    /** `phel run [options] [--] <path> [<argv>...]`: the `--` keeps an argument like `-v` from `phel` itself. */
     fun testInvokesRunWithProgramArguments() {
         val command = PhelRunCommandLine.run(binary, script, workingDir, listOf("alpha", "-v")).getCommandLineList(null)
 
         assertEquals(listOf(binary.absolutePath, "run", "--", script, "alpha", "-v"), command)
     }
 
-    /** No arguments, no separator: the command a user reads in the console stays as short as it was. */
     fun testInvokesRunWithoutASeparatorWhenThereAreNoArguments() {
         val command = PhelRunCommandLine.run(binary, script, workingDir, emptyList()).getCommandLineList(null)
 
@@ -118,7 +106,7 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** Options come before paths: the CLI usage is `test [options] [--] [<paths>...]`. */
+    /** The CLI usage is `test [options] [--] [<paths>...]`. */
     fun testTestPutsReporterOptionsBeforePaths() {
         val report = java.io.File("/tmp/phel-report.xml")
 
@@ -129,7 +117,6 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
         assertTrue(command.indexOf("--reporter=junit-xml") < command.indexOf("tests/a.phel"))
     }
 
-    /** A path with a space in it is still one argument, not two. */
     fun testTestPassesASpacedPathAsASingleArgument() {
         val spaced = "/Users/me/My Projects/app/tests/html.phel"
 
@@ -159,9 +146,8 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
     }
 
     /**
-     * No `--ns` companion. `phel` derives the namespace it matches from the file's location, not
-     * from its `(ns …)` form, so a pin built from the declared name selects nothing at all:
-     * `tests/html.phel` declaring `(ns test.html …)` is matched as `tests.html`.
+     * `phel` derives the namespace it matches from the file's location, not from its `(ns ...)` form, so `--ns` with
+     * the declared name can select nothing: `tests/html.phel` declaring `test.html` is matched as `tests.html`.
      */
     fun testTestNeverPinsTheNamespace() {
         val command = PhelRunCommandLine.test(
@@ -195,9 +181,8 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
     }
 
     /**
-     * The pattern must survive `compile-filter-regex` in `phel/test/selector.phel` unchanged, which
-     * only happens when it is longer than one character and both opens and closes with `/`.
-     * Anything else is `preg_quote`d into an unanchored substring match.
+     * `compile-filter-regex` in `phel/test/selector.phel` keeps a pattern as PCRE only when it is longer than one
+     * character and opens and closes with `/`; anything else is quoted into an unanchored substring match.
      */
     fun testAnExactFilterIsHandedToPhelAsRawPcre() {
         for (name in listOf("basic-tags", "empty?", "parse*", "a/b", "ok")) {
@@ -213,7 +198,6 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
         assertEquals("/^basic\\-tags$/", PhelRunCommandLine.exactNameFilter("basic-tags"))
     }
 
-    /** Metacharacters that are idiomatic in Phel names must match literally, not as regex syntax. */
     fun testAnExactFilterEscapesRegexMetacharacters() {
         assertEquals("/^empty\\?$/", PhelRunCommandLine.exactNameFilter("empty?"))
         assertEquals("/^parse\\*$/", PhelRunCommandLine.exactNameFilter("parse*"))
@@ -221,7 +205,7 @@ class PhelRunCommandLineTest : PhelIntegrationTestCase() {
         assertEquals("/^x\\+y$/", PhelRunCommandLine.exactNameFilter("x+y"))
     }
 
-    /** The delimiter itself, which `\Q...\E` would not have protected. */
+    /** The delimiter itself, which `\Q...\E` would not protect. */
     fun testAnExactFilterEscapesTheDelimiter() {
         assertEquals("/^a\\/b$/", PhelRunCommandLine.exactNameFilter("a/b"))
     }

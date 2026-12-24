@@ -2,13 +2,6 @@ package org.phellang.integration.completion
 
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * Completion is suppressed wherever the caret is introducing a name.
- *
- * Offering the standard library while the user types the name of a new `defn`, a parameter, or a
- * `let` binding is not merely noisy: accepting a suggestion there silently redefines something.
- * The mirror cases matter just as much, since over-suppressing would leave real positions dead.
- */
 class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
 
     private fun completionsAt(source: String): List<String> {
@@ -48,20 +41,10 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
     fun testSuppressedWhileNamingADefinitionNestedInAFunction() =
         assertSuppressed("(defn outer [] (def <caret>))")
 
-    /**
-     * `(defmethod multi-name dispatch-val ...)` names an *existing* multimethod, so this is the one
-     * `def`-prefixed head where completing the second slot is exactly what the user wants.
-     */
+    /** The one `def` head whose second slot names an existing multimethod. */
     fun testOffersCompletionsOnADefmethodTarget() =
         assertOffersCompletions("(defmethod area <caret>)")
 
-    /**
-     * The second element of these is an ordinary expression, not a name.
-     *
-     * All of them were suppressed while the predicates gated on the SPECIAL_FORMS completion
-     * priority, a ranking bucket that happens to contain them — so completion was dead in a `do`
-     * block, in the exception slot of a `throw`, and in the arguments of a `recur`.
-     */
     fun testOffersCompletionsInTheBodyOfANonDeclaringSpecialForm() {
         for (form in listOf("do", "try", "throw", "recur", "quote", "catch", "finally")) {
             assertOffersCompletions("(defn f [] ($form <caret>))")
@@ -70,10 +53,7 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
 
     fun testSuppressedInsideAnFnParameterVector() = assertSuppressed("(fn [<caret>] 1)")
 
-    /**
-     * The slot before the vector has been typed. Every one of these requires a `[` next, per its
-     * registry signature, so any candidate offered there would be wrong.
-     */
+    /** Their registry signatures require a `[` next. */
     fun testSuppressedWhereOnlyAVectorCanFollow() {
         for (form in listOf(
             "fn", "let", "loop", "if-let", "when-let", "if-some", "when-some",
@@ -83,11 +63,10 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** The `defn` family is exempt: slot 1 is its name, and slot 2 also accepts a docstring or metadata. */
+    /** In a `defn`, slot 2 also accepts a docstring or metadata. */
     fun testOffersCompletionsWhereADocstringOrMetadataMayFollowInstead() =
         assertOffersCompletions("(defn f <caret>)")
 
-    /** Once the vector exists, the slot is a collection and the body positions stay live. */
     fun testOffersCompletionsInABodyAfterTheVector() =
         assertOffersCompletions("(defn f [] (let [a 1] <caret>))")
 
@@ -99,7 +78,6 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
 
     fun testSuppressedOnTheNameHalfOfALetBinding() = assertSuppressed("(defn f [] (let [<caret> 1] 1))")
 
-    /** The value half of a binding is an ordinary expression position. */
     fun testOffersCompletionsOnTheValueHalfOfALetBinding() =
         assertOffersCompletions("(defn f [] (let [x <caret>] x))")
 
@@ -124,13 +102,7 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
     fun testOffersCompletionsOnTheValueHalfOfAWhenSomeBinding() =
         assertOffersCompletions("(defn f [] (when-some [v <caret>] v))")
 
-    /**
-     * `#_` discards the form after it without removing it from the tree, so counting raw children
-     * flips the name/value parity and inverts both answers below.
-     *
-     * With the discard stripped, `keep` is the name and the caret after it is its value; in the
-     * second case the caret itself is the name.
-     */
+    /** `#_` leaves the discarded form in the tree, so counting raw children flips the name/value parity. */
     fun testDiscardedEntryDoesNotFlipTheNameValueParity() {
         assertOffersCompletions("(defn f [] (let [#_gone keep <caret>] 1))")
         assertSuppressed("(defn f [] (let [#_gone <caret> 1] 1))")
@@ -140,10 +112,7 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
 
     fun testOffersCompletionsInsideABody() = assertOffersCompletions("(defn f [x] <caret>)")
 
-    /**
-     * A vector in the body is a literal, not a parameter list, so names inside it are references.
-     * Only the first vector after the name declares parameters.
-     */
+    /** Only the first vector after the name declares parameters. */
     fun testOffersCompletionsInsideALiteralVectorInTheBody() =
         assertOffersCompletions("(defn f [x] [<caret>])")
 

@@ -2,13 +2,7 @@ package org.phellang.language.psi
 
 import org.phellang.registry.SymbolType
 
-/**
- * What a top-level `def...` head declares, and the noun the IDE uses for it. Public and private variants
- * (`def` / `def-`) are the same kind.
- *
- * A feature that treats definitions differently by kind maps from here with an exhaustive `when`, so a new
- * kind does not compile until the feature has an answer for it.
- */
+/** What a `def...` head declares, and the noun the IDE shows for it. `def-` is the same kind as `def`. */
 enum class PhelDefinitionKind(val noun: String, val keywords: Set<String>) {
     VARIABLE("variable", SymbolType.VALUE.keywords),
     FUNCTION("function", SymbolType.FUNCTION.keywords),
@@ -31,7 +25,7 @@ enum class PhelDefinitionKind(val noun: String, val keywords: Set<String>) {
         private val byKeyword: Map<String, PhelDefinitionKind> =
             entries.flatMap { kind -> kind.keywords.map { it to kind } }.toMap()
 
-        /** The kind [keyword] declares, or null when it declares nothing (or is absent). `t/deftest` is a `deftest`. */
+        /** The kind [keyword] declares, or null. `t/deftest` counts as `deftest`. */
         fun fromKeyword(keyword: String?): PhelDefinitionKind? = keyword?.let { byKeyword[it.substringAfterLast('/')] }
 
         val coveredKeywords: Set<String> = byKeyword.keys

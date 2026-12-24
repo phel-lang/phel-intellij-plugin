@@ -6,12 +6,7 @@ import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_NAME
 import org.phellang.core.highlighting.PhelAnnotationConstants.REGULAR_SYMBOL
 import org.phellang.language.psi.PhelNamespaceUtils
 
-/**
- * An unqualified symbol in head position.
- *
- * One brought in by `:refer` is a call into another namespace and gets the call colour; anything
- * else is a name belonging to this file.
- */
+/** An unqualified symbol in head position: a call when a `:refer` brings the name in, else a name of this file. */
 object FunctionCallPositionRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!PhelSymbolPositionAnalyzer.isInFunctionCallPosition(context.symbol)) return null
@@ -23,10 +18,7 @@ object FunctionCallPositionRule : PhelHighlightRule {
     }
 }
 
-/**
- * Terminal rule: whatever reached here is an ordinary symbol and still gets a colour rather than
- * being left the default foreground. Never declines, so the chain always produces a decision.
- */
+/** The last rule of the chain: it decides about every symbol. */
 object RegularSymbolRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision =
         PhelHighlightDecision.Paint(REGULAR_SYMBOL)

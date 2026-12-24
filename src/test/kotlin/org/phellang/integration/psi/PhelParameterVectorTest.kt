@@ -5,20 +5,10 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 
-/**
- * Locating a `defn`'s parameter vector past its docstring and metadata.
- *
- * Phel's standard library documents almost every definition with
- * `{:example "..." :see-also ["a" "b"]}`. The search used to stop at the first vector found anywhere
- * below an earlier form, so the vector inside `:see-also` ended it and the real parameters were never
- * seen — they were not highlighted as parameters, did not resolve, and could not be renamed, in most
- * of the standard library and in any project following the same convention.
- */
 class PhelParameterVectorTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    /** Whether the last occurrence of [name] is recognised as a local binding or a reference to one. */
     private fun isLocal(source: String, name: String): Boolean {
         myFixture.configureByText("pv${fileIndex++}.phel", "(ns my\\app)\n$source")
 
@@ -43,7 +33,6 @@ class PhelParameterVectorTest : PhelIntegrationTestCase() {
     fun testMetadataMapBeforeTheVector() =
         assertParameter("(defn f \"doc\" {:example \"e\"} [p] (println p))", "p")
 
-    /** The shape that was broken: a vector nested inside the metadata map. */
     fun testMetadataMapContainingAVector() =
         assertParameter("(defn f \"doc\" {:see-also [\"a\" \"b\"]} [p] (println p))", "p")
 
@@ -64,7 +53,6 @@ class PhelParameterVectorTest : PhelIntegrationTestCase() {
     fun testVariadicNameAfterAmpersandIsAParameter() =
         assertParameter("(defn f \"doc\" {:see-also [\"x\"]} [& rest] (println rest))", "rest")
 
-    /** A vector in the body is a literal, not a parameter list — the guard that made this fiddly. */
     fun testVectorInTheBodyIsNotAParameterVector() =
         assertNotParameter("(defn f [] (println [not-a-param]))", "not-a-param")
 

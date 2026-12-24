@@ -9,12 +9,8 @@ import org.phellang.language.psi.impl.PhelSFormImpl
 abstract class PhelLiteralMixin(node: ASTNode) : PhelSFormImpl(node), PhelLiteral {
 
     /**
-     * Delegates to the registered [com.intellij.psi.PsiReferenceContributor]s. The
-     * GrammarKit-generated base (`ASTWrapperPsiElement`) does not consult the
-     * reference registry on its own, so string literals would otherwise expose no
-     * references and `findReferenceAt` (used by go-to-declaration) returns nothing.
-     *
-     * @see org.phellang.language.psi.references.PhelFilePathReferenceContributor
+     * Asks the registered reference contributors, such as `PhelFilePathReferenceContributor`.
+     * The generated base class does not, so without this a string would have no reference to follow.
      */
     override fun getReferences(): Array<PsiReference> =
         ReferenceProvidersRegistry.getReferencesFromProviders(this)

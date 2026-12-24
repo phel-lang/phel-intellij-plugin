@@ -8,10 +8,6 @@ import org.phellang.registry.Namespace
 import org.phellang.registry.PhelCompletionPriority
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * PHP's superglobals reach the registry, so completion and hover offer `php/$_SERVER` the way
- * Phel's own tooling does since v0.50.0 (#3037).
- */
 class PhpSuperglobalsTest {
 
     private val superglobals = PhelFunctionRegistry.getFunctions(Namespace.PHP_NATIVE)

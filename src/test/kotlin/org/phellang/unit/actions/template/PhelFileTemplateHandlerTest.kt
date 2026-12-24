@@ -98,7 +98,7 @@ class PhelFileTemplateHandlerTest {
                 )
             }.thenThrow(RuntimeException("Template creation failed"))
 
-            // Returning null here made "New > Phel File" a silent no-op: no file, no error.
+            // A silent return would leave "New > Phel File" creating nothing, with no error.
             assertThrows(RuntimeException::class.java) {
                 handler.createFileFromTemplate(name, mockFileTemplate, mockPsiDirectory, namespace)
             }
@@ -118,7 +118,7 @@ class PhelFileTemplateHandlerTest {
                     any(Properties::class.java),
                     any(PsiDirectory::class.java)
                 )
-            }.thenReturn(null) // Returns null instead of wrong type to avoid mock issues
+            }.thenReturn(null)
 
             val result = handler.createFileFromTemplate(name, mockFileTemplate, mockPsiDirectory, namespace)
 

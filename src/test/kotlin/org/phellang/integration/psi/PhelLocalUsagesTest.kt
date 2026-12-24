@@ -7,12 +7,10 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
-/** A parameter or a `let` name is used in its own form only, whatever else in the file has the same name. */
 class PhelLocalUsagesTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    /** Every `x` of [source], in document order. */
     private fun occurrencesIn(source: String): List<PhelSymbol> {
         val file = myFixture.configureByText("local_usages${fileIndex++}.phel", "(ns app.locals)\n$source\n")
 
@@ -62,7 +60,6 @@ class PhelLocalUsagesTest : PhelIntegrationTestCase() {
         assertDoesntContain(targetsOf(quoted), parameter)
     }
 
-    /** `u/x` names something in another namespace. */
     fun testAQualifiedNameIsNoUseOfALocal() {
         val (parameter, use) = occurrencesIn("(defn f [x] (u/x x))")
 

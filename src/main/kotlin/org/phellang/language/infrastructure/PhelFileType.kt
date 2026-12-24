@@ -4,7 +4,7 @@ import com.intellij.openapi.fileTypes.LanguageFileType
 import javax.swing.Icon
 
 class PhelFileType private constructor() : LanguageFileType(PhelLanguage) {
-    // Note: This companion object MUST be placed here - ignore IDE suggestion
+    // plugin.xml names the field: fieldName="INSTANCE".
     companion object {
         @JvmField
         val INSTANCE = PhelFileType()

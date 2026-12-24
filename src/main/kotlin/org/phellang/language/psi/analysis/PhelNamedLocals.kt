@@ -30,12 +30,12 @@ internal object PhelNamedLocals {
         else -> emptyList()
     }
 
-    /** Those of [of] that [element] sees: the first `x` of `(as-> x x ...)` is an outer one. */
+    /** The names of [call] that [element] sees: the first `x` of `(as-> x x ...)` is an outer one. */
     fun visibleFrom(element: PsiElement, call: PsiElement): List<PhelSymbol> =
         if (PhelFormWalker.headText(call) != THREAD_AS) of(call)
         else of(call).filter { it.textRange.startOffset <= element.textRange.startOffset }
 
-    /** The `self` of `(fn self [x] …)`, the name the function has in its own body, or null for an anonymous one. */
+    /** The `self` of `(fn self [x] ...)`, or null for an anonymous function. */
     fun selfNameOf(functionList: PhelList): PhelSymbol? {
         val forms = PhelPsiUtils.activeForms(functionList)
         if (forms.firstOrNull()?.let(PhelFormWalker::symbolTextOf) != "fn") return null
@@ -43,7 +43,7 @@ internal object PhelNamedLocals {
         return PhelPsiUtils.asSymbol(forms.getOrNull(1))
     }
 
-    /** True when [symbol] is such a name where it is introduced, not where it is read. */
+    /** True when [symbol] is such a name at the place that introduces it, not where it is read. */
     fun isIntroducedAt(symbol: PhelSymbol): Boolean =
         PhelFormWalker.enclosingCalls(symbol).take(2).any { call -> of(call).any { it === symbol } }
 

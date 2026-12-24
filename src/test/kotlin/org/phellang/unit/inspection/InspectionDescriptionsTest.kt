@@ -4,13 +4,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Every `localInspection` registered in plugin.xml must ship a description, or its panel in
- * Settings → Editor → Inspections is blank and the IntelliJ Plugin Verifier flags it. The platform
- * resolves the description from `inspectionDescriptions/<shortName>.html`, so this guards that a new
- * inspection cannot land without one — a plain source scan, no platform fixture, mirroring
- * ArchitectureBoundaryTest.
- */
 class InspectionDescriptionsTest {
 
     private val pluginXml = File("src/main/resources/META-INF/plugin.xml")

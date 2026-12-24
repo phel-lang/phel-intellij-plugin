@@ -3,23 +3,17 @@ package org.phellang.language.psi
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Reads the `(:require ...)` clauses of a file's `(ns ...)` form: the namespaces they import, their
- * `:as` aliases and their `:refer` lists.
+ * Reads the `(:require ...)` clauses of an `(ns ...)` form. It caches nothing: [PhelNamespaceUtils] does.
  *
- * Every reader goes through [specsIn], which knows the two spellings the compiler accepts
- * (`NsSymbol::analyzeRequire`): a flat spec, `a.b :as x :refer [y]`, and a vector spec,
- * `[a.b :as x :refer [y]]`, with the options in any order. A `:refer [...]` vector is an option of
- * the spec before it, never a namespace of its own, and `#_`-discarded forms are not there at all.
- *
- * Pure computation: [PhelNamespaceUtils] owns the per-file caching and delegates here.
+ * The compiler accepts two spellings of a spec (`NsSymbol::analyzeRequire`), with the options in any order:
+ * flat, `a.b :as x :refer [y]`, and as a vector, `[a.b :as x :refer [y]]`.
  */
 internal object PhelRequireClauseAnalyzer {
-    /** One `(:require ...)` entry: the namespace as written, its default alias, and its `:as` alias. */
+    /** One required namespace, as written. [shortNamespace] is what it is called without an `:as`. */
     data class RequireImport(val fullNamespace: String, val shortNamespace: String, val alias: String?)
 
     /**
-     * One namespace spec of a require clause: the namespace as written, its alias, and its `:refer` vectors.
-     * [forms] are the clause's own forms that spell it: the vector, or the flat namespace and its options.
+     * One spec. [forms] are the forms of the clause that spell it: the vector, or the flat namespace and its options.
      */
     class Spec(
         val namespaceSymbol: PhelSymbol,
@@ -30,35 +24,25 @@ internal object PhelRequireClauseAnalyzer {
         val namespace: String = namespaceSymbol.text
         val alias: String? = aliasSymbol?.text
 
-        /** What the compiler calls it without an `:as`: the last part of the namespace it loads, `core` for `clojure.set`. */
+        /** The alias without an `:as`: the last part of the namespace it loads, which is `core` for `clojure.set`. */
         val defaultAlias: String
             get() = PhelNamespaceNames.extractShortNamespace(PhelStandardLibraryNamespaces.declaredNameOf(namespace))
 
-        /** The bare names the spec refers. */
         val referredSymbols: List<PhelSymbol> get() = referVectors.flatMap(::referredSymbolsIn)
     }
 
-    /** Every namespace the `(:require ...)` clauses of [nsDeclaration] import. */
     fun imports(nsDeclaration: PhelList?): List<RequireImport> = specsOf(nsDeclaration).map(::importOf)
 
     private fun importOf(spec: Spec): RequireImport = RequireImport(spec.namespace, spec.defaultAlias, spec.alias)
 
-    /** Symbols brought in unqualified via `(:require ns :refer [a b c])`. */
     fun computeReferredSymbols(nsDeclaration: PhelList?): Set<String> =
         specsOf(nsDeclaration).flatMapTo(mutableSetOf()) { spec -> spec.referredSymbols.map { it.text } }
 
-    /**
-     * The namespace a `:refer`-imported [symbolName] comes from, as written, or null when it isn't
-     * refer'd from any require.
-     *
-     * One clause can hold several specs (`(:require a.b :as b c.d :refer [x])`), so the answer is the
-     * spec whose `:refer` lists the name, never the clause's `:require` head. That head is what this
-     * once returned, which made every referred name look unreferred.
-     */
+    /** The namespace, as written, whose `:refer` lists [symbolName], or null. */
     fun findReferSource(nsDeclaration: PhelList?, symbolName: String): String? =
         specsOf(nsDeclaration).firstOrNull { spec -> spec.referredSymbols.any { it.text == symbolName } }?.namespace
 
-    /** Whether a spec requiring [namespace] (either separator) has a `:refer [...]`. */
+    /** Whether a spec of [namespace], in either spelling, has a `:refer`. */
     fun refersFrom(nsDeclaration: PhelList?, namespace: String): Boolean {
         val normalized = PhelNamespaceNames.normalizeNamespace(namespace)
         return specsOf(nsDeclaration).any {
@@ -67,9 +51,8 @@ internal object PhelRequireClauseAnalyzer {
     }
 
     /**
-     * The namespace, as written, whose `:refer` is [vector] in [requireForm]; null when [vector] is no
-     * `:refer` vector there. The spec that owns it, flat or `[ns :refer [...]]`, never the clause's first
-     * namespace: `(:require a.b :as b c.d :refer [x])` refers `x` from `c.d`.
+     * The namespace, as written, whose `:refer` is [vector], or null:
+     * `c.d` for the `[x]` of `(:require a.b :as b c.d :refer [x])`.
      */
     fun namespaceReferringWith(requireForm: PhelList, vector: PhelVec): String? =
         specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { PhelPsiUtils.unwrapped(it) === vector } }?.namespace
@@ -77,7 +60,6 @@ internal object PhelRequireClauseAnalyzer {
     private fun specsOf(nsDeclaration: PhelList?): List<Spec> =
         nsDeclaration?.let(PhelNamespaceForm::findRequireForms).orEmpty().flatMap(::specsIn)
 
-    /** The specs of one `(:require ...)` clause, flat and vector alike. */
     fun specsIn(requireForm: PhelList): List<Spec> {
         val forms = PhelPsiUtils.activeForms(requireForm)
         val specs = mutableListOf<Spec>()
@@ -104,9 +86,8 @@ internal object PhelRequireClauseAnalyzer {
     }
 
     /**
-     * The spec whose namespace is at [start] in [forms], with every `:as` / `:refer` option after it,
-     * and the index just past them; null when [start] holds no namespace symbol. [vectorSpec] is the
-     * vector [forms] were read from, null for a flat spec.
+     * The spec whose namespace is at [start], and the index behind it. Null when no symbol is there.
+     * [vectorSpec] is the vector that [forms] were read from, null for a flat spec.
      */
     private fun specAt(forms: List<PhelForm>, start: Int, vectorSpec: PhelForm? = null): Pair<Spec, Int>? {
         val namespace = namespaceAt(forms, start) ?: return null
@@ -127,7 +108,6 @@ internal object PhelRequireClauseAnalyzer {
         return Spec(namespace, alias, referVectors, ownForms) to i
     }
 
-    /** The symbol at [index] when that form is a bare symbol, not a keyword or a collection. */
     private fun namespaceAt(forms: List<PhelForm>, index: Int): PhelSymbol? {
         val form = PhelPsiUtils.unwrapped(forms.getOrNull(index) ?: return null)
         if (form is PhelKeyword || form is PhelVec || form is PhelList || form is PhelMap) return null
@@ -135,13 +115,12 @@ internal object PhelRequireClauseAnalyzer {
         return PhelPsiUtils.asSymbol(form)
     }
 
-    /** The bare names in one `:refer [ …]` vector, `#_`-discarded ones left out. */
     private fun referredSymbolsIn(vector: PhelForm): List<PhelSymbol> {
         val refers = PhelPsiUtils.unwrapped(vector) as? PhelVec ?: return emptyList()
 
         return PhelPsiUtils.activeForms(refers)
             .mapNotNull(PhelPsiUtils::asSymbol)
-            // A qualified symbol or PHP FQN in a :refer vector is not a bare referred name.
+            // `a/b` and `\A` are no names to refer.
             .filter { !it.text.contains('\\') && !it.text.contains('/') }
     }
 }

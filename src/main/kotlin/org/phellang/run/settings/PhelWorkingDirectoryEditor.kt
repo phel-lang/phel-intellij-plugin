@@ -10,7 +10,7 @@ import org.phellang.run.PhelCliRunConfiguration
 import javax.swing.JComponent
 import javax.swing.JPanel
 
-/** The one field every `phel` configuration has. Enough on its own for the REPL. */
+/** Edits the one field that every `phel` configuration has. The REPL needs no other. */
 open class PhelWorkingDirectoryEditor<T : PhelCliRunConfiguration>(
     project: Project,
     description: String,

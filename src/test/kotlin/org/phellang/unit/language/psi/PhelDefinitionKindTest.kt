@@ -7,11 +7,6 @@ import org.phellang.language.psi.PhelDefinitionKind
 
 class PhelDefinitionKindTest {
 
-    /**
-     * Pins the exact keyword-to-noun mapping that `PhelItemPresentation` and
-     * `PhelFindUsagesProvider` each used to spell out by hand. If this table and those two
-     * call sites ever disagree again, that is the drift this enum exists to prevent.
-     */
     @Test
     fun `every defining keyword maps to the noun navigation shows`() {
         val expected = mapOf(
@@ -64,7 +59,6 @@ class PhelDefinitionKindTest {
         assertEquals(all.size, all.toSet().size)
     }
 
-    /** Binding forms and calls are not definitions, so navigation falls back to its own default. */
     @Test
     fun `unknown, empty and null keywords resolve to nothing`() {
         assertNull(PhelDefinitionKind.fromKeyword(null))
@@ -72,7 +66,7 @@ class PhelDefinitionKindTest {
         assertNull(PhelDefinitionKind.fromKeyword("let"))
         assertNull(PhelDefinitionKind.fromKeyword("fn"))
 
-        // `ns` declares a name but not a program symbol, so it has no noun here.
+        // `ns` declares a name but not a program symbol.
         assertNull(PhelDefinitionKind.fromKeyword("ns"))
     }
 }

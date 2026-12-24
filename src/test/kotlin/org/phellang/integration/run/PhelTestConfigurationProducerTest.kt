@@ -11,11 +11,6 @@ import org.phellang.run.PhelRunConfigurationType
 import org.phellang.run.PhelTestConfiguration
 import org.phellang.run.PhelTestConfigurationProducer
 
-/**
- * Which configuration a context yields, asserted end to end rather than reasoned about: the
- * precedence contract between competing producers is platform behavior, so the only trustworthy
- * answer is the one the platform actually gives.
- */
 class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
 
     private val testFile = """
@@ -47,13 +42,12 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
     fun testATestFileProducesATestConfiguration() {
         val configuration = testConfigurationAt(testFile, "(ns")
 
-        // Decoded: the field holds a parameter list, and the fixture's path may contain a space.
+        // The field holds a quoted parameter list, and the fixture's path may contain a space.
         val paths = configuration.paths()
         assertEquals(1, paths.size)
         assertTrue("expected a single path ending in html.phel, got $paths", paths.single().endsWith("html.phel"))
     }
 
-    /** Outside any `deftest`, the whole file runs, so no filter is set. */
     fun testTheNamespaceFormRunsTheWholeFile() {
         val configuration = testConfigurationAt(testFile, "(ns")
 
@@ -84,7 +78,6 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
         assertEquals(project.basePath.orEmpty(), configuration.workingDirectory)
     }
 
-    /** The whole point: an ordinary file must keep going to `phel run` and its plain console. */
     fun testANonTestFileStillProducesARunConfiguration() {
         val configuration = configurationAt("(ns app.html)\n\n(defn greet [] \"hi\")\n", "(ns")
 
@@ -98,14 +91,9 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
     }
 
     /**
-     * The file, REPL and test configurations share one `ConfigurationType`, so the platform offers
-     * every saved configuration to every producer registered for it. With a narrower type parameter
-     * the generated bridge method cast a `PhelRunConfiguration` to `PhelTestConfiguration`, and the
-     * `ClassCastException` aborted the action update — which emptied the gutter popup for *every*
-     * Phel file, test or not, reporting "Nothing here".
-     *
-     * Nothing reproduces it without a saved sibling configuration for the platform to walk, which is
-     * exactly why the rest of this class missed it.
+     * All Phel configurations share one `ConfigurationType`, so each producer is offered the others' saved ones. A
+     * narrower type parameter makes the bridge method throw `ClassCastException`, which empties the gutter popup.
+     * It only shows with a saved sibling configuration.
      */
     @Suppress("UNCHECKED_CAST")
     private fun erased(producer: LazyRunConfigurationProducer<*>) =

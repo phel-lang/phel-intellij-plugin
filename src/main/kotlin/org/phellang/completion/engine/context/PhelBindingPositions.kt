@@ -7,32 +7,15 @@ import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
 
-/**
- * The caret sitting inside a vector that *declares* names — a parameter list or a binding vector.
- *
- * As with definition names, the user is introducing a name rather than referring to one, so
- * completion has nothing useful to offer.
- */
+/** Whether the caret is where a parameter list or a binding vector introduces names. */
 internal object PhelBindingPositions {
 
     private val MULTI_ARITY_FORMS = PhelSpecialForms.FUNCTION_DEFINING - "fn"
 
-    /**
-     * Forms whose second element must be a vector, per their registry signatures —
-     * `(fn [params*] expr*)`, `(let [bindings*] expr*)`, `(foreach [value valueExpr] expr*)`.
-     *
-     * The `defn` family is absent: it names itself first, and slot 1 also accepts a docstring or a
-     * metadata map, so no single continuation is required there.
-     */
+    /** Forms whose second element must be a vector. A `defn` has its name there. */
     private val VECTOR_HEADED_FORMS = PhelSpecialForms.LET_LIKE + "fn"
 
-    /**
-     * `(let <caret>)` — the slot a binding or parameter vector belongs in, before one is typed.
-     *
-     * The only valid continuation is `[`, so every candidate would be wrong. Once the vector exists
-     * the slot holds a collection and this declines, leaving [isBindingName] and [isParameterVector]
-     * to judge the positions inside it.
-     */
+    /** `(let <caret>)`: only a `[` can follow. False once the vector is there. */
     fun isAwaitingVector(element: PsiElement): Boolean {
         val list = PsiTreeUtil.getParentOfType(element, PhelList::class.java) ?: return false
         val children = list.children
@@ -44,7 +27,7 @@ internal object PhelBindingPositions {
         return PhelFormHead.occupiesSlot(element, children[1])
     }
 
-    /** `(fn [<caret>] ...)` and the `defn` family's parameter vectors. */
+    /** `(fn [<caret>] ...)` or `(defn f [<caret>] ...)` */
     fun isParameterVector(element: PsiElement): Boolean {
         val vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return false
         val list = PsiTreeUtil.getParentOfType(vector, PhelList::class.java) ?: return false
@@ -59,10 +42,7 @@ internal object PhelBindingPositions {
         }
     }
 
-    /**
-     * For the `defn` family the name occupies slot 1, so parameters start at slot 2. Only the first
-     * vector counts: a later one is a value inside the body, not a parameter list.
-     */
+    /** The first vector after the name. A later one is a value in the body. */
     private fun isDeclaredParameterVector(children: Array<PsiElement>, vector: PhelVec): Boolean {
         for (i in 2 until children.size) {
             if (children[i] === vector) return true
@@ -72,15 +52,7 @@ internal object PhelBindingPositions {
         return false
     }
 
-    /**
-     * `(let [<caret> 1] ...)` — the name half of a binding pair, not the value half.
-     *
-     * Gated on [PhelSpecialForms.LET_LIKE], the canonical set of forms that take a binding vector.
-     * It used to gate on the CONTROL_FLOW completion priority, which holds only `foreach`, `if` and
-     * `not` — so this never fired for `let`, `loop`, `if-let`, `when-let`, `binding` or `dofor`, and
-     * their name halves were suppressed only as a side effect of the name predicate over-claiming
-     * the whole vector.
-     */
+    /** `(let [<caret> 1] ...)`: the name of a binding, not its value. */
     fun isBindingName(element: PsiElement): Boolean {
         val vector = PsiTreeUtil.getParentOfType(element, PhelVec::class.java) ?: return false
         val list = PsiTreeUtil.getParentOfType(vector, PhelList::class.java) ?: return false

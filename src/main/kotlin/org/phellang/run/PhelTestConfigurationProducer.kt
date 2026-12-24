@@ -9,18 +9,11 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.run.test.PhelTestDetection
 
 /**
- * Sends a test file to `phel test`, and so into the test tree, rather than to `phel run`.
+ * Runs the `deftest` around the caret, or else the whole test file, with `phel test`.
  *
- * Scope follows the context: inside a `deftest` it is that one test, anywhere else in the file it is
- * the whole file. `PhelRunConfigurationProducer` declines test files outright, which is what keeps
- * the two from competing.
- *
- * Parameterised on [PhelCliRunConfiguration], not on [PhelTestConfiguration], because the platform
- * offers every configuration of a *type* to every producer registered for it, and the file, REPL and
- * test configurations all share `PhelRunConfigurationType` — they differ only by factory. Narrowing
- * the type parameter instead made the generated bridge cast a `PhelRunConfiguration` to
- * `PhelTestConfiguration`, and the resulting `ClassCastException` killed the whole gutter popup, so
- * clicking Run reported "Nothing here" on *every* Phel file. The `as?` below is the real guard.
+ * The type parameter must stay [PhelCliRunConfiguration]. The platform passes every configuration of the shared
+ * [PhelRunConfigurationType] to each producer, so a narrower one throws a `ClassCastException` in the generated bridge
+ * method, and the Run popup breaks for every Phel file. The `as?` below does the check.
  */
 class PhelTestConfigurationProducer : LazyRunConfigurationProducer<PhelCliRunConfiguration>() {
 
@@ -34,8 +27,6 @@ class PhelTestConfigurationProducer : LazyRunConfigurationProducer<PhelCliRunCon
         val testConfiguration = configuration as? PhelTestConfiguration ?: return false
         val location = locate(context) ?: return false
 
-        // Encoded, not assigned raw: an absolute path under a directory with a space in its name is
-        // ordinary, and the field holds a parameter list.
         testConfiguration.setPaths(listOf(location.path))
         testConfiguration.testName = location.testName
         testConfiguration.workingDirectory = context.project.basePath.orEmpty()
@@ -43,11 +34,7 @@ class PhelTestConfigurationProducer : LazyRunConfigurationProducer<PhelCliRunCon
         return true
     }
 
-    /**
-     * The test name as well as the path: comparing the path alone would make a single-test run
-     * indistinguishable from a whole-file run of the same file, and the second invocation would
-     * silently reuse the first configuration and run the wrong set of tests.
-     */
+    /** Compares the test name too: otherwise a run of one test would reuse the configuration of the whole file. */
     override fun isConfigurationFromContext(
         configuration: PhelCliRunConfiguration,
         context: ConfigurationContext,
@@ -55,7 +42,6 @@ class PhelTestConfigurationProducer : LazyRunConfigurationProducer<PhelCliRunCon
         val testConfiguration = configuration as? PhelTestConfiguration ?: return false
         val location = locate(context) ?: return false
 
-        // Compared decoded, so a configuration saved before the quoting still matches its context.
         return testConfiguration.paths() == listOf(location.path) &&
                 testConfiguration.testName == location.testName
     }

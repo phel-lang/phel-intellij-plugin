@@ -30,16 +30,12 @@ class PhelSymbolCharsTest {
         assertFalse(PhelSymbolChars.isSymbolPart(c), "'$c' should not continue a symbol")
     }
 
-    /** `,` is whitespace in Phel, not punctuation. */
     @Test
     fun `comma is whitespace`() {
         assertFalse(PhelSymbolChars.isSymbolPart(','))
     }
 
-    /**
-     * The reader sigils are the one asymmetry in the lexer's two classes: `ATOM_START` excludes them,
-     * `ATOM_CONT` does not.
-     */
+    /** `ATOM_START` excludes the reader sigils, `ATOM_CONT` does not. */
     @Test
     fun `a reader sigil may continue a symbol but not open one`() {
         listOf('\'', '#', '~', '^').forEach { c ->

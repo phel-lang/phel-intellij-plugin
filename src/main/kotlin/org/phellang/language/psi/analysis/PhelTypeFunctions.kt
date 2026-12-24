@@ -8,14 +8,14 @@ import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * The functions a type-defining form defines beside the type itself, which no `defn` spells out.
+ * The functions that a type-defining form defines beside the type itself.
  *
- * | Form                           | Defines                               |
- * |--------------------------------|---------------------------------------|
- * | `defrecord`                    | `->Name`, `map->Name`, `Name?`        |
- * | `deftype`                      | `->Name`, `Name?`                     |
- * | `defstruct`, `defexception`, `defenum` | `Name?`                       |
- * | `defprotocol`, `definterface`  | one function for each method          |
+ * | Form                                   | Defines                        |
+ * |----------------------------------------|--------------------------------|
+ * | `defrecord`                            | `->Name`, `map->Name`, `Name?` |
+ * | `deftype`                              | `->Name`, `Name?`              |
+ * | `defstruct`, `defexception`, `defenum` | `Name?`                        |
+ * | `defprotocol`, `definterface`          | one function for each method   |
  */
 object PhelTypeFunctions {
 
@@ -55,8 +55,8 @@ object PhelTypeFunctions {
     }
 
     /**
-     * What [name], the name of a function [declaration] stands for, becomes when [declaration] is renamed
-     * to [newName]: `->Person` keeps its arrow.
+     * What [name] becomes when [declaration], the symbol it comes from, is renamed to [newName]: `->Person` keeps its
+     * arrow.
      */
     fun renamed(name: String, declaration: PsiElement?, newName: String): String {
         val declared = declaration?.text ?: return newName

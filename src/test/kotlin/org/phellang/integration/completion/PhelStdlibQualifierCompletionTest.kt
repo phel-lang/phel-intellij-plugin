@@ -8,13 +8,8 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * A stdlib name offered where its registry spelling, `string/upper-case`, means something else.
- *
- * With `(:require app.string)` the default alias `string` is the project's. Completion offered
- * `string/upper-case` anyway, and accepting it added `(:require phel.string)`, which takes `string`
- * over (the compiler keeps the last alias of a name) and re-points every `string/` call to
- * `app.string`. It is now offered under a qualifier that names `phel.string` here: its full name when
- * it is required, else an alias of its own that the accepted completion requires it under.
+ * The compiler keeps the last alias of a name: with `(:require app.string)`, `string/upper-case` is the
+ * project's, and requiring `phel.string` would take `string` over for every other `string/` call.
  */
 class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
 
@@ -91,8 +86,6 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
         assertTrue(text, text.contains("(phel.string/upper-case)"))
         assertEquals(text, 2, Regex(":require").findAll(text).count())
     }
-
-    // What completion now writes must be accepted.
 
     private fun configured(source: String): PhelFile {
         val file = myFixture.configureByText("full_name.phel", source) as PhelFile

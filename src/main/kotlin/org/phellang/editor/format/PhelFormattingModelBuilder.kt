@@ -8,14 +8,7 @@ import com.intellij.formatting.Indent
 import org.phellang.editor.format.blocks.PhelBlock
 import org.phellang.editor.format.blocks.PhelFormattingRules
 
-/**
- * The built-in formatter, used when `phel format` is unavailable.
- *
- * [PhelExternalFormatter] is the preferred path and wins whenever the project has a `phel` binary,
- * because it is the canonical formatter. This one exists so Reformat Code, format-on-paste and
- * reindent-selection do something sensible before `composer install`, in a scratch file, or in a
- * layout where the binary is not where the locator looks.
- */
+/** The built-in formatter, for a project without a `phel` binary. With one, [PhelExternalFormatter] is used. */
 class PhelFormattingModelBuilder : FormattingModelBuilder {
 
     override fun createModel(formattingContext: FormattingContext): FormattingModel {

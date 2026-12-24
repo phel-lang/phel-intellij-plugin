@@ -5,18 +5,11 @@ import com.intellij.codeInsight.template.impl.TemplateSettings
 import org.phellang.editor.templates.PhelTemplateContextType
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * The bundled live templates and the context that scopes them.
- *
- * The abbreviation set matters as much as the templates: `PhelMainCompletionProvider.FORM_TEMPLATES`
- * already offers `()`, `defn`, `def`, `let`, `if` and `fn` through completion, and a live template
- * sharing one of those names would put two differently-behaving entries under it.
- */
+/** A template must not share an abbreviation with `PhelMainCompletionProvider.FORM_TEMPLATES`. */
 class PhelLiveTemplatesTest : PhelIntegrationTestCase() {
 
     private val contextType = PhelTemplateContextType()
 
-    /** The raw `<template …>` declarations from the shipped XML, one string each. */
     private fun declarations(): List<String> {
         val xml = javaClass.getResourceAsStream(TEMPLATE_RESOURCE)
             ?.bufferedReader()?.readText()
@@ -45,7 +38,6 @@ class PhelLiveTemplatesTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** The six the completion contributor already provides; duplicating them would be confusing. */
     fun testDoesNotRedefineTheCompletionTemplates() {
         val abbreviations = bundledAbbreviations()
 
@@ -67,13 +59,7 @@ class PhelLiveTemplatesTest : PhelIntegrationTestCase() {
         assertFalse(contextType.isInContext(TemplateActionContext.expanding(file, 0)))
     }
 
-    /**
-     * Every bundled template must declare the Phel context, or it is offered in every file type.
-     *
-     * Asserted against the shipped XML rather than the loaded `TemplateContext`: reaching the
-     * registered context instance needs `contextId`, which the extension-point registration supplies
-     * and a locally constructed instance lacks, and the platform asserts on its absence.
-     */
+    /** Read from the XML: a `TemplateContext` built here has no `contextId`, and the platform asserts on that. */
     fun testEveryBundledTemplateDeclaresThePhelContext() {
         val declarations = declarations()
         assertTrue("expected bundled templates, found none", declarations.isNotEmpty())
@@ -87,7 +73,6 @@ class PhelLiveTemplatesTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** Guards the registration itself: a template in the XML that the IDE never loaded. */
     fun testBundlesEveryTemplateFromTheXml() {
         assertEquals(declaredAbbreviations().sorted(), bundledAbbreviations().sorted())
     }

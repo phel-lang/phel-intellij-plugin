@@ -17,12 +17,10 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.files.PhelFile
 
-/** The parameter names shown in front of the arguments of a call. */
 class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    /** The last form of the file, [call], as it reads with its hints in it. */
     private fun shown(call: String, definitions: String = ""): String {
         val file = myFixture.configureByText("hints${fileIndex++}.phel", "(ns app.hints\n  (:require phel.string :as s))\n$definitions\n$call") as PhelFile
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)

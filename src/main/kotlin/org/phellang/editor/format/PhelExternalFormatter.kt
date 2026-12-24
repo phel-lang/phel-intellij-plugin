@@ -29,11 +29,8 @@ class PhelExternalFormatter : AsyncDocumentFormattingService() {
         EnumSet.noneOf(FormattingService.Feature::class.java)
 
     /**
-     * Only when the project actually has a `phel` binary.
-     *
-     * Claiming a file this service cannot format would shadow [PhelFormattingModelBuilder]: the
-     * platform stops at the first formatting service that accepts the file, so Reformat Code would
-     * report an error instead of falling back to the built-in formatter.
+     * Only with a `phel` binary: the platform uses the first service that accepts a file, so without one Reformat Code
+     * would fail instead of using [PhelFormattingModelBuilder].
      */
     override fun canFormat(file: PsiFile): Boolean {
         if (file !is PhelFile) return false

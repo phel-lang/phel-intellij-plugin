@@ -27,7 +27,7 @@ class PhelArityTest {
         assertEquals(0, arity.fixedCount)
     }
 
-    /** `(defn f [^string s] ...)`: the tag is metadata on the parameter, not a parameter of its own. */
+    /** `(defn f [^string s] ...)`: the tag is metadata on the parameter, not a parameter. */
     @Test
     fun `a type tag is no parameter`() {
         val arity = PhelArity.parseSignature("(foo ^string s ^{:tag int} n)")
@@ -54,7 +54,7 @@ class PhelArityTest {
 
     @Test
     fun `parses star-suffix variadic signature`() {
-        // The registry spells some variadic fns with a trailing `*` (e.g. apply).
+        // The registry spells some variadic functions with a trailing `*`.
         val arity = PhelArity.parseSignature("(apply f expr*)")
         assertNotNull(arity)
         assertTrue(arity!!.variadic)
@@ -65,14 +65,14 @@ class PhelArityTest {
     @Test
     fun `star-suffix variadic accepts extra args`() {
         val arities = PhelArity.parseAll("(apply f expr*)")
-        assertTrue(arities.accepts(2)) // (apply + [1 2 3])
-        assertTrue(arities.accepts(4)) // (apply + 1 2 [3])
+        assertTrue(arities.accepts(2))
+        assertTrue(arities.accepts(4))
         assertFalse(arities.accepts(0))
     }
 
     @Test
     fun `lone star is treated as a fixed param name`() {
-        // `*` is a real fn name; "(* & xs)" must not be mistaken for star-suffix variadic.
+        // `*` is a function name: `(* & xs)` is not the star suffix.
         val arity = PhelArity.parseSignature("(* & xs)")
         assertNotNull(arity)
         assertTrue(arity!!.variadic)
@@ -96,9 +96,9 @@ class PhelArityTest {
             PhelArity(listOf("a", "b"), variadic = false),
             PhelArity(listOf("a", "rest"), variadic = true),
         )
-        assertTrue(arities.accepts(1)) // variadic min
+        assertTrue(arities.accepts(1))
         assertTrue(arities.accepts(2))
-        assertTrue(arities.accepts(5)) // variadic
+        assertTrue(arities.accepts(5))
         assertFalse(arities.accepts(0))
     }
 

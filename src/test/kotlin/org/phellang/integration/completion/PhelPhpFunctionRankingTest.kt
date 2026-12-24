@@ -6,10 +6,7 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.Namespace
 import org.phellang.registry.PhelFunctionRegistry
 
-/**
- * A letter or two matches hundreds of PHP functions, `h` and `p` every one of them through their `php/`.
- * The project's own functions come first, not behind all of those.
- */
+/** A letter or two matches hundreds of PHP functions, `h` and `p` every one of them through `php/`. */
 class PhelPhpFunctionRankingTest : PhelIntegrationTestCase() {
 
     override fun setUp() {

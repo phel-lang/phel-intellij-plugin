@@ -40,7 +40,7 @@ class PhelParameterHintsProvider : InlayHintsProvider {
             for ((i, arg) in args.withIndex()) {
                 val paramName = paramNameAt(arity, i) ?: continue
                 if (paramName == "_") continue
-                // An argument already spelled like the parameter makes the hint pure noise.
+                // `(greet name)` needs no `name:` in front of the argument.
                 if (arg.text.trim() == paramName) continue
 
                 sink.addPresentation(
@@ -54,8 +54,7 @@ class PhelParameterHintsProvider : InlayHintsProvider {
 
         private fun paramNameAt(arity: PhelArity, argIndex: Int): String? {
             return if (arity.variadic && argIndex >= arity.fixedCount) {
-                // Once we're past the fixed arity, all remaining args fold into the rest param.
-                // Drop the `& ` prefix to keep the inlay tight.
+                // All arguments past the fixed ones go to the rest parameter.
                 arity.params.lastOrNull()
             } else {
                 arity.params.getOrNull(argIndex)

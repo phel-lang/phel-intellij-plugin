@@ -13,21 +13,13 @@ import org.phellang.refactoring.PhelRefactoringSupportProvider
 import org.phellang.refactoring.safedelete.PhelSafeDeleteProcessor
 import org.phellang.refactoring.safedelete.PhelSafeDeleteTarget
 
-/**
- * Safe Delete over a Phel definition.
- *
- * Two properties matter. It removes the *whole form*, because a name is not a standalone thing in a
- * Lisp — deleting `greet` out of `(defn greet [name] …)` and stopping would leave `(defn  [name] …)`.
- * And it refuses when something still refers to the name, which is the "safe" part.
- */
 class PhelSafeDeleteTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
     private fun configure(source: String): PhelFile {
         val file = myFixture.configureByText("sd${fileIndex++}.phel", source) as PhelFile
-        // Primed so index-backed lookups see this file. PhelReference itself reads no index: it
-        // resolves within this file and the files of its namespace (PhelNamespaceFiles).
+        // Indexed for the index-backed lookups. PhelReference reads no index, only the files of the namespace.
         PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
 
         return file
@@ -41,8 +33,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         SafeDeleteProcessor.createInstance(project, null, arrayOf(target), false, false, true).run()
     }
 
-    // ---- availability ----
-
     private val provider = PhelRefactoringSupportProvider()
 
     fun testOfferedForATopLevelDefinition() {
@@ -51,11 +41,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertTrue(provider.isSafeDeleteAvailable(definitionNamed(file, "greet")))
     }
 
-    /**
-     * Not offered for a `let` binding or a parameter. Both are definitions to
-     * `PhelSymbolAnalyzer`, but removing one means editing a binding vector in place — a different
-     * operation, and one the unused-binding quick fixes already cover.
-     */
     fun testNotOfferedForALetBinding() {
         val file = configure("(ns app\\m)\n(defn f [] (let [x 1] x))\n")
 
@@ -68,15 +53,12 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertFalse(provider.isSafeDeleteAvailable(definitionNamed(file, "param")))
     }
 
-    /** A name used inside a body is not that form's own name. */
     fun testNotOfferedForACallInsideABody() {
         val file = configure("(ns app\\m)\n(defn helper [] 1)\n(defn f [] (helper))\n")
 
         val usage = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).last { it.text == "helper" }
         assertFalse(provider.isSafeDeleteAvailable(usage))
     }
-
-    // ---- deletion ----
 
     fun testDeletesTheWholeDefinitionForm() {
         val file = configure("(ns app\\m)\n(defn unused [x] x)\n(defn kept [] 1)\n")
@@ -94,7 +76,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertEquals("(ns app\\m)\n(defn kept [] 1)\n", file.text)
     }
 
-    /** A recursive call is inside the form being removed, so it must not block the deletion. */
     fun testDeletesARecursiveFunction() {
         val file = configure("(ns app\\m)\n(defn countdown [n] (if (= n 0) 0 (countdown (- n 1))))\n")
 
@@ -103,14 +84,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertEquals("(ns app\\m)\n", file.text)
     }
 
-    /**
-     * The recursive call must be reported as *safe*, not merely survive the deletion.
-     *
-     * Asserting the resulting text is not enough: the test harness confirms the "usages found"
-     * dialog automatically, so a call wrongly marked unsafe still deleted here while the IDE stopped
-     * and asked. That is exactly what shipped — the condition tested the name's range rather than
-     * the enclosing form's, and a name can never contain a call to itself.
-     */
+    /** The test confirms the "usages found" dialog by itself, so the resulting text alone would not show this. */
     fun testARecursiveCallIsReportedAsSafeToDelete() {
         val file = configure("(ns app\\m)\n(defn countdown [n] (if (= n 0) 0 (countdown (- n 1))))\n")
         val name = definitionNamed(file, "countdown")
@@ -126,7 +100,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** A call from elsewhere is genuinely unsafe, and must still be reported that way. */
     fun testACallFromAnotherFormIsReportedAsUnsafe() {
         val file = configure("(ns app\\m)\n(defn helper [] 1)\n(defn caller [] (helper))\n")
         val name = definitionNamed(file, "helper")
@@ -152,7 +125,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertEmpty(usages)
     }
 
-    /** A type tag spelling the name is not a usage: `^vector` names a type, not this definition. */
     fun testATypeTagOfTheSameNameIsNotAUsage() {
         val file = configure("(ns app\\m)\n(defn- vector [] 1)\n(defn f [^vector v] v)\n")
         val name = definitionNamed(file, "vector")
@@ -163,9 +135,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertEmpty(usages)
     }
 
-    // ---- safety ----
-
-    /** The point of the refactoring: a live usage stops it. */
     fun testRefusesWhenTheNameIsStillUsed() {
         val file = configure("(ns app\\m)\n(defn helper [] 1)\n(defn caller [] (helper))\n")
 
@@ -179,14 +148,11 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertTrue("nothing should have been deleted: ${file.text}", file.text.contains("(defn helper [] 1)"))
     }
 
-    // ---- uses the plugin cannot link (each test gets its own namespaces: the lookup is project-wide) ----
-
     private val prefix: String get() = getTestName(true).lowercase()
 
     private fun projectFile(short: String, text: String): PhelFile =
         myFixture.addFileToProject("src/sd_$prefix/$short.phel", text) as PhelFile
 
-    /** A fully qualified call is a real use, so Safe Delete must refuse rather than delete a live function. */
     fun testAFullyQualifiedUseStopsTheDeletion() {
         val util = projectFile("util", "(ns $prefix.util)\n(defn helper [] 1)\n")
         projectFile("main", "(ns $prefix.main)\n(defn f [] ($prefix.util/helper))\n")
@@ -201,11 +167,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertTrue("nothing should have been deleted: ${util.text}", util.text.contains("(defn helper [] 1)"))
     }
 
-    /**
-     * A same-named symbol that resolves to nothing may be a use the plugin cannot see: here an
-     * `in-ns` file calling a name its namespace's `ns` file refers. It is reported as a usage that
-     * stops the deletion, so the user decides, instead of a silent "no usages".
-     */
+    /** An `in-ns` file calling a name the `ns` file refers: unresolved, and it still stops the deletion. */
     fun testAnUnresolvedSameNamedSymbolIsReportedAsAPossibleUse() {
         val util = projectFile("util", "(ns $prefix.util)\n(defn helper [] 1)\n")
         projectFile("main", "(ns $prefix.main\n  (:require $prefix.util :refer [helper]))\n")
@@ -220,7 +182,6 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertFalse("it must stop the deletion", (inExtra.single() as SafeDeleteReferenceSimpleDeleteUsageInfo).isSafeDelete)
     }
 
-    /** Every same-named symbol resolves somewhere else: nothing more to report. */
     fun testNoPossibleUseWhenEverySameNamedSymbolResolves() {
         val util = projectFile("util", "(ns $prefix.util)\n(defn helper [] 1)\n")
         projectFile("other", "(ns $prefix.other)\n(defn helper [] 2)\n(defn k [] (helper))\n")
@@ -232,13 +193,10 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertEmpty(usages)
     }
 
-    /**
-     * Inside the deleted form means inside it *in its own file*. A use in another file whose offsets
-     * happen to fall within the form's range was counted as harmless, so the function was deleted.
-     */
+    /** A use in another file whose offsets fall inside the form's range is not inside the form. */
     fun testAUseInAnotherFileAtOverlappingOffsetsStillStopsTheDeletion() {
         val util = projectFile("util", "(ns $prefix.util)\n(defn helper [] 1)\n")
-        // A second file of the same namespace: same `(ns ...)` line, so `(helper)` starts where `(defn` does.
+        // Same `(ns ...)` line in both files, so `(helper)` starts where `(defn` does.
         val main = projectFile("main", "(ns $prefix.util)\n(helper)\n")
         val name = definitionNamed(util, "helper")
         val formRange = PhelSafeDeleteTarget.enclosingFormOf(name)!!.textRange

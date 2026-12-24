@@ -14,7 +14,7 @@ import org.phellang.language.psi.analysis.PhelThreadedSteps
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/** What Extract Variable and Extract Function share: the call to extract, whether it can move, and a name for it. */
+/** What both extract refactorings need: the call to extract, whether it can move, and a name for it. */
 internal object PhelExtraction {
 
     private const val LOOP = "loop"
@@ -23,12 +23,8 @@ internal object PhelExtraction {
     private val TRY_CLAUSES = setOf("catch", "finally")
 
     /**
-     * The call the selection covers, or the one at the caret when nothing is selected. Null for anything
-     * else: a bare name is a name already.
-     *
-     * `findCommonParent` over the selection ends on whatever node spans it, which for a partial
-     * selection is the enclosing form: the nearest thing to what the user meant that is still a
-     * valid expression.
+     * The call the selection covers, or the one at the caret. A partial selection gives the form around it.
+     * Null for anything else: a bare name is a name already.
      */
     fun callAt(editor: Editor, file: PhelFile): PhelList? {
         val selection = editor.selectionModel
@@ -60,19 +56,13 @@ internal object PhelExtraction {
             .any { it.text.startsWith("%") && callsWithin(call, it).none { inner -> inner is PhelHashFn } }
     }
 
-    /**
-     * [base], or the first of `base2`, `base3` and so on that [text] does not mention.
-     *
-     * Deliberately blunt: any whole-word occurrence disqualifies a candidate, not just a binding.
-     * The name is a placeholder the user types over, so over-avoiding costs nothing, while shadowing
-     * a binding the extracted expression itself depends on would silently change what it means.
-     */
+    /** [base], or the first of `base2`, `base3` and so on that [text] does not mention: it hides no name in it. */
     fun unusedName(base: String, text: String): String =
         generateSequence(1) { it + 1 }
             .map { if (it == 1) base else "$base$it" }
             .first { candidate -> !Regex("(?<![\\w-])${Regex.escape(candidate)}(?![\\w-])").containsMatchIn(text) }
 
-    /** True for a list that is no call: a `catch`, an arity such as `([x] x)`, a method, or anything of an `ns` form. */
+    /** True for a list that is no call: a `catch`, an arity such as `([x] x)`, a method, or a part of an `ns` form. */
     private fun isPartOfAForm(call: PhelList): Boolean {
         if (PhelFormWalker.headText(call) in TRY_CLAUSES || PhelParameterAnalyzer.isNamedFunction(call)) return true
         val first = PhelPsiUtils.activeForms(call).firstOrNull()?.let(PhelPsiUtils::unwrapped)

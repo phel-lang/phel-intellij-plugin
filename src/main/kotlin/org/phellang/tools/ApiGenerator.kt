@@ -6,17 +6,7 @@ import org.phellang.tools.generator.RegistryWiringGenerator
 import org.phellang.tools.http.ApiFetcher
 import java.io.File
 
-/**
- * Main entry point for the Phel Function Registry generator.
- *
- * This tool fetches the official Phel API JSON from https://phel-lang.org/api.json and regenerates
- * all register*Functions.kt files in the registry directory.
- *
- * Usage:
- *   ./gradlew updatePhelRegistry
- *
- * Or run directly from IntelliJ using the "Update Phel Registry" run configuration.
- */
+/** Regenerates the Phel function registry from https://phel-lang.org/api.json. Usage: `./gradlew updatePhelRegistry` */
 fun main() {
     println("=".repeat(60))
     println("Phel Function Registry Generator")
@@ -42,7 +32,6 @@ fun main() {
     val generator = KotlinCodeGenerator(dataDir)
     generator.generate(apiFunctions)
 
-    // Sync the hand-wired enum + registry to NamespaceConfig (kills the bootstrap deadlock).
     RegistryWiringGenerator(outputDir).generate()
 
     println()
@@ -53,8 +42,7 @@ fun main() {
 }
 
 private fun determineOutputDirectory(): File {
-    // The updatePhelRegistry Gradle task pins workingDir to the project root. Anchor on a file the
-    // generator never writes, so a wiped registry/data still resolves instead of failing the guard.
+    // Does not ask for registry/data: the generator has to work when that directory is gone.
     if (!File("src/main/kotlin/org/phellang").isDirectory) {
         throw IllegalStateException(
             "Could not find output directory. Please run this tool from the project root directory."

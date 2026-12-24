@@ -4,10 +4,6 @@ import com.intellij.psi.PsiManager
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * Ground-truth check that a namespace-qualified symbol — `util/helper`, `u/helper` via an
- * `:as` alias — resolves to its definition in the required module.
- */
 class PhelQualifiedSymbolResolutionTest : PhelIntegrationTestCase() {
 
     fun testQualifiedSymbolResolvesThroughDirectRequire() {

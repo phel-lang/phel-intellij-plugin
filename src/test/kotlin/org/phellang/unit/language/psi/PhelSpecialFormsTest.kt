@@ -16,19 +16,7 @@ class PhelSpecialFormsTest {
     @Nested
     inner class VariadicHeads {
 
-        /**
-         * Regression: `(use \DateTimeImmutable :as Date)` rendered `ClassName:` / `options:`
-         * parameter hints.
-         *
-         * `use` is a real registry entry, so `PhelArityResolver` resolves it and the hint provider
-         * happily labelled its arguments positionally — but `use` is a compile-time namespace form,
-         * not a call, so the labels were wrong. The arity inspection already skipped `use`; the hint
-         * provider kept a separate copy of the skip set that had drifted and did not.
-         *
-         * This test pins both halves of the bug: the registry really does resolve `use` to a
-         * positional signature (so the skip is what prevents the hints), and `use` really is in the
-         * one shared set both consumers now read.
-         */
+        /** `use` is a registry entry with a signature, but a compile-time form and not a call. */
         @Test
         fun `use is skipped even though the registry resolves it to a positional signature`() {
             val useFunction = PhelFunctionRegistry.getFunction("use")
@@ -38,7 +26,6 @@ class PhelSpecialFormsTest {
             val arity = arities.selectFor(2)
             assertNotNull(arity, "`(use ClassName & options)` should resolve for a 2-argument call")
 
-            // Without the skip this is exactly what the hint provider would have rendered.
             assertTrue(
                 arity!!.params.isNotEmpty(),
                 "`use` resolves to named parameters (${arity.params}), which is why it must be skipped",
@@ -50,10 +37,6 @@ class PhelSpecialFormsTest {
             )
         }
 
-        /**
-         * The six heads the parameter-hint provider's copy of this set was missing before the two
-         * copies were merged. Losing any of them silently re-opens the drift.
-         */
         @Test
         fun `covers the heads the parameter-hint copy had drifted away from`() {
             val previouslyMissing = listOf(".", "..", "import", "require", "set!", "use")
@@ -69,11 +52,11 @@ class PhelSpecialFormsTest {
         @Test
         fun `covers special forms, binding forms, threading macros and test macros`() {
             val heads = listOf(
-                "if", "when", "do", "quote", "var", "ns", "throw",   // special forms
-                "let", "loop", "binding", "for", "foreach", "dofor", // binding forms
-                "fn", "defn", "defn-", "def", "defmacro",            // definition forms
-                "->", "->>", "as->", "some->", "doto",               // threading macros
-                "deftest", "is", "are", "testing",                   // test macros
+                "if", "when", "do", "quote", "var", "ns", "throw",
+                "let", "loop", "binding", "for", "foreach", "dofor",
+                "fn", "defn", "defn-", "def", "defmacro",
+                "->", "->>", "as->", "some->", "doto",
+                "deftest", "is", "are", "testing",
             )
 
             heads.forEach { head ->
@@ -81,13 +64,6 @@ class PhelSpecialFormsTest {
             }
         }
 
-        /**
-         * Regression: `doseq` sat in [PhelSpecialForms.LET_LIKE] but not here, so `(doseq [x coll] …)`
-         * was hinted `seq-exprs:` / `body:` positionally.
-         *
-         * A form that binds a vector can never be read positionally, so the containment is now
-         * structural rather than two lists that happen to agree.
-         */
         @Test
         fun `every binding form is also a variadic head`() {
             PhelSpecialForms.LET_LIKE.forEach { head ->
@@ -98,10 +74,6 @@ class PhelSpecialFormsTest {
             }
         }
 
-        /**
-         * Regression: `cond->` and `cond->>` were threading heads to the arity inspection's private
-         * copy but absent here, so the `cond->` call itself was arity-checked and hinted.
-         */
         @Test
         fun `every threading macro is also a variadic head`() {
             PhelSpecialForms.THREADING.forEach { head ->
@@ -133,7 +105,6 @@ class PhelSpecialFormsTest {
             }
         }
 
-        /** Ordinary functions must stay out, or every real call loses its hints and arity check. */
         @Test
         fun `does not swallow ordinary functions`() {
             val ordinary = listOf("map", "filter", "reduce", "str/join", "json/encode", "print")
@@ -163,14 +134,7 @@ class PhelSpecialFormsTest {
             )
         }
 
-        /**
-         * Regression: `when-first` was missing, so its binding was unresolved on go-to-definition,
-         * absent from local completion, never reported as unused or shadowed, and unrecognised by the
-         * parameter hints — all at once, the same way `if-some` and `when-some` once were.
-         *
-         * Its registry signature is the shape that decides membership, so pin that too: a future
-         * upstream change from `bindings` to something positional would make the entry wrong.
-         */
+        /** The registry signature decides membership: `when-first` takes `bindings`, as `when-let` does. */
         @Test
         fun `treats when-first like when-let, whose signature it shares`() {
             val whenFirst = PhelFunctionRegistry.getFunction("when-first")
@@ -183,10 +147,6 @@ class PhelSpecialFormsTest {
             )
         }
 
-        /**
-         * The `-some` pair binds on non-nil where the `-let` pair binds on truthy, but the shape
-         * they bind with is the same, so every consumer of this set must treat them alike.
-         */
         @Test
         fun `treats the -some forms exactly like their -let counterparts`() {
             assertEquals(

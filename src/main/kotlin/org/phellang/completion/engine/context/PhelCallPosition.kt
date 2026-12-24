@@ -6,23 +6,19 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/** Where the caret sits within the form around it, in the sense Lisp gives that word. */
+/** Where the caret sits in the form around it. */
 enum class PhelCallPosition {
 
-    /** The first element of a list: what is being called. Anything callable belongs here. */
+    /** The first element of a list: what is being called. */
     HEAD,
 
     /**
-     * An argument of a *plain* function call, where only values are expressible.
-     *
-     * "Plain" excludes the forms whose textual arguments are not really arguments — threading
-     * macros, `doto`, `comment` and the rest of [PhelSpecialForms.VARIADIC_HEADS]. In
-     * `(-> x (when-let [y v] y))` the `when-let` reads as an argument of `->` but becomes a head
-     * once the macro expands, so a macro is perfectly valid there.
+     * An argument of a function call, where only a value fits. The heads in [PhelSpecialForms.VARIADIC_HEADS]
+     * are not meant: in `(-> x (when-let [y v] y))` the macro makes `when-let` a head.
      */
     PLAIN_CALL_ARGUMENT,
 
-    /** Anywhere else: top level, inside a vector or map, or inside a non-plain form. */
+    /** Top level, in a vector or map, or in one of the forms above. */
     OTHER;
 
     companion object {

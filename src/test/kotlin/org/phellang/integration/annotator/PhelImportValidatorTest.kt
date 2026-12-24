@@ -8,13 +8,6 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * What the annotator still reports about an import, and what it must no longer report.
- *
- * The unused-import check became `PhelUnusedImportInspection` so it could be switched off from
- * Settings. If the annotator kept reporting it too, every unused import would be flagged twice, on
- * the same symbol, with only one of the two responding to the setting.
- */
 class PhelImportValidatorTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -33,7 +26,7 @@ class PhelImportValidatorTest : PhelIntegrationTestCase() {
         assertEmpty("the unused-import check belongs to PhelUnusedImportInspection now", problems)
     }
 
-    /** Reported on the second occurrence: the first one is the original, not the duplicate. */
+    /** Reported on the second occurrence: the first one is the original. */
     fun testStillReportsADuplicateImport() {
         val source = "(ns app\\a\n  (:require phel\\string)\n  (:require phel\\string))\n(string/join \"\" [])\n"
 
@@ -112,7 +105,6 @@ class PhelImportValidatorTest : PhelIntegrationTestCase() {
         assertEmpty(problems)
     }
 
-    /** Regression guard: the file used to also be reachable through PsiManager in this shape. */
     fun testWorksOnAFileOpenedThroughPsiManager() {
         val vf = myFixture.addFileToProject(
             "src/validator_probe.phel",

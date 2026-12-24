@@ -9,7 +9,7 @@ class PhelQuickNavigateInfoProvider {
 
     fun getQuickNavigateInfo(element: PsiElement?): String? {
         val symbol = PhelPsiUtils.findTopmostSymbol(element) ?: return null
-        // `^map` names a type; the signature of the function it spells would describe something else.
+        // `^map` names a type, not the function `map`.
         if (PhelTypeTags.isTypeTag(symbol)) return null
 
         val symbolName = symbol.text

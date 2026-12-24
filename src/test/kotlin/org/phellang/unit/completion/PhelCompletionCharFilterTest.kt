@@ -15,13 +15,6 @@ import org.mockito.Mockito.`when`
 import org.phellang.completion.PhelCompletionCharFilter
 import org.phellang.language.infrastructure.PhelFileType
 
-/**
- * Which keystrokes keep a lookup open.
- *
- * Character membership itself belongs to `PhelSymbolChars` and is pinned by `PhelSymbolCharsTest`;
- * what is asserted here is the filter's own behaviour — the file-type gate, and that a symbol
- * character extends the prefix rather than committing the lookup.
- */
 class PhelCompletionCharFilterTest {
 
     private val charFilter = PhelCompletionCharFilter()
@@ -45,10 +38,7 @@ class PhelCompletionCharFilterTest {
         assertEquals(CharFilter.Result.ADD_TO_PREFIX, acceptCharInPhelFile(c))
     }
 
-    /**
-     * The two the filter's own character list left out, so the lookup closed on the first keystroke
-     * of the very shorthands completion offers: `.method` / `.-field`, and `\DateTime` from `(:use)`.
-     */
+    /** `.method` / `.-field` and `\DateTime` from `(:use)` need their first character. */
     @ParameterizedTest
     @ValueSource(chars = ['.', '\\'])
     fun `the interop shorthand characters keep the lookup open`(c: Char) {

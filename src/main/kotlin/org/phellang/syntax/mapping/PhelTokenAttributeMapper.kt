@@ -8,7 +8,6 @@ object PhelTokenAttributeMapper {
 
     private val EMPTY_KEYS: Array<TextAttributesKey> = arrayOf()
 
-    // Pre-computed attribute arrays for performance
     private val COMMENT_KEYS = arrayOf(PhelTextAttributesRegistry.COMMENT)
     private val STRING_KEYS = arrayOf(PhelTextAttributesRegistry.STRING)
     private val NUMBER_KEYS = arrayOf(PhelTextAttributesRegistry.NUMBER)

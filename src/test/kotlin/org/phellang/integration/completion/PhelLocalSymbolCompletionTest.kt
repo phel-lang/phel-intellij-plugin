@@ -4,17 +4,9 @@ import com.intellij.codeInsight.lookup.Lookup
 import com.intellij.codeInsight.lookup.LookupElementPresentation
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * The completions that come from the edited file itself: parameters, binding-vector entries, and
- * its own top-level definitions.
- *
- * These are asserted through the real completion pipeline rather than against the collectors, so
- * scope order and de-duplication (which only exist once the three collectors share a sink) are
- * covered as the user experiences them.
- */
 class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
 
-    /** Completion offers the whole standard library too, so tests assert containment, not equality. */
+    /** Completion offers the standard library too, so tests assert containment, not equality. */
     private fun completionsFor(source: String): List<String> {
         myFixture.configureByText("a.phel", "(ns my\\app)\n$source")
         myFixture.completeBasic()
@@ -71,11 +63,7 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected total in $completions", completions.contains("total"))
     }
 
-    /**
-     * A binding entry may be a pattern rather than a name. Phel 0.51 made the Clojure order,
-     * `{local :key}`, the canonical spelling of a map pattern; the names it binds must be offered
-     * the same as a plain binding, nested patterns included.
-     */
+    /** Phel 0.51 made `{local :key}` the canonical spelling of a map pattern. */
     fun testDestructuredLetBindingsAreOffered() {
         val bindingFirst = completionsFor("(defn f [m] (let [{total :total} m] to<caret>))")
         assertTrue("expected total in $bindingFirst", bindingFirst.contains("total"))
@@ -93,7 +81,6 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected name in $completions", completions.contains("name"))
     }
 
-    /** The lookup key of a binding-first pair is not a name; it must not be offered. */
     fun testTheLookupKeyOfAPatternIsNotOffered() {
         val completions = completionsFor("(defn f [m] (let [{total \"total-key\"} m] to<caret>))")
 
@@ -101,7 +88,6 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertFalse("total-key is a lookup key, not a binding: $completions", completions.contains("total-key"))
     }
 
-    /** Both `let` scopes are live at the caret, so both must be offered. */
     fun testNestedLetBindingsAreAllOffered() {
         val completions = completionsFor("(defn f [] (let [outer 1] (let [inner 2] <caret>)))")
 
@@ -117,15 +103,7 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected item in $forForm", forForm.contains("item"))
     }
 
-    /**
-     * The binding forms that neither `PhelSpecialForms.LET_LIKE` nor the collector's own set used to
-     * cover. `if-some` / `when-some` were absent from both; `if-let` / `when-let` / `foreach` /
-     * `dofor` were in the canonical set but missing from the collector's private copy. In every case
-     * the name was offered by nothing at all.
-     *
-     * A unique prefix leaves one candidate, which is inserted rather than offered, so the completed
-     * text is what to assert.
-     */
+    // A unique prefix leaves one candidate, which is inserted, so the completed text is asserted.
     fun testEveryBindingFormOffersItsNames() {
         val cases = listOf(
             "if-some" to "(if-some [zebra 1] zeb<caret> 2)",
@@ -137,8 +115,7 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
             "when-first" to "(when-first [zebra [1 2]] zeb<caret>)",
         )
 
-        // A fresh file per case: reusing one name across configureByText calls leaves a later file
-        // with empty PSI, which reads as "no completion" and would fail for the wrong reason.
+        // One file name per case: reusing a name across configureByText calls leaves the later file with empty PSI.
         cases.forEachIndexed { index, (form, source) ->
             myFixture.configureByText("case$index.phel", "(ns my\\app)\n(defn f [] $source)")
             myFixture.completeBasic()
@@ -156,11 +133,7 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected helper in $completions", completions.contains("helper"))
     }
 
-    /**
-     * A `def` ranks at PROJECT_SYMBOLS, below the RECENT_DEFINITIONS a `defn` gets, so it can fall
-     * off the end of an unfiltered lookup list. Typed against a prefix it comes before the PHP functions
-     * that match too, such as `php/set_time_limit`, so it is the one that Enter inserts.
-     */
+    /** A `def` ranks below a `defn` and can fall off an unfiltered lookup, so the test types a prefix. */
     fun testTopLevelDefinitionsOfTheSameFileAreOffered() {
         myFixture.configureByText("a.phel", "(ns my\\app)\n(def limit 10)\n(defn g [] lim<caret>)")
         myFixture.completeBasic()
@@ -175,10 +148,7 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertEquals("dup offered more than once in $completions", 1, completions.count { it == "dup" })
     }
 
-    /**
-     * `#_` discards the form that follows it, so the discarded name is never bound. Reading the raw
-     * PSI children instead of the active forms offers `old`, a name that does not exist at runtime.
-     */
+    /** `#_` discards the form that follows it, so the discarded name is never bound. */
     fun testDiscardedDefinitionNameIsNotOffered() {
         val completions = completionsFor("(defn #_old new-name [x] x)\n(defn g [] <caret>)")
 

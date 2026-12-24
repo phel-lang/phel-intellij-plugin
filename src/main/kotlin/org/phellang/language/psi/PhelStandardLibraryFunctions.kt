@@ -8,11 +8,10 @@ import org.phellang.registry.PhelFunctionRegistry
 internal object PhelStandardLibraryFunctions {
 
     /**
-     * The standard library or `php/` function [symbol] names, or null.
+     * The standard library or `php/` function that [symbol] names, or null.
      *
-     * It is read through the file's requires: `app.util :as u` has no `u/map`, and `app.util :refer [map]` is
-     * no `map` of core's. Whether a local or a definition of the file shadows a bare name is the caller's
-     * question.
+     * It is read through the file's requires: with `app.util :as u` there is no `u/map`. A local or a definition of the
+     * file can still hide a bare name, which the caller has to check.
      */
     fun namedBy(symbol: PhelSymbol): PhelFunction? {
         val text = symbol.text
@@ -21,7 +20,7 @@ internal object PhelStandardLibraryFunctions {
         val file = symbol.containingFile as? PhelFile
         val qualifier = PhelPsiUtils.getQualifier(symbol) ?: return unqualified(file, text)
 
-        // Highlighting asks this for every symbol, so the requires are read only for a name the registry has.
+        // Highlighting asks for every symbol, so the requires are read only for a name the registry has.
         val name = text.substring(qualifier.length + 1)
         if (!PhelFunctionRegistry.hasFunctionCalled(name)) return null
 
@@ -31,7 +30,7 @@ internal object PhelStandardLibraryFunctions {
         return functionOf(imported ?: qualifier, name)
     }
 
-    /** Core's, unless a `:refer` takes [name] from a namespace that has it, as the compiler reads it. */
+    /** Core's, unless a `:refer` takes [name] from a namespace that has it. */
     private fun unqualified(file: PhelFile?, name: String): PhelFunction? {
         val ofCore = PhelFunctionRegistry.getFunction(name)
         val referredFrom = file?.let { PhelNamespaceUtils.findReferSource(it, name) } ?: return ofCore

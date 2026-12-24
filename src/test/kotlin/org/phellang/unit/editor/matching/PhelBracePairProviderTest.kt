@@ -25,43 +25,36 @@ class PhelBracePairProviderTest {
 
         assertEquals(7, pairs.size)
 
-        // Check parentheses
         val parenPair = pairs.find { it.leftBraceType == PhelTypes.PAREN1 }
         assertNotNull(parenPair)
         assertEquals(PhelTypes.PAREN2, parenPair!!.rightBraceType)
         assertFalse(parenPair.isStructural)
 
-        // Check anonymous function #(
         val hashFnPair = pairs.find { it.leftBraceType == PhelTypes.HASH_PAREN }
         assertNotNull(hashFnPair)
         assertEquals(PhelTypes.PAREN2, hashFnPair!!.rightBraceType)
         assertFalse(hashFnPair.isStructural)
 
-        // Check reader conditional #?(
         val readerCondPair = pairs.find { it.leftBraceType == PhelTypes.READER_COND }
         assertNotNull(readerCondPair)
         assertEquals(PhelTypes.PAREN2, readerCondPair!!.rightBraceType)
         assertFalse(readerCondPair.isStructural)
 
-        // Check reader conditional splice #?@(
         val readerCondSplicePair = pairs.find { it.leftBraceType == PhelTypes.READER_COND_SPLICE }
         assertNotNull(readerCondSplicePair)
         assertEquals(PhelTypes.PAREN2, readerCondSplicePair!!.rightBraceType)
         assertFalse(readerCondSplicePair.isStructural)
 
-        // Check brackets
         val bracketPair = pairs.find { it.leftBraceType == PhelTypes.BRACKET1 }
         assertNotNull(bracketPair)
         assertEquals(PhelTypes.BRACKET2, bracketPair!!.rightBraceType)
         assertFalse(bracketPair.isStructural)
 
-        // Check braces
         val bracePair = pairs.find { it.leftBraceType == PhelTypes.BRACE1 }
         assertNotNull(bracePair)
         assertEquals(PhelTypes.BRACE2, bracePair!!.rightBraceType)
         assertFalse(bracePair.isStructural)
 
-        // Check set literal #{
         val setPair = pairs.find { it.leftBraceType == PhelTypes.HASH_BRACE }
         assertNotNull(setPair)
         assertEquals(PhelTypes.BRACE2, setPair!!.rightBraceType)

@@ -15,12 +15,8 @@ import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelPipeShortFn
 
 /**
- * Flags the `|(...)` short function Phel 0.50 removed (phel-lang #2827). From 0.50 on, `|` is an
- * ordinary symbol and the list after it a call of its own, so such code no longer means what it
- * says: it used to surface as "Cannot resolve symbol '|'" and a miscounted call around it.
- *
- * The quick fix is a plain respelling, unlike the reordering [PhelSupersededFormInspection] would
- * need: `|` becomes `#`, and each placeholder of this function, `$`, `$1` or `$&`, its `%` twin.
+ * Flags the `|(...)` short function Phel 0.50 removed (phel-lang #2827). Phel now reads `|` as an ordinary symbol
+ * and the list after it as a call. The fix writes `#` for `|`, and `%`, `%1` and `%&` for `$`, `$1` and `$&`.
  */
 class PhelRemovedShortFnInspection : LocalInspectionTool() {
 
@@ -29,8 +25,7 @@ class PhelRemovedShortFnInspection : LocalInspectionTool() {
             override fun visitSymbol(symbol: PhelSymbol) {
                 val body = PhelPipeShortFn.bodyOf(symbol) ?: return
 
-                // Converting a body that holds a `#(...)` would nest one `#(...)` in another; whether
-                // the reader accepts that is not settled, so only the report is offered then.
+                // No fix for a body with a `#(...)`: Phel rejects one in another.
                 val fixes = if (PsiTreeUtil.findChildOfType(body, PhelHashFn::class.java) == null) {
                     arrayOf<LocalQuickFix>(ConvertToHashFnQuickFix())
                 } else {
@@ -57,7 +52,7 @@ class PhelRemovedShortFnInspection : LocalInspectionTool() {
             val documentManager = PsiDocumentManager.getInstance(project)
             val document = marker.containingFile.fileDocument
 
-            // Latest offset first, so each replacement leaves the earlier ranges where they were.
+            // Last offset first, so that a replacement does not move the ranges still to come.
             val edits = PhelPipeShortFn.placeholdersOf(body).map { it.textRange to "%" + it.text.drop(1) } +
                     (marker.textRange to "#")
             documentManager.doPostponedOperationsAndUnblockDocument(document)

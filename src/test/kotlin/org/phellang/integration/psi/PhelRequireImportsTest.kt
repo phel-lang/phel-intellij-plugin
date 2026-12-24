@@ -4,13 +4,6 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The namespaces a file's `(:require ...)` clauses import, and their aliases.
- *
- * A clause holds flat specs (`a.b :as x :refer [y]`) and vector specs (`[a.b :as x :refer [y]]`),
- * with the options in any order. A `:refer [...]` vector is an option of the spec before it, never a
- * namespace of its own.
- */
 class PhelRequireImportsTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0

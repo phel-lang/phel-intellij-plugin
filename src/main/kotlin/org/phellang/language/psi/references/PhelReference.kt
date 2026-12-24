@@ -20,42 +20,17 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * Reference for a Phel symbol, resolving to *every* matching target rather than just one — a name
- * can be a function and a macro, a forward declaration and its definition, or simply redefined.
- *
- * This class owns only the [PsiReferenceBase] contract and the order in which the resolvers are
- * consulted; each way of finding a target lives in its own resolver:
- *
- * * [PhelRequireNamespaceResolver] — the namespace head of a `(:require ...)` spec
- * * [PhpClassResolver]             — PHP interop (`(:use ...)` entries, `Class/method`)
- * * [PhelQualifiedSymbolResolver]  — `ns/name`, including `:as` aliases
- * * [PhelLocalScopeResolver]       — `let` bindings and function parameters
- * * [PhelDefinitionSearcher]       — definitions in this file, then its namespace or the `:refer`'d one
- * * [PhelUsageFinder]              — the reverse direction, when the symbol *is* the definition
- *
- * A type tag (`^map` in `[^map m]`) is none of these: it names a type, so [resolveTypeTag] answers it
- * before anything else is consulted.
+ * The reference of a symbol. It resolves to every match, because a name can be declared first and defined later, or
+ * defined twice.
  */
 class PhelReference(
     element: PhelSymbol,
-    /** True: find usages of this definition. False: resolve this usage to its definitions. */
+    /** True: lead from this definition to its usages. False: lead from this usage to its definitions. */
     private val findUsages: Boolean
 ) : PsiReferenceBase<PhelSymbol>(element, calculateRangeInElement(element)), PsiPolyVariantReference {
 
     private val symbolName: String = PhelPsiUtils.getName(element)
 
-    /**
-     * Cached, because the chain below is expensive and asked for constantly.
-     *
-     * Resolving one symbol walks local scope, the current file's definitions, the files of one
-     * namespace, `phel.core` and finally the PHP index. While highlighting, only the
-     * unresolved-symbol inspection resolves, and only after its cheap checks; go to declaration,
-     * rename, Find Usages and Safe Delete resolve on demand, the last three once per candidate
-     * through [isReferenceTo].
-     *
-     * [ResolveCache] is the platform's answer: it keys on the reference, drops on any PSI change,
-     * and is what a [PsiPolyVariantReference] is expected to route through.
-     */
     override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
         return ResolveCache.getInstance(myElement.project)
             .resolveWithCaching(this, RESOLVER, /* needToPreventRecursion = */ true, incompleteCode)
@@ -71,24 +46,19 @@ class PhelReference(
         return targets.map(::PsiElementResolveResult).toTypedArray()
     }
 
-    /**
-     * The first resolver to produce a target wins, so the order encodes precedence: a require head
-     * and a `(:use ...)` class must never fall through to Phel-side name matching, and a qualified
-     * symbol must not be matched against local scope.
-     */
+    /** The first resolver with a result wins, so the order matters. */
     private fun findDefinitions(name: String): List<PsiElement> {
         PhelRequireNamespaceResolver.resolve(myElement)
             .takeIf { it.isNotEmpty() }
             ?.let { return it }
 
-        // A PHP class in `(:use ...)` resolves only to its PHP declaration — otherwise a bare class
-        // name such as `InvalidArgumentException` false-matches its own usages in this file.
+        // Only its PHP declaration: a bare class name would match its own usages in this file.
         if (PhelNamespaceUtils.isUseClassSymbol(myElement)) {
             return resolvePhpTargets()
         }
 
         PhelPsiUtils.getQualifier(myElement)?.let { qualifier ->
-            // PHP interop first: a PHP class qualifier must never be matched against a Phel namespace.
+            // PHP first: a class must never be taken for a Phel namespace.
             resolvePhpTargets().takeIf { it.isNotEmpty() }?.let { return it }
             return PhelQualifiedSymbolResolver.resolve(myElement, qualifier, name)
         }
@@ -97,14 +67,10 @@ class PhelReference(
     }
 
     /**
-     * What an unqualified name can mean, in the Phel compiler's order
-     * (`SymbolResolver::resolveWithoutAlias`), de-duplicated by PSI identity.
+     * What an unqualified name means, in the compiler's order (`SymbolResolver::resolveWithoutAlias`).
      *
-     * A local hides everything else of its name. After locals, a `:refer`'d name is looked up only in
-     * the namespace it is referred from, and only among its public definitions; the current namespace
-     * is not consulted. Any other name is looked up in this file, then in the other files of this
-     * file's namespace, private definitions included. Neither ever reaches a namespace the file does
-     * not refer from.
+     * A local hides everything else. A `:refer`'d name is one of the public definitions of the namespace it is referred
+     * from. Any other is a definition of the file's own namespace, private ones included. `phel.core` comes last.
      */
     private fun findUnqualifiedDefinitions(name: String): List<PsiElement> {
         PhelLocalScopeResolver.resolve(myElement, name)?.let { return listOf(it) }
@@ -119,9 +85,6 @@ class PhelReference(
         if (referredFrom == null) addAll(PhelDefinitionSearcher.findInCurrentFile(myElement, name))
         addAll(findInNamespaces(name, referredFrom))
 
-        // The standard library is only consulted when nothing else matched, as in the compiler: a
-        // definition in this namespace shadows `phel.core`'s, and one in an unrelated namespace never
-        // reaches this far.
         if (results.isEmpty()) {
             addAll(
                 PhelNamespaceFiles.filesOf(myElement.project, CORE_NAMESPACE)
@@ -129,8 +92,7 @@ class PhelReference(
             )
         }
 
-        // PHP interop is the last fall-through: a no-op when the PHP plugin isn't installed, and kept
-        // off the hot path for ordinary Phel symbols.
+        // The PHP index is asked last, so that names of Phel do not pay for it.
         if (results.isEmpty()) {
             addAll(resolvePhpTargets())
         }
@@ -138,14 +100,11 @@ class PhelReference(
         return results
     }
 
-    /** The namespace [name] is `:refer`'d from in this file's `(ns ...)`, or null when it is not referred. */
+    /** The namespace that a `:refer` takes [name] from, or null. */
     private fun referSourceOf(name: String): String? =
         (myElement.containingFile as? PhelFile)?.let { PhelNamespaceUtils.findReferSource(it, name) }
 
-    /**
-     * Definitions of [name] in other files: the public ones of the namespace it is referred from, or
-     * else every one in the other files of this file's own namespace.
-     */
+    /** The public definitions in [referredFrom], or, without one, all in the other files of this file's namespace. */
     private fun findInNamespaces(name: String, referredFrom: String?): List<PsiElement> {
         if (referredFrom != null) {
             return PhelDefinitionSearcher.findInNamespace(myElement, referredFrom, name, publicOnly = true)
@@ -157,10 +116,8 @@ class PhelReference(
     }
 
     /**
-     * A type tag resolves to PHP only, to the classes [PhpClassResolver.typeTagFqns] reads from it: `^map` to the
-     * interface Phel backs it with, `^DateTime` through the file's `(:use ...)` table, `^Foo.Bar` as written. It
-     * never reaches a Phel scope, so `^map` is not a use of `phel\core/map` or of a local named `map`, and renaming
-     * either leaves it alone. It is checked ahead of [findUsages] too, so a tag is never taken for a definition.
+     * A type tag names PHP classes, see [PhpClassResolver.typeTagFqns], and never something of Phel: `^map` is no use
+     * of `phel.core/map` or of a local `map`, so renaming those leaves it alone.
      */
     private fun resolveTypeTag(): List<PsiElement> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
@@ -172,7 +129,7 @@ class PhelReference(
             .flatMap { PhpIndexBridge.findClassesByFqn(myElement.project, it) }
     }
 
-    /** Prefer the specific member (`Class.` -> `__construct`) so go-to-def lands on the precise node. */
+    /** The member when there is one, else the class: `Foo.` leads to `__construct`. */
     private fun resolvePhpTargets(): List<PsiElement> {
         val members = PhpClassResolver.resolveAsPhpMember(myElement)
         if (members.isNotEmpty()) return members
@@ -183,8 +140,7 @@ class PhelReference(
     override fun resolve(): PsiElement? {
         val results = multiResolve(false)
 
-        // Several usages of one definition: returning null makes the platform show its own chooser
-        // rather than silently jumping to the first.
+        // With null the platform lets the user choose among the usages, and does not jump to the first.
         if (findUsages && results.size > 1) return null
 
         return results.firstOrNull()?.element
@@ -211,29 +167,23 @@ class PhelReference(
     override fun handleElementRename(newElementName: String): PsiElement {
         val currentText = myElement.text
 
-        // A qualified symbol renames only its name part: `str/join` -> `str/<new>`.
+        // Only the name part changes: `str/join` becomes `str/<new>`.
         val slashIndex = currentText.lastIndexOf('/')
         val newName = PhelTypeFunctions.renamed(currentText.substring(slashIndex + 1), resolve(), newElementName)
 
         return myElement.setName(currentText.take(slashIndex + 1) + newName)
     }
 
-    // No bindToElement override on purpose. Re-pointing a Phel symbol at a moved target is not
-    // implemented, and PsiReferenceBase already answers that by throwing IncorrectOperationException
-    // — the platform's contract for "not supported", and what PhelLoadReference next door does.
-    // Returning myElement unchanged instead reported success and re-pointed nothing, so a Move left
-    // references aimed at the old target with no error anywhere.
+    // bindToElement stays as it is in PsiReferenceBase: it throws, which tells the platform that a move is not
+    // supported.
 
     companion object {
-        /**
-         * Stateless and shared: [ResolveCache] keys on the reference, so one resolver instance serves
-         * every [PhelReference] rather than each holding its own.
-         */
+        /** Without state, so one is enough: [ResolveCache] keys on the reference. */
         private val RESOLVER = ResolveCache.PolyVariantResolver<PhelReference> { reference, _ ->
             reference.resolveUncached()
         }
 
-        /** Project-wide variants are only collected while the list is still short enough to be useful. */
+        /** Definitions in other files are added only when this file has fewer than this. */
         private const val MAX_PROJECT_VARIANTS = 20
 
         private const val CORE_NAMESPACE = "phel.core"

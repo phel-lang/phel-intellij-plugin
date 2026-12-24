@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test
 import org.phellang.language.psi.references.MemberKind
 import org.phellang.language.psi.references.PhpIndexBridge
 
-/** The reflective calls to the PHP plugin, against classes of the same shape as the plugin's own. */
 class PhpIndexBridgeCallTest {
 
     private val cancellation = ProcessCanceledException()

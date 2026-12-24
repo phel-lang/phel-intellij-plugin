@@ -9,14 +9,6 @@ import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * A file that joins a namespace with `(in-ns ...)` holds that namespace's definitions, the way
- * `phel.core` spreads over the files under `core/`.
- *
- * The project symbol index read a file's namespace from its `ns` form only, so such a file was left
- * out: `(c/bucket-fn)` was reported as "Cannot resolve function", a `:refer` of it was rejected, and
- * neither completion nor hover knew it.
- */
 class PhelInNsFilesTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -77,7 +69,6 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
         assertTrue(myFixture.file.text, myFixture.file.text.contains("(c/bucket-fn)"))
     }
 
-    /** Another file of the namespace being edited: its names need no qualifier and no require. */
     fun testCompletionInTheNsFileOffersTheBucketsNamesBare() {
         myFixture.configureByText("in_ns_own.phel", "(ns app.core)\n(buck<caret>)\n")
         myFixture.completeBasic()
@@ -95,14 +86,12 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
         assertTrue(myFixture.file.text, myFixture.file.text.contains("(main-fn)"))
     }
 
-    // A vendored stdlib joins its buckets with `in-ns` too, and now reaches the index.
-
     private fun vendoredCore(source: String) {
         myFixture.addFileToProject("composer.json", "{}")
         index(myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core/extra.phel", source) as PhelFile)
     }
 
-    /** Its functions come from the registry, written bare; the index must not add a `core/` copy of each. */
+    /** The stdlib's functions come from the registry; the index must not add a `core/` copy of each. */
     fun testAVendoredStdlibIsNotOfferedFromTheIndex() {
         vendoredCore("(in-ns phel.core)\n(defn vendored-only-fn [x] x)\n")
 
@@ -113,7 +102,7 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
         assertFalse(myFixture.file.text, myFixture.file.text.contains("core/vendored-only-fn"))
     }
 
-    /** The registry's `count` takes one; a vendored copy that says otherwise does not change a call outside it. */
+    /** A vendored copy's signature does not change a call outside it. */
     fun testAQualifiedStdlibCallKeepsTheRegistrysArity() {
         vendoredCore("(in-ns phel.core)\n(defn count [a b c] a)\n")
         val file = main("(ns app.main)\n(core/count [1])\n")

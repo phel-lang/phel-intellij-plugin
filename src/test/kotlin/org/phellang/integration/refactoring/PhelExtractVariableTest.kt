@@ -4,19 +4,12 @@ import com.intellij.refactoring.util.CommonRefactoringUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.refactoring.extract.PhelIntroduceVariableHandler
 
-/**
- * Extract Variable, driven through the handler so selection handling is exercised too.
- *
- * The interesting part is *where the binding goes*, and there are three answers: append to an
- * enclosing `let`, wrap a function body, or wrap the expression where it stands. Each is a separate
- * case below.
- */
 class PhelExtractVariableTest : PhelIntegrationTestCase() {
 
     private val handler = PhelIntroduceVariableHandler()
     private var fileIndex = 0
 
-    /** `<selection>`/`</selection>` marks the expression; a bare `<caret>` uses the form at the caret. */
+    /** `<selection>` marks the expression; a bare `<caret>` uses the form at the caret. */
     private fun extracted(source: String): String {
         myFixture.configureByText("ev${fileIndex++}.phel", source)
         handler.invoke(project, myFixture.editor, myFixture.file, null)
@@ -24,9 +17,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         return myFixture.editor.document.text
     }
 
-    // ---- 1. append to an enclosing let ----
-
-    /** Nesting a second `let` inside the first would say the same thing with more brackets. */
     fun testAppendsToAnEnclosingLet() {
         val extracted = extracted("(ns app\\m)\n(defn f [] (let [a 1] (+ a <selection>(* 2 3)</selection>)))\n")
 
@@ -39,14 +29,12 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         assertEquals("(ns app\\m)\n(defn f [] (let [a 1 b 2 x (+ a b)] x))\n", extracted)
     }
 
-    /** An expression in the *bindings* is not in the body, so that `let` is not the target. */
+    /** An expression in the bindings is not in the body, so that `let` is not the target. */
     fun testDoesNotAppendToALetWhoseBindingsHoldTheExpression() {
         val extracted = extracted("(ns app\\m)\n(defn f [] (let [a <selection>(* 2 3)</selection>] a))\n")
 
         assertEquals("(ns app\\m)\n(defn f [] (let [x (* 2 3)] (let [a x] a)))\n", extracted)
     }
-
-    // ---- 2. wrap a function body ----
 
     /** Wrapping only the expression would give `(let [x expr] x)`, a binding nothing can reach. */
     fun testWrapsAFunctionBody() {
@@ -61,25 +49,19 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         assertEquals("(ns app\\m)\n(defn f [] (let [x (* 2 3)] (println 1) (+ 1 x)))\n", extracted)
     }
 
-    /** A parameter vector is not a body, so the expression must be past it. */
     fun testWrapsTheBodyOfAFunctionWithParameters() {
         val extracted = extracted("(ns app\\m)\n(defn f [n] (+ n <selection>(* 2 3)</selection>))\n")
 
         assertEquals("(ns app\\m)\n(defn f [n] (let [x (* 2 3)] (+ n x)))\n", extracted)
     }
 
-    // ---- 3. wrap where it stands ----
-
-    /** A `def` value is not a body; wrapping in place is all it allows. */
     fun testWrapsADefValueWhereItStands() {
         val extracted = extracted("(ns app\\m)\n(def answer <selection>(+ 1 2)</selection>)\n")
 
         assertEquals("(ns app\\m)\n(def answer (let [x (+ 1 2)] x))\n", extracted)
     }
 
-    // ---- the nearest form that binds names decides ----
-
-    /** A binding added to a `for` head is not a binding there, and one added to a `loop` changes what `recur` takes. */
+    /** A name added to a `for` head is not a binding there, and one added to a `loop` changes what `recur` takes. */
     fun testWrapsTheBodyOfALoop() {
         assertExtracted(
             "(defn f [xs] (for [a :in xs] (+ a <selection>(* a 3)</selection>)))",
@@ -91,7 +73,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** Phel accepts exactly one binding here. */
     fun testWrapsTheBodyOfAFormThatTakesOneBinding() {
         assertExtracted(
             "(defn f [m] (when-let [a (:a m)] (+ a <selection>(* a 3)</selection>)))",
@@ -111,7 +92,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** `b` does not exist in the outer `let`. */
     fun testStaysInsideAFunctionInTheBodyOfALet() {
         assertExtracted(
             "(defn f [xs] (let [a 1] (map (fn [b] (+ a <selection>(* b 2)</selection>)) xs)))",
@@ -144,7 +124,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** What stands before the parameters is not in the body, so none of the function's names are there. */
     fun testWrapsAnExpressionBeforeTheParametersWhereItStands() {
         assertExtracted(
             "(defn f {:since <selection>(g)</selection>} [a] a)",
@@ -155,8 +134,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
             "(defn f {:since (let [x (g)] x)} [a])",
         )
     }
-
-    // ---- the nearest form that decides whether the expression runs ----
 
     /** In front of the `if`, `fact` would call itself for ever. */
     fun testStaysInTheBranchOfACondition() {
@@ -201,7 +178,7 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** A step runs only when its test holds, and gets the value from the macro: the binding goes inside it. */
+    /** A step runs only when its test holds, and gets the value from the macro. */
     fun testStaysInAStepOfAConditionalThread() {
         assertExtracted(
             "(defn f [m] (cond-> m (flag? m) (assoc :a (g <selection>(h)</selection>))))",
@@ -225,7 +202,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** It runs once for each call of the function. */
     fun testStaysInTheDefaultOfAParameter() {
         assertExtracted(
             "(defn f [xs] (map (fn [{:keys [n] :or {n <selection>(rand-int 10)</selection>}}] n) xs))",
@@ -261,7 +237,7 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** They are checked only as the first form of the body. */
+    /** `:pre` and `:post` are checked only as the first form of the body. */
     fun testStartsBehindTheConditionsOfAFunction() {
         assertExtracted(
             "(defn f [n] {:pre [(pos? n)]} (g <selection>(inc n)</selection>))",
@@ -280,21 +256,12 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
     private fun assertExtracted(source: String, expected: String) =
         assertEquals("(ns app\\m)\n$expected\n", extracted("(ns app\\m)\n$source\n"))
 
-    // ---- naming ----
-
-    /** The placeholder must not shadow something the expression itself depends on. */
     fun testAvoidsANameAlreadyInUse() {
         val extracted = extracted("(ns app\\m)\n(defn f [x] (+ x <selection>(* 2 3)</selection>))\n")
 
         assertEquals("(ns app\\m)\n(defn f [x] (let [x2 (* 2 3)] (+ x x2)))\n", extracted)
     }
 
-    // ---- declining ----
-
-    /**
-     * A bare name is already a name; binding it to another buys nothing. The user is told rather
-     * than left wondering why nothing happened.
-     */
     fun testDeclinesASymbolAndSaysWhy() =
         assertDeclined("(defn f [n] (+ n <selection>n</selection>))", "Select an expression to extract.")
 

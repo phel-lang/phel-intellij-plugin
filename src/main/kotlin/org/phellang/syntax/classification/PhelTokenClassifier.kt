@@ -10,8 +10,6 @@ object PhelTokenClassifier {
         UNQUOTE, UNQUOTE_SPLICING, KEYWORD, METADATA, DOT_OPERATOR, SYMBOL, BAD_CHARACTER, UNKNOWN, REGEX, DEREF, TAG
     }
 
-    // Token types are interned singletons, so a map lookup classifies each token in O(1) on
-    // the syntax-highlighting hot path; each token type belongs to exactly one category.
     private val CATEGORY_BY_TOKEN: Map<IElementType, TokenCategory> = buildMap {
         put(PhelTypes.LINE_COMMENT, TokenCategory.COMMENT)
         put(PhelTypes.FORM_COMMENT, TokenCategory.COMMENT)

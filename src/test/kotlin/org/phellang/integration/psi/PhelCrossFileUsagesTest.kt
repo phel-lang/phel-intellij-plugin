@@ -6,13 +6,6 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 
-/**
- * Where the uses of a definition are looked for: its own namespace and the namespaces that require
- * it, never a namespace that merely has a same-named symbol.
- *
- * Ctrl-click on a definition lists its usages, and Rename rewrites them. Both used to match the name
- * in every project file, so renaming `app.a/helper` also renamed `app.c`'s unrelated `helper`.
- */
 class PhelCrossFileUsagesTest : PhelIntegrationTestCase() {
 
     private val prefix: String get() = getTestName(true).lowercase()
@@ -48,7 +41,7 @@ class PhelCrossFileUsagesTest : PhelIntegrationTestCase() {
         assertFalse("c has its own helper: $usageFiles", files.c.virtualFile.path in usageFiles)
     }
 
-    /** A vector-entry refer is a use too; missing it would let Safe Delete remove a function still called. */
+    /** Missing a vector-entry refer would let Safe Delete remove a function still called. */
     fun testRenameReachesAVectorEntryRefer() {
         val a = file("a", "(ns ${ns("a")})\n(defn helper [] 1)\n")
         val e = file("e", "(ns ${ns("e")}\n  (:require [${ns("a")} :refer [helper]]))\n(defn m [] (helper))\n")

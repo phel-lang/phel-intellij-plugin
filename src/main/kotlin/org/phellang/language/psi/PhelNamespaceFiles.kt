@@ -19,19 +19,13 @@ import org.phellang.language.psi.files.phelFiles
 import org.phellang.language.psi.utils.cachedPerPsi
 
 /**
- * Which files make up each namespace, and which files require it.
+ * The files of each namespace, and the files that require it.
  *
- * Cross-file resolution follows the Phel compiler, which only ever looks into a known namespace: the
- * current one, a `:refer`'d one, or the one a qualifier names (`SymbolResolver::resolveWithoutAlias`).
- * So it needs "the files of namespace N", never a sweep over every project file. One project-wide
- * snapshot answers that, built from each file's cached namespace and `(:require ...)` clauses.
+ * The compiler only looks into a namespace it knows: the current one, a `:refer`'d one, or the one a qualifier names
+ * (`SymbolResolver::resolveWithoutAlias`). So a name is resolved in the files of one namespace, never in all files.
  *
- * The snapshot is rebuilt only when a Phel file's PSI changes or a file is created, deleted, moved or
- * renamed. Editing any other kind of file leaves it alone. It holds [VirtualFile]s rather than PSI,
- * and every lookup maps back to live PSI.
- *
- * It does not use `PhelProjectSymbolIndex`: that index holds public top-level definitions only and
- * refreshes asynchronously; and `indexing` sits above `language`.
+ * The answers come from one snapshot of the project, see [dependencies] for when it is rebuilt. It holds
+ * [VirtualFile]s and no PSI.
  */
 internal object PhelNamespaceFiles {
 
@@ -39,7 +33,7 @@ internal object PhelNamespaceFiles {
         Key.create("phel.namespace.ownImports")
     private val SNAPSHOT_KEY: Key<CachedValue<Snapshot>> = Key.create("phel.namespaceFiles")
 
-    /** Whether [namespace], in either spelling, is one the plugin lists for the standard library or has files. */
+    /** Whether [namespace], in either spelling, is in the standard library or has files. */
     fun namespaceExists(project: Project, namespace: String): Boolean =
         PhelStandardLibraryNamespaces.isStandardLibrary(namespace) || filesOf(project, namespace).isNotEmpty()
 
@@ -48,8 +42,8 @@ internal object PhelNamespaceFiles {
         declaredNameOf(project, namespace) in snapshot(project).filesByNamespace
 
     /**
-     * [namespace] as its files declare it. A project may have a `clojure.*` namespace of its own: the compiler
-     * puts Phel's in the place of such a name only when there is one (`NsSymbol::remapClojureNamespace`).
+     * [namespace] as its files declare it. The compiler reads `clojure.x` as `phel.x` only when Phel has that namespace
+     * (`NsSymbol::remapClojureNamespace`), so a project can have a `clojure.x` of its own.
      */
     private fun declaredNameOf(project: Project, namespace: String): String {
         val written = PhelNamespaceNames.normalizeNamespace(namespace)
@@ -59,30 +53,29 @@ internal object PhelNamespaceFiles {
         return if (isOwn) written else PhelStandardLibraryNamespaces.declaredNameOf(written)
     }
 
-    /** The first project namespace whose short name is [shortNamespace], dot-separated, or null. */
+    /** The first project namespace whose last part is [shortNamespace], with dots, or null. */
     fun findByShortName(project: Project, shortNamespace: String): String? =
         snapshot(project).filesByNamespace.keys
             .firstOrNull { PhelNamespaceNames.extractShortNamespace(it) == shortNamespace }
 
     /**
-     * The files of [namespace]: every project file that declares it, then, for a `phel.*` namespace, its
-     * files under `vendor/`. Those are found by path, so a project that excludes `vendor/` still has them,
-     * and so is a namespace the plugin does not list yet; a file both routes reach is listed once.
+     * The project files that declare [namespace], then, for a `phel.*` one, its files under `vendor/`.
+     * Those are found by path, so a project that excludes `vendor/` still has them.
      */
     fun filesOf(project: Project, namespace: String): List<PhelFile> {
         val declaredName = declaredNameOf(project, namespace)
         val inProject = toPhelFiles(project, snapshot(project).filesByNamespace[declaredName].orEmpty())
         if (!PhelStandardLibraryNamespaces.isPhelNamespace(declaredName)) return inProject
 
-        // A stdlib folder holds sub-namespaces too (`schema/coercer.phel` is `phel.schema.coercer`), so a
-        // vendor file counts only when it declares this namespace; `core/` buckets do, with `in-ns`.
+        // The folder of `phel.schema` also holds `phel.schema.coercer`, so a file counts only when it declares this
+        // namespace.
         val inVendor = toPhelFiles(project, PhelVendorUtils.findStandardLibraryFiles(project, declaredName))
             .filter { PhelNamespaceForm.declaredNamespace(it) == declaredName }
 
         return (inProject + inVendor).distinct()
     }
 
-    /** The files whose namespace ends in [shortNamespace], for a qualifier the file never required. */
+    /** The files of every namespace whose last part is [shortNamespace]. */
     fun filesWithShortNamespace(project: Project, shortNamespace: String): List<PhelFile> {
         val files = snapshot(project).filesByNamespace
             .filterKeys { PhelNamespaceNames.extractShortNamespace(it) == shortNamespace }
@@ -92,13 +85,12 @@ internal object PhelNamespaceFiles {
         return toPhelFiles(project, files)
     }
 
-    /** The files whose `(:require ...)` imports [namespace], with or without `:as` or `:refer`. */
     fun importersOf(project: Project, namespace: String): List<PhelFile> {
         val normalized = PhelNamespaceNames.normalizeNamespace(namespace)
         return toPhelFiles(project, snapshot(project).importersByNamespace[normalized].orEmpty())
     }
 
-    /** The current snapshot, so a test can tell whether an edit rebuilt it. */
+    /** A new instance after each rebuild. */
     @TestOnly
     fun snapshotForTest(project: Project): Any = snapshot(project)
 
@@ -113,10 +105,8 @@ internal object PhelNamespaceFiles {
         }, false)
 
     /**
-     * What a value read from the snapshot, or from another Phel file, must be dropped on: any Phel PSI
-     * change, a file created, deleted, moved or renamed, a root change, and entering or leaving dumb
-     * mode (the file name index answers from the VFS during indexing, so a snapshot built then may be
-     * partial).
+     * What a value read from the snapshot, or from another Phel file, depends on.
+     * Dumb mode is part of it, because the file name index can be incomplete while indexing runs.
      */
     fun dependencies(project: Project): Array<Any> = arrayOf(
         PsiModificationTracker.getInstance(project).forLanguage(PhelLanguage),
@@ -133,7 +123,7 @@ internal object PhelNamespaceFiles {
             val virtualFile = file.viewProvider.virtualFile
             PhelNamespaceForm.declaredNamespace(file)?.let { filesByNamespace.getOrPut(it) { mutableListOf() } += virtualFile }
 
-            // Its own requires: an `in-ns` file's environment is found through this very snapshot.
+            // Its own requires: the environment of an `in-ns` file is found through this very snapshot.
             ownImports(file)
                 .map { PhelNamespaceNames.normalizeNamespace(it.fullNamespace) }
                 .distinct()

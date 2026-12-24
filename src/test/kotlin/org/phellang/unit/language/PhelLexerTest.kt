@@ -25,13 +25,7 @@ class PhelLexerTest {
         return tokenize(input).map { it.first }
     }
 
-    // --- Keywords ---
-
-    /**
-     * Phel 0.51 added CSS-style id and class shorthand to `phel.html` element tags:
-     * `[:div#main.card.wide ...]`. The tag is one keyword, so `#` and `.` must stay inside it
-     * rather than starting a dispatch form or an access operator.
-     */
+    /** Phel 0.51 `phel.html` tags such as `[:div#main.card.wide ...]` are one keyword. */
     @Test
     fun `html tag with css id and class shorthand lexes as one keyword`() {
         val tokens = tokenize("[:div#main.card.wide]")
@@ -41,8 +35,6 @@ class PhelLexerTest {
         assertEquals(PhelTypes.BRACKET2, tokens[2].first)
     }
 
-    // --- New short function syntax #( ---
-
     @Test
     fun `hash paren should tokenize as HASH_PAREN`() {
         val tokens = tokenize("#(+ % %2)")
@@ -50,8 +42,6 @@ class PhelLexerTest {
         assertEquals("#(", tokens[0].second)
         assertEquals(PhelTypes.PAREN2, tokens.last().first)
     }
-
-    // --- Reader conditionals ---
 
     @Test
     fun `reader conditional should tokenize as READER_COND`() {
@@ -66,8 +56,6 @@ class PhelLexerTest {
         assertEquals(PhelTypes.READER_COND_SPLICE, tokens[0].first)
         assertEquals("#?@(", tokens[0].second)
     }
-
-    // --- Regex literals ---
 
     @Test
     fun `regex literal should tokenize as REGEX_START and REGEX_BODY`() {
@@ -93,8 +81,6 @@ class PhelLexerTest {
         )
     }
 
-    // --- Deref ---
-
     @Test
     fun `at sign should tokenize as DEREF`() {
         val tokens = tokenize("@my-atom")
@@ -113,13 +99,11 @@ class PhelLexerTest {
     @Test
     fun `comma is treated as whitespace not unquote-splicing`() {
         val tokens = tokenize(",@forms")
-        // Comma is whitespace in Phel; ,@ tokenizes as WHITE_SPACE then DEREF then symbol
+        // A comma is whitespace, so `,@` is a deref.
         assertEquals(TokenType.WHITE_SPACE, tokens[0].first)
         assertEquals(PhelTypes.DEREF, tokens[1].first)
         assertEquals("@", tokens[1].second)
     }
-
-    // --- Var quote ---
 
     @Test
     fun `hash-quote should tokenize as VAR_QUOTE`() {
@@ -128,8 +112,6 @@ class PhelLexerTest {
         assertEquals("#'", tokens[0].second)
         assertEquals(PhelTypes.SYM, tokens[1].first)
     }
-
-    // --- Symbolic numbers ---
 
     @Test
     fun `symbolic Inf should tokenize as SYMBOLIC_NUM`() {
@@ -155,7 +137,6 @@ class PhelLexerTest {
         assertEquals("##NaN", tokens[0].second)
     }
 
-    /** The catch-all for malformed ones used to take the rest of the line, and win by being longer. */
     @Test
     fun `symbolic number ends where the next form starts`() {
         assertEquals(
@@ -175,8 +156,6 @@ class PhelLexerTest {
         assertEquals(1, types.size)
         assertEquals("BAD_CHARACTER", types[0].toString())
     }
-
-    // --- Character literals ---
 
     @Test
     fun `octal char literal should tokenize as CHAR for one to three digits`() {
@@ -198,8 +177,7 @@ class PhelLexerTest {
 
     @Test
     fun `over-long octal escape should fall through to SYM`() {
-        // `\o1234` exceeds the 3-digit octal escape, so it is a symbol, matching
-        // the language lexer's `o[0-7]{1,3}` + identifier-continuation lookahead.
+        // `\o1234` exceeds the 3-digit octal escape, so it is a symbol.
         val tokens = tokenize("\\o1234")
         assertEquals(1, tokens.size)
         assertEquals(PhelTypes.SYM, tokens[0].first)
@@ -214,8 +192,6 @@ class PhelLexerTest {
             assertEquals(src, tokens[0].second)
         }
     }
-
-    // --- Radix literals ---
 
     @Test
     fun `binary radix literal should tokenize as RADIXNUM`() {
@@ -238,8 +214,6 @@ class PhelLexerTest {
         assertEquals(1, tokens.size)
         assertEquals(PhelTypes.RADIXNUM, tokens[0].first)
     }
-
-    // --- Ratio literals ---
 
     @Test
     fun `simple ratio literal should tokenize as RATIO`() {
@@ -291,20 +265,17 @@ class PhelLexerTest {
 
     @Test
     fun `decimal numerator should not be ratio`() {
-        // Phel rejects it as "Invalid number: 1.5/2": it is neither a ratio nor a symbol.
+        // Phel rejects it as "Invalid number: 1.5/2".
         assertEquals(listOf(PhelTypes.NUMBER to "1.5/2"), tokenize("1.5/2"))
     }
 
     @Test
     fun `namespaced symbol is not a ratio`() {
-        // str/split must remain a single SYM (not split as ratio attempt)
         val tokens = tokenize("str/split")
         assertEquals(1, tokens.size)
         assertEquals(PhelTypes.SYM, tokens[0].first)
         assertEquals("str/split", tokens[0].second)
     }
-
-    // --- BigInt and BigDecimal suffixes ---
 
     @Test
     fun `integer with N suffix should tokenize as NUMBER`() {
@@ -355,7 +326,7 @@ class PhelLexerTest {
         for ((source, type) in expected) assertEquals(listOf(type to source), tokenize(source), source)
     }
 
-    /** The compiler reads all of these as "Invalid number", so none of them is a symbol to resolve. */
+    /** The compiler reads all of these as "Invalid number". */
     @Test
     fun `a malformed number is one number, not a symbol`() {
         for (source in listOf("08", "1_", "1__0", "0o17", "0xFFN", "0x_F", "1abc", "1.2.3", "1+", "-1a", "1.5N")) {
@@ -369,8 +340,6 @@ class PhelLexerTest {
             assertEquals(listOf(PhelTypes.SYM to source), tokenize(source), source)
         }
     }
-
-    // --- Namespaced maps ---
 
     @Test
     fun `namespaced map prefix is a token of its own before the brace`() {
@@ -394,8 +363,6 @@ class PhelLexerTest {
         }
     }
 
-    // --- Shebang ---
-
     @Test
     fun `hash-bang comments out the rest of the line anywhere`() {
         assertEquals(PhelTypes.LINE_COMMENT to "#!/usr/bin/env phel", tokenize("#!/usr/bin/env phel\n(f)").first())
@@ -404,8 +371,6 @@ class PhelLexerTest {
             tokenize("a #! note"),
         )
     }
-
-    // --- Nameless keywords ---
 
     @Test
     fun `colons without a name are not a keyword token`() {
@@ -419,8 +384,6 @@ class PhelLexerTest {
             assertEquals(listOf(PhelTypes.KEYWORD_TOKEN to source), tokenize(source), source)
         }
     }
-
-    // --- Symbol names with ' and # ---
 
     @Test
     fun `symbol with trailing hash for auto-gensym should tokenize as single SYM`() {
@@ -480,41 +443,32 @@ class PhelLexerTest {
         assertEquals("foo", tokens[1].second)
     }
 
-    // --- Tokens that are NOT reader macros (regression tests for removed-syntax handling) ---
-
     @Test
     fun `pipe character is now a plain symbol not a short-fn opener`() {
         val tokens = tokenize("|(foo)")
-        // | is now part of a symbol; (foo) remains a list
+        // `|` is a symbol of its own: `|(` opens no short function.
         assertEquals(PhelTypes.SYM, tokens[0].first)
     }
 
     @Test
     fun `comma is now treated as whitespace not an unquote reader macro`() {
         val tokens = tokenize(",x")
-        // Comma is whitespace; [0] is WHITE_SPACE, [1] is the symbol x
         assertEquals(TokenType.WHITE_SPACE, tokens[0].first)
         assertEquals(PhelTypes.SYM, tokens[1].first)
         assertEquals("x", tokens[1].second)
     }
 
-    /**
-     * Phel v0.50.0 removed the bare `#` line comment, so `#` heads no token of its own: the reader
-     * rejects it and the rest of the line is read as ordinary forms. Rejecting the character is the
-     * contract — do not "fix" this by reviving a comment rule.
-     */
+    /** Since Phel 0.50.0 a bare `#` starts no comment: the reader rejects it and reads the rest of the line. */
     @Test
     fun `bare hash line comment is rejected, not lexed as a comment`() {
         val tokens = tokenize("# old comment\n(+ 1 2)")
 
         assertEquals(TokenType.BAD_CHARACTER, tokens[0].first)
         assertEquals("#", tokens[0].second)
-        // The remainder is read as code, not swallowed as comment text.
         assertEquals(PhelTypes.SYM, tokens[2].first)
         assertEquals("old", tokens[2].second)
     }
 
-    /** `#| ... |#` went with it: `#` is rejected and the delimiters fall out as plain symbols. */
     @Test
     fun `hash-pipe block comment is rejected, not lexed as a comment`() {
         val tokens = tokenize("#| block |# (+ 1 2)")
@@ -523,15 +477,11 @@ class PhelLexerTest {
         assertEquals("#", tokens[0].second)
         assertEquals(PhelTypes.SYM, tokens[1].first)
         assertEquals("|", tokens[1].second)
-        // `block` is code, not comment text.
         assertEquals(PhelTypes.SYM, tokens[3].first)
         assertEquals("block", tokens[3].second)
     }
 
-    /**
-     * The trailing `$` auto-gensym was replaced by a trailing `#`. Both are ordinary symbol
-     * characters to the lexer, so this pins that neither is given reader-macro meaning.
-     */
+    /** Auto-gensym is a trailing `#`. */
     @Test
     fun `trailing dollar is an ordinary symbol, not auto-gensym`() {
         val tokens = tokenize("foo$")
@@ -541,7 +491,6 @@ class PhelLexerTest {
         assertEquals("foo$", tokens[0].second)
     }
 
-    /** `$1` was a `|(...)` short-fn parameter; with that syntax gone it is just a name. */
     @Test
     fun `dollar-digit is an ordinary symbol, not a short-fn parameter`() {
         val tokens = tokenize("$1")
@@ -550,8 +499,6 @@ class PhelLexerTest {
         assertEquals(PhelTypes.SYM, tokens[0].first)
         assertEquals("$1", tokens[0].second)
     }
-
-    // --- Dot-separated namespaces (v0.32.0+): phel.core/fn, clojure.core/fn ---
 
     @Test
     fun `dot-separated namespace should tokenize as single SYM`() {
@@ -568,8 +515,6 @@ class PhelLexerTest {
         assertEquals(PhelTypes.SYM, tokens[0].first)
         assertEquals("clojure.string/upper-case", tokens[0].second)
     }
-
-    // --- Tagged literal dispatch: #inst, #uuid, #regex, #php, generic #<name> ---
 
     @Test
     fun `hash-inst tokenizes as TAG`() {
@@ -613,8 +558,6 @@ class PhelLexerTest {
         assertEquals("#my.app", tokens[0].second)
     }
 
-    // --- Existing syntax preserved ---
-
     @Test
     fun `set literal should still tokenize correctly`() {
         val tokens = tokenize("#{1 2}")
@@ -639,8 +582,6 @@ class PhelLexerTest {
         assertEquals(PhelTypes.LINE_COMMENT, tokens[0].first)
     }
 
-    // --- PHP interop operators (names contain reader-macro chars ^ ~ @) ---
-
     @Test
     fun `php caret operator should tokenize as single SYM not HAT`() {
         val tokens = tokenize("php/^")
@@ -655,7 +596,6 @@ class PhelLexerTest {
         assertEquals(PhelTypes.PAREN1, tokens[0].first)
         assertEquals(PhelTypes.SYM, tokens[1].first)
         assertEquals("php/^", tokens[1].second)
-        // No stray HAT token — the ^ stayed inside the symbol
         assertEquals(false, tokens.any { it.first == PhelTypes.HAT })
         assertEquals(PhelTypes.PAREN2, tokens.last().first)
     }

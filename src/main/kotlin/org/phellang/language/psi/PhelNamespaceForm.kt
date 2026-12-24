@@ -23,8 +23,6 @@ object PhelNamespaceForm {
     private val QUOTES = setOf("'", "`")
 
     fun findNamespaceDeclaration(file: PhelFile): PhelList? {
-        // Resolved once per file: highlighting and reference resolution look up the (ns ...)
-        // form repeatedly (per qualified symbol), and each lookup otherwise scans the tree.
         return cachedPerPsi(file, NS_DECLARATION_KEY) {
             Optional.ofNullable(computeNamespaceDeclaration(file))
         }.orElse(null)
@@ -47,25 +45,19 @@ object PhelNamespaceForm {
         .any { form -> form.readerMacros.any { it.text in QUOTES } }
 
     fun findRequireForms(nsDeclaration: PhelList): List<PhelList> {
-        // Cached on the (cached, per-file) ns element: the validators look these up once per
-        // qualified symbol, each otherwise re-walking the ns form's child lists.
         return cachedPerPsi(nsDeclaration, REQUIRE_FORMS_KEY) {
             findNsClauseForms(nsDeclaration, ":require")
         }
     }
 
-    /**
-     * Finds `(:use ...)` clauses inside an `(ns ...)` declaration. Phel's `:use`
-     * brings PHP classes (not Phel namespaces) into scope under a short name, e.g.
-     * `(:use Doctrine.ORM.EntityManager)` enables `EntityManager/create`, `(EntityManager. ...)`, etc.
-     */
+    /** The `(:use ...)` clauses, which import PHP classes: `(:use Doctrine.ORM.EntityManager)`. */
     fun findUseForms(nsDeclaration: PhelList): List<PhelList> {
         return cachedPerPsi(nsDeclaration, USE_FORMS_KEY) {
             findNsClauseForms(nsDeclaration, ":use")
         }
     }
 
-    /** The `(:refer-clojure ...)` clauses of an `(ns ...)` declaration, which say what of `phel.core` it can name. */
+    /** The `(:refer-clojure ...)` clauses, which say what of `phel.core` the file can name. */
     fun findReferClojureForms(nsDeclaration: PhelList): List<PhelList> = findNsClauseForms(nsDeclaration, ":refer-clojure")
 
     private fun findNsClauseForms(nsDeclaration: PhelList, clauseKeyword: String): List<PhelList> {
@@ -89,28 +81,19 @@ object PhelNamespaceForm {
         return extractNamespaceFromDeclaration(nsDeclaration)
     }
 
-    /**
-     * The namespace [file]'s definitions belong to: the name in its `(ns X)`, as written, else the one
-     * its `(in-ns X)` joins. That is how one namespace spans several files, as `phel.core` does over
-     * the files under `core/`.
-     */
+    /** The namespace of [file] as its `(ns X)` spells it, else as [declaredNamespace] does. */
     fun fileNamespace(file: PhelFile): String? =
         extractNamespaceFromFile(file) ?: declaredNamespace(file)
 
     /**
-     * The namespace [file] belongs to, normalized to dots: the name in its first top-level `(ns X)` or
-     * `(in-ns X)`, else null.
+     * The namespace of [file], with dots, or null: the name in its first top-level `(ns X)` or `(in-ns X)`.
      *
-     * `in-ns` is how one namespace spans several files (`phel.core` opens each bucket file under `core/` with
-     * `(in-ns phel.core)`), so such a file joins the namespace it names.
+     * Several files can share one: each file of `phel.core` under `core/` opens with `(in-ns phel.core)`.
      */
     fun declaredNamespace(file: PhelFile): String? =
         cachedPerPsi(file, DECLARED_NAMESPACE_KEY) { Optional.ofNullable(computeDeclaredNamespace(file)) }.orElse(null)
 
-    /**
-     * The name in the first top-level `(ns X)` or `(in-ns X)` that is neither quoted nor `#_`-discarded, as
-     * the compiler reads it: a `(ns ~n)` in a macro template or a discarded `#_(ns old)` is not this file's.
-     */
+    /** The compiler runs no quoted or `#_`-discarded form, so the `(ns ~n)` of a macro template declares nothing. */
     private fun computeDeclaredNamespace(file: PhelFile): String? {
         val declared = PhelPsiUtils.activeForms(file)
             .filterIsInstance<PhelList>()
@@ -122,8 +105,8 @@ object PhelNamespaceForm {
     }
 
     /**
-     * `X` for `(ns X ...)`, `(in-ns X)` or `(in-ns "X")`, else null. A name that is a list, vector,
-     * map or keyword is no name: `(ns (:require a.b))`, typed before the name, declares nothing.
+     * `X` for `(ns X ...)`, `(in-ns X)` and `(in-ns "X")`, else null.
+     * `(ns (:require a.b))`, as it is while the name is not typed yet, declares nothing.
      */
     private fun namespaceDeclaredBy(list: PhelList): String? {
         val forms = PhelPsiUtils.activeForms(list)

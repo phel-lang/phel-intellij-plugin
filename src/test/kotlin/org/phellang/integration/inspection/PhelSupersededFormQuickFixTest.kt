@@ -4,13 +4,7 @@ import com.intellij.codeInsight.intention.IntentionAction
 import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/**
- * The replacement offered on `php/->`, `php/::` and `php/new`, which Phel 0.52 removed as source, and on
- * `php/Foo::BAR`, which Phel 1.0 stopped reading.
- *
- * Most reorder the call, so what matters as much as the rewrites is where none is offered: a fix that
- * mangles a working call is worse than none.
- */
+/** Most replacements reorder the call, so where none is offered matters as much as the rewrites. */
 class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
@@ -209,7 +203,7 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
         )
     }
 
-    /** `php/Foo::BAR` is one name, so only that name changes, to the spelling the compiler's own message gives. */
+    /** `php/Foo::BAR` is one name: it takes the spelling the compiler's own message gives. */
     fun testAClassMember() {
         assertRewritten("(f php/PDO::ATTR_ERRMODE)", "(f PDO/ATTR_ERRMODE)")
         assertRewritten("(php/DateTime::createFromFormat \"U\" \"0\")", "(DateTime/createFromFormat \"U\" \"0\")")

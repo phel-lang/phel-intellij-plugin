@@ -27,7 +27,6 @@ object PhelFoldingConflictResolver {
             val thisRange = descriptor.range
             val otherRange = other.range
 
-            // If this descriptor is completely contained within another
             if (otherRange.contains(thisRange) && otherRange != thisRange) {
                 val outerPsi = other.element.psi
                 val thisPsi = descriptor.element.psi
@@ -41,11 +40,7 @@ object PhelFoldingConflictResolver {
         return true
     }
 
-    /**
-     * A list always wins over a vector or map nested inside it, whatever head the list carries.
-     * Folding the outer `(...)` already hides the inner `[...]` / `{...}`, so keeping both would
-     * offer the reader a fold region they can never see the effect of.
-     */
+    /** Folding a list already hides the vectors and maps inside it. */
     private fun shouldPrioritizeOuter(outerPsi: PsiElement, innerPsi: PsiElement): Boolean =
         outerPsi is PhelList && (innerPsi is PhelVec || innerPsi is PhelMap)
 }

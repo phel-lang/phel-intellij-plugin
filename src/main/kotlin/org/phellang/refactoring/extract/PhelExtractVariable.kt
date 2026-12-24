@@ -18,26 +18,22 @@ import org.phellang.language.psi.analysis.PhelThreadedSteps
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * Introduces a `let` binding for a call. A bare name is a name already, so there is nothing to bind for it.
+ * Introduces a `let` binding for a call.
  *
  * The nearest form around the expression that binds names, or that decides whether it runs, decides where the binding
  * goes. Past it, the expression could lose a name it uses, or run when it did not or another number of times.
  *
- * 1. **The body of a `let`**: append to its binding vector.
- * 2. **The body of a function, a loop or a form such as `when-let`**: wrap the whole body in a new `let`. Only a `let`
+ * 1. In the body of a `let`: append to its binding vector.
+ * 2. In the body of a function, a loop or a form such as `when-let`: wrap the whole body in a new `let`. Only a `let`
  *    takes another binding: `for` has verbs, `recur` counts the bindings of a `loop`, `when-let` accepts exactly one.
- * 3. **An argument that may not run**, such as a branch of an `if`: wrap that argument.
- * 4. **Anywhere else**, such as a `(def ...)` value: wrap the expression where it stands.
- *
- * The rewrite is done on text and re-parsed rather than by PSI surgery. Lisp source is shaped like
- * its tree, so building the new form as a string is both shorter and harder to get subtly wrong than
- * splicing nodes, and the parser round-trips whatever it produces.
+ * 3. In an argument that may not run, such as a branch of an `if`: wrap that argument.
+ * 4. Anywhere else, such as a `(def ...)` value: wrap the expression where it stands.
  */
 internal object PhelExtractVariable {
 
     private const val LET = "let"
 
-    /** Each form behind the vector is evaluated on its own: `(if-let [x test] then else)`, `(are [x y] template 1 2)`. */
+    /** Each form behind the vector runs on its own: `(if-let [x test] then else)`, `(are [x y] template 1 2)`. */
     private val SEPARATE_BODIES = setOf("if-let", "if-some", "are")
 
     /**
@@ -51,12 +47,7 @@ internal object PhelExtractVariable {
         "cond->" to 1, "cond->>" to 1, "some->" to 1, "some->>" to 1,
     )
 
-    /**
-     * Replaces [expression] with [name], bound to it, and returns the symbol of the new binding so that the
-     * caller can put the caret there.
-     *
-     * The caller supplies the write action.
-     */
+    /** Binds [expression] to [name] and returns the symbol of the new binding. The caller supplies the write action. */
     fun extract(expression: PhelList, name: String): PhelSymbol? {
         val plan = plan(expression, name)
 
@@ -86,7 +77,7 @@ internal object PhelExtractVariable {
         val expressionRange = expression.textRange.shiftLeft(letStart)
 
         val text = StringBuilder(letForm.text)
-        // Right to left, so the earlier offset is still valid when the later edit has been applied.
+        // Right to left, so that the first edit does not move the place of the second.
         text.replace(expressionRange.startOffset, expressionRange.endOffset, name)
         text.insert(bindings.textRange.endOffset - 1 - letStart, " $name ${expression.text}")
 
@@ -107,8 +98,8 @@ internal object PhelExtractVariable {
     }
 
     /**
-     * True when the binding has to stay inside [call]. The call decides whether [expression] runs, or it binds names that
-     * [expression] may use: it is in the body, or in a binding that uses one next to it.
+     * True when the binding has to stay inside [call]. The call decides whether [expression] runs, or it binds names
+     * that [expression] may use: it is in the body, or in a binding that uses one next to it.
      */
     private fun confines(call: PsiElement, expression: PhelList): Boolean {
         // `#(...)` binds `%`.

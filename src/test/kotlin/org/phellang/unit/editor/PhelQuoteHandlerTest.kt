@@ -25,7 +25,7 @@ class PhelQuoteHandlerTest {
         Mockito.`when`(iterator.start).thenReturn(0)
         Mockito.`when`(iterator.end).thenReturn(7)
 
-        val result = quoteHandler.isClosingQuote(iterator, 6) // End - 1
+        val result = quoteHandler.isClosingQuote(iterator, 6)
 
         Assertions.assertTrue(result)
     }
@@ -50,7 +50,7 @@ class PhelQuoteHandlerTest {
         Mockito.`when`(iterator.start).thenReturn(0)
         Mockito.`when`(iterator.end).thenReturn(7)
 
-        val result = quoteHandler.isClosingQuote(iterator, 5) // Not end - 1
+        val result = quoteHandler.isClosingQuote(iterator, 5)
 
         Assertions.assertFalse(result)
     }
@@ -62,7 +62,7 @@ class PhelQuoteHandlerTest {
         Mockito.`when`(iterator.start).thenReturn(5)
         Mockito.`when`(iterator.end).thenReturn(12)
 
-        val result = quoteHandler.isOpeningQuote(iterator, 5) // At start
+        val result = quoteHandler.isOpeningQuote(iterator, 5)
 
         Assertions.assertTrue(result)
     }
@@ -87,7 +87,7 @@ class PhelQuoteHandlerTest {
         Mockito.`when`(iterator.start).thenReturn(5)
         Mockito.`when`(iterator.end).thenReturn(12)
 
-        val result = quoteHandler.isOpeningQuote(iterator, 6) // Not at start
+        val result = quoteHandler.isOpeningQuote(iterator, 6)
 
         Assertions.assertFalse(result)
     }
@@ -103,11 +103,9 @@ class PhelQuoteHandlerTest {
         val nonStringToken = Mockito.mock(IElementType::class.java)
         Mockito.`when`(nonStringIterator.tokenType).thenReturn(nonStringToken)
 
-        // String token should work
         Assertions.assertTrue(quoteHandler.isOpeningQuote(stringIterator, 0))
         Assertions.assertTrue(quoteHandler.isClosingQuote(stringIterator, 9))
 
-        // Non-string token should not work
         Assertions.assertFalse(quoteHandler.isOpeningQuote(nonStringIterator, 0))
         Assertions.assertFalse(quoteHandler.isClosingQuote(nonStringIterator, 9))
     }

@@ -44,7 +44,6 @@ class PhelColorSettingsPageTest {
         Assertions.assertNotNull(demoText)
         Assertions.assertTrue(demoText.isNotEmpty())
 
-        // Should contain key Phel language elements
         Assertions.assertTrue(demoText.contains("(ns "))
         Assertions.assertTrue(demoText.contains("(defn "))
         Assertions.assertTrue(demoText.contains(":require"))
@@ -62,13 +61,11 @@ class PhelColorSettingsPageTest {
 
         val displayNames = descriptors.map { it.displayName }.toSet()
 
-        // Should include basic syntax elements
         Assertions.assertTrue(displayNames.contains("Comments"))
         Assertions.assertTrue(displayNames.contains("Strings"))
         Assertions.assertTrue(displayNames.contains("Numbers"))
         Assertions.assertTrue(displayNames.contains("Parentheses"))
 
-        // Should include semantic elements
         Assertions.assertTrue(displayNames.contains("Function names (in call position)"))
         Assertions.assertTrue(displayNames.contains("PHP interop"))
     }
@@ -92,19 +89,16 @@ class PhelColorSettingsPageTest {
     fun `demo text should showcase all attribute descriptor categories`() {
         val demoText = colorSettingsPage.demoText
 
-        // Basic syntax should be covered
         Assertions.assertTrue(demoText.contains("\""), "Should contain strings")
         Assertions.assertTrue(demoText.contains(";"), "Should contain comments")
         Assertions.assertTrue(demoText.contains("("), "Should contain parentheses")
         Assertions.assertTrue(demoText.contains("["), "Should contain brackets")
         Assertions.assertTrue(demoText.contains("{"), "Should contain braces")
 
-        // Numbers in various formats
         Assertions.assertTrue(
             demoText.contains("42") || demoText.contains("0x") || demoText.contains("3.14"), "Should contain numbers"
         )
 
-        // Phel-specific elements
         Assertions.assertTrue(
             demoText.contains("defn") || demoText.contains("def"), "Should contain function definitions"
         )

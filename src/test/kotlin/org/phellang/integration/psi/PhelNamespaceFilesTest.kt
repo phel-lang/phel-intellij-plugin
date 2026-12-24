@@ -10,13 +10,6 @@ import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.files.PhelFile
 
-/**
- * The project's namespace -> files lookup, and what keeps it current.
- *
- * Resolution asks it for the files of one namespace instead of sweeping every project file, so it
- * must notice a file appearing, moving to another namespace or disappearing, and must not be rebuilt
- * by edits that cannot change it.
- */
 class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
 
     private val prefix: String get() = getTestName(true).lowercase()
@@ -42,7 +35,7 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(ns("a"), PhelNamespaceForm.declaredNamespace(phel("a", "(ns ${ns("a")})\n")))
     }
 
-    /** `phel.core` itself is split this way: `(in-ns phel.core)` at the top of each bucket file under `core/`. */
+    /** `phel.core` is split this way: `(in-ns phel.core)` at the top of each file under `core/`. */
     fun testInNsDeclaresTheNamespaceWhenThereIsNoNsForm() {
         assertEquals(ns("b"), PhelNamespaceForm.declaredNamespace(phel("b", "(in-ns ${ns("b")})\n(defn x [] 1)\n")))
     }
@@ -91,7 +84,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEmpty(PhelNamespaceFiles.filesOf(project, ns("h")))
     }
 
-    /** Edits to other kinds of file cannot change which file declares which namespace. */
     fun testEditingANonPhelFileKeepsTheLookup() {
         phel("i", "(ns ${ns("i")})\n")
         val notes = myFixture.addFileToProject("src/$prefix/notes.txt", "draft\n")
@@ -117,21 +109,20 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(paths(listOf(one, two)), paths(PhelNamespaceFiles.filesWithShortNamespace(project, "l$prefix")))
     }
 
-    /** The compiler reads the first top-level form; a discarded one is not a form at all. */
+    /** The compiler reads the first top-level form; a discarded one is not a form. */
     fun testADiscardedNsFormIsNotTheNamespace() {
         val file = phel("old", "#_(ns ${ns("old")})\n(ns ${ns("new")})\n")
 
         assertEquals(ns("new"), PhelNamespaceForm.declaredNamespace(file))
     }
 
-    /** `(ns ~n)` in a macro template names whatever the macro is called with, not this file. */
+    /** `(ns ~n)` in a macro template names whatever the macro is called with. */
     fun testAnNsFormInsideAMacroBodyIsNotTheNamespace() {
         val file = phel("macro", "(in-ns ${ns("macro")})\n(defmacro m [n] `(ns ~n))\n")
 
         assertEquals(ns("macro"), PhelNamespaceForm.declaredNamespace(file))
     }
 
-    /** Mid-typing: the name is missing, and the first symbol of the clause after it is no namespace. */
     fun testAnIncompleteNsFormHasNoNamespace() {
         assertNull(PhelNamespaceForm.declaredNamespace(phel("incomplete", "(ns (:require ${ns("x")}))\n")))
     }
@@ -141,7 +132,7 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(ns("s"), PhelNamespaceForm.declaredNamespace(phel("s", "(in-ns \"${ns("s")}\")\n")))
     }
 
-    /** `schema/coercer.phel` declares `phel.schema.coercer`: it is no bucket of `phel.schema`. */
+    /** `schema/coercer.phel` declares `phel.schema.coercer`: it is no file of `phel.schema`. */
     fun testAStandardLibraryNamespaceLeavesOutItsSubNamespaces() {
         myFixture.addFileToProject("composer.json", "{}")
         val schema = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/schema.phel", "(ns phel.schema)\n")
@@ -150,7 +141,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(listOf(schema.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.schema").map { it.virtualFile.path })
     }
 
-    /** The `core/` buckets join `phel.core` with `(in-ns phel.core)`, so they stay. */
     fun testPhelCoreIncludesItsInNsBuckets() {
         myFixture.addFileToProject("composer.json", "{}")
         val core = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core.phel", "(ns phel.core)\n")
@@ -160,10 +150,7 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertTrue("both the root file and the in-ns bucket: $found", found.containsAll(paths(listOf(core, bucket))))
     }
 
-    /**
-     * The file name index answers from the VFS during indexing rather than throwing, so a lookup built
-     * then may be partial. Leaving dumb mode must not let it outlive the indexing it was built during.
-     */
+    /** A lookup built during indexing may be partial, so leaving dumb mode must rebuild it. */
     fun testLeavingDumbModeRebuildsTheLookup() {
         phel("dumb", "(ns ${ns("dumb")})\n")
 
@@ -174,7 +161,7 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertNotSame(builtWhileDumb, PhelNamespaceFiles.snapshotForTest(project))
     }
 
-    /** Found by path under `vendor/`, so a project that excludes `vendor/` still has them; listed once either way. */
+    /** Vendor files are found by path, so an excluded `vendor/` still has them; listed once either way. */
     fun testAStandardLibraryNamespaceIncludesItsVendorFilesOnce() {
         myFixture.addFileToProject("composer.json", "{}")
         val string = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/string.phel", "(ns phel.string)\n")
@@ -182,7 +169,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(listOf(string.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.string").map { it.virtualFile.path })
     }
 
-    /** Phel's own repository declares its namespaces in the project. */
     fun testAClojureNameStandsForThePhelNamespaceOfTheProject() {
         val string = myFixture.addFileToProject("src/phel/string.phel", "(ns phel.string)\n")
 

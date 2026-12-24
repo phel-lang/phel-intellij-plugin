@@ -15,15 +15,8 @@ import org.phellang.language.psi.PhelPsiFactory
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * Extract Function: lifts the selected expression into a new top-level `defn` and calls it.
- *
- * The parameter list is derived, not asked for: [PhelFreeVariables] works out which locals the
- * expression uses but does not bind, and those become the parameters, in the order they appear.
- * Everything else it references — globals, stdlib, `(:require)`d names — resolves the same from the
- * new function's position, so it needs no help.
- *
- * The new `defn` goes immediately before the top-level form the expression came from, which is where
- * a reader looks for it and keeps the diff local.
+ * Extract Function: moves the selected call into a new `defn` above its top-level form, and calls that instead.
+ * The locals the call uses ([PhelFreeVariables]) become the parameters.
  */
 class PhelExtractFunctionHandler : RefactoringActionHandler {
 
@@ -61,8 +54,6 @@ class PhelExtractFunctionHandler : RefactoringActionHandler {
             "(defn $name [${parameters.joinToString(" ")}]\n  ${expression.text})",
         )
 
-        // The call replaces the expression first: adding the definition above shifts every offset
-        // below it, and the expression's own node is what is being swapped out.
         val callText = if (parameters.isEmpty()) "($name)" else "($name ${parameters.joinToString(" ")})"
         val call = expression.replace(PhelPsiFactory.createList(file.project, callText))
 
@@ -72,7 +63,7 @@ class PhelExtractFunctionHandler : RefactoringActionHandler {
         return call
     }
 
-    /** The outermost list the expression sits in — the `defn` or `def` it belongs to. */
+    /** The outermost list around the expression, such as the `defn` it belongs to. */
     private fun topLevelFormOf(expression: PhelForm): PhelList? =
         generateSequence(PsiTreeUtil.getParentOfType(expression, PhelList::class.java, false)) {
             PsiTreeUtil.getParentOfType(it, PhelList::class.java)

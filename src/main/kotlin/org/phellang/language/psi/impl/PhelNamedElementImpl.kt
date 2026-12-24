@@ -17,10 +17,7 @@ import org.phellang.language.psi.references.PhelReference
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
-/**
- * Base implementation for named Phel elements that can be referenced and renamed.
- * This class implements PsiNameIdentifierOwner to enable proper 'Go to Definition' functionality.
- */
+/** Base class of the generated `PhelSymbolImpl`: the name of a symbol, its reference, and how a rename changes it. */
 abstract class PhelNamedElementImpl(node: ASTNode) : PhelSFormImpl(node), PsiNameIdentifierOwner {
     override fun getName(): String? =
         if (this is PhelSymbol) PhelPsiUtils.getName(this) else null
@@ -37,12 +34,8 @@ abstract class PhelNamedElementImpl(node: ASTNode) : PhelSFormImpl(node), PsiNam
     override fun getNameIdentifier(): PsiElement? = this
 
     /**
-     * One reference instance per element, until the PSI changes.
-     *
-     * This built a fresh [PhelReference] on every call, which is a problem twice over:
-     * [PhelSymbolAnalyzer.isDefinition] was recomputed each time, and `ResolveCache` keys on the
-     * reference, so a new instance meant the resolve cache could never hit. Caching the reference is
-     * what makes caching the resolution possible at all.
+     * The same instance until the file changes: `ResolveCache` keys on the reference, so a new one each time would
+     * never hit.
      */
     override fun getReference(): PsiReference? {
         if (this !is PhelSymbol) return null

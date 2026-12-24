@@ -11,21 +11,13 @@ import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelCompletionPriority
 
 object PhelReferCompletionHelper {
-    /**
-     * Adds completions for symbols that can be referred from a namespace.
-     * 
-     * @param result The completion result set
-     * @param namespaceText The full namespace text (e.g., "phel\test")
-     * @param file The current file (for project symbol lookup)
-     * @param alreadyReferred Symbols already in the :refer vector (to exclude from suggestions)
-     */
     fun addReferCompletions(
         result: CompletionResultSet,
         namespaceText: String,
         file: PhelFile?,
         alreadyReferred: Set<String> = emptySet()
     ) {
-        // Null for a project's `app.string`, which offers its own names, not `phel.string`'s.
+        // Null for `app.string` of a project: it offers its own names, not those of `phel.string`.
         val registryNamespace = PhelStandardLibraryNamespaces.registryNamespaceOf(namespaceText)
         if (registryNamespace != null) {
             addStandardLibraryCompletions(result, registryNamespace, alreadyReferred)
@@ -44,7 +36,6 @@ object PhelReferCompletionHelper {
         val functions = PhelFunctionRegistry.getFunctionsIn(registryNamespace)
 
         for (function in functions) {
-            // Extract just the function name (e.g., "test/deftest" -> "deftest")
             val functionName = function.name.substringAfter("/")
 
             if (functionName in alreadyReferred) {

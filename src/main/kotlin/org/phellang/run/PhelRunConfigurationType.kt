@@ -10,10 +10,7 @@ import javax.swing.Icon
 
 class PhelRunConfigurationType : ConfigurationType {
 
-    /**
-     * Factory ids are persisted alongside the type id. `Phel` is the original and keeps its name so
-     * configurations saved before the REPL and test factories existed still load.
-     */
+    /** The factory ids are saved in workspace.xml: a changed one orphans the configurations that use it. */
     private val fileFactory = factory("Phel", "Phel file") { project, factory ->
         PhelRunConfiguration(project, factory, "Phel")
     }
@@ -51,16 +48,14 @@ class PhelRunConfigurationType : ConfigurationType {
     }
 
     companion object {
-        /** Persisted in workspace.xml against every saved configuration; renaming it orphans them. */
+        /** Saved in workspace.xml with every configuration: renaming it orphans them. */
         const val ID = "PhelRunConfiguration"
 
         fun getInstance(): PhelRunConfigurationType =
             ConfigurationTypeUtil.findConfigurationType(PhelRunConfigurationType::class.java)
 
-        /** The factory the context producer creates a file-running configuration from. */
         fun fileFactory(): ConfigurationFactory = getInstance().fileFactory
 
-        /** The factory the context producer creates a test configuration from. */
         fun testFactory(): ConfigurationFactory = getInstance().testFactory
     }
 }

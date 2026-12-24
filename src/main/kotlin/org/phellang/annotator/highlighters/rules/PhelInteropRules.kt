@@ -4,11 +4,7 @@ import org.phellang.annotator.analyzers.PhelSymbolPositionAnalyzer
 import org.phellang.core.highlighting.PhelAnnotationConstants.PHP_INTEROP
 import org.phellang.language.psi.PhelInteropShorthands
 
-/**
- * Explicitly qualified interop: `php/strlen`, `php/aget`, the `php/` operators.
- *
- * Kept ahead of [InteropShorthandRule] so the common case never triggers the `(:use ...)` scan.
- */
+/** `php/strlen`, `php/aget`, `php/+`. */
 object PhpQualifiedRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!PhelInteropShorthands.isPhpQualified(context.text)) return null
@@ -17,7 +13,7 @@ object PhpQualifiedRule : PhelHighlightRule {
     }
 }
 
-/** The lexical shorthands: `Class.`, `.method`, `.-field`, `Class/method`, `Class/CONST`, `\Foo\Bar`. */
+/** `Class.`, `.method`, `.-field`, `Class/method`, `Class/CONST`, `\Foo\Bar`. */
 object InteropShorthandRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!PhelInteropShorthands.isInteropShorthand(context.text, context.usedClasses)) return null
@@ -26,12 +22,7 @@ object InteropShorthandRule : PhelHighlightRule {
     }
 }
 
-/**
- * The class argument of `(new ClassName ...)`.
- *
- * Gated on the text actually looking like a PHP class: without that, a user-defined macro named
- * `new` would have its first argument painted as interop.
- */
+/** The class of `(new ClassName ...)`. The name must look like a class: a file may have its own macro `new`. */
 object ConstructorClassArgumentRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
         if (!PhelInteropShorthands.isInteropClassName(context.text)) return null

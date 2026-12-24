@@ -10,11 +10,7 @@ import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
- * The names a binding *pattern* introduces: a bare symbol, a vector pattern, or a map pattern.
- *
- * Mirrors the compiler's `Deconstructor` family (`SymbolBindingDeconstructor`,
- * `VectorBindingDeconstructor`, `MapBindingDeconstructor`). A pattern sits in the name half of a
- * let-like binding vector or in a function's parameter vector, and may nest arbitrarily:
+ * The names that a binding pattern introduces, read as the compiler's `Deconstructor` classes do. Patterns nest:
  *
  * ```
  * (let [[a b & rest] xs
@@ -22,32 +18,25 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * (defn f [[x y] {:strs [id]}] ...)
  * ```
  *
- * Map patterns are read per pair, as `MapBindingDeconstructor::resolveNormalPair` reads them
- * (phel-lang #3115). Only a symbol, a vector or a map can be bound to, so which side of a pair is
- * the pattern follows from which side is bindable:
+ * A map pattern is read pair by pair (`MapBindingDeconstructor::resolveNormalPair`, phel-lang #3115). Only a symbol, a
+ * vector or a map can be bound, and that decides which side is the pattern:
  *
- * | Pair          | Left binds | Right binds | Read as                          |
- * |---------------|------------|-------------|----------------------------------|
- * | `{local :kw}` | yes        | no          | binding-first (Phel 0.51+)       |
- * | `{:kw local}` | no         | yes         | key-first (deprecated in 0.51)   |
+ * | Pair          | Left binds | Right binds | Read as                           |
+ * |---------------|------------|-------------|-----------------------------------|
+ * | `{local :kw}` | yes        | no          | binding-first (Phel 0.51+)        |
+ * | `{:kw local}` | no         | yes         | key-first (deprecated in 0.51)    |
  * | `{k v}`       | yes        | yes         | key-first, ambiguous: `k` is read |
- * | `{:a :b}`     | no         | no          | rejected by the compiler         |
+ * | `{:a :b}`     | no         | no          | rejected by the compiler          |
  *
- * `:keys` / `:strs` / `:syms` take a vector of symbols (or keywords, `{:keys [:id]}`), `:as` a symbol, and `:or` a map whose keys
- * *name* bindings introduced elsewhere in the pattern and whose values are expressions, so `:or`
- * binds nothing. A directive may carry the namespace its keys are in, `{:user/keys [id]}` or
- * `{::keys [id]}`, or the entries may, `{:keys [user/id]}`; the local is `id` either way.
- *
- * Every consumer that once read "the even entries, as symbols" or "the first symbol found inside
- * the entry" reads through here instead, so a destructured name resolves, completes, highlights and
- * is reported unused or shadowed exactly like a plain one.
+ * `:keys`, `:strs` and `:syms` take a vector of symbols or keywords, and `:as` a symbol. `:or` binds nothing: its keys
+ * name bindings of the same pattern. A namespace can stand on the directive, `{:user/keys [id]}` or `{::keys [id]}`, or
+ * on the entry, `{:keys [user/id]}`. The local is `id` either way.
  */
 internal object PhelDestructuringAnalyzer {
 
-    /** How a map-pattern pair is read. */
     enum class PairOrder { BINDING_FIRST, KEY_FIRST, AMBIGUOUS, UNBINDABLE }
 
-    /** One `key value` pair of a map pattern that is not a `:keys`/`:strs`/`:syms`/`:as`/`:or` directive. */
+    /** One pair of a map pattern that is no directive such as `:keys`. */
     data class MapPair(val left: PhelForm, val right: PhelForm, val order: PairOrder)
 
     private val DIRECTIVES_TAKING_SYMBOLS = setOf("keys", "strs", "syms")
@@ -67,28 +56,22 @@ internal object PhelDestructuringAnalyzer {
     /** The symbols, and in a `:keys` vector the keywords, that name what [pattern] binds. */
     fun binders(pattern: PsiElement): List<PsiElement> = ArrayList<PsiElement>().also { collect(pattern, it) }
 
-    /** The local [symbol], one that a pattern binds, introduces: `id` for the `user/id` of `{:keys [user/id]}`. */
+    /** The local that a bound [symbol] introduces: `id` for the `user/id` of `{:keys [user/id]}`. */
     fun localNameOf(symbol: PhelSymbol): String = PhelPsiUtils.getName(symbol)
 
-    /** The symbols a let-like form's binding vector binds. */
     fun letBoundSymbols(bindingVector: PhelVec): List<PhelSymbol> =
         letPatterns(bindingVector).flatMap(::boundSymbols)
 
-    /** The names a let-like form's binding vector binds. */
     fun letBoundNames(bindingVector: PhelVec): List<String> = letPatterns(bindingVector).flatMap(::boundNames)
 
-    /** The names a parameter vector binds. */
     fun parameterNames(parameterVector: PhelVec): List<String> = parameterPatterns(parameterVector).flatMap(::boundNames)
 
-    /** The symbols a parameter vector binds: every entry is a pattern, and `&` marks the rest one. */
     fun parameterSymbols(parameterVector: PhelVec): List<PhelSymbol> =
         parameterPatterns(parameterVector).flatMap(::boundSymbols)
 
-    /** The pattern entries of a let-like form's binding vector, as [PhelBindingVector] tells them apart. */
     fun letPatterns(bindingVector: PhelVec): List<PhelForm> =
         PhelBindingVector.entriesOf(bindingVector).filter { it.isPattern }.map { it.form }
 
-    /** The pattern entries of a parameter vector. */
     fun parameterPatterns(parameterVector: PhelVec): List<PhelForm> =
         PhelPsiUtils.activeForms(parameterVector).filterNot { isRestMarker(it) }
 
@@ -99,7 +82,7 @@ internal object PhelDestructuringAnalyzer {
         return result
     }
 
-    /** The non-directive pairs of a map pattern, each classified. A trailing key with no value is dropped. */
+    /** The pairs of a map pattern without the directives. A last key without a value is left out. */
     fun pairsOf(map: PhelMap): List<MapPair> {
         val entries = PhelPsiUtils.activeForms(map)
 
@@ -112,7 +95,7 @@ internal object PhelDestructuringAnalyzer {
         }
     }
 
-    /** True when [form] can be bound to: a symbol, a vector or a map, per `Deconstructor::createDeconstructorForBinding`. */
+    /** True for a symbol, a vector or a map (`Deconstructor::createDeconstructorForBinding`). */
     fun isBindingForm(form: PsiElement): Boolean {
         val node = patternNode(form)
         return node is PhelVec || node is PhelMap || symbolOf(node) != null
@@ -175,7 +158,6 @@ internal object PhelDestructuringAnalyzer {
         }
     }
 
-    /** The order of one pair, per `MapBindingDeconstructor::resolveNormalPair`. */
     private fun orderOf(left: PhelForm, right: PhelForm): PairOrder {
         val leftBinds = isBindingForm(left)
         val rightBinds = isBindingForm(right)
@@ -188,7 +170,7 @@ internal object PhelDestructuringAnalyzer {
         }
     }
 
-    /** `keys`, `strs`, `syms`, `as` or `or` when [form] is that directive keyword, in any namespace, else null. */
+    /** The directive without colon and namespace, `keys` for `:user/keys`, or null for any other form. */
     private fun directiveOf(form: PhelForm): String? {
         val keyword = patternNode(form) as? PhelKeyword ?: return null
         val name = keyword.text.trimStart(':').substringAfter('/')
@@ -196,7 +178,6 @@ internal object PhelDestructuringAnalyzer {
         return name.takeIf { it in DIRECTIVES_TAKING_SYMBOLS || it == AS_DIRECTIVE || it == OR_DIRECTIVE }
     }
 
-    /** The symbols and keywords of a `:keys [a :b]`-style vector. */
     private fun namesListedIn(form: PhelForm): List<PsiElement> {
         val vector = patternNode(form) as? PhelVec ?: return emptyList()
 
@@ -205,16 +186,8 @@ internal object PhelDestructuringAnalyzer {
 
     private fun isRestMarker(form: PhelForm): Boolean = symbolOf(patternNode(form))?.text == REST_MARKER
 
-    /**
-     * The element that decides what [form] is, with the reader's generic `form` wrapper peeled off.
-     *
-     * Only the wrapper is looked through, never a container: a deep search would make `{:keys [a]}`
-     * read as a vector because of what it happens to contain, which is exactly how
-     * `PhelPsiUtils.asSymbol` misread patterns before.
-     */
     private fun patternNode(form: PsiElement): PsiElement = PhelPsiUtils.unwrapped(form)
 
-    /** The symbol [node] is, whether bare or behind the reader's access wrapper; null for anything else. */
     private fun symbolOf(node: PsiElement): PhelSymbol? = when (node) {
         is PhelSymbol -> node
         is PhelAccess -> node.symbol

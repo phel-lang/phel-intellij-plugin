@@ -11,13 +11,11 @@ class PhelTypingIntegrationTest {
     @Test
     fun `character pairing and string context should work together`() {
         val text = "\"hello world\""
-        val offset = 5 // Inside string
+        val offset = 5
 
-        // String context should detect we're inside a string
         val isInsideString = PhelStringContextAnalyzer.isInsideString(text, offset)
         Assertions.assertTrue(isInsideString)
 
-        // Character pairing should not auto-close inside strings
         val mockDocument = Mockito.mock(Document::class.java)
         Mockito.`when`(mockDocument.charsSequence).thenReturn(text)
 
@@ -52,10 +50,10 @@ class PhelTypingIntegrationTest {
         data class PairingScenario(val text: String, val offset: Int, val expectedAutoClose: Boolean)
 
         val testCases = listOf(
-            PairingScenario("normal text", 6, true),        // Should auto-close outside string (at space)
-            PairingScenario("\"inside string\"", 5, false), // Should not auto-close inside string
-            PairingScenario("\"first\" between", 7, true),  // Should auto-close between strings (at space)
-            PairingScenario("before\"after", 5, false)      // Should not auto-close when next char is quote
+            PairingScenario("normal text", 6, true),
+            PairingScenario("\"inside string\"", 5, false),
+            PairingScenario("\"first\" between", 7, true),
+            PairingScenario("before\"after", 5, false)
         )
 
         testCases.forEach { scenario ->

@@ -5,15 +5,7 @@ import org.junit.jupiter.api.Test
 import org.phellang.language.infrastructure.PhelIcons
 
 class PhelIconsTest {
-    /**
-     * The icon resource is present, and is the SVG rather than the raster it replaced.
-     *
-     * Asserted on the resource, not on `iconWidth`. Rasterization needs a graphics environment, and
-     * in a headless run `IconLoader` reports 1x1 for *any* icon — PNG and SVG alike — so a size
-     * assertion passes locally and fails on CI while saying nothing about the file. This is what
-     * actually catches a missing or misnamed icon, since `IconLoader` hands back a placeholder
-     * rather than throwing.
-     */
+    /** Checks the resource: headless, `IconLoader` reports 1x1 for any icon, and a placeholder for a missing one. */
     @Test
     fun `FILE icon is loaded from an SVG resource`() {
         assertNotNull(

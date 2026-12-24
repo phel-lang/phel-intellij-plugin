@@ -10,7 +10,7 @@ object PhelPhpNames {
     private val SPECIAL_FORMS = setOf("aget-in", "aset-in", "apush-in", "aunset-in", "->")
     private val IDENTIFIER = Regex("""[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*""")
 
-    /** True when [name], what follows `php/`, is an operator or a valid PHP function, constant or variable name. */
+    /** [name] is what follows `php/`. */
     fun isValid(name: String): Boolean = name in OPERATORS || name in SPECIAL_FORMS ||
             name.removePrefix("$").removePrefix("\\").split('\\', '/', '.').all(IDENTIFIER::matches)
 }

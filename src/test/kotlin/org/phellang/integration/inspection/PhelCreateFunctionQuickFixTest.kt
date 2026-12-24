@@ -3,14 +3,6 @@ package org.phellang.integration.inspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 
-/**
- * The quick fix that creates a missing function.
- *
- * Placement is the part that matters: Phel resolves a symbol against the definitions preceding it,
- * so `(defn caller [] (callee))` written above `(defn callee [] 42)` fails to compile with
- * `PHEL001 Cannot resolve symbol 'callee'`. A fix that appended would produce code as broken as the
- * code it was fixing.
- */
 class PhelCreateFunctionQuickFixTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
@@ -42,7 +34,6 @@ class PhelCreateFunctionQuickFixTest : PhelIntegrationTestCase() {
         assertTrue("expected [user count], got:\n$result", result!!.contains("(defn greet [user count]"))
     }
 
-    /** An argument that is not a plain symbol has no name to borrow. */
     fun testFallsBackToPositionalNames() {
         val result = applyFix("(defn demoing [n] (compute (dec n) 42))")
 
@@ -61,7 +52,6 @@ class PhelCreateFunctionQuickFixTest : PhelIntegrationTestCase() {
         assertTrue("expected an empty vector, got:\n$result", result!!.contains("(defn setup []"))
     }
 
-    /** In an argument slot the name could want a `def`, so the fix must not guess. */
     fun testNoFixIsOfferedOutsideCallPosition() {
         myFixture.enableInspections(PhelUnresolvedSymbolInspection())
         myFixture.configureByText("q${fileIndex++}.phel", "(ns my\\app)\n(defn demoing [] (println asdfasdfasdf))")

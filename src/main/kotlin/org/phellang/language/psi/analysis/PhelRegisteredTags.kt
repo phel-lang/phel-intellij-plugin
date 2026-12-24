@@ -25,7 +25,10 @@ internal object PhelRegisteredTags {
     /** [isComplete] is false when some name is computed, so that any tag may be registered. */
     private class Tags(val names: Set<String>, val isComplete: Boolean)
 
-    /** Whether [tag], without its `#`, is registered, or may be. Reads every Phel file, so ask only for a tag Phel lacks. */
+    /**
+     * Whether [tag], without its `#`, is registered, or may be.
+     * Reads every Phel file, so ask only for a tag that Phel does not have.
+     */
     fun mayHave(project: Project, tag: String): Boolean {
         val tags = CachedValuesManager.getManager(project).getCachedValue(project, KEY, {
             CachedValueProvider.Result.create(collect(project), *PhelNamespaceFiles.dependencies(project))

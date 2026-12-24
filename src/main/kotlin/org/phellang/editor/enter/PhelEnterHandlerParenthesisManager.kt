@@ -5,13 +5,7 @@ import org.phellang.editor.indentation.PhelLineAnalyzer
 
 class PhelEnterHandlerParenthesisManager {
 
-    /**
-     * True when the line ends on an opening paren that still wants closing.
-     *
-     * Asked of the line's *code*, not its raw text. Reading the text meant a line whose comment
-     * ended in `(` — `(println 1) ; ((((` — had a closing paren inserted into the code below it,
-     * closing nothing, and a line ending inside a string did the same.
-     */
+    /** True when the code of the line, without a trailing comment, ends with `(` and no `)` follows the caret. */
     fun shouldAddClosingParenthesis(document: Document, caretPosition: Int, textBeforeCaret: String): Boolean {
         if (PhelLineAnalyzer(document).lastCodeCharacter(textBeforeCaret) != '(') {
             return false

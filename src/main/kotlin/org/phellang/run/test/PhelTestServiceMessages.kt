@@ -1,13 +1,6 @@
 package org.phellang.run.test
 
-/**
- * Renders a parsed report as the service messages the platform's test runner already understands.
- *
- * Chosen over a custom `OutputToGeneralTestEventsConverter`: this SDK has no
- * `SMCustomMessagesParsing` to hang one on, and the default converter parses these messages from the
- * process output anyway. It also keeps the whole translation a pure function, so the tree's contents
- * can be asserted without a `phel` binary, a project, or a console.
- */
+/** Writes a test report as the service messages that the platform's test runner reads from the process output. */
 object PhelTestServiceMessages {
 
     fun render(report: PhelTestReport): List<String> = buildList {
@@ -18,13 +11,7 @@ object PhelTestServiceMessages {
         }
     }
 
-    /**
-     * Where a tree node points, as `phel://<namespace>[/<test>]`.
-     *
-     * The suite name is the Phel namespace, which is what makes a location resolvable at all: the
-     * report carries no file or line, so [PhelTestLocator] resolves these segments back to the
-     * `deftest` rather than reading a position out of the report.
-     */
+    /** `phel://<namespace>[/<test>]`, which [PhelTestLocator] resolves. A suite is named after its Phel namespace. */
     private fun locationOf(vararg segments: String): String =
         segments.joinToString("/", prefix = "${PhelTestLocator.PROTOCOL}://")
 
@@ -67,10 +54,7 @@ object PhelTestServiceMessages {
         return "##teamcity[$name $rendered]"
     }
 
-    /**
-     * The service-message escaping rules. Phel names carry backslashes (`app\core-test`) and failure
-     * details carry newlines and quotes, so every one of these is reachable.
-     */
+    /** The escapes that service messages require. */
     private fun escape(value: String): String = buildString {
         for (character in value) {
             when (character) {

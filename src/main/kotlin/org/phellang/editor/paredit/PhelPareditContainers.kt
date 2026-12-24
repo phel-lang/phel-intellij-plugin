@@ -19,10 +19,7 @@ internal object PhelPareditContainers {
     fun findEnclosingContainer(file: PsiFile, offset: Int): PsiElement? =
         candidatesAt(file, offset).firstNotNullOfOrNull { enclosingContainerOf(it) }
 
-    /**
-     * The nearest bracketed container at or above [element], or null if there is none below the
-     * file. [element] itself counts, so a container passed in is returned unchanged.
-     */
+    /** The nearest bracketed container at or above [element], or null when there is none in the file. */
     fun enclosingContainerOf(element: PsiElement): PsiElement? {
         var current: PsiElement? = element
         while (current != null && current !is PsiFile) {
@@ -52,7 +49,7 @@ internal object PhelPareditContainers {
     fun prefixedOpenerOf(container: PsiElement): TextRange? =
         openerOf(container)?.let { TextRange(formOf(container).textRange.startOffset, it.endOffset) }
 
-    /** The node that stands for [container] among its siblings: `#{...}`, `#(...)` and `#?(...)` have a form around them. */
+    /** The node of [container] among its siblings: `#{...}`, `#(...)` and `#?(...)` have a form around it. */
     fun formOf(container: PsiElement): PsiElement = if (container is PhelForm) container else container.parent
 
     fun findFormAtCaret(file: PsiFile, offset: Int): PhelForm? {

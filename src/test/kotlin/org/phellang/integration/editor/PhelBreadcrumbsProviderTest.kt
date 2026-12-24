@@ -10,7 +10,6 @@ class PhelBreadcrumbsProviderTest : PhelIntegrationTestCase() {
 
     private val provider = PhelBreadcrumbsProvider()
 
-    /** The crumbs the platform would build for the innermost form, outermost first. */
     private fun trailAt(text: String, marker: String): List<String> {
         val file = myFixture.configureByText("core.phel", text)
         val offset = text.indexOf(marker)

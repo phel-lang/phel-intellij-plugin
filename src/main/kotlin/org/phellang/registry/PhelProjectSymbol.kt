@@ -11,28 +11,20 @@ data class PhelProjectSymbol(
     val file: VirtualFile,
     val docstring: String? = null,
     val arities: List<PhelArity>,
-    /**
-     * Offset of the defined name within [file], for navigating straight to the definition.
-     *
-     * Kept current by the same PSI listener that rebuilds the rest of the entry, so it does not
-     * drift as the file is edited. A stale value would still open the right file, only at the wrong
-     * line, which is why nothing downstream treats it as authoritative.
-     */
+    /** Where the defined name starts in [file]. */
     val nameOffset: Int = 0,
 ) {
     val qualifiedName: String get() = "$shortNamespace/$name"
 }
 
 /**
- * What an indexed project symbol is.
- *
- * The one list of these keywords: `PhelDefinitionKind` and `PhelSpecialForms` derive theirs from it.
+ * What an indexed project symbol is. `PhelDefinitionKind` and `PhelSpecialForms` derive their keywords from here.
  *
  * `declare`, `deftest`, `defspec` and `defbench` are left out. A `declare` is a forward reference whose
  * real definition follows, and the others name entry points that other namespaces do not call by name.
  */
 enum class SymbolType(
-    /** The canonical public spelling, shown wherever a single keyword is rendered. */
+    /** The spelling shown to the user. */
     val primaryKeyword: String,
     val keywords: Set<String>,
 ) {
@@ -54,7 +46,6 @@ enum class SymbolType(
 
         fun fromKeyword(keyword: String): SymbolType? = keywordMap[keyword]
 
-        /** All keywords that define an indexable symbol. */
         val definingKeywords: Set<String> = keywordMap.keys
     }
 }
