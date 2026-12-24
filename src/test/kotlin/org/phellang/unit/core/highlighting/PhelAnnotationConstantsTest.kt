@@ -17,7 +17,6 @@ class PhelAnnotationConstantsTest {
             PhelAnnotationConstants.FUNCTION_CALL to DefaultLanguageHighlighterColors.KEYWORD,
             PhelAnnotationConstants.COMMENTED_OUT_FORM to DefaultLanguageHighlighterColors.LINE_COMMENT,
             PhelAnnotationConstants.FUNCTION_PARAMETER to DefaultLanguageHighlighterColors.PARAMETER,
-            PhelAnnotationConstants.KEYWORD to DefaultLanguageHighlighterColors.INSTANCE_FIELD,
             PhelAnnotationConstants.REGULAR_SYMBOL to DefaultLanguageHighlighterColors.LOCAL_VARIABLE,
             PhelAnnotationConstants.VARIADIC_PARAMETER to DefaultLanguageHighlighterColors.STATIC_FIELD,
             PhelAnnotationConstants.DEPRECATED_SYMBOL to CodeInsightColors.DEPRECATED_ATTRIBUTES
@@ -42,7 +41,6 @@ class PhelAnnotationConstantsTest {
             PhelAnnotationConstants.FUNCTION_CALL to "PHEL_FUNCTION_CALL",
             PhelAnnotationConstants.COMMENTED_OUT_FORM to "PHEL_COMMENTED_OUT_FORM",
             PhelAnnotationConstants.FUNCTION_PARAMETER to "PHEL_FUNCTION_PARAMETER",
-            PhelAnnotationConstants.KEYWORD to "PHEL_SEMANTIC_KEYWORD",
             PhelAnnotationConstants.REGULAR_SYMBOL to "PHEL_REGULAR_SYMBOL",
             PhelAnnotationConstants.VARIADIC_PARAMETER to "PHEL_VARIADIC_PARAMETER",
             PhelAnnotationConstants.DEPRECATED_SYMBOL to "PHEL_DEPRECATED_SYMBOL"

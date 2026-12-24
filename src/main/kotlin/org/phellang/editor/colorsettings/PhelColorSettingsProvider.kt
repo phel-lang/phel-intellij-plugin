@@ -15,6 +15,7 @@ class PhelColorSettingsProvider {
             AttributesDescriptor("Nil", PhelTextAttributesRegistry.NIL_LITERAL),
             AttributesDescriptor("NAN", PhelTextAttributesRegistry.NAN_LITERAL),
             AttributesDescriptor("Characters", PhelTextAttributesRegistry.CHARACTER),
+            AttributesDescriptor("Keywords", PhelTextAttributesRegistry.KEYWORD),
 
             AttributesDescriptor("Parentheses", PhelTextAttributesRegistry.PARENTHESES),
             AttributesDescriptor("Brackets", PhelTextAttributesRegistry.BRACKETS),
@@ -35,7 +36,6 @@ class PhelColorSettingsProvider {
             AttributesDescriptor("Anonymous function shorthand", PhelAnnotationConstants.ANONYMOUS_FUNCTION),
             AttributesDescriptor("Commented out forms", PhelAnnotationConstants.COMMENTED_OUT_FORM),
             AttributesDescriptor("Regular symbols", PhelAnnotationConstants.REGULAR_SYMBOL),
-            AttributesDescriptor("Keywords (semantic)", PhelAnnotationConstants.KEYWORD),
             AttributesDescriptor("Deprecated symbols", PhelAnnotationConstants.DEPRECATED_SYMBOL),
 
             AttributesDescriptor("Symbols", PhelTextAttributesRegistry.SYMBOL),

@@ -15,8 +15,9 @@ object PhelTextAttributesRegistry {
     val NUMBER: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("PHEL_NUMBER", DefaultLanguageHighlighterColors.NUMBER)
 
+    /** Color schemes that users have changed hold the name of this key, so it stays. */
     val KEYWORD: TextAttributesKey =
-        TextAttributesKey.createTextAttributesKey("PHEL_KEYWORD", DefaultLanguageHighlighterColors.KEYWORD)
+        TextAttributesKey.createTextAttributesKey("PHEL_SEMANTIC_KEYWORD", DefaultLanguageHighlighterColors.INSTANCE_FIELD)
 
     val BOOLEAN: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("PHEL_BOOLEAN", DefaultLanguageHighlighterColors.KEYWORD)
