@@ -158,6 +158,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **Find Usages** and **Rename** call a parameter a parameter and a field a field. They said "function" and "struct".
 - Hover says what a function of a `letfn` or a caught exception is, and no longer shows the documentation of a core
   function on a parameter that has the same name.
+- A call to a function of the same file has the colour of a function. It had the one of a parameter.
+- The signature that **Ctrl** or **Cmd** shows for the name under the mouse is there for `s/join` with
+  `(:require phel.string :as s)` too, and no longer for a parameter that has the name of a core function.
 - A test run whose report cannot be read says so in the console: `Could not read the test report: ...`. The test
   results stayed empty without a reason.
 - An error inside code completion is reported by the IDE, like any other error of a plugin. It was only in the log.

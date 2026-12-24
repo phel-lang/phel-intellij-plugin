@@ -21,7 +21,7 @@ internal object PhelLocalFunctionIndex {
     private fun namesDefinedIn(file: PhelFile): Set<String> =
         cachedPerPsi(file, LOCAL_FUNCTION_NAMES_KEY) { computeNames(file) }
 
-    private fun computeNames(file: PhelFile): Set<String> = file.children
+    private fun computeNames(file: PhelFile): Set<String> = PhelPsiUtils.activeForms(file)
         .filterIsInstance<PhelList>()
         .filter { PhelFormWalker.headText(it) in PhelSpecialForms.FUNCTION_DEFINING }
         .mapNotNull { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).getOrNull(1))?.text }

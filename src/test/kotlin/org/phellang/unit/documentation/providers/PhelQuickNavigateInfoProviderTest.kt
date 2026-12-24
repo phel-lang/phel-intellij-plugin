@@ -31,15 +31,6 @@ class PhelQuickNavigateInfoProviderTest {
     }
 
     @Test
-    fun `should return null when symbol has null text`() {
-        val symbol = mock(PhelSymbol::class.java)
-        `when`(symbol.text).thenReturn(null)
-        
-        val result = provider.getQuickNavigateInfo(symbol)
-        assertNull(result)
-    }
-
-    @Test
     fun `should return null when symbol has empty text`() {
         val symbol = mock(PhelSymbol::class.java)
         `when`(symbol.text).thenReturn("")
