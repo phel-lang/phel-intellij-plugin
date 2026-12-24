@@ -10,7 +10,6 @@ concurrency:
   
 jobs:
 
-  # Prepare the environment and build the plugin
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -19,41 +18,35 @@ jobs:
       changelog: ${{ steps.properties.outputs.changelog }}
     steps:
 
-      # Free GitHub Actions Environment Disk Space
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
           preinstalled-runtimes: false
           large-packages: false
 
-      # Check out the current repository
       - name: Fetch Sources
         uses: actions/checkout@v7
 
-      # Set up the Java environment for the next steps
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
 
-      # Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Build plugin
       - name: Build plugin
         run: .github/scripts/gradle-retry.sh buildPlugin
 
-      # Expose the plugin version and the changelog notes for the release-draft job below.
+      # For the release draft job below.
       - name: Export version and changelog
         id: properties
         shell: bash
         run: |
           VERSION="$(grep -E '^version = ' build.gradle.kts | head -1 | cut -d'"' -f2)"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          # The current version's changelog section, falling back to Unreleased when it is not
-          # promoted yet (as the platform plugin does for the change notes).
+          # The entry of this version, or else Unreleased, as the plugin's change notes have it.
           CHANGELOG="$(./gradlew getChangelog --no-header --console=plain -q 2>/dev/null \
             || ./gradlew getChangelog --unreleased --no-header --console=plain -q 2>/dev/null || true)"
           {
@@ -62,10 +55,7 @@ jobs:
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      # Enforce the plugin project configuration check. verifyPluginProjectConfiguration only logs a
-      # warning and exits 0 (it reports to Gradle's Problems API at WARNING severity), so on its own
-      # it can never fail CI — the whole point of this issue. Capture its output and fail when any
-      # issue is reported.
+      # The Gradle task only logs a warning and exits 0, so its output decides.
       - name: Enforce plugin project configuration
         shell: bash
         run: |
@@ -83,51 +73,43 @@ jobs:
           fi
           echo "Plugin project configuration is clean."
 
-      # The zip itself, ready for Settings > Plugins > Install Plugin from Disk
+      # `archive: false` uploads the zip itself, ready for Settings > Plugins > Install Plugin from Disk.
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           path: ./build/distributions/*.zip
           archive: false
 
-  # Run tests and upload a code coverage report
   test:
     name: Test
     needs: [ build ]
     runs-on: ubuntu-latest
     steps:
 
-      # Free GitHub Actions Environment Disk Space
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
           preinstalled-runtimes: false
           large-packages: false
 
-      # Check out the current repository
       - name: Fetch Sources
         uses: actions/checkout@v7
 
-      # Set up the Java environment for the next steps
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
 
-      # Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
 
-      # Run tests and generate the Kover coverage report. Both depend on `test`, so it runs once
-      # under Kover instrumentation and koverXmlReport writes build/reports/kover/report.xml for the
-      # upload step below.
+      # Both tasks depend on `test`, so the tests run once. The upload step below reads the report.
       - name: Run Tests
         run: .github/scripts/gradle-retry.sh check koverXmlReport
 
-      # Collect Tests Result of failed tests
       - name: Collect Tests Result
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
@@ -135,49 +117,41 @@ jobs:
           name: tests-result
           path: ${{ github.workspace }}/build/reports/tests
 
-      # Upload the Kover report to CodeCov
       - name: Upload Code Coverage Report
         uses: codecov/codecov-action@v7
         with:
           files: ${{ github.workspace }}/build/reports/kover/report.xml
           token: ${{ secrets.CODECOV_TOKEN }}
 
-  # Run plugin structure verification along with IntelliJ Plugin Verifier
   verify:
     name: Verify plugin
     needs: [ build ]
     runs-on: ubuntu-latest
     steps:
 
-      # Free GitHub Actions Environment Disk Space
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
           preinstalled-runtimes: false
           large-packages: false
 
-      # Check out the current repository
       - name: Fetch Sources
         uses: actions/checkout@v7
 
-      # Set up the Java environment for the next steps
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
 
-      # Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
 
-      # Run Verify Plugin task and IntelliJ Plugin Verifier tool
       - name: Run Plugin Verification tasks
         run: .github/scripts/gradle-retry.sh verifyPlugin
 
-      # Collect Plugin Verifier Result
       - name: Collect Plugin Verifier Result
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
@@ -185,9 +159,7 @@ jobs:
           name: pluginVerifier-result
           path: ${{ github.workspace }}/build/reports/pluginVerifier
 
-  # Refresh a DRAFT GitHub Release for the current version on every green push to main. A draft
-  # publishes nothing; the actual Marketplace publish happens only when a human publishes the
-  # release, which triggers release.yml.
+  # A draft publishes nothing: release.yml uploads to the Marketplace once a person publishes it.
   releaseDraft:
     name: Release draft
     if: github.event_name != 'pull_request'
@@ -199,10 +171,8 @@ jobs:
       - name: Fetch Sources
         uses: actions/checkout@v7
 
-      # Keep a single draft: drop any previous drafts before recreating the current one.
-      # Delete by release ID, never by tag name. A draft may carry the same tagName as an already
-      # published release (GitHub allows it, since a draft is not bound to a tag until published),
-      # and `gh release delete <tag>` then resolves to — and destroys — the published release.
+      # Delete by release ID, never by tag name: a draft can carry the tag of a published release, and
+      # `gh release delete <tag>` would delete that one.
       - name: Remove old draft releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -221,8 +191,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           CHANGELOG: ${{ needs.build.outputs.changelog }}
         run: |
-          # Old drafts were already removed, so if a release for this version still exists it is a
-          # published one — the version has not been bumped since it shipped. Nothing to draft.
+          # The drafts are gone, so a release that still exists is published: the version is not bumped yet.
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release v$VERSION is already published; nothing to draft until the next version bump."
             exit 0

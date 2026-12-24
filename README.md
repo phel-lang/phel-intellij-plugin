@@ -9,7 +9,7 @@
 
 [Phel](https://phel-lang.org/) language support for JetBrains IDEs (IntelliJ IDEA, PhpStorm, and others).
 
-Phel is a functional programming language that compiles to PHP — a Lisp dialect inspired by Clojure and Janet.
+Phel is a functional programming language that compiles to PHP. It is a Lisp dialect inspired by Clojure and Janet.
 
 ## Installation
 
@@ -21,16 +21,18 @@ Compatible with IDE versions 2025.3 and later. Open any `.phel` file and the plu
 
 ## Features
 
-- **Syntax highlighting** with semantic analysis and error detection
-- **Code completion** for the standard library, namespaces, and project symbols
-- **Documentation popups** on hover, with examples and deprecation info
-- **Inspections & quick-fixes** — deprecated functions, arity mismatches, unused and shadowed `let` bindings, backslash
-  namespaces
-- **Navigation** — go to definition, structure view, rename refactoring
+- **Code completion** for the standard library, your project, local names and PHP functions. It adds the
+  `(:require ...)` that a name needs.
+- **Documentation** on hover, with the signature, examples and deprecation notes
+- **Inspections and quick-fixes**: names that do not resolve, calls with the wrong number of arguments, unused imports
+  and names, forms the compiler refuses, deprecated functions and syntax
+- **Navigation**: go to declaration, find usages, go to symbol, structure view, breadcrumbs
+- **Refactoring**: rename, safe delete, extract variable and function, optimize imports
 - **Parameter hints** at call sites
-- **Structural editing** — paredit, bracket matching, smart typing, code folding
-- **Formatting** via the external `phel fmt` command
-- **File templates** for new Phel files
+- **Editing**: syntax highlighting, structural editing (paredit), bracket matching, code folding, file and live
+  templates
+- **Formatting** with your project's `phel fmt`, or with a built-in formatter when there is none
+- **Run configurations** for files, the REPL and tests, with the results in the test tree
 
 Completion and documentation are backed by a generated registry of 900+ functions across 35 namespaces (`phel.core`,
 `phel.string`, `phel.json`, `phel.http`, `phel.test`, `phel.schema`, …), kept in sync with

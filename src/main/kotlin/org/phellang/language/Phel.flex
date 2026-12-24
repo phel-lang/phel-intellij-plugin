@@ -32,8 +32,8 @@ RATIO=[+-]? {DIGITS} "/" {DIGITS}
 CHARACTER=\\([btrnf]|u[0-9a-fA-F]{4}|o[0-7]{1,3}|backspace|tab|newline|formfeed|return|space|[^\s])
 BAD_LITERAL=\" ([^\\\"]|\\.|\\\")*
 
-// Atoms: first char excludes reader macro chars (' # @ ; ~ ^ `) and whitespace (comma is whitespace now)
-// Subsequent chars allow ' ^ ~ and # (for auto-gensym name# and symbol names with ')
+// An atom does not start with a character of the reader (' # @ ; ~ ^ `) or with a comma, which is whitespace.
+// Further on ' ^ ~ and # are part of the name, as in a' and the gensym a#.
 ATOM_START=[^\(\)\[\]\{\}\"\\',`@;\~\^ \n\r\t\#]
 ATOM_CONT=[^\(\)\[\]\{\},`@; \n\r\t]
 ATOM={ATOM_START}{ATOM_CONT}*
@@ -45,14 +45,13 @@ BACKSLASH_NAME=\\ ({ATOM_CONT} [a-zA-Z0-9_\-\\] {ATOM_CONT}*)?
 // numbers, never symbols. PhelLiteralSyntax tells them from the well-formed ones.
 NUMBER_LIKE=[+-]? [0-9] {ATOM_CONT}*
 
-// PHP interop operators whose names contain reader-macro chars (^ ~ @),
-// e.g. php/^ php/~ php/@ php/&& php/|| php/!== php/+ php/-
+// PHP operators as names: php/+ php/&& php/!== php/^ and php/@, where an atom would end before the @.
 PHP_INTEROP_OP="php/" [+\-*/%&|!=<>\^~@.]+
 
 // Tagged literal dispatch: #inst, #uuid, #regex, #php, #cpp, etc.
 // EDN-style namespaced tags carry dotted segments and an optional `/name` part:
 //   #my.app/Person, #my.app.sub/Thing
-// Must start with a letter so #_ still matches the form-comment rule via first-match-wins.
+// It starts with a letter, or #_foo would be a tag: the longest match wins.
 TAG_NAME=[a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)* ("/" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*)?
 TAG="#" {TAG_NAME}
 
@@ -63,7 +62,7 @@ NS_MAP_PREFIX="#:" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*
 <YYINITIAL> {
   {WHITE_SPACE}          { return WHITE_SPACE; }
 
-  // Dispatch forms: order matters — specific tokens must come before the generic TAG rule
+  // Of two matches of the same length the first rule wins, so ##Inf comes before the malformed ##.
   "#?@("                 { return PhelTypes.READER_COND_SPLICE; }
   "#?("                  { return PhelTypes.READER_COND; }
   "#("                   { return PhelTypes.HASH_PAREN; }
@@ -78,10 +77,8 @@ NS_MAP_PREFIX="#:" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*
   {TAG}                  { return PhelTypes.TAG; }
   {NS_MAP_PREFIX} / "{"  { return PhelTypes.NS_MAP_PREFIX; }
 
-  // PHP interop operators (php/^ php/~ php/@ ...) — before reader macros so ^ ~ @ stay in the symbol
   {PHP_INTEROP_OP}       { return PhelTypes.SYM; }
 
-  // Reader macros
   "^"                    { return PhelTypes.HAT; }
   "~@"                   { return PhelTypes.TILDE_AT; }
   "@"                    { return PhelTypes.DEREF; }
@@ -89,7 +86,6 @@ NS_MAP_PREFIX="#:" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*
   "'"                    { return PhelTypes.QUOTE; }
   "`"                    { return PhelTypes.SYNTAX_QUOTE; }
 
-  // Delimiters
   "("                    { return PhelTypes.PAREN1; }
   ")"                    { return PhelTypes.PAREN2; }
   "["                    { return PhelTypes.BRACKET1; }
@@ -97,10 +93,8 @@ NS_MAP_PREFIX="#:" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*
   "{"                    { return PhelTypes.BRACE1; }
   "}"                    { return PhelTypes.BRACE2; }
 
-  // Comments
   {LINE_COMMENT}         { return PhelTypes.LINE_COMMENT; }
 
-  // Literals
   "nil"                  { return PhelTypes.NIL; }
   "NAN"                  { return PhelTypes.NAN; }
   "true" | "false"       { return PhelTypes.BOOL; }
@@ -116,16 +110,14 @@ NS_MAP_PREFIX="#:" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*
   {CHARACTER}            { return PhelTypes.CHAR; }
   {BAD_LITERAL}          { return BAD_CHARACTER; }
 
-  // Keywords
   "::"                   { return PhelTypes.COLONCOLON; }
   ":"                    { return PhelTypes.COLON; }
   ":" {ATOM_CONT}+       { return PhelTypes.KEYWORD_TOKEN; }
 
-  // Access operators
   ".-"                   { return PhelTypes.DOTDASH; }
   "."                    { return PhelTypes.DOT; }
 
-  // Symbols (catch-all)
+  // Last: an atom also matches nil, true, numbers and the PHP operators at the same length.
   {ATOM}                 { return PhelTypes.SYM; }
   {BACKSLASH_NAME}       { return PhelTypes.SYM; }
 }

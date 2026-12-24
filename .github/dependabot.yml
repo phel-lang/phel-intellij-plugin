@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # Maintain dependencies for Gradle dependencies
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:
@@ -10,7 +9,6 @@ updates:
       intellij-platform-gradle-plugin:
         patterns:
           - "org.jetbrains.intellij.platform*"
-  # Maintain dependencies for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
