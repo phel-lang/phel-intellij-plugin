@@ -49,6 +49,17 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Cannot resolve symbol 'inexistent-param'"), problems)
     }
 
+    fun testAnotherFunctionsParameterIsReported() {
+        val problems = inspect("(defn f [stray] stray)\n(defn g [] stray)")
+
+        assertEquals(listOf("Cannot resolve symbol 'stray'"), problems)
+    }
+
+    fun testNamesBoundByTheCallOfAShortFunctionAreSilent() {
+        assertSilent("(defn f [] #(as-> % stray (inc stray)))")
+        assertSilent("(defn f [] #(letfn [(twice-it [stray] (* 2 stray))] (twice-it %)))")
+    }
+
     fun testParametersAndBindingsAreSilent() {
         assertSilent("(defn f [a b] (+ a b))")
         assertSilent("(defn f [] (let [x 1 y 2] (+ x y)))")

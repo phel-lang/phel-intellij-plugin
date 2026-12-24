@@ -48,11 +48,11 @@ object PhelSymbolAnalyzer {
 
     /** True when [symbol] declares a name: a parameter, a `let` binding, or a top-level definition. */
     @JvmStatic
-    fun isDefinition(symbol: PhelSymbol): Boolean {
-        if (isFunctionParameter(symbol) || isLetBinding(symbol)) return true
+    fun isDefinition(symbol: PhelSymbol): Boolean = isLocalBinding(symbol) || isDefinedName(symbol)
 
-        return PhelNamedLocals.isIntroducedAt(symbol) || isDefinedName(symbol)
-    }
+    /** True when [symbol] declares a name that only its own form sees: a parameter, a `let` name, or the `e` of a `catch`. */
+    fun isLocalBinding(symbol: PhelSymbol): Boolean =
+        isFunctionParameter(symbol) || isLetBinding(symbol) || PhelNamedLocals.isIntroducedAt(symbol)
 
     /** True when [symbol] is the name in `(def <symbol> …)` / `(defn <symbol> …)`. */
     private fun isDefinedName(symbol: PhelSymbol): Boolean {

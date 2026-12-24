@@ -141,6 +141,17 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** The parameter hides the definition, so nothing uses the definition. */
+    fun testAParameterOfTheSameNameIsNotAUsage() {
+        val file = configure("(ns app\\m)\n(def amount 1)\n(defn f [amount] amount)\n")
+        val name = definitionNamed(file, "amount")
+
+        val usages = mutableListOf<UsageInfo>()
+        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+
+        assertEmpty(usages)
+    }
+
     /** A type tag spelling the name is not a usage: `^vector` names a type, not this definition. */
     fun testATypeTagOfTheSameNameIsNotAUsage() {
         val file = configure("(ns app\\m)\n(defn- vector [] 1)\n(defn f [^vector v] v)\n")

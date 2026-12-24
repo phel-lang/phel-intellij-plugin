@@ -90,6 +90,15 @@ refreshed, since completion, hover and arity checking are all driven by it.
   its parameters. Calls to a function of another file that has no parameters written yet are no longer reported.
 - A function whose parameter destructures over several lines, has a bracket in a string default or ends in `*` is
   checked for the right number of arguments. Some correct calls were reported and some wrong ones were not.
+- Renaming a parameter or a `let` name changes only the places that read it. It also changed other functions, a
+  `(def x)`, a `catch` or a quoted `'x` with the same name.
+- Go to declaration and Find Usages on a parameter stay in its function. They also listed the parameters of that name
+  in the rest of the file, and definitions that the parameter hides.
+- Go to declaration on the second `x` in `(let [x (inc x)] x)` opens the outer `x`, such as the parameter. The same
+  holds for the `else` of `if-let` and `if-some`, the first form of `as->` and the start value of a `:reduce`.
+- A name that does not exist is reported also when another function in the file has a parameter of that name.
+- Safe Delete no longer counts a parameter as a use of the definition that has the same name.
+- The names that `#(as-> ...)` and `#(letfn ...)` introduce are no longer reported as unresolved.
 
 ## [1.8.0] - 2026-12-23
 
