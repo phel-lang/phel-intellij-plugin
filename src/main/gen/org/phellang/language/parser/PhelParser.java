@@ -484,72 +484,15 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // symbol_qualified
+  // sym
   public static boolean symbol(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "symbol")) return false;
-    if (!nextTokenIs(builder_, SYM)) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_, SYMBOL, null);
-    result_ = symbol_qualified(builder_, level_ + 1);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
-  }
-
-  /* ********************************************************** */
-  // '/' (sym | coloncolon | dot | dotdash | hat | tilde)
-  public static boolean symbol_nsq(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "symbol_nsq")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _LEFT_, SYMBOL, "<symbol nsq>");
-    result_ = consumeTokenFast(builder_, "/");
-    result_ = result_ && symbol_nsq_1(builder_, level_ + 1);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
-  }
-
-  // sym | coloncolon | dot | dotdash | hat | tilde
-  private static boolean symbol_nsq_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "symbol_nsq_1")) return false;
-    boolean result_;
-    result_ = consumeTokenFast(builder_, SYM);
-    if (!result_) result_ = consumeTokenFast(builder_, COLONCOLON);
-    if (!result_) result_ = consumeTokenFast(builder_, DOT);
-    if (!result_) result_ = consumeTokenFast(builder_, DOTDASH);
-    if (!result_) result_ = consumeTokenFast(builder_, HAT);
-    if (!result_) result_ = consumeTokenFast(builder_, TILDE);
-    return result_;
-  }
-
-  /* ********************************************************** */
-  // sym
-  public static boolean symbol_plain(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "symbol_plain")) return false;
     if (!nextTokenIs(builder_, SYM)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, SYM);
     exit_section_(builder_, marker_, SYMBOL, result_);
     return result_;
-  }
-
-  /* ********************************************************** */
-  // symbol_plain symbol_nsq?
-  static boolean symbol_qualified(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "symbol_qualified")) return false;
-    if (!nextTokenIs(builder_, SYM)) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = symbol_plain(builder_, level_ + 1);
-    result_ = result_ && symbol_qualified_1(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // symbol_nsq?
-  private static boolean symbol_qualified_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "symbol_qualified_1")) return false;
-    symbol_nsq(builder_, level_ + 1);
-    return true;
   }
 
   /* ********************************************************** */

@@ -124,6 +124,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - A name that does not exist is reported also when another function in the file has a parameter of that name.
 - Safe Delete no longer counts a parameter as a use of the definition that has the same name.
 - The names that `#(as-> ...)` and `#(letfn ...)` introduce are no longer reported as unresolved.
+- A `/` that stands alone, as in `(apply / numbers)`, was read as one name together with what follows it. The code had
+  an error, "Namespace 'apply ' does not exist", and `numbers` was reported as unused.
 - Completion in the clauses of an `ns` form no longer offers an option that is there already, such as a second `:as`, or
   one where Phel takes none, such as right after `(:require [phel.string])`. It offers the options again for the next
   namespace of the same clause.
