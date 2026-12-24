@@ -27,10 +27,4 @@ public class PhelHashFnImpl extends ASTWrapperPsiElement implements PhelHashFn {
     else super.accept(visitor);
   }
 
-  @Override
-  @NotNull
-  public List<PhelForm> getFormList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, PhelForm.class);
-  }
-
 }

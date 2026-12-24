@@ -1,6 +1,7 @@
 {
-  generate=[tokenAccessors="no"]
+  generate=[tokenAccessors="no" first-check="3"]
   parserClass='org.phellang.language.parser.PhelParser'
+  parserUtilClass='org.phellang.language.parser.PhelParserUtil'
   psiPackage='org.phellang.language.psi'
   psiImplPackage='org.phellang.language.psi.impl'
 
@@ -72,14 +73,13 @@
 }
 
 root ::= form *
-private not_eof ::= !<<eof>>
 
-form ::= form_prefix form_prefix * form_upper | form_inner
+form ::= form_inner | form_prefix form_prefix * form_upper
   {pin(".*")=1 methods=[form="" metas="metadata" readerMacros="reader_macro"] mixin="org.phellang.language.psi.mixins.PhelFormMixin"}
 private form_prefix ::= metadata | reader_macro
 
 upper form_upper ::= form_behind_prefix {elementType=form name=form}
-private form_inner ::= p_forms | symbol | s_forms
+private form_inner ::= symbol | p_forms | s_forms
 // The prefix becomes a child of its form, and the text of a symbol must stay its name.
 private form_behind_prefix ::= p_forms | symbol access_left | s_forms
 private p_forms ::= list | vec | map | set | hash_fn | reader_conditional | reader_conditional_splice
@@ -115,11 +115,8 @@ reader_conditional ::= "#?(" list_body ")"
 reader_conditional_splice ::= "#?@(" list_body ")"
 regex_literal ::= regex_start regex_body
 
-private meta items ::= <<items_entry <<recover>> <<param>>>> * {recoverWhile="<<recover>>"}
-private meta items_entry ::= (not_eof <<recover>>) <<param>>
-private list_body ::= <<items !')' form>>
-
-private vec_body ::= <<items !']' form>>
+private list_body ::= <<items 'PAREN2' form>>
+private vec_body ::= <<items 'BRACKET2' form>>
 // Not pairs: `#_` drops a form and a reader conditional may stand for any number, so an inspection counts them.
-private map_body ::= <<items !'}' form>>
-private set_body ::= <<items !'}' form>>
+private map_body ::= <<items 'BRACE2' form>>
+private set_body ::= <<items 'BRACE2' form>>

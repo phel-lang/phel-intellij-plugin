@@ -4,7 +4,7 @@ package org.phellang.language.parser;
 import com.intellij.lang.PsiBuilder;
 import com.intellij.lang.PsiBuilder.Marker;
 import static org.phellang.language.psi.PhelTypes.*;
-import static com.intellij.lang.parser.GeneratedParserUtilBase.*;
+import static org.phellang.language.parser.PhelParserUtil.*;
 import com.intellij.psi.tree.IElementType;
 import com.intellij.lang.ASTNode;
 import com.intellij.psi.tree.TokenSet;
@@ -71,37 +71,37 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // form_prefix form_prefix * form_upper | form_inner
+  // form_inner | form_prefix form_prefix * form_upper
   public static boolean form(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "form")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_, FORM, "<form>");
-    result_ = form_0(builder_, level_ + 1);
-    if (!result_) result_ = form_inner(builder_, level_ + 1);
+    result_ = form_inner(builder_, level_ + 1);
+    if (!result_) result_ = form_1(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
   // form_prefix form_prefix * form_upper
-  private static boolean form_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "form_0")) return false;
+  private static boolean form_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "form_1")) return false;
     boolean result_, pinned_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_);
     result_ = form_prefix(builder_, level_ + 1);
     pinned_ = result_; // pin = 1
-    result_ = result_ && report_error_(builder_, form_0_1(builder_, level_ + 1));
+    result_ = result_ && report_error_(builder_, form_1_1(builder_, level_ + 1));
     result_ = pinned_ && form_upper(builder_, level_ + 1) && result_;
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
   }
 
   // form_prefix *
-  private static boolean form_0_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "form_0_1")) return false;
+  private static boolean form_1_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "form_1_1")) return false;
     while (true) {
       int pos_ = current_position_(builder_);
       if (!form_prefix(builder_, level_ + 1)) break;
-      if (!empty_element_parsed_guard_(builder_, "form_0_1", pos_)) break;
+      if (!empty_element_parsed_guard_(builder_, "form_1_1", pos_)) break;
     }
     return true;
   }
@@ -131,12 +131,12 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // p_forms | symbol | s_forms
+  // symbol | p_forms | s_forms
   static boolean form_inner(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "form_inner")) return false;
     boolean result_;
-    result_ = p_forms(builder_, level_ + 1);
-    if (!result_) result_ = symbol(builder_, level_ + 1);
+    result_ = symbol(builder_, level_ + 1);
+    if (!result_) result_ = p_forms(builder_, level_ + 1);
     if (!result_) result_ = s_forms(builder_, level_ + 1);
     return result_;
   }
@@ -178,46 +178,10 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<items_entry <<recover>> <<param>>>> *
-  static boolean items(PsiBuilder builder_, int level_, Parser recover, Parser param) {
-    if (!recursion_guard_(builder_, level_, "items")) return false;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
-    while (true) {
-      int pos_ = current_position_(builder_);
-      if (!items_entry(builder_, level_ + 1, recover, param)) break;
-      if (!empty_element_parsed_guard_(builder_, "items", pos_)) break;
-    }
-    exit_section_(builder_, level_, marker_, true, false, recover);
-    return true;
-  }
-
-  /* ********************************************************** */
-  // (not_eof <<recover>>) <<param>>
-  static boolean items_entry(PsiBuilder builder_, int level_, Parser recover, Parser param) {
-    if (!recursion_guard_(builder_, level_, "items_entry")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = items_entry_0(builder_, level_ + 1, recover);
-    result_ = result_ && param.parse(builder_, level_);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // not_eof <<recover>>
-  private static boolean items_entry_0(PsiBuilder builder_, int level_, Parser recover) {
-    if (!recursion_guard_(builder_, level_, "items_entry_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = not_eof(builder_, level_ + 1);
-    result_ = result_ && recover.parse(builder_, level_);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  /* ********************************************************** */
   // keyword_token | ':' | '::'
   public static boolean keyword(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "keyword")) return false;
+    if (!nextTokenIs(builder_, "<keyword>", COLON, COLONCOLON, KEYWORD_TOKEN)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, KEYWORD, "<keyword>");
     result_ = consumeToken(builder_, KEYWORD_TOKEN);
@@ -243,19 +207,9 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<items !')' form>>
+  // <<items 'PAREN2' form>>
   static boolean list_body(PsiBuilder builder_, int level_) {
-    return items(builder_, level_ + 1, PhelParser::list_body_0_0, PhelParser::form);
-  }
-
-  // !')'
-  private static boolean list_body_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "list_body_0_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NOT_);
-    result_ = !consumeToken(builder_, PAREN2);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
+    return items(builder_, level_ + 1, PAREN2, PhelParser::form);
   }
 
   /* ********************************************************** */
@@ -305,19 +259,9 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<items !'}' form>>
+  // <<items 'BRACE2' form>>
   static boolean map_body(PsiBuilder builder_, int level_) {
-    return items(builder_, level_ + 1, PhelParser::map_body_0_0, PhelParser::form);
-  }
-
-  // !'}'
-  private static boolean map_body_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "map_body_0_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NOT_);
-    result_ = !consumeToken(builder_, BRACE2);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
+    return items(builder_, level_ + 1, BRACE2, PhelParser::form);
   }
 
   /* ********************************************************** */
@@ -342,17 +286,6 @@ public class PhelParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = keyword(builder_, level_ + 1);
     if (!result_) result_ = map(builder_, level_ + 1);
     if (!result_) result_ = reader_conditional(builder_, level_ + 1);
-    return result_;
-  }
-
-  /* ********************************************************** */
-  // !<<eof>>
-  static boolean not_eof(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "not_eof")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NOT_);
-    result_ = !eof(builder_, level_ + 1);
-    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
@@ -468,19 +401,9 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<items !'}' form>>
+  // <<items 'BRACE2' form>>
   static boolean set_body(PsiBuilder builder_, int level_) {
-    return items(builder_, level_ + 1, PhelParser::set_body_0_0, PhelParser::form);
-  }
-
-  // !'}'
-  private static boolean set_body_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "set_body_0_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NOT_);
-    result_ = !consumeToken(builder_, BRACE2);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
+    return items(builder_, level_ + 1, BRACE2, PhelParser::form);
   }
 
   /* ********************************************************** */
@@ -511,19 +434,9 @@ public class PhelParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<items !']' form>>
+  // <<items 'BRACKET2' form>>
   static boolean vec_body(PsiBuilder builder_, int level_) {
-    return items(builder_, level_ + 1, PhelParser::vec_body_0_0, PhelParser::form);
-  }
-
-  // !']'
-  private static boolean vec_body_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "vec_body_0_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NOT_);
-    result_ = !consumeToken(builder_, BRACKET2);
-    exit_section_(builder_, level_, marker_, result_, false, null);
-    return result_;
+    return items(builder_, level_ + 1, BRACKET2, PhelParser::form);
   }
 
 }
