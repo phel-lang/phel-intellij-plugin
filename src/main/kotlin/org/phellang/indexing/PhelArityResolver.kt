@@ -32,9 +32,6 @@ object PhelArityResolver {
 
     private const val COMMENT = "comment"
 
-    /** Definitions whose parameters are known. A `def` holds any value, and its index signature `(x)` is no arity. */
-    private val CALLABLE_TYPES = setOf(SymbolType.FUNCTION, SymbolType.MACRO, SymbolType.STRUCT)
-
     /**
      * Arities for [name], the call head [head] spells, or null when the name is unknown or its
      * definition declares no parameters. Locals are ruled out by the callers.
@@ -149,8 +146,7 @@ object PhelArityResolver {
     private fun registryArities(registryName: String): List<PhelArity>? =
         PhelFunctionRegistry.getFunction(registryName)?.arities?.ifEmpty { null }
 
-    private fun aritiesOf(symbol: PhelProjectSymbol): List<PhelArity>? =
-        symbol.arities.takeIf { symbol.type in CALLABLE_TYPES }?.ifEmpty { null }
+    private fun aritiesOf(symbol: PhelProjectSymbol): List<PhelArity>? = symbol.arities.ifEmpty { null }
 
     /**
      * The arities of [name], which [nameSymbol] defines, read the way the index reads them, or null for one
@@ -159,13 +155,12 @@ object PhelArityResolver {
     private fun aritiesOfDefinition(nameSymbol: PsiElement, name: String): List<PhelArity>? {
         val list = definitionAround(nameSymbol) ?: return null
         PhelTypeFunctions.definedBy(list).firstOrNull { it.name == name }?.let { function ->
-            return PhelArity.parseAll(PhelSignatureBuilder.signatureOf(name, function.parameters)).ifEmpty { null }
+            return PhelArity.fromParameterLists(PhelSignatureBuilder.parameterListsOf(function))
         }
         val forms = PhelPsiUtils.activeForms(list)
         val keyword = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return null
-        val type = SymbolType.fromKeyword(keyword)?.takeIf { it in CALLABLE_TYPES } ?: return null
-        if (!PhelSignatureBuilder.declaresParameters(type.primaryKeyword, forms)) return null
+        val type = SymbolType.fromKeyword(keyword) ?: return null
 
-        return PhelArity.parseAll(PhelSignatureBuilder.signatureFor(type.primaryKeyword, name, forms)).ifEmpty { null }
+        return PhelArity.fromParameterLists(PhelSignatureBuilder.parameterListsOf(type, forms)).ifEmpty { null }
     }
 }

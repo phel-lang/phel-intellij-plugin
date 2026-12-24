@@ -176,6 +176,52 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("both arities of a multi-arity userland fn should be accepted: $warnings", warnings.isEmpty())
     }
 
+    fun testAPatternOverTwoLinesKeepsTheArity() {
+        val warnings = inspect("(ns app\\m)\n(defn f [{:keys [a\n b]} c] a)\n(f {})\n")
+
+        assertEquals(listOf("Wrong number of args (1) passed to 'f'. Expected: 2."), warnings)
+    }
+
+    fun testAPatternOverTwoLinesKeepsEveryArity() {
+        val warnings = inspect("(ns app\\m)\n(defn f ([{:keys [a\n b]}] a) ([x y] x))\n(f {})\n")
+
+        assertEmpty(warnings)
+    }
+
+    fun testABracketInAStringDefaultDoesNotJoinParameters() {
+        val warnings = inspect("(ns app\\m)\n(defn f [{:keys [a] :or {a \"(\"}} b] b)\n(f {} 2)\n")
+
+        assertEmpty(warnings)
+    }
+
+    fun testATagOnAParameterIsNoParameter() {
+        val warnings = inspect("(ns app\\m)\n(defn f [^string a ^{:tag int} b] a)\n(f \"x\" 1)\n")
+
+        assertEmpty(warnings)
+    }
+
+    fun testADeftraceFunctionOfAnotherNamespaceTakesItsParameters() {
+        val lib = "(ns tracing.lib\n  (:require phel.trace :refer [deftrace]))\n(deftrace traced [x] x)\n"
+        index("src/tracing/lib.phel", lib)
+
+        val warnings = inspect("(ns app.main\n  (:require tracing.lib :as lib))\n(lib/traced 1)\n(lib/traced 1 2)\n")
+
+        assertEquals(listOf("Wrong number of args (2) passed to 'lib/traced'. Expected: 1."), warnings)
+    }
+
+    fun testAnUnfinishedDefinitionOfAnotherNamespaceIsNotChecked() {
+        index("src/draft/lib.phel", "(ns draft.lib)\n(defn later)\n")
+
+        val warnings = inspect("(ns app.main\n  (:require draft.lib :as lib))\n(lib/later 1)\n")
+
+        assertEmpty(warnings)
+    }
+
+    private fun index(path: String, text: String) {
+        val file = myFixture.addFileToProject(path, text) as PhelFile
+        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
+    }
+
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
         // Populate the project symbol index directly from this file's PSI. The lazy

@@ -44,6 +44,10 @@ class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
         assertEquals("(f x)", signatureOf("(defn f {:added \"1.0\"} [x] x)"))
     }
 
+    fun testDeftraceRendersItsParameters() {
+        assertEquals("(f x)", signatureOf("(deftrace f [x] x)"))
+    }
+
     fun testStructRendersItsFields() {
         assertEquals("(point x y)", signatureOf("(defstruct point [x y])"))
     }

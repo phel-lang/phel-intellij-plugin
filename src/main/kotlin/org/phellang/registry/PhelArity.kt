@@ -24,30 +24,39 @@ data class PhelArity(
             val tokens = tokenize(inner).filterNot { it.startsWith("^") }
             if (tokens.isEmpty()) return null
 
-            val paramTokens = tokens.drop(1) // first token is the function name
+            return fromTokens(withRestSpelledOut(tokens.drop(1))) // first token is the function name
+        }
 
+        /** The registry also writes "zero or more" as a trailing `expr*`, as in `(apply f expr*)`. */
+        private fun withRestSpelledOut(tokens: List<String>): List<String> {
+            val last = tokens.lastOrNull() ?: return tokens
+            if ("&" in tokens || last.length < 2 || !last.endsWith("*")) return tokens
+
+            return tokens.dropLast(1) + "&" + last.dropLast(1)
+        }
+
+        /** One arity for each parameter list a definition writes out. */
+        fun fromParameterLists(parameterLists: List<List<String>>): List<PhelArity> =
+            parameterLists.map(::fromParameters)
+
+        /** A form still carries its `^tag`, and is one parameter however it is laid out. */
+        private fun fromParameters(parameters: List<String>): PhelArity =
+            fromTokens(parameters.mapNotNull(::labelOf))
+
+        private fun labelOf(parameter: String): String? =
+            tokenize(parameter).dropWhile { it.startsWith("^") }
+                .joinToString(" ")
+                .replace(LINE_BREAK, " ")
+                .ifEmpty { null }
+
+        private val LINE_BREAK = Regex("""\s*\n\s*""")
+
+        private fun fromTokens(paramTokens: List<String>): PhelArity {
             val ampIndex = paramTokens.indexOf("&")
-            val lastToken = paramTokens.lastOrNull()
-            return when {
-                ampIndex >= 0 -> {
-                    val before = paramTokens.subList(0, ampIndex)
-                    val rest = paramTokens.subList(ampIndex + 1, paramTokens.size)
-                    val restName = rest.firstOrNull() ?: "rest"
-                    PhelArity(params = before + restName, variadic = true)
-                }
+            if (ampIndex < 0) return PhelArity(params = paramTokens, variadic = false)
 
-                // Star-suffix convention (e.g. "(apply f expr*)") -- the registry's other
-                // way of spelling "zero or more trailing args" alongside `& rest`. Without
-                // this, variadic stdlib fns like `apply` parse as fixed-arity and a call
-                // with extra args is wrongly flagged.
-                lastToken != null && lastToken.length > 1 && lastToken.endsWith("*") -> {
-                    val before = paramTokens.dropLast(1)
-                    val restName = lastToken.dropLast(1)
-                    PhelArity(params = before + restName, variadic = true)
-                }
-
-                else -> PhelArity(params = paramTokens, variadic = false)
-            }
+            val restName = paramTokens.getOrNull(ampIndex + 1) ?: "rest"
+            return PhelArity(params = paramTokens.take(ampIndex) + restName, variadic = true)
         }
 
         fun parseAll(signature: String): List<PhelArity> =
