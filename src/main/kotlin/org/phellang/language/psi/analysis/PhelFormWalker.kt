@@ -6,6 +6,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -21,11 +22,10 @@ internal object PhelFormWalker {
     fun enclosingCalls(element: PsiElement): Sequence<PsiElement> = generateSequence(element.parent) { it.parent }
         .filter { it is PhelList || it is PhelHashFn }
 
-    /**
-     * The text of the first form in [call], `defn` for `(defn foo [])`, or null when that is no symbol.
-     * A prefix such as the `` ` `` of `` `(let ...) `` is a child of the list too, and is skipped.
-     */
-    fun headText(call: PsiElement): String? = call.children.firstOrNull { it is PhelForm }?.let(::symbolTextOf)
+    /** The first form in [call], the `defn` of `(defn foo [])`, or null when that is no symbol. */
+    fun headSymbol(call: PsiElement): PhelSymbol? = PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(call).firstOrNull())
+
+    fun headText(call: PsiElement): String? = headSymbol(call)?.text
 
     fun symbolTextOf(element: PsiElement): String? = PhelPsiUtils.asSymbol(element)?.text
 

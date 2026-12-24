@@ -28,6 +28,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
 ### Changed
 
 - Completion lists the functions of your project before native PHP functions.
+- Highlighting takes less time and memory, most of all in large files.
 
 ### Fixed
 
@@ -168,6 +169,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
   longer moves the code below it. Enter in a file that indents with tabs writes tabs.
 - Folding was missing while the IDE indexed the project. A folded form could also show a name that is not its own, such
   as the one of a form discarded with `#_` or of a type tag, and a folded arity showed only its first parameter.
+- A form that is discarded at the start of a list, as in `(#_when let [x 1] x)`, no longer hides the call behind it. The
+  names it introduces were reported as unresolved.
+- Names inside a call to a macro of your own that is written as `#(with-it ...)` are no longer reported as unresolved.
+- A discarded definition, such as `#_(defn old [] 1)`, is no longer offered to other files.
 
 ## [1.8.0] - 2026-12-23
 

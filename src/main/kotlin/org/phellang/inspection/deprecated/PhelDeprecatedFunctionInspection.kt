@@ -15,14 +15,14 @@ class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
-                val text = symbol.text
+                // Asked first: it is a look-up, and hardly any function is deprecated.
+                val deprecation = PhelStandardLibraryFunctions.namedBy(symbol)?.documentation?.deprecation ?: return
 
                 // A parameter or a let binding may have the name of a core function.
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
 
-                val deprecation = PhelStandardLibraryFunctions.namedBy(symbol)?.documentation?.deprecation ?: return
-                registerProblem(holder, symbol, text, deprecation)
+                registerProblem(holder, symbol, symbol.text, deprecation)
             }
         }
     }

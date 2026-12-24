@@ -5,6 +5,7 @@ import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiNameIdentifierOwner;
+import org.phellang.language.psi.utils.PhelFormContainer;
 
 public class PhelVisitor extends PsiElementVisitor {
 
@@ -50,6 +51,7 @@ public class PhelVisitor extends PsiElementVisitor {
 
   public void visitPForm(@NotNull PhelPForm o) {
     visitForm(o);
+    // visitFormContainer(o);
   }
 
   public void visitReaderConditional(@NotNull PhelReaderConditional o) {

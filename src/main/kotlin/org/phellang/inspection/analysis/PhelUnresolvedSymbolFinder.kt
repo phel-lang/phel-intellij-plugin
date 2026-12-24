@@ -1,6 +1,8 @@
 package org.phellang.inspection.analysis
 
+import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.CachedValue
 import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelInteropShorthands
@@ -18,6 +20,7 @@ import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.utils.cachedPerPsi
 import org.phellang.registry.PhelFunctionRegistry
 import org.phellang.registry.SymbolType
 import org.phellang.language.psi.analysis.PhelPipeShortFn
@@ -38,81 +41,110 @@ internal object PhelUnresolvedSymbolFinder {
     /** The patterns of a `match` bind names, and what is a pattern depends on the values matched. */
     private const val PATTERN_MATCH = "match"
 
+    private const val CATCH = "catch"
+
+    /** The names in these are declared there, or need not exist. */
+    private val OPAQUE_HEADS = PhelSpecialForms.TYPE_DECLARING + setOf("ns", "comment")
+
+    private val MACROS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.macrosOfFile")
+
     /** `clojure.lang.Keyword` names the PHP class that stands for the Clojure one. */
     private const val CLOJURE_CLASSES = "clojure.lang."
 
     /** The name [symbol] fails to resolve, or null when it resolves or is not a reference at all. */
     fun unresolvedName(symbol: PhelSymbol): String? {
         val text = symbol.text
-        if (!isReferencePosition(symbol, text)) return null
-        if (isBeyondStaticAnalysis(symbol)) return null
-        if (resolves(symbol, text)) return null
+        val file = symbol.containingFile as? PhelFile ?: return null
 
-        // Last, as it walks the whole path to the file for a name that hardly ever needs it.
-        return text.takeIf { PhelReadForms.isRead(symbol) }
+        // Each check can only clear the name, so their order decides the cost. Few names get past the first two, and
+        // the last two are the slowest.
+        val isCleared = !mayBeAReference(text) ||
+                isKnownName(text, file) ||
+                isDeclaredHere(symbol) ||
+                PhelSymbolAnalyzer.isLocalBindingOrReference(symbol) ||
+                isBeyondStaticAnalysis(symbol, file) ||
+                isDefinedElsewhere(symbol, text, file) ||
+                !PhelReadForms.isRead(symbol)
+
+        return text.takeUnless { isCleared }
     }
 
-    /** False for declarations and interop, and for qualified names, which the annotator checks. */
-    private fun isReferencePosition(symbol: PhelSymbol, text: String): Boolean {
+    /** False for interop, and for qualified names, which the annotator checks. */
+    private fun mayBeAReference(text: String): Boolean {
         if (text in ALWAYS_IGNORED) return false
         // `%` and `%1` are the arguments of a `#(...)`, and `$` the return value in the `:post` condition of a `fn`.
         if (text.startsWith("%") || text == "$") return false
-        // PhelRemovedShortFnInspection reports a removed `|(...)`, with its `$1` and `$&`.
-        if (PhelPipeShortFn.isMarker(symbol) || PhelPipeShortFn.isPlaceholder(symbol)) return false
         if (text.contains("/") || text.contains("\\")) return false
-        if (text.startsWith(".") || text.startsWith(CLOJURE_CLASSES) || PhelInteropShorthands.isInteropClassName(text)) return false
+        if (text.startsWith(".") || text.startsWith(CLOJURE_CLASSES)) return false
 
-        return !PhelSymbolAnalyzer.isDefinition(symbol) && !isMethodName(symbol)
+        return !PhelInteropShorthands.isInteropClassName(text)
+    }
+
+    /** Whether the standard library, a clause of the `ns` form or the project has something called [name]. */
+    private fun isKnownName(name: String, file: PhelFile): Boolean {
+        // Not all of these are in the registry, and none resolves to a definition.
+        if (name in PhelSpecialForms.VARIADIC_HEADS || name in PhelSpecialForms.NAME_DECLARING) return true
+
+        if (PhelFunctionRegistry.getFunction(name) != null && !isHiddenCoreName(name, file)) return true
+        if (PhelNamespaceUtils.isReferredSymbol(file, name)) return true
+
+        val usedClasses = PhelNamespaceUtils.extractUsedClasses(file)
+        if (name in usedClasses || PhelInteropShorthands.isInteropShorthand(name, usedClasses)) return true
+
+        return PhelProjectSymbolIndex.getInstance(file.project).findByName(name).isNotEmpty()
+    }
+
+    private fun isHiddenCoreName(name: String, file: PhelFile): Boolean =
+        PhelNamespaceUtils.coreNameFilter(file).hides(name)
+
+    private fun isDeclaredHere(symbol: PhelSymbol): Boolean {
+        // PhelRemovedShortFnInspection reports a removed `|(...)`, with its `$1` and `$&`.
+        if (PhelPipeShortFn.isMarker(symbol) || PhelPipeShortFn.isPlaceholder(symbol)) return true
+
+        return PhelSymbolAnalyzer.isDefinition(symbol) || isMethodName(symbol)
     }
 
     /** The `getIterator` of `(reify \IteratorAggregate (getIterator [this] ...))` names a method of the interface. */
     private fun isMethodName(symbol: PhelSymbol): Boolean {
         val function = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
 
-        return PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(function).firstOrNull()) === symbol && PhelParameterAnalyzer.isNamedFunction(function)
+        return PhelFormWalker.headSymbol(function) === symbol && PhelParameterAnalyzer.isNamedFunction(function)
     }
 
     /**
-     * Where a name need not exist, or where the plugin cannot know whether it does: a quoted form is data, and a
-     * macro of the project may bind names the source does not show.
+     * Where a name need not exist, or where the plugin cannot know whether it does: a quoted form is data, and some
+     * calls give a name a meaning of their own.
      */
-    private fun isBeyondStaticAnalysis(symbol: PhelSymbol): Boolean =
-        PhelTypeTags.isTypeTag(symbol) ||
-                isInsideQuotedForm(symbol) ||
-                PhelFormWalker.isQuotedData(symbol) ||
-                isInsideMacroCall(symbol) ||
-                isInsidePhpInterop(symbol) ||
-                isInsideNsForm(symbol) ||
-                isInsideATypeDeclaration(symbol) ||
-                isCatchBinding(symbol) ||
-                enclosingHeads(symbol).any { it.substringAfterLast('/') == PATTERN_MATCH || it == "comment" }
+    private fun isBeyondStaticAnalysis(symbol: PhelSymbol, file: PhelFile): Boolean {
+        if (PhelTypeTags.isTypeTag(symbol)) return true
+        if (isInsideQuotedForm(symbol) || PhelFormWalker.isQuotedData(symbol)) return true
+        val ownMacros = macrosDefinedIn(file)
+
+        return PhelFormWalker.enclosingCalls(symbol).any { call ->
+            val head = PhelFormWalker.headText(call) ?: return@any false
+
+            givesNamesAMeaning(head) ||
+                    head == CATCH && isCatchBinding(symbol, call) ||
+                    head in ownMacros || isMacroOfTheProject(head, file)
+        }
+    }
 
     /**
      * An argument of a `php/` call may be a PHP constant, and the `getName` of the removed `(php/-> obj (getName))` is
-     * a method.
+     * a method. `(defstruct R [routes] Router (match-by-path [this path] ...))` declares fields, methods and
+     * parameters.
      */
-    private fun isInsidePhpInterop(symbol: PhelSymbol): Boolean =
-        enclosingHeads(symbol).any(PhelInteropShorthands::isPhpQualified)
-
-    private fun isInsideNsForm(symbol: PhelSymbol): Boolean =
-        enclosingHeads(symbol).any { it == "ns" }
-
-    /** `(defstruct R [routes] Router (match-by-path [this path] ...))` declares its fields, methods and parameters. */
-    private fun isInsideATypeDeclaration(symbol: PhelSymbol): Boolean =
-        enclosingHeads(symbol).any { it in PhelSpecialForms.TYPE_DECLARING }
+    private fun givesNamesAMeaning(head: String): Boolean =
+        head in OPAQUE_HEADS ||
+                PhelInteropShorthands.isPhpQualified(head) ||
+                head.substringAfterLast('/') == PATTERN_MATCH
 
     /** `(catch \Exception e (println e))`: the class, and `e` in the clause and its body. */
-    private fun isCatchBinding(symbol: PhelSymbol): Boolean {
-        val name = symbol.text
+    private fun isCatchBinding(symbol: PhelSymbol, clause: PsiElement): Boolean {
+        val forms = PhelPsiUtils.activeForms(clause)
 
-        return PhelFormWalker.enclosingCalls(symbol)
-            .filter { PhelFormWalker.headText(it) == "catch" }
-            .any { clause ->
-                val forms = PhelPsiUtils.activeForms(clause)
-
-                forms.take(3).any { PsiTreeUtil.isAncestor(it, symbol, false) } ||
-                        PhelPsiUtils.asSymbol(forms.getOrNull(2))?.text == name
-            }
+        return forms.take(3).any { PsiTreeUtil.isAncestor(it, symbol, false) } ||
+                PhelPsiUtils.asSymbol(forms.getOrNull(2))?.text == symbol.text
     }
 
     fun isCalled(symbol: PhelSymbol): Boolean {
@@ -121,10 +153,6 @@ internal object PhelUnresolvedSymbolFinder {
 
         return PsiTreeUtil.isAncestor(head, symbol, false)
     }
-
-    /** The heads of every list enclosing [symbol], innermost first. */
-    private fun enclosingHeads(symbol: PhelSymbol): Sequence<String> =
-        PhelFormWalker.enclosingCalls(symbol).mapNotNull { PhelFormWalker.headText(it) }
 
     /** A quote is a prefix of the form it applies to, not a parent, so every enclosing form is asked for its own. */
     private fun isInsideQuotedForm(symbol: PhelSymbol): Boolean {
@@ -142,61 +170,22 @@ internal object PhelUnresolvedSymbolFinder {
         return false
     }
 
-    private fun isInsideMacroCall(symbol: PhelSymbol): Boolean {
-        var current: PsiElement? = symbol.parent
+    /** A macro may bind names that the source does not show. */
+    private fun isMacroOfTheProject(name: String, file: PhelFile): Boolean =
+        PhelProjectSymbolIndex.getInstance(file.project).findByName(name).any { it.type == SymbolType.MACRO }
 
-        while (current != null && current !is PhelFile) {
-            val head = (current as? PhelList)?.let { PhelPsiUtils.asSymbol(it.forms.firstOrNull())?.text }
-            if (head != null && namesAMacro(symbol, head)) return true
-
-            current = current.parent
-        }
-
-        return false
+    /** Read from the file itself: the index is refreshed later, and could miss a macro that was just written. */
+    private fun macrosDefinedIn(file: PhelFile): Set<String> = cachedPerPsi(file, MACROS_KEY) {
+        PhelPsiUtils.activeForms(file)
+            .filter { it is PhelList && PhelFormWalker.headText(it) in SymbolType.MACRO.keywords }
+            .mapNotNullTo(HashSet()) { PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(it).getOrNull(1))?.text }
     }
 
-    /** Reads the edited file itself: the index is refreshed later, and could miss a new macro. */
-    private fun namesAMacro(symbol: PhelSymbol, head: String): Boolean {
-        if (definesMacroInFile(symbol.containingFile as? PhelFile, head)) return true
-
-        return PhelProjectSymbolIndex.getInstance(symbol.project)
-            .findByName(head)
-            .any { it.type == SymbolType.MACRO }
-    }
-
-    private fun definesMacroInFile(file: PhelFile?, head: String): Boolean {
-        if (file == null) return false
-
-        return file.children.filterIsInstance<PhelList>().any { list ->
-            val forms = PhelPsiUtils.activeForms(list)
-
-            forms.size >= 2 &&
-                    PhelPsiUtils.asSymbol(forms[0])?.text in SymbolType.MACRO.keywords &&
-                    PhelPsiUtils.asSymbol(forms[1])?.text == head
-        }
-    }
-
-    /** Each check can only answer yes, so their order decides the cost: the reference resolve, the slowest, is last. */
-    private fun resolves(symbol: PhelSymbol, text: String): Boolean {
-        if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return true
-
-        // Not all of these are in the registry, and none resolves to a definition.
-        if (text in PhelSpecialForms.VARIADIC_HEADS || text in PhelSpecialForms.NAME_DECLARING) return true
-
-        val file = symbol.containingFile as? PhelFile ?: return true
-        val isHiddenCoreName = PhelNamespaceUtils.coreNameFilter(file).hides(text)
-
-        if (!isHiddenCoreName && PhelFunctionRegistry.getFunction(text) != null) return true
-
-        if (PhelNamespaceUtils.isReferredSymbol(file, text)) return true
-        val usedClasses = PhelNamespaceUtils.extractUsedClasses(file)
-        if (text in usedClasses || PhelInteropShorthands.isInteropShorthand(text, usedClasses)) return true
-
-        if (PhelProjectSymbolIndex.getInstance(symbol.project).findByName(text).isNotEmpty()) return true
-
-        // Finds what the index skips, private definitions, and vendor definitions the registry does not list.
+    /** Finds what the index skips, private definitions, and vendor definitions the registry does not list. */
+    private fun isDefinedElsewhere(symbol: PhelSymbol, name: String, file: PhelFile): Boolean {
         val definition = symbol.reference?.resolve() ?: return false
-        return !isHiddenCoreName || !isInCore(definition)
+
+        return !isHiddenCoreName(name, file) || !isInCore(definition)
     }
 
     private fun isInCore(definition: PsiElement): Boolean {

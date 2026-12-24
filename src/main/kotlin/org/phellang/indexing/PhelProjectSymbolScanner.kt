@@ -1,7 +1,6 @@
 package org.phellang.indexing
 
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.indexing.scanner.PhelSignatureBuilder
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceForm
@@ -22,11 +21,9 @@ object PhelProjectSymbolScanner {
         // `in-ns` too: such a file adds definitions to a namespace like its `ns` file does.
         val namespace = PhelNamespaceForm.fileNamespace(psiFile) ?: return emptyList()
         val virtualFile = psiFile.virtualFile ?: return emptyList()
-        val topLevelLists = PsiTreeUtil.getChildrenOfType(psiFile, PhelList::class.java) ?: return emptyList()
-
         val shortNamespace = PhelNamespaceNames.extractShortNamespace(namespace)
 
-        return topLevelLists.flatMap { list ->
+        return PhelPsiUtils.activeForms(psiFile).filterIsInstance<PhelList>().flatMap { list ->
             val definition = extractDefinition(list, namespace, shortNamespace, virtualFile)
             listOfNotNull(definition) + definition?.let { typeFunctionsOf(list, it) }.orEmpty()
         }

@@ -8,15 +8,15 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.util.PsiTreeUtil;
 import static org.phellang.language.psi.PhelTypes.*;
+import org.phellang.language.psi.mixins.PhelPFormMixin;
 import org.phellang.language.psi.*;
 
-public class PhelPFormImpl extends PhelFormImpl implements PhelPForm {
+public class PhelPFormImpl extends PhelPFormMixin implements PhelPForm {
 
   public PhelPFormImpl(ASTNode node) {
     super(node);
   }
 
-  @Override
   public void accept(@NotNull PhelVisitor visitor) {
     visitor.visitPForm(this);
   }
