@@ -126,6 +126,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Hover on a definition says what it is, such as "Record Definition", for every form that defines a name. Many of them
   showed only "Definition".
 - Accepting the division function `/` in completion no longer adds a broken `(:require phel.)`.
+- Completing a name from a namespace of your own that ends in `core`, such as `core/start` of `shop.core`, adds its
+  `(:require ...)`. It was missing. A name from one that ends in `php`, such as `render` of `shop.php`, is offered as
+  `shop-php/render`, because `php/render` always means a function of PHP.
 - An `ns` form that Phel does not run is no longer taken for the file's own: a discarded `#_(ns old.name)`, a quoted
   one, or one inside another form, such as the `` `(ns ~name) `` of a macro. The requires of the real `ns` form were
   missed, so a correct `s/join` was reported.

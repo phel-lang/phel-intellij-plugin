@@ -4,16 +4,16 @@ import com.intellij.codeInsight.completion.InsertHandler
 import com.intellij.codeInsight.completion.InsertionContext
 import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.openapi.util.Key
 import org.phellang.language.psi.PhelNamespaceImporter
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
 
-class NamespacedInsertHandler : InsertHandler<LookupElement> {
-    companion object {
-        val FULL_NAMESPACE_KEY: Key<String> = Key.create("PHEL_FULL_NAMESPACE")
-    }
+/**
+ * Writes a name with its qualifier over the whole symbol at the caret, and requires its [namespace] when the file does
+ * not yet. A name of PHP, such as `php/strlen`, has no namespace.
+ */
+class NamespacedInsertHandler(private val namespace: String?) : InsertHandler<LookupElement> {
 
     override fun handleInsert(context: InsertionContext, item: LookupElement) {
         val editor = context.editor
@@ -37,28 +37,18 @@ class NamespacedInsertHandler : InsertHandler<LookupElement> {
         editor.caretModel.moveToOffset(symbolStart + item.lookupString.length)
 
         val psiFile = context.file as? PhelFile
-        autoImportNamespaceIfNeeded(context, psiFile, item)
+        if (psiFile != null && namespace != null) requireNamespace(psiFile, namespace, item.lookupString)
     }
 
-    private fun autoImportNamespaceIfNeeded(context: InsertionContext, psiFile: PhelFile?, item: LookupElement) {
-        if (psiFile == null) return
-
-        val lookupString = item.lookupString
-        val qualifier = PhelNamespaceNames.extractNamespace(lookupString) ?: return
-
-        // `php/` is no namespace.
-        if (PhelNamespaceNames.isNeverRequired(qualifier)) return
+    private fun requireNamespace(file: PhelFile, namespace: String, name: String) {
+        // None for a name of the file's own namespace.
+        val qualifier = PhelNamespaceNames.extractNamespace(name) ?: return
 
         // An alias names a namespace the file requires already.
-        if (PhelNamespaceUtils.extractImports(psiFile).any { it.alias == qualifier }) return
+        if (PhelNamespaceUtils.extractImports(file).any { it.alias == qualifier }) return
 
-        val fullNamespace = item.getUserData(FULL_NAMESPACE_KEY)
-        WriteCommandAction.runWriteCommandAction(context.project) {
-            if (fullNamespace != null) {
-                PhelNamespaceImporter.ensureNamespaceImportedByFullName(psiFile, fullNamespace, aliasFor(qualifier, fullNamespace))
-            } else {
-                PhelNamespaceImporter.ensureNamespaceImported(psiFile, qualifier)
-            }
+        WriteCommandAction.runWriteCommandAction(file.project) {
+            PhelNamespaceImporter.ensureNamespaceImportedByFullName(file, namespace, aliasFor(qualifier, namespace))
         }
     }
 

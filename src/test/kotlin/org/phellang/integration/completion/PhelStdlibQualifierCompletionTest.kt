@@ -7,8 +7,8 @@ import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
 /**
- * The compiler keeps the last alias of a name: with `(:require app.string)`, `string/upper-case` is the
- * project's, and requiring `phel.string` would take `string` over for every other `string/` call.
+ * With `(:require app.string)`, `string/upper-case` is the project's. A plain `(:require phel.string)` next to it does
+ * not compile since Phel 1.0. Before that it took `string` over for every other `string/` call.
  */
 class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
 
@@ -45,6 +45,29 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
 
         assertTrue(text, text.contains("(phel.string/upper-case)"))
         assertEquals("no second require: $text", 1, Regex("\\(:require phel\\.string").findAll(text).count())
+    }
+
+    fun testARequiredStdlibNamespaceWhoseAliasIsTakenIsOfferedByItsFullName() {
+        val requires = "(ns app.main\n  (:require phel.string :as s)\n  (:require app.string :as s))\n"
+
+        assertEquals("$requires(phel.string/upper-case)\n", completed("$requires(phel.string/upper-ca<caret>)\n"))
+
+        myFixture.configureByText("taken_alias.phel", "$requires(s/<caret>)\n")
+        myFixture.completeBasic()
+        assertDoesntContain(myFixture.lookupElementStrings.orEmpty(), "s/upper-case")
+    }
+
+    fun testOfSeveralAliasesTheFirstIsOffered() {
+        val names = mapOf(":as s" to "s", "" to "string")
+
+        for ((first, second) in listOf(":as s" to ":as t", "" to ":as s")) {
+            val requires = "(:require phel.string $first)\n  (:require phel.string $second)"
+            myFixture.configureByText("aliases.phel", "(ns app.main\n  $requires)\n(upper-<caret>)\n")
+            myFixture.completeBasic()
+
+            val offered = myFixture.lookupElementStrings.orEmpty().filter { it.endsWith("/upper-case") }
+            assertEquals(listOf("${names[first]}/upper-case"), offered)
+        }
     }
 
     fun testAFreeShortNameIsStillTheRegistrySpelling() {
