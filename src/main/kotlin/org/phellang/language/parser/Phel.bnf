@@ -87,7 +87,10 @@ private form_inner ::= p_forms | s_forms
 private p_forms ::= list | vec | map | set | hash_fn | reader_conditional | reader_conditional_splice
 private s_forms ::= symbol access_left? | keyword | literal | access
 
-fake p_form ::= form * {methods=[forms="form"]}
+fake p_form ::= form *
+  {methods=[forms="form"]
+   mixin="org.phellang.language.psi.mixins.PhelPFormMixin"
+   implements="org.phellang.language.psi.utils.PhelFormContainer"}
 fake l_v_form ::= set
 fake s_form ::=
 list ::= '(' list_body ')'

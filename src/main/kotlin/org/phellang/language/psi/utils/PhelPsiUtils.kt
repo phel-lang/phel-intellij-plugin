@@ -1,11 +1,16 @@
 package org.phellang.language.psi.utils
 
+import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.*
 
 object PhelPsiUtils {
+
+    private val TOP_LEVEL_FORMS_KEY: Key<CachedValue<List<PhelForm>>> = Key.create("phel.topLevelForms")
+
     fun findTopmostSymbol(element: PsiElement?): PhelSymbol? {
         if (element == null) return null
 
@@ -65,14 +70,11 @@ object PhelPsiUtils {
     /**
      * The forms of [container] without the ones `#_` discards. Use it to count arguments: `(push #_skip coll x)` has
      * two.
-     *
-     * A `#_` is a leaf in front of the form it discards, and the form stays in the tree. They stack: `#_#_` discards
-     * two.
      */
-    fun activeForms(container: PsiElement): List<PhelForm> {
-        val result = mutableListOf<PhelForm>()
-        forEachChildForm(container) { form, discarded -> if (!discarded) result.add(form) }
-        return result
+    fun activeForms(container: PsiElement): List<PhelForm> = when (container) {
+        is PhelFormContainer -> container.activeForms
+        is PsiFile -> cachedPerPsi(container, TOP_LEVEL_FORMS_KEY) { readActiveForms(container) }
+        else -> readActiveForms(container)
     }
 
     /** True when [element] is a form that `#_` discards, or is anywhere inside one. */
@@ -85,28 +87,7 @@ object PhelPsiUtils {
         return false
     }
 
-    private fun isDiscardedInParent(form: PhelForm): Boolean {
-        val parent = form.parent ?: return false
-        var result = false
-        forEachChildForm(parent) { child, discarded -> if (child === form) result = discarded }
-        return result
-    }
-
-    private inline fun forEachChildForm(container: PsiElement, action: (PhelForm, Boolean) -> Unit) {
-        var pendingDiscards = 0
-        var child = container.firstChild
-        while (child != null) {
-            when {
-                child.node?.elementType == PhelTypes.FORM_COMMENT -> pendingDiscards++
-                child is PhelForm -> {
-                    val discarded = pendingDiscards > 0
-                    if (discarded) pendingDiscards--
-                    action(child, discarded)
-                }
-            }
-            child = child.nextSibling
-        }
-    }
+    private fun isDiscardedInParent(form: PhelForm): Boolean = activeForms(form.parent).none { it === form }
 
     fun getName(symbol: PhelSymbol): String {
         val text = symbol.text

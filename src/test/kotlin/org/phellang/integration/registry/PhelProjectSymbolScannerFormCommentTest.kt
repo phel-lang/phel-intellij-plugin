@@ -26,6 +26,12 @@ class PhelProjectSymbolScannerFormCommentTest : PhelIntegrationTestCase() {
         assertEquals(listOf("real"), symbols.map { it.name })
     }
 
+    fun testDiscardedDefinitionIsNotIndexed() {
+        val symbols = scan("(defn a [] 1)\n#_(defn b [] 2)\n#_#_(defn c [] 3) (defn d [] 4)\n(defn e [] 5)")
+
+        assertEquals(listOf("a", "e"), symbols.map { it.name })
+    }
+
     fun testSignatureReadsCorrectSlotsPastADiscard() {
         val symbols = scan("(defn #_junk foo [a b] \"doc\" body)")
 

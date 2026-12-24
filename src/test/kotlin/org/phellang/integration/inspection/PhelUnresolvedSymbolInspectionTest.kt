@@ -44,6 +44,7 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         assertSilent("(defn f [] (loop [acc 0] (recur acc)))")
         assertSilent("(defn f [] (foreach [v [1 2]] v))")
         assertSilent("(defn f [] (if-some [v 1] v 2))")
+        assertSilent("(defn f [] (#_when let [x 1] x))")
     }
 
     fun testStandardLibraryIsSilent() {
@@ -72,6 +73,7 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
     /** A macro's expansion can bind names that appear nowhere in the source. */
     fun testAnythingInsideAProjectMacroCallIsSilent() {
         assertSilent("(defmacro with-it [& body] `(let [it 1] ~@body))\n(defn f [] (with-it (+ it 1)))")
+        assertSilent("(defmacro with-it [& body] `(let [it 1] ~@body))\n(defn f [] #(with-it (+ it %)))")
     }
 
     fun testPhpInteropIsSilent() {
