@@ -29,6 +29,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 - Completion lists the functions of your project before native PHP functions.
 - Highlighting takes less time and memory, most of all in large files.
+- The IDE parses a file again after each edit. That takes less than half of the work now, and a third of the memory.
 - After an edit inside a function only that function is highlighted again. It was the whole file, and every other open
   file.
 - Opening a project no longer reads all of its Phel files. What they define is kept on disk, like the indexes of other

@@ -7,7 +7,4 @@ import com.intellij.psi.PsiElement;
 
 public interface PhelSet extends PsiElement {
 
-  @NotNull
-  List<PhelForm> getFormList();
-
 }

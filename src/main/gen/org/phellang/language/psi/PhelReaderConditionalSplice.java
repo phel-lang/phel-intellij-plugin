@@ -7,7 +7,4 @@ import com.intellij.psi.PsiElement;
 
 public interface PhelReaderConditionalSplice extends PsiElement {
 
-  @NotNull
-  List<PhelForm> getFormList();
-
 }
