@@ -1,7 +1,6 @@
 package org.phellang.integration.inspection
 
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.language.psi.files.PhelFile
 
@@ -168,7 +167,7 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
 
     fun testADeftraceFunctionOfAnotherNamespaceTakesItsParameters() {
         val lib = "(ns tracing.lib\n  (:require phel.trace :refer [deftrace]))\n(deftrace traced [x] x)\n"
-        index("src/tracing/lib.phel", lib)
+        myFixture.addFileToProject("src/tracing/lib.phel", lib)
 
         val warnings = inspect("(ns app.main\n  (:require tracing.lib :as lib))\n(lib/traced 1)\n(lib/traced 1 2)\n")
 
@@ -176,21 +175,15 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
     }
 
     fun testAnUnfinishedDefinitionOfAnotherNamespaceIsNotChecked() {
-        index("src/draft/lib.phel", "(ns draft.lib)\n(defn later)\n")
+        myFixture.addFileToProject("src/draft/lib.phel", "(ns draft.lib)\n(defn later)\n")
 
         val warnings = inspect("(ns app.main\n  (:require draft.lib :as lib))\n(lib/later 1)\n")
 
         assertEmpty(warnings)
     }
 
-    private fun index(path: String, text: String) {
-        val file = myFixture.addFileToProject(path, text) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-    }
-
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
         return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
     }
 }

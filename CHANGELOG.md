@@ -29,6 +29,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 - Completion lists the functions of your project before native PHP functions.
 - Highlighting takes less time and memory, most of all in large files.
+- Opening a project no longer reads all of its Phel files. What they define is kept on disk, like the indexes of other
+  languages, and only a changed file is read again.
 
 ### Fixed
 
@@ -185,6 +187,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - A name used where the binding of the same name does not reach is reported as unresolved: the first `y` in
   `(defn f ([x] y) ([y] y))`, the `x` in the `else` of `(if-let [x (g)] x (h x))`, and the first `b` in `[a b b 1]`.
 - A discarded definition, such as `#_(defn old [] 1)`, is no longer offered to other files.
+- Completion offered each function and definition of the edited file twice.
+- Completion, navigation and the checks kept the definitions of files whose folder was renamed, moved or deleted, and
+  did not know those of a copied file or of a new folder. A renamed or moved file was listed twice.
 
 ## [1.8.0] - 2026-12-23
 

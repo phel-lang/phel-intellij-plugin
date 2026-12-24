@@ -4,7 +4,7 @@ import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.completion.PrioritizedLookupElement
 import com.intellij.codeInsight.lookup.LookupElementBuilder
 import org.phellang.registry.PhelFunctionRegistry
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.infrastructure.PhelIcons
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
@@ -59,14 +59,7 @@ object PhelReferCompletionHelper {
         file: PhelFile,
         alreadyReferred: Set<String>
     ) {
-        val index = PhelProjectSymbolIndex.getInstance(file.project)
-        val symbols = index.symbolsInNamespace(namespace)
-
-        for (symbol in symbols) {
-            if (symbol.file.path == file.virtualFile?.path) {
-                continue
-            }
-
+        for (symbol in PhelProjectSymbols.of(file.project).symbolsInNamespace(namespace)) {
             if (symbol.name in alreadyReferred) {
                 continue
             }

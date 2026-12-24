@@ -3,7 +3,6 @@ package org.phellang.integration.completion
 import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
@@ -15,9 +14,7 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(
-            myFixture.addFileToProject("src/app/string.phel", "(ns app.string)\n(defn join \"App join.\" [a b] a)\n") as PhelFile
-        )
+        myFixture.addFileToProject("src/app/string.phel", "(ns app.string)\n(defn join \"App join.\" [a b] a)\n")
     }
 
     private fun completed(source: String): String {
@@ -87,11 +84,7 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
         assertEquals(text, 2, Regex(":require").findAll(text).count())
     }
 
-    private fun configured(source: String): PhelFile {
-        val file = myFixture.configureByText("full_name.phel", source) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-        return file
-    }
+    private fun configured(source: String): PhelFile = myFixture.configureByText("full_name.phel", source) as PhelFile
 
     fun testAStdlibCallByFullNameIsChecked() {
         val file = configured(

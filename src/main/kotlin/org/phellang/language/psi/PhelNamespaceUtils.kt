@@ -5,6 +5,7 @@ import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.files.phelFileChanges
 import java.util.Optional
 
 object PhelNamespaceUtils {
@@ -27,8 +28,7 @@ object PhelNamespaceUtils {
         return CachedValuesManager.getCachedValue(file, ENVIRONMENT_DECLARATION_KEY) {
             CachedValueProvider.Result.create(
                 Optional.ofNullable(computeForeignDeclaration(file)),
-                file,
-                *PhelNamespaceFiles.dependencies(file.project),
+                phelFileChanges(file.project) + file,
             )
         }.orElse(null)
     }
@@ -55,7 +55,7 @@ object PhelNamespaceUtils {
             if (PhelNamespaceForm.findNamespaceDeclaration(file) != null) {
                 CachedValueProvider.Result.create(compute(), file)
             } else {
-                CachedValueProvider.Result.create(compute(), file, *PhelNamespaceFiles.dependencies(file.project))
+                CachedValueProvider.Result.create(compute(), phelFileChanges(file.project) + file)
             }
         }
 

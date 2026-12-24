@@ -32,6 +32,8 @@
                 fieldName="INSTANCE"
                 language="Phel"
                 extensions="phel"/>
+        <fileBasedIndex implementation="org.phellang.language.psi.PhelNamespaceIndex"/>
+        <fileBasedIndex implementation="org.phellang.indexing.PhelDefinitionIndex"/>
         <lang.parserDefinition
                 language="Phel"
                 implementationClass="org.phellang.language.parser.PhelParserDefinition"/>
@@ -257,6 +259,11 @@
                 descriptionKey="inlay.phel.parameter.hints.description"/>
         <notificationGroup id="Phel" displayType="BALLOON"/>
     </extensions>
+
+    <projectListeners>
+        <listener class="org.phellang.annotator.PhelExternalChangeListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
 
     <actions>
         <action id="Phel.NewFile" class="org.phellang.actions.CreatePhelFileAction" text="Phel File"

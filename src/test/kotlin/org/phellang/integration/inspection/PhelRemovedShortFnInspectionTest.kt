@@ -1,7 +1,6 @@
 package org.phellang.integration.inspection
 
 import com.intellij.openapi.command.WriteCommandAction
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
@@ -12,11 +11,8 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    private fun configured(source: String): PhelFile {
-        val file = myFixture.configureByText("pipe${fileIndex++}.phel", "(ns app.m)\n$source\n") as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-        return file
-    }
+    private fun configured(source: String): PhelFile =
+        myFixture.configureByText("pipe${fileIndex++}.phel", "(ns app.m)\n$source\n") as PhelFile
 
     private fun removed(source: String) = problemsIn(configured(source), PhelRemovedShortFnInspection())
 

@@ -2,13 +2,13 @@ package org.phellang.integration.registry
 
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.indexing.PhelProjectSymbolScanner
+import org.phellang.indexing.scanner.PhelDefinitionScanner
 
 /**
  * Phel marks a definition private by `defn-`, a `^` flag on the name, or a keyword or map between name and
  * value (`DefSymbol.php`). A `:private` in the body says nothing.
  */
-class PhelProjectSymbolScannerPrivacyTest : PhelIntegrationTestCase() {
+class PhelDefinitionScannerPrivacyTest : PhelIntegrationTestCase() {
 
     fun testBodyReferencingPrivateKeywordStaysIndexed() =
         assertIndexed("(defn parse-flags [] (get opts :private-mode))", "parse-flags")
@@ -63,7 +63,7 @@ class PhelProjectSymbolScannerPrivacyTest : PhelIntegrationTestCase() {
 
     private fun assertIndexed(source: String, vararg expected: String) {
         val file = myFixture.configureByText("a.phel", "(ns my\\app)\n$source") as PhelFile
-        val actual = PhelProjectSymbolScanner.scanFile(file).map { it.name }
+        val actual = PhelDefinitionScanner.definitionsIn(file).map { it.definition.name }
         assertEquals("indexed symbols for `$source`", expected.toList(), actual)
     }
 }

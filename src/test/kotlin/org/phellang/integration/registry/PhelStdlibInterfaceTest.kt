@@ -2,7 +2,6 @@ package org.phellang.integration.registry
 
 import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
@@ -51,11 +50,7 @@ class PhelStdlibInterfaceTest : PhelIntegrationTestCase() {
         assertTrue(doc, doc.contains("<code>match-by-path</code>"))
     }
 
-    private fun configured(source: String): PhelFile {
-        val file = myFixture.configureByText("implements.phel", source) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-        return file
-    }
+    private fun configured(source: String): PhelFile = myFixture.configureByText("implements.phel", source) as PhelFile
 
     private fun unresolved(): List<String> = myFixture.doHighlighting()
         .filter { it.severity >= HighlightSeverity.WARNING }

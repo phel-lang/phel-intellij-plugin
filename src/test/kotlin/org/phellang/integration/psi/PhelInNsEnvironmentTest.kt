@@ -6,7 +6,6 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelNamespaceValidator
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -25,22 +24,16 @@ class PhelInNsEnvironmentTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        index(myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n(defn other [x] x)\n") as PhelFile)
+        myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n(defn other [x] x)\n")
         nsFile = myFixture.addFileToProject(
             "src/app/core.phel",
             "(ns app.core\n  (:require phel.string :as s)\n  (:require app.util :as u :refer [helper])\n  (:use DateTime))\n" +
                 "(defn main [] 1)\n",
         ) as PhelFile
-        index(nsFile)
     }
 
-    private fun index(file: PhelFile) = PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-
-    private fun bucket(body: String): PhelFile {
-        val file = myFixture.addFileToProject("src/app/core/bucket${fileIndex++}.phel", "(in-ns app.core)\n$body\n") as PhelFile
-        index(file)
-        return file
-    }
+    private fun bucket(body: String): PhelFile =
+        myFixture.addFileToProject("src/app/core/bucket${fileIndex++}.phel", "(in-ns app.core)\n$body\n") as PhelFile
 
     private fun namespaceOf(target: PsiElement?): String? =
         (target?.containingFile as? PhelFile)?.let(PhelNamespaceForm::extractNamespaceFromFile)

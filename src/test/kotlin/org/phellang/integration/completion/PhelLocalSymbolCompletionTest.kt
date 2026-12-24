@@ -142,6 +142,13 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         assertTrue("expected `limit` completed in ${myFixture.file.text}", myFixture.file.text.contains("(defn g [] limit)"))
     }
 
+    /** The project index knows the functions of the edited file as well. */
+    fun testAFunctionOfTheEditedFileIsOfferedOnlyOnce() {
+        val completions = completionsFor("(defn zebra-one [x] x)\n(defn zebra-two [x] x)\n(defn g [] zebra-<caret>)")
+
+        assertEquals(listOf("zebra-one", "zebra-two"), completions.sorted())
+    }
+
     fun testEachNameIsOfferedOnlyOnce() {
         val completions = completionsFor("(defn dup [x] x)\n(defn g [dup] du<caret>)")
 

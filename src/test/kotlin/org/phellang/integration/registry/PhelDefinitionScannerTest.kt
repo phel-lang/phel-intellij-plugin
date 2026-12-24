@@ -1,15 +1,15 @@
 package org.phellang.integration.registry
 
-import org.phellang.indexing.PhelProjectSymbolScanner
+import org.phellang.indexing.scanner.PhelDefinitionScanner
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
-class PhelProjectSymbolSignatureTest : PhelIntegrationTestCase() {
+class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
 
     private fun scanOne(def: String) =
-        PhelProjectSymbolScanner
-            .scanFile(myFixture.configureByText("a.phel", "(ns my\\app)\n$def") as PhelFile)
-            .first()
+        PhelDefinitionScanner
+            .definitionsIn(myFixture.configureByText("a.phel", "(ns my\\app)\n$def") as PhelFile)
+            .first().definition
 
     private fun signatureOf(def: String) = scanOne(def).signature
 

@@ -1,33 +1,31 @@
 package org.phellang.completion.infrastructure
 
 import com.intellij.codeInsight.completion.CompletionResultSet
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.PhelCompletionPriority
-import org.phellang.registry.PhelProjectSymbol
+import org.phellang.indexing.PhelProjectSymbol
 import org.phellang.registry.SymbolType
 
 /** Offers the definitions of other project files, written with the qualifier they need in this one. */
 object PhelProjectCompletionHelper {
 
     fun addProjectCompletions(result: CompletionResultSet, file: PhelFile) {
-        val index = PhelProjectSymbolIndex.getInstance(file.project)
-        val current = CurrentFile(file)
+        val symbols = PhelProjectSymbols.of(file.project)
 
-        val imported = addImportedSymbols(result, index, file, current)
-        addUnimportedSymbols(result, index, file, current, imported)
+        val imported = addImportedSymbols(result, symbols, file)
+        addUnimportedSymbols(result, symbols, file, imported)
     }
 
     /** From the namespaces the file requires. Returns those, normalized. */
     private fun addImportedSymbols(
         result: CompletionResultSet,
-        index: PhelProjectSymbolIndex,
+        project: PhelProjectSymbols,
         file: PhelFile,
-        current: CurrentFile,
     ): Set<String> {
         val handled = mutableSetOf<String>()
 
@@ -38,12 +36,7 @@ object PhelProjectCompletionHelper {
             if (PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) continue
 
             val qualifier = requiredQualifier(file, namespace)
-            for (symbol in index.symbolsInNamespace(namespace)) {
-                // The local completions offer these, unqualified.
-                if (current.owns(symbol)) continue
-
-                addCompletion(result, symbol, "$qualifier/${symbol.name}")
-            }
+            for (symbol in project.symbolsInNamespace(namespace)) addCompletion(result, symbol, "$qualifier/${symbol.name}")
         }
 
         return handled
@@ -52,22 +45,21 @@ object PhelProjectCompletionHelper {
     /** From the namespaces the file does not require: accepting one adds the require. */
     private fun addUnimportedSymbols(
         result: CompletionResultSet,
-        index: PhelProjectSymbolIndex,
+        project: PhelProjectSymbols,
         file: PhelFile,
-        current: CurrentFile,
         handled: Set<String>,
     ) {
-        val byNamespace = index.getAllSymbols()
-            .filterNot(current::owns)
-            .groupBy { PhelNamespaceNames.normalizeNamespace(it.namespace) }
+        val ownNamespace = PhelNamespaceForm.fileNamespace(file)?.let(PhelNamespaceNames::normalizeNamespace)
+        // Completion works on a copy of the edited file, and a copy has no virtual file.
+        val ownFile = file.originalFile.virtualFile
 
-        for ((namespace, symbols) in byNamespace) {
+        for ((namespace, symbols) in project.byNamespace) {
             // These come from the registry. The index may hold a vendored copy.
             if (namespace in handled || PhelStandardLibraryNamespaces.isStandardLibrary(namespace)) continue
 
-            // Another file of the edited namespace, such as an `in-ns` one: its names need no qualifier.
-            if (namespace == current.namespace) {
-                symbols.forEach { addCompletion(result, it, it.name) }
+            // From the other files of the namespace, such as an `in-ns` one. The local completions offer those of this file.
+            if (namespace == ownNamespace) {
+                symbols.filter { it.file != ownFile }.forEach { addCompletion(result, it, it.name) }
                 continue
             }
 
@@ -113,15 +105,6 @@ object PhelProjectCompletionHelper {
             PhelCompletionPriority.PROJECT_SYMBOLS,
             symbol.namespace,
         )
-    }
-
-    private class CurrentFile(file: PhelFile) {
-        val path: String? = file.virtualFile?.path
-
-        val namespace: String? = PhelNamespaceForm.fileNamespace(file)
-            ?.let(PhelNamespaceNames::normalizeNamespace)
-
-        fun owns(symbol: PhelProjectSymbol): Boolean = symbol.file.path == path
     }
 
     private val SymbolType.description: String

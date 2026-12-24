@@ -2,7 +2,6 @@ package org.phellang.integration.registry
 
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelStandardLibraryNamespaces
 import org.phellang.language.psi.files.PhelFile
@@ -68,7 +67,6 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
 
     private fun warningsIn(require: String): List<HighlightInfo> {
         val file = myFixture.configureByText("refer.phel", "(ns app.main\n  (:require $require))\n") as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
         return myFixture.doHighlighting().filter { it.severity >= HighlightSeverity.WARNING }
     }
 }

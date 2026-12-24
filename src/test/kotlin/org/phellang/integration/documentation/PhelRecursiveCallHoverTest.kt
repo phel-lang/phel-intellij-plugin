@@ -1,16 +1,11 @@
 package org.phellang.integration.documentation
 
-import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.files.PhelFile
 
 class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
-
-    private val indexed = mutableListOf<VirtualFile>()
 
     private val factorial = """
         (ns my\app)
@@ -22,21 +17,8 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
             (* n (factorial (dec n)))))
     """.trimIndent()
 
-    /** The light project is shared, and a later class scans what this one indexed. */
-    override fun tearDown() {
-        try {
-            val index = project.getServiceIfCreated(PhelProjectSymbolIndex::class.java)
-            indexed.forEach { file -> index?.removeFile(file) }
-        } finally {
-            super.tearDown()
-        }
-    }
-
     private fun hoverAtLast(source: String, needle: String): String {
-        val file = myFixture.configureByText("hv.phel", source) as PhelFile
-        file.virtualFile?.let { indexed += it }
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-
+        myFixture.configureByText("hv.phel", source)
         val offset = myFixture.file.text.lastIndexOf(needle)
         val symbol = PsiTreeUtil.findElementOfClassAtOffset(myFixture.file, offset, PhelSymbol::class.java, false)!!
 

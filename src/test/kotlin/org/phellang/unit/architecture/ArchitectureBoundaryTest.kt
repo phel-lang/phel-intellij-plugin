@@ -195,15 +195,10 @@ class ArchitectureBoundaryTest {
 
         private val DEPENDENCIES by lazy { SourceDependencies(File(MAIN_ROOT, "org/phellang")) }
 
-        /** What the platform asks for: a configuration creates its editor, and a service owns its listeners. */
+        /** What the platform asks for: a configuration creates its editor. */
         private val ACCEPTED_FILE_CYCLES = setOf(
             setOf("run/PhelRunConfiguration.kt", "run/settings/PhelRunConfigurationEditor.kt"),
             setOf("run/PhelTestConfiguration.kt", "run/settings/PhelTestConfigurationEditor.kt"),
-            setOf(
-                "indexing/PhelProjectSymbolIndex.kt",
-                "indexing/PhelFileChangeListener.kt",
-                "indexing/PhelPsiChangeListener.kt",
-            ),
         )
 
         private val ACCEPTED_PACKAGE_CYCLES = setOf(setOf("$ROOT.run", "$ROOT.run.settings"))

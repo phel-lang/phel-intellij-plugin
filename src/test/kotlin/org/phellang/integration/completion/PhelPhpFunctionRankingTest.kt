@@ -1,8 +1,6 @@
 package org.phellang.integration.completion
 
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.files.PhelFile
 import org.phellang.registry.Namespace
 import org.phellang.registry.PhelFunctionRegistry
 
@@ -11,9 +9,7 @@ class PhelPhpFunctionRankingTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(
-            myFixture.addFileToProject("src/app/ranking.phel", "(ns app.ranking)\n(defn handle-order [order] order)\n") as PhelFile
-        )
+        myFixture.addFileToProject("src/app/ranking.phel", "(ns app.ranking)\n(defn handle-order [order] order)\n")
     }
 
     private fun suggestionsFor(prefix: String): List<String> {

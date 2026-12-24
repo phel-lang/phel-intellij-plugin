@@ -1,22 +1,5 @@
 package org.phellang.registry
 
-import com.intellij.openapi.vfs.VirtualFile
-
-data class PhelProjectSymbol(
-    val namespace: String,
-    val shortNamespace: String,
-    val name: String,
-    val signature: String,
-    val type: SymbolType,
-    val file: VirtualFile,
-    val docstring: String? = null,
-    val arities: List<PhelArity>,
-    /** Where the defined name starts in [file]. */
-    val nameOffset: Int = 0,
-) {
-    val qualifiedName: String get() = "$shortNamespace/$name"
-}
-
 /**
  * What an indexed project symbol is. `PhelDefinitionKind` and `PhelSpecialForms` derive their keywords from here.
  *

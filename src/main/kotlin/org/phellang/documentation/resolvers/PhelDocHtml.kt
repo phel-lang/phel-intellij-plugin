@@ -1,7 +1,7 @@
 package org.phellang.documentation.resolvers
 
 import com.intellij.openapi.util.text.StringUtil
-import org.phellang.registry.PhelProjectSymbol
+import org.phellang.indexing.PhelProjectSymbol
 
 /** The HTML of the hover popup. */
 internal object PhelDocHtml {

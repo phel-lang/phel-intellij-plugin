@@ -4,7 +4,7 @@ import com.intellij.codeInsight.lookup.Lookup
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelReferSymbolValidator
 import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
@@ -15,31 +15,26 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        index(myFixture.addFileToProject("src/app/core.phel", "(ns app.core)\n(defn main-fn \"Main.\" [x] x)\n") as PhelFile)
-        index(myFixture.addFileToProject(
+        myFixture.addFileToProject("src/app/core.phel", "(ns app.core)\n(defn main-fn \"Main.\" [x] x)\n")
+        myFixture.addFileToProject(
             "src/app/core/bucket.phel",
             "(in-ns app.core)\n(defn bucket-fn \"From the bucket.\" [a b] a)\n",
-        ) as PhelFile)
+        )
     }
 
-    private fun index(file: PhelFile) = PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
-
-    private fun main(source: String): PhelFile {
-        val file = myFixture.configureByText("in_ns_main${fileIndex++}.phel", source) as PhelFile
-        index(file)
-        return file
-    }
+    private fun main(source: String): PhelFile =
+        myFixture.configureByText("in_ns_main${fileIndex++}.phel", source) as PhelFile
 
     fun testAnInNsFileIsIndexedUnderItsNamespace() {
-        val names = PhelProjectSymbolIndex.getInstance(project).symbolsInNamespace("app.core").map { it.name }
+        val names = PhelProjectSymbols.of(project).symbolsInNamespace("app.core").map { it.name }
 
         assertSameElements(names, "main-fn", "bucket-fn")
     }
 
     fun testAStringInNsIsAName() {
-        index(myFixture.addFileToProject("src/app/core/quoted.phel", "(in-ns \"app.core\")\n(defn quoted-fn [] 1)\n") as PhelFile)
+        myFixture.addFileToProject("src/app/core/quoted.phel", "(in-ns \"app.core\")\n(defn quoted-fn [] 1)\n")
 
-        assertNotNull(PhelProjectSymbolIndex.getInstance(project).findInNamespace("app.core", "quoted-fn"))
+        assertNotNull(PhelProjectSymbols.of(project).findInNamespace("app.core", "quoted-fn"))
     }
 
     fun testAnAliasedCallIntoAnInNsFileResolves() {
@@ -88,7 +83,7 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
 
     private fun vendoredCore(source: String) {
         myFixture.addFileToProject("composer.json", "{}")
-        index(myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core/extra.phel", source) as PhelFile)
+        myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core/extra.phel", source)
     }
 
     /** The stdlib's functions come from the registry; the index must not add a `core/` copy of each. */

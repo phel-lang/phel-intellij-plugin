@@ -1,6 +1,6 @@
 package org.phellang.annotator.validators
 
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceNames
@@ -34,7 +34,7 @@ object PhelFunctionReferenceValidator {
     }
 
     private fun existsInProjectSymbols(file: PhelFile, qualifier: String, functionName: String): Boolean =
-        PhelProjectSymbolIndex.getInstance(file.project).findQualified(file, qualifier, functionName) != null
+        PhelProjectSymbols.of(file.project).findQualified(file, qualifier, functionName) != null
 
     /**
      * Whether the plugin knows every function of the namespace [qualifier] names, so that a missing one is a

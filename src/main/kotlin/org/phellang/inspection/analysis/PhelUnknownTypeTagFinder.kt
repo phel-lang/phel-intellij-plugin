@@ -3,7 +3,7 @@ package org.phellang.inspection.analysis
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.text.EditDistance
-import org.phellang.indexing.PhelProjectSymbolIndex
+import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelMetadata
@@ -81,7 +81,7 @@ internal object PhelUnknownTypeTagFinder {
         if (PhelDefinitionSearcher.findInCurrentFile(symbol, name).isNotEmpty()) return true
         val namespace = PhelNamespaceForm.fileNamespace(file) ?: return false
 
-        return PhelProjectSymbolIndex.getInstance(file.project).findInNamespace(namespace, name) != null
+        return PhelProjectSymbols.of(file.project).findInNamespace(namespace, name) != null
     }
 
     private fun isChecked(symbol: PhelSymbol): Boolean {

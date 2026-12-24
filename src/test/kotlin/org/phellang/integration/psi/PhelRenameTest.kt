@@ -3,7 +3,6 @@ package org.phellang.integration.psi
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
@@ -79,7 +78,6 @@ class PhelRenameTest : PhelIntegrationTestCase() {
 
     private fun assertFullRename(source: String, symbolText: String, newName: String, expected: String, occurrence: Int = 0) {
         val file = myFixture.configureByText("rename_full_${name}_${fileIndex++}.phel", source) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
 
         val definition = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).filter { it.text == symbolText }[occurrence]
         myFixture.renameElement(definition, newName)

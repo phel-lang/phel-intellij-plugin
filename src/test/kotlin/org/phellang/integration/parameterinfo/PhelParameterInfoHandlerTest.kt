@@ -2,7 +2,6 @@ package org.phellang.integration.parameterinfo
 
 import com.intellij.testFramework.utils.parameterInfo.MockCreateParameterInfoContext
 import com.intellij.testFramework.utils.parameterInfo.MockUpdateParameterInfoContext
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.files.PhelFile
@@ -17,7 +16,6 @@ class PhelParameterInfoHandlerTest : PhelIntegrationTestCase() {
     /** Primed: a file of `configureByText` is not in the project index, so results would depend on test order. */
     private fun aritiesAt(source: String): List<PhelArity>? {
         val file = myFixture.configureByText("pi${fileIndex++}.phel", source) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
         val context = MockCreateParameterInfoContext(myFixture.editor, myFixture.file)
 
         handler.findElementForParameterInfo(context) ?: return null
@@ -27,7 +25,6 @@ class PhelParameterInfoHandlerTest : PhelIntegrationTestCase() {
 
     private fun currentParameterAt(source: String): Int {
         val file = myFixture.configureByText("pi${fileIndex++}.phel", source) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
         val create = MockCreateParameterInfoContext(myFixture.editor, myFixture.file)
         val call = handler.findElementForParameterInfo(create) as PhelList
 

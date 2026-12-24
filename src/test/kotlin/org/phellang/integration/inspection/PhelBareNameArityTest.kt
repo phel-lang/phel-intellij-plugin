@@ -1,6 +1,5 @@
 package org.phellang.integration.inspection
 
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
@@ -11,17 +10,14 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        index(myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/lib/b.phel",
             "(ns lib.b)\n(defn helper [a b c] a)\n(defn only-in-lib [a b] a)\n(defn count [a b c] a)\n",
-        ) as PhelFile)
+        )
     }
-
-    private fun index(file: PhelFile) = PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(file)
 
     private fun warnings(source: String): List<String> {
         val file = myFixture.configureByText("bare${fileIndex++}.phel", source) as PhelFile
-        index(file)
         return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
     }
 
@@ -53,7 +49,7 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
     }
 
     fun testAnotherFileOfTheSameNamespaceIsUsed() {
-        index(myFixture.addFileToProject("src/app/a_more.phel", "(ns app.a)\n(defn pair [x y] x)\n") as PhelFile)
+        myFixture.addFileToProject("src/app/a_more.phel", "(ns app.a)\n(defn pair [x y] x)\n")
 
         assertEmpty(warnings("(ns app.a)\n(pair 1 2)\n"))
         assertEquals(
@@ -103,7 +99,7 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
     }
 
     fun testAQualifiedCallToAFunctionHeldByADefIsNotChecked() {
-        index(myFixture.addFileToProject("src/app/vals.phel", "(ns app.vals)\n(def add (fn [a b] a))\n") as PhelFile)
+        myFixture.addFileToProject("src/app/vals.phel", "(ns app.vals)\n(def add (fn [a b] a))\n")
 
         assertEmpty(warnings("(ns app.main\n  (:require app.vals :as v))\n(v/add 1 2)\n"))
     }

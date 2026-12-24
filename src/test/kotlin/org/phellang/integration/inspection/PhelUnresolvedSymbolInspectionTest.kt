@@ -1,6 +1,5 @@
 package org.phellang.integration.inspection
 
-import org.phellang.indexing.PhelProjectSymbolIndex
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
@@ -154,10 +153,9 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
 
     /** Lenient on purpose: any indexed public definition of the name keeps it silent. */
     fun testAnotherNamespacesPublicDefinitionStaysSilent() {
-        val util = myFixture.addFileToProject(
+        myFixture.addFileToProject(
             "src/xns_public/util.phel", "(ns xnspublic.util)\n(defn xns-shared [] 1)\n"
-        ) as PhelFile
-        PhelProjectSymbolIndex.getInstance(project).refreshFileFromPsi(util)
+        )
 
         assertSilent("(defn f [] (xns-shared))")
     }

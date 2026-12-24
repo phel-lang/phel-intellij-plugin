@@ -4,7 +4,6 @@ import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
-import com.intellij.testFramework.DumbModeTestUtils
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
@@ -84,16 +83,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEmpty(PhelNamespaceFiles.filesOf(project, ns("h")))
     }
 
-    fun testEditingANonPhelFileKeepsTheLookup() {
-        phel("i", "(ns ${ns("i")})\n")
-        val notes = myFixture.addFileToProject("src/$prefix/notes.txt", "draft\n")
-        val before = PhelNamespaceFiles.snapshotForTest(project)
-
-        edit(notes, "draft", "final")
-
-        assertSame(before, PhelNamespaceFiles.snapshotForTest(project))
-    }
-
     fun testTheImportersOfANamespaceAreTheFilesThatRequireIt() {
         val aliased = phel("j_alias", "(ns ${ns("j_alias")}\n  (:require ${ns("j")} :as j))\n")
         val referring = phel("j_refer", "(ns ${ns("j_refer")}\n  (:require ${ns("j")} :refer [x]))\n")
@@ -148,17 +137,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
 
         val found = paths(PhelNamespaceFiles.filesOf(project, "phel.core"))
         assertTrue("both the root file and the in-ns bucket: $found", found.containsAll(paths(listOf(core, bucket))))
-    }
-
-    /** A lookup built during indexing may be partial, so leaving dumb mode must rebuild it. */
-    fun testLeavingDumbModeRebuildsTheLookup() {
-        phel("dumb", "(ns ${ns("dumb")})\n")
-
-        val builtWhileDumb = DumbModeTestUtils.computeInDumbModeSynchronously<Any>(project) {
-            PhelNamespaceFiles.snapshotForTest(project)
-        }
-
-        assertNotSame(builtWhileDumb, PhelNamespaceFiles.snapshotForTest(project))
     }
 
     /** Vendor files are found by path, so an excluded `vendor/` still has them; listed once either way. */

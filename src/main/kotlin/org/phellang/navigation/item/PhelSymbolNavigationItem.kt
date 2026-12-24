@@ -5,10 +5,10 @@ import com.intellij.navigation.NavigationItem
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import org.phellang.language.infrastructure.PhelIcons
-import org.phellang.registry.PhelProjectSymbol
+import org.phellang.indexing.PhelProjectSymbol
 import javax.swing.Icon
 
-/** A row of the Go to Symbol popup. Holds a file and an offset, not PSI, so that filling the list parses no file. */
+/** A row of the Go to Symbol popup. Only the file of the chosen one is read. */
 class PhelSymbolNavigationItem(
     private val project: Project,
     private val symbol: PhelProjectSymbol,
@@ -21,8 +21,8 @@ class PhelSymbolNavigationItem(
     override fun getPresentation(): ItemPresentation = presentation
 
     override fun navigate(requestFocus: Boolean) {
-        if (!canNavigate()) return
-        OpenFileDescriptor(project, symbol.file, symbol.nameOffset).navigate(requestFocus)
+        val offset = symbol.findOffset(project) ?: return
+        OpenFileDescriptor(project, symbol.file, offset).navigate(requestFocus)
     }
 
     override fun canNavigate(): Boolean = symbol.file.isValid
