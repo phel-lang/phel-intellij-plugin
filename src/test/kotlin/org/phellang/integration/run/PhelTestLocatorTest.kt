@@ -1,5 +1,6 @@
 package org.phellang.integration.run
 
+import com.intellij.psi.impl.source.PsiFileImpl
 import com.intellij.psi.search.GlobalSearchScope
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
@@ -57,6 +58,22 @@ class PhelTestLocatorTest : PhelIntegrationTestCase() {
         assertEquals(joined, test?.containingFile)
         assertEquals("adds", locate("app\\core-test/adds").single().psiElement?.text)
         assertEquals("a suite opens the file with the ns form", main, locate("app\\core-test").single().psiElement)
+    }
+
+    fun testTheFilesOfOtherNamespacesAreNotParsed() {
+        myFixture.addFileToProject("tests/core_test.phel", testFile)
+        val other = myFixture.addFileToProject("src/other.phel", "(ns app.other)\n(defn adds [] 1)\n") as PsiFileImpl
+
+        assertEmpty(locate("app\\core-test/never-written"))
+
+        assertFalse(other.isContentsLoaded)
+    }
+
+    fun testStaysInTheGivenScope() {
+        val main = myFixture.addFileToProject("tests/core_test.phel", testFile)
+        val elsewhere = GlobalSearchScope.notScope(GlobalSearchScope.fileScope(main))
+
+        assertEmpty(PhelTestLocator.getLocation("phel", "app\\core-test/adds", project, elsewhere))
     }
 
     fun testReturnsNothingForAnUnknownTest() {
