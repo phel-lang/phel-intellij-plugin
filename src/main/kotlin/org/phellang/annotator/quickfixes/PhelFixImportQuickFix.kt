@@ -10,8 +10,8 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.SmartPointerManager
 import com.intellij.psi.SmartPsiElementPointer
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.language.psi.PhelPsiFactory
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 class PhelFixImportQuickFix(
     symbolToFix: PhelSymbol, private val correctNamespace: String
@@ -29,7 +29,7 @@ class PhelFixImportQuickFix(
     }
 
     override fun invoke(project: Project, editor: Editor?, element: PsiElement) {
-        symbolPointer.element?.replace(PhelPsiFactory.createSymbol(project, correctNamespace))
+        symbolPointer.element?.let { PhelPsiUtils.changeToken(it, correctNamespace) }
     }
 
     override fun getFileModifierForPreview(target: PsiFile): FileModifier? =

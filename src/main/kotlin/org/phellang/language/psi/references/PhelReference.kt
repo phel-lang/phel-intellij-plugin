@@ -43,9 +43,7 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
 
     /** The first resolver with a result wins, so the order matters. */
     private fun findDefinitions(name: String): List<PsiElement> {
-        PhelNamespaceResolver.resolve(myElement)
-            .takeIf { it.isNotEmpty() }
-            ?.let { return it }
+        PhelNamespaceResolver.resolve(myElement)?.let { return it }
 
         // Only its PHP declaration: a bare class name would match its own usages in this file.
         if (PhelNamespaceUtils.isUseClassSymbol(myElement)) {
@@ -116,12 +114,10 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
     }
 
     override fun resolve(): PsiElement? {
-        val results = multiResolve(false)
+        // The platform renames what this leads to, or finds its usages. With null it takes the definition itself.
+        if (PhelSymbolAnalyzer.isDefinition(myElement)) return null
 
-        // With null the platform lets the user choose among the usages, and does not jump to the first.
-        if (results.size > 1 && PhelSymbolAnalyzer.isDefinition(myElement)) return null
-
-        return results.firstOrNull()?.element
+        return multiResolve(false).firstOrNull()?.element
     }
 
     override fun isReferenceTo(element: PsiElement): Boolean =
@@ -133,7 +129,7 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
 
         // Only the name part changes: `str/join` becomes `str/<new>`.
         val slashIndex = currentText.lastIndexOf('/')
-        val newName = PhelTypeFunctions.renamed(currentText.substring(slashIndex + 1), resolve(), newElementName)
+        val newName = PhelTypeFunctions.renamed(currentText.substring(slashIndex + 1), newElementName, ::resolve)
 
         return myElement.setName(currentText.take(slashIndex + 1) + newName)
     }

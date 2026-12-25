@@ -48,6 +48,15 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         myFixture.checkResult("(ns app\\m)\n(php/is_int 1)\n")
     }
 
+    fun testAReplacementKeepsTheSpaceAroundTheName() {
+        myFixture.enableInspections(PhelDeprecatedFunctionInspection())
+        myFixture.configureByText("spacing.phel", "(ns app.m)\n[php/is_<caret>long  ,  1]\n")
+
+        myFixture.launchAction(myFixture.findSingleIntention("Replace with 'php/is_int'"))
+
+        myFixture.checkResult("(ns app.m)\n[php/is_int  ,  1]\n")
+    }
+
     fun testOwnFunctionNamedLikeADeprecatedPhpFunctionIsNotFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn metaphone [s] s)\n(metaphone \"a\")\n(text/metaphone \"a\")\n")
         assertTrue("only php/metaphone is deprecated, got $warnings", warnings.isEmpty())

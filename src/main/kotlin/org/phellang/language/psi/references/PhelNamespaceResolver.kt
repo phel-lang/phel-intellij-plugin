@@ -1,5 +1,6 @@
 package org.phellang.language.psi.references
 
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
@@ -13,46 +14,65 @@ import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
 
-/** Resolves the name of a namespace to the `(ns ...)` forms that declare it. Empty for any other symbol. */
+/** Tells the name of a namespace, and an alias of one, from the name of a definition, and finds the `(ns ...)` of it. */
 internal object PhelNamespaceResolver {
-    fun resolve(symbol: PhelSymbol): List<PsiElement> {
-        val list = listNamingWith(symbol) ?: return emptyList()
-        val declarations = declarationsOf(symbol)
 
+    private enum class Role { DECLARATION, NAME, ALIAS }
+
+    /** The [declarationsOf] the namespace that [symbol] names. None for an alias, and null for any other symbol. */
+    fun resolve(symbol: PhelSymbol): List<PsiElement>? = when (roleOf(symbol)) {
         // Itself first: another file may declare the same namespace.
-        return if (PhelFormWalker.headText(list) == PhelNamespaceForm.NS) (listOf(symbol) + declarations).distinct()
-        else declarations
+        Role.DECLARATION -> (listOf(symbol) + declarationsOf(symbol.project, symbol.text)).distinct()
+        Role.NAME -> declarationsOf(symbol.project, symbol.text)
+        // It is declared where it stands.
+        Role.ALIAS -> emptyList()
+        null -> null
     }
 
-    /** Whether [symbol] is the name of a namespace, which never means a definition that is called the same. */
-    fun isNamespaceName(symbol: PhelSymbol): Boolean = listNamingWith(symbol) != null
+    /** Whether [symbol] is the name of a namespace or an alias, which never means a definition that is called the same. */
+    fun namesNamespace(symbol: PhelSymbol): Boolean = roleOf(symbol) != null
 
-    /** The `(ns app.main ...)`, `(in-ns app.main)` or `(:require app.main)` in which [symbol] names a namespace. */
-    private fun listNamingWith(symbol: PhelSymbol): PhelList? =
-        PhelFormWalker.enclosingLists(symbol).firstOrNull()?.takeIf { list ->
-            when (PhelFormWalker.headText(list)) {
-                PhelNamespaceForm.NS, PhelNamespaceForm.IN_NS ->
-                    PhelFormWalker.nameIntroducedBy(PhelPsiUtils.activeForms(list).getOrNull(1)) === symbol
-                else -> isRequireClause(list) && isRequired(symbol, list)
-            }
-        }
+    /** Whether [symbol] is the `app.main` of an `(ns app.main ...)`. */
+    fun isDeclaration(symbol: PhelSymbol): Boolean = roleOf(symbol) == Role.DECLARATION
 
-    /** True for the `a.b` and the `c.d` of `(:require a.b :as b [c.d :refer [x]])`, also behind a `#_`. */
-    private fun isRequired(symbol: PhelSymbol, clause: PhelList): Boolean {
-        val form = PhelPsiUtils.formOf(symbol)
-        val parent = form.parent
-        if (parent is PhelVec) {
-            return parent.parent === clause && PhelPsiUtils.activeForms(parent).firstOrNull() === form &&
-                    PhelRequireClauseAnalyzer.namespaceReferringWith(clause, parent) == null
-        }
-
-        return parent === clause && PhelRequireClauseAnalyzer.specsIn(clause).none { it.aliasSymbol === symbol }
-    }
-
-    private fun declarationsOf(symbol: PhelSymbol): List<PsiElement> =
-        PhelNamespaceFiles.filesOf(symbol.project, symbol.text)
+    /** The names in the `(ns ...)` forms that declare [namespace], in either spelling. */
+    fun declarationsOf(project: Project, namespace: String): List<PsiElement> =
+        PhelNamespaceFiles.filesOf(project, namespace)
             .mapNotNull(::ownDeclaration)
             .map(::navigationTarget)
+
+    /** What [symbol] is in the `(ns app.main ...)`, `(in-ns app.main)` or `(:require app.main :as main)` around it. */
+    private fun roleOf(symbol: PhelSymbol): Role? {
+        val list = PhelFormWalker.enclosingLists(symbol).firstOrNull() ?: return null
+
+        return when (PhelFormWalker.headText(list)) {
+            PhelNamespaceForm.NS -> Role.DECLARATION.takeIf { isNameIn(list, symbol) }
+            PhelNamespaceForm.IN_NS -> Role.NAME.takeIf { isNameIn(list, symbol) }
+            else -> if (isRequireClause(list)) roleInRequire(list, symbol) else null
+        }
+    }
+
+    private fun isNameIn(list: PhelList, symbol: PhelSymbol): Boolean =
+        PhelFormWalker.nameIntroducedBy(PhelPsiUtils.activeForms(list).getOrNull(1)) === symbol
+
+    /** In `(:require a.b :as b [c.d :refer [x]])` the `a.b` and the `c.d` are names, also behind a `#_`. */
+    private fun roleInRequire(clause: PhelList, symbol: PhelSymbol): Role? {
+        val parent = PhelPsiUtils.formOf(symbol).parent
+        if (parent === clause) {
+            val isAlias = PhelRequireClauseAnalyzer.specsIn(clause).any { it.aliasSymbol === symbol }
+            return if (isAlias) Role.ALIAS else Role.NAME
+        }
+
+        if (parent !is PhelVec || parent.parent !== clause) return null
+        if (PhelRequireClauseAnalyzer.namespaceReferringWith(clause, parent) != null) return null
+        val spec = PhelRequireClauseAnalyzer.specIn(parent) ?: return null
+
+        return when (symbol) {
+            spec.namespaceSymbol -> Role.NAME
+            spec.aliasSymbol -> Role.ALIAS
+            else -> null
+        }
+    }
 
     /** The `(ns ...)` form of [file], or null when it joins its namespace with `in-ns`. */
     private fun ownDeclaration(file: PhelFile): PhelList? =
@@ -61,10 +81,8 @@ internal object PhelNamespaceResolver {
                 ?.let(PhelNamespaceNames::normalizeNamespace) == PhelNamespaceForm.declaredNamespace(file)
         }
 
-    private fun navigationTarget(nsDeclaration: PhelList): PsiElement {
-        val nameForm = nsDeclaration.forms.getOrNull(1)
-        return PhelPsiUtils.asSymbol(nameForm) ?: nsDeclaration
-    }
+    private fun navigationTarget(nsDeclaration: PhelList): PsiElement =
+        PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(nsDeclaration).getOrNull(1)) ?: nsDeclaration
 
     /** `(:require x)` in other code looks up a key. */
     private fun isRequireClause(list: PhelList): Boolean =

@@ -123,8 +123,8 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
         assertPreview(
             null,
             "Change to 'app.util'",
-            "(ns app.main\n  (:require wrong.ut<caret>il))\n",
-            "(ns app.main\n  (:require app.util))\n",
+            "(ns app.main\n  (:require   wrong.ut<caret>il   :as u))\n(u/helper 1)\n",
+            "(ns app.main\n  (:require   app.util   :as u))\n(u/helper 1)\n",
         )
     }
 

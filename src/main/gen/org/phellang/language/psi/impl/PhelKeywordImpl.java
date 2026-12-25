@@ -8,15 +8,15 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.util.PsiTreeUtil;
 import static org.phellang.language.psi.PhelTypes.*;
+import org.phellang.language.psi.mixins.PhelKeywordMixin;
 import org.phellang.language.psi.*;
 
-public class PhelKeywordImpl extends PhelSFormImpl implements PhelKeyword {
+public class PhelKeywordImpl extends PhelKeywordMixin implements PhelKeyword {
 
   public PhelKeywordImpl(ASTNode node) {
     super(node);
   }
 
-  @Override
   public void accept(@NotNull PhelVisitor visitor) {
     visitor.visitKeyword(this);
   }
