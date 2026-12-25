@@ -12,6 +12,7 @@ import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.analysis.PhelTopLevelForm
 import org.phellang.language.psi.analysis.PhelTypeFunctions
+import org.phellang.language.psi.files.PhelTextCache
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.utils.cachedPerPsi
 
@@ -20,11 +21,17 @@ internal object PhelDefinitionFinder {
     private val DEFINITIONS_BY_NAME_KEY: Key<CachedValue<Map<String, List<PsiElement>>>> =
         Key.create("phel.definitionsByName")
 
+    private val DEFINED_NAMES = PhelTextCache("phel.definedNames") { file: PsiFile -> definitionsByName(file).keys.toSet() }
+
     private const val COMMENT = "comment"
 
     /** The definitions of [symbolName] anywhere in [file], in document order, those that are not [isLive] too. */
-    fun collectDefinitionsIn(file: PsiFile, symbolName: String): List<PsiElement> =
-        definitionsByName(file)[symbolName].orEmpty()
+    fun collectDefinitionsIn(file: PsiFile, symbolName: String): List<PsiElement> {
+        // So that no file is parsed again only to see that it does not define the name.
+        if (symbolName !in DEFINED_NAMES.of(file)) return emptyList()
+
+        return definitionsByName(file)[symbolName].orEmpty()
+    }
 
     private fun definitionsByName(file: PsiFile): Map<String, List<PsiElement>> =
         cachedPerPsi(file, DEFINITIONS_BY_NAME_KEY) {

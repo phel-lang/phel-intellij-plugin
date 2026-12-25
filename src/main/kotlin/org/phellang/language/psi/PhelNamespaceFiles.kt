@@ -5,6 +5,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.files.PhelProjectView
+import org.phellang.language.psi.files.PhelTextCache
 
 /**
  * The files of each namespace, and the files that require it.
@@ -17,6 +18,9 @@ import org.phellang.language.psi.files.PhelProjectView
 internal object PhelNamespaceFiles {
 
     private val VIEW = PhelProjectView(PhelNamespaceIndex.NAME, ::Snapshot)
+
+    /** Of the files under `vendor/`, which are in no index when the project excludes them. */
+    private val DECLARED_NAMESPACE = PhelTextCache("phel.vendor.declaredNamespace", PhelNamespaceForm::declaredNamespace)
 
     /** Whether [namespace], in either spelling, is in the standard library or has files. */
     fun namespaceExists(project: Project, namespace: String): Boolean =
@@ -54,7 +58,7 @@ internal object PhelNamespaceFiles {
         // The folder of `phel.schema` also holds `phel.schema.coercer`, so a file counts only when it declares this
         // namespace.
         val inVendor = toPhelFiles(project, PhelVendorUtils.findStandardLibraryFiles(project, declaredName))
-            .filter { PhelNamespaceForm.declaredNamespace(it) == declaredName }
+            .filter { DECLARED_NAMESPACE.of(it) == declaredName }
 
         return (inProject + inVendor).distinct()
     }
