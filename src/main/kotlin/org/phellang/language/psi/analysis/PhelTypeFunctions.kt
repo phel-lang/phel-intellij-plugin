@@ -21,13 +21,16 @@ object PhelTypeFunctions {
 
     /**
      * One such function. [declaration] is the symbol it comes from: the type's name, or the method's.
-     * [parameters] holds the parameters of each arity, as written.
+     * [parameters] holds the parameters of each arity, as written, and nothing when a mistake hides them.
      */
     data class TypeFunction(val name: String, val declaration: PhelSymbol, val parameters: List<List<String>>)
 
     private const val CONSTRUCTOR_PREFIX = "->"
     private const val MAP_CONSTRUCTOR_PREFIX = "map->"
     private const val PREDICATE_SUFFIX = "?"
+
+    /** Of a method that is written without a vector. */
+    private val NO_PARAMETERS: List<List<String>> = listOf(emptyList())
 
     /** `(definterface Limits (check [this x]) :php/const (MAX 10))`: what follows is no method. */
     private const val INTERFACE_CONSTANTS = ":php/const"
@@ -47,8 +50,10 @@ object PhelTypeFunctions {
         if (head in WITH_METHODS) return forms.drop(2).takeWhile { it.text != INTERFACE_CONSTANTS }.mapNotNull(::methodIn)
 
         return buildList {
-            val fields = forms.drop(2).firstNotNullOfOrNull { it as? PhelVec }?.let(::entriesOf)
-            if (head in WITH_CONSTRUCTOR && fields != null) add(TypeFunction(CONSTRUCTOR_PREFIX + type.text, type, listOf(fields)))
+            val fields = forms.filterIsInstance<PhelVec>().take(1)
+            if (head in WITH_CONSTRUCTOR && fields.isNotEmpty()) {
+                add(TypeFunction(CONSTRUCTOR_PREFIX + type.text, type, PhelParameterAnalyzer.parameterListsOf(fields)))
+            }
             if (head in WITH_MAP_CONSTRUCTOR) add(TypeFunction(MAP_CONSTRUCTOR_PREFIX + type.text, type, listOf(listOf("m"))))
             add(TypeFunction(type.text + PREDICATE_SUFFIX, type, listOf(listOf("x"))))
         }
@@ -73,9 +78,10 @@ object PhelTypeFunctions {
     private fun methodIn(form: PhelForm): TypeFunction? {
         val signature = PhelPsiUtils.activeForms(form as? PhelList ?: return null)
         val method = PhelPsiUtils.asSymbol(signature.firstOrNull()) ?: return null
+        val vectors = signature.filterIsInstance<PhelVec>()
 
-        return TypeFunction(method.text, method, signature.filterIsInstance<PhelVec>().map(::entriesOf))
+        return TypeFunction(
+            method.text, method, if (vectors.isEmpty()) NO_PARAMETERS else PhelParameterAnalyzer.parameterListsOf(vectors)
+        )
     }
-
-    private fun entriesOf(vector: PhelVec): List<String> = PhelPsiUtils.activeForms(vector).map { it.text }
 }

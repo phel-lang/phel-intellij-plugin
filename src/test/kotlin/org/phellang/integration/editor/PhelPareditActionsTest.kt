@@ -141,6 +141,15 @@ class PhelPareditActionsTest : PhelIntegrationTestCase() {
         noOp("Phel.Paredit.Splice", "a<caret>")
     }
 
+    /** The last form of such a list is no bracket to move or to delete. */
+    fun testAListWithoutItsClosingBracket() {
+        for (list in listOf("(a<caret> ] b", "(a<caret> b", "[a<caret> ) b")) {
+            noOp("Phel.Paredit.BarfForward", list)
+            noOp("Phel.Paredit.SlurpForward", list)
+            run("Phel.Paredit.Splice", list, list.drop(1))
+        }
+    }
+
     fun testRaiseReplacesTheContainerWithTheFormAtCaret() {
         run("Phel.Paredit.Raise", "(a (b<caret>) c)", "(b)")
     }

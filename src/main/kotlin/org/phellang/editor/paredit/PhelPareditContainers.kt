@@ -13,6 +13,7 @@ import org.phellang.language.psi.PhelReaderConditionalSplice
 import org.phellang.language.psi.PhelSet
 import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.PhelVec
+import org.phellang.language.psi.elements.PhelTokenSets
 
 internal object PhelPareditContainers {
 
@@ -44,6 +45,10 @@ internal object PhelPareditContainers {
 
         return TextRange(start.textRange.startOffset, bracket.textRange.endOffset)
     }
+
+    /** The bracket that closes [container], or null when it has none. */
+    fun closerOf(container: PsiElement): PsiElement? =
+        container.lastChild?.takeIf { it.node.elementType in PhelTokenSets.CLOSING_BRACKETS }
 
     /** [openerOf] with the quote or metadata before it, which belong to the container and move with its bracket. */
     fun prefixedOpenerOf(container: PsiElement): TextRange? =

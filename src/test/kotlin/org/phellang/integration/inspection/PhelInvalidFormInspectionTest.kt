@@ -85,7 +85,11 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
             "(defn f [x] (letfn [(g [y z] (if y 1 (recur 1)))] (g 1 2)))",
             "(extend-type :string P (m [this n] (if (zero? n) :ok (recur (dec n)))))",
         )
-        assertAccepted("(defn f [x & ys] (if x 1 (recur 1 [2])))", "(fn self [x] (recur x))")
+        assertAccepted(
+            "(defn f [x & ys] (if x 1 (recur 1 [2])))",
+            "(fn self [x] (recur x))",
+            "(defn f [x #?@(:phel [y z])] (recur 1 2 3))",
+        )
     }
 
     fun testAMethodPassesThisOnByItself() {
@@ -121,6 +125,39 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
             "(dotimes [i 3] i)",
             "(defmacro m [bs] `(let [~@bs] 1))",
         )
+    }
+
+    /** The forms behind the mistake may be no part of the list or the vector. */
+    fun testAFormWithABracketMistakeIsNotChecked() {
+        for (form in listOf(
+            "(let [x 1) x)\n(def y 2)\n(def z 3)", "(let [x 1 ) y] x)", "(for [x :in [1]) x)\n(def y 2)",
+            "(defn f [x] (recur 1 ] 2))", "(cond-> 1 true ] inc false)", "(declare a b]\n(def y 2)",
+        )) {
+            assertEquals(form, emptyList<String>(), errors(form).filter { "[PHEL" in it })
+        }
+    }
+
+    fun testARecurThatABracketMistakeSeparatesFromItsLoopIsNotChecked() {
+        for (code in listOf(
+            "(defn f [n] (loop [i n acc [)] (recur i acc)))", "(defn f [n] (loop [i n acc []) (recur i acc)))",
+            "(defn f [n] (loop [i n acc [] (recur i acc)))", "(defn f [n] (loop [i (inc n acc []] (recur i acc)))",
+            "(defn f [x)] (recur x))", "(defn f [x] (println x)) (recur x))", "(loop [i 0] (recur 1)\n(def x 1)",
+        )) {
+            assertEquals(code, emptyList<String>(), errors(code).filter { "[PHEL" in it })
+        }
+    }
+
+    fun testAMistakeElsewhereHidesNoWrongRecur() {
+        for (code in listOf(
+            "(defn f [n] (recur 1 2))\n(inc 1 ] )", "(defn f [n] (str n\n(defn g [n] (recur 1 2))",
+            "(defn f [n] (loop [i n] (recur 1 2)) (inc 1 ] 2))",
+        )) {
+            assertEquals(
+                code,
+                listOf("recur: [PHEL010] Wrong number of args (2) passed to 'recur'. Expected: 1."),
+                errors(code).filter { "[PHEL" in it },
+            )
+        }
     }
 
     fun testARepeatedCaseConstantOrFieldIsReported() {

@@ -67,12 +67,12 @@
 
   elementType("access_.*")=access
   pin("list|vec|map")="'[\(\[\{]'"
-  pin("hash_fn|reader_conditional|reader_conditional_splice")=1
+  pin("set|hash_fn|reader_conditional|reader_conditional_splice")=1
 
   name("metadata")=form
 }
 
-root ::= form *
+root ::= <<items 'null' form>>
 
 form ::= form_inner | form_prefix form_prefix * form_upper
   {pin(".*")=1 methods=[form="" metas="metadata" readerMacros="reader_macro"] mixin="org.phellang.language.psi.mixins.PhelFormMixin"}

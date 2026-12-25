@@ -27,10 +27,9 @@ internal object PhelRemovableBinding {
         if (PhelFormWalker.headText(let) != LET || PhelPsiUtils.activeForms(let).getOrNull(1) !== vector) return null
         if (PhelFormWalker.isInQuoteContext(let)) return null
 
-        val entries = PhelBindingVector.entriesOf(vector)
-        if (entries.any { PhelReadForms.mayStandForSeveralForms(it.form) }) return null
+        if (!PhelReadForms.canBeCounted(vector)) return null
 
-        return entries.zipWithNext()
+        return PhelBindingVector.entriesOf(vector).zipWithNext()
             .firstOrNull { (target, value) -> target.isPattern && !value.isPattern && target.form === form }
             ?.let { (target, value) -> target.form to value.form }
     }

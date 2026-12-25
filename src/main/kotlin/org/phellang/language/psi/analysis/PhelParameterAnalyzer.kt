@@ -54,6 +54,16 @@ internal object PhelParameterAnalyzer {
         return PhelPsiUtils.activeForms(functionList).mapNotNull(::parametersOfArity)
     }
 
+    /**
+     * What is written in each of [vectors]. Nothing at all when a bracket is missing: a vector then holds what stands
+     * behind it too.
+     */
+    fun parameterListsOf(vectors: List<PhelVec>): List<List<String>> {
+        if (!vectors.all(PhelReadForms::hasMatchingBrackets)) return emptyList()
+
+        return vectors.map { vector -> PhelPsiUtils.activeForms(vector).map { it.text } }
+    }
+
     /** The `[x]` of `([x] body)`. Only the first form counts: the body can hold a call such as `((fn [x] x) m)`. */
     fun parametersOfArity(form: PsiElement): PhelVec? =
         if (form is PhelList) PhelPsiUtils.activeForms(form).firstOrNull() as? PhelVec else null

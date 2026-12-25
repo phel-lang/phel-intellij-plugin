@@ -58,7 +58,7 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
                 val forms = PhelPsiUtils.activeForms(list)
                 val head = PhelPsiUtils.asSymbol(forms.firstOrNull()) ?: return
                 val name = head.text
-                if (forms.any(::mayStandForSeveralForms)) return
+                if (!PhelReadForms.canBeCounted(list)) return
                 if (PhelFormWalker.isInQuoteContext(list)) return
                 if (isNameOfTheFile(head)) return
 
@@ -122,7 +122,7 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
 
             private fun isBrokenLoop(name: String, forms: List<PhelForm>): Boolean {
                 val head = forms.getOrNull(1) as? PhelVec ?: return false
-                if (PhelPsiUtils.activeForms(head).any(::mayStandForSeveralForms)) return true
+                if (!PhelReadForms.canBeCounted(head)) return true
                 val problem = PhelLoopHeadFinder.problemIn(name, head) ?: return false
 
                 report(problem.element, "PHEL005", problem.message)
@@ -196,8 +196,8 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
             }
 
             private fun checkBindings(head: String, vector: PhelVec) {
+                if (!PhelReadForms.canBeCounted(vector)) return
                 val entries = PhelPsiUtils.activeForms(vector)
-                if (entries.any(::mayStandForSeveralForms)) return
 
                 val (code, expected) = when (head) {
                     in PAIRED -> ("PHEL008" to "a value for every name").takeIf { entries.size % 2 != 0 }
@@ -216,8 +216,6 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
             }
         }
     }
-
-    private fun mayStandForSeveralForms(form: PhelForm): Boolean = PhelReadForms.mayStandForSeveralForms(form)
 
     private companion object {
         const val NS = "ns"

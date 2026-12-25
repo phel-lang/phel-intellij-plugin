@@ -87,7 +87,7 @@ object PhelArityResolver {
     private fun aritiesOfDefinition(nameSymbol: PsiElement, name: String): List<PhelArity>? {
         val list = PhelDefinitionFinder.definitionAround(nameSymbol) ?: return null
         PhelTypeFunctions.definedBy(list).firstOrNull { it.name == name }?.let { function ->
-            return PhelArity.fromParameterLists(PhelSignatureBuilder.parameterListsOf(function))
+            return PhelArity.fromParameterLists(function.parameters).ifEmpty { null }
         }
         val forms = PhelPsiUtils.activeForms(list)
         val keyword = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return null

@@ -231,6 +231,17 @@ refreshed, since completion, hover and arity checking are all driven by it.
   quoted.
 - Hover on `php/aget`, `php/->` and the other PHP forms of Phel showed a link to php.net that led nowhere.
 - A missing bracket is reported as `')' expected`. The message read `PhelTokenType.) expected`.
+- One closing bracket too many, as in `(inc 1))`, no longer hides the rest of the file from the editor. The code behind
+  it had no completion, no navigation and no inspections. The same holds for a wrong bracket inside a form, as in
+  `(a ] b)`, which hid the rest of that form.
+- A form that lost its closing bracket ends with the form around it, as in `(def s [:a :b)`, and the message names the
+  missing bracket: `']' expected, got ')'`. The rest of the file went into that form. The code in an unclosed `#{` was
+  read as plain text.
+- A call with a reader conditional in it, as in `(f #?@(:phel [1 2]))`, was reported for a wrong number of arguments. It
+  is not counted any more, and neither is a form with a wrong or a missing bracket. A function whose parameters are not
+  closed, as in `(defn f [x (g x))`, counted its body as one more parameter, so each call of it was reported. Hover and
+  completion show it as `(f ...)`.
+- **Splice** in a form with a wrong bracket deleted what stands behind that bracket.
 
 ## [1.8.0] - 2026-12-23
 

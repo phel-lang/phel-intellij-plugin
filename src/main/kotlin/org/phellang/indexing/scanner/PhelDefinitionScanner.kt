@@ -40,9 +40,6 @@ internal object PhelDefinitionScanner {
     /** `->Person` and the like, which exist as soon as the [type] that [list] defines does. */
     private fun typeFunctionsOf(list: PhelList, type: PhelDefinition): List<Found> =
         PhelTypeFunctions.definedBy(list).map { function ->
-            val parameterLists = PhelSignatureBuilder.parameterListsOf(function)
-            val definition = PhelDefinition(function.name, SymbolType.FUNCTION, parameterLists, type.docstring)
-
-            Found(definition, function.declaration)
+            Found(PhelDefinition(function.name, SymbolType.FUNCTION, function.parameters, type.docstring), function.declaration)
         }
 }

@@ -25,7 +25,7 @@ internal object PhelPatternProblemFinder {
     fun problemsIn(list: PhelList): List<Problem> = buildList {
         if (PhelFormWalker.headText(list) in PhelSpecialForms.LET_LIKE) {
             val bindings = PhelPsiUtils.activeForms(list).getOrNull(1) as? PhelVec ?: return@buildList
-            if (PhelPsiUtils.activeForms(bindings).any(PhelReadForms::mayStandForSeveralForms)) return@buildList
+            if (!PhelReadForms.canBeCounted(bindings)) return@buildList
             PhelDestructuringAnalyzer.letPatterns(bindings).forEach { check(it) }
         } else if (PhelParameterAnalyzer.declaresParameters(list)) {
             PhelParameterAnalyzer.parameterVectorsOf(list).forEach { checkVector(it) }
@@ -52,8 +52,8 @@ internal object PhelPatternProblemFinder {
     }
 
     private fun MutableList<Problem>.checkVector(vector: PhelVec) {
+        if (!PhelReadForms.canBeCounted(vector)) return
         val entries = PhelPsiUtils.activeForms(vector)
-        if (entries.any(PhelReadForms::mayStandForSeveralForms)) return
         val rest = entries.indexOfFirst { it.text == REST_MARKER }
         val named = entries.takeWhile { it.text != ":as" }
         if (rest >= 0 && named.size > rest + 2) add(Problem(entries[rest + 2], "Only one name can follow '&'"))

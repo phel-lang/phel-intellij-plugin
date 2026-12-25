@@ -131,6 +131,21 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("genuine 3-arg call to 2-arg fn should be flagged: $warnings", warnings.any { it.contains("'some'") })
     }
 
+    /** The forms behind the mistake may belong to the list around. */
+    fun testACallWithABracketMistakeIsNotCounted() {
+        for (call in listOf(
+            "(inc 1 ] 2)", "(let [a (inc 1] b 2] (str a b))", "(inc 1\n(str 2)", "(assoc {:a 1)} :b 2)", "(inc '] 2)", "(inc #_[a 1)",
+        )) {
+            assertEquals(call, emptyList<String>(), inspect("(ns app\\m)\n$call\n"))
+        }
+    }
+
+    fun testACallWithAReaderConditionalIsNotCounted() {
+        for (call in listOf("(f #?@(:phel [1 2]))", "(f 1 2 #?(:clj 3))")) {
+            assertEquals(call, emptyList<String>(), inspect("(ns app\\m)\n(defn f [a b] a)\n$call\n"))
+        }
+    }
+
     fun testUserlandFnWithVectorHeadedBodyKeepsItsArity() {
         val warnings = inspect("(ns app\\m)\n(defn idx [i] ([10 20 30] i))\n(idx 1)\n")
         assertTrue("single-arity fn with vector-headed body should not be flagged: $warnings", warnings.isEmpty())

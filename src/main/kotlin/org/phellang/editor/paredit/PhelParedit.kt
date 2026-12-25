@@ -11,7 +11,7 @@ object PhelParedit {
         val (container, nextForm) = containerWithNeighbour(file, offset) { siblings, range ->
             siblings.firstOrNull { it.textRange.startOffset >= range.endOffset }
         } ?: return null
-        val close = container.lastChild ?: return null
+        val close = PhelPareditContainers.closerOf(container) ?: return null
 
         return listOf(
             PhelTextEdit.insert(nextForm.textRange.endOffset, close.text),
@@ -21,7 +21,7 @@ object PhelParedit {
 
     fun barfForward(file: PsiFile, offset: Int): List<PhelTextEdit>? {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
-        val close = container.lastChild ?: return null
+        val close = PhelPareditContainers.closerOf(container) ?: return null
         val children = PhelPsiUtils.activeForms(container)
         if (children.size < 2) return null
 
@@ -68,13 +68,9 @@ object PhelParedit {
     fun splice(file: PsiFile, offset: Int): List<PhelTextEdit>? {
         val container = PhelPareditContainers.findEnclosingContainer(file, offset) ?: return null
         val open = PhelPareditContainers.openerOf(container) ?: return null
-        val close = container.lastChild ?: return null
-        if (close.textRange.startOffset < open.endOffset) return null
+        val close = PhelPareditContainers.closerOf(container)
 
-        return listOf(
-            PhelTextEdit.delete(close.textRange),
-            PhelTextEdit.delete(open),
-        )
+        return listOfNotNull(close?.let { PhelTextEdit.delete(it.textRange) }, PhelTextEdit.delete(open))
     }
 
     fun raise(file: PsiFile, offset: Int): List<PhelTextEdit>? {
