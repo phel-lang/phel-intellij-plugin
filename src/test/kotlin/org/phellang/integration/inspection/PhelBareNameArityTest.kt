@@ -44,6 +44,36 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
         assertEmpty(warnings(source))
     }
 
+    /** Without its `]` a parameter vector takes the body as one more parameter. */
+    fun testAParameterVectorThatIsNotClosedTellsNoArity() {
+        for (definition in listOf(
+            "(defn f [x (g x))", "(defn f [x) x)", "(defn f ([x] x) ([x y (g x)))", "(defn f [{:keys [a b] c] a)", "(defstruct f [x)",
+        )) {
+            assertEmpty(definition, warnings("(ns app.a)\n$definition\n(f 1 2 3 4)\n"))
+        }
+        myFixture.addFileToProject("src/lib/c.phel", "(ns lib.c)\n(defn broken [a (g a))\n(defn whole [a] a)\n")
+
+        assertEquals(
+            listOf("Wrong number of args (2) passed to 'c/whole'. Expected: 1."),
+            warnings("(ns app.a (:require lib.c :as c))\n(c/broken 1)\n(c/whole 1 2)\n"),
+        )
+    }
+
+    fun testAFunctionOfATypeWhoseVectorIsNotClosedTellsNoArity() {
+        for ((definition, call) in listOf(
+            "(defrecord P [x y Shape (area [this] x))" to "(->P 1 2)", "(deftype P [x y Shape (area [this] x))" to "(->P 1 2)",
+            "(defprotocol P (area [this) (edge [this n]))" to "(area 1 2)", "(defprotocol P (area [{:a a] n]))" to "(area 1 2)",
+        )) {
+            assertEmpty(definition, warnings("(ns app.a)\n$definition\n$call\n"))
+        }
+        myFixture.addFileToProject("src/lib/t.phel", "(ns lib.t)\n(defrecord P [x y Shape (area [this] x))\n(defrecord Q [x])\n")
+
+        assertEquals(
+            listOf("Wrong number of args (2) passed to 't/->Q'. Expected: 1."),
+            warnings("(ns app.a (:require lib.t :as t))\n(t/->P 1 2)\n(t/map->P 1)\n(t/->Q 1 2)\n"),
+        )
+    }
+
     fun testAnOwnDefinitionShadowsCore() {
         assertEmpty(warnings("(ns app.a)\n(defn count [a b c] a)\n(count 1 2 3)\n"))
     }

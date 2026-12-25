@@ -46,7 +46,7 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
 
             override fun visitMap(map: PhelMap) {
                 val forms = PhelPsiUtils.activeForms(map)
-                if (forms.size % 2 != 0 && forms.none(PhelReadForms::holdsReaderConditional)) {
+                if (forms.size % 2 != 0 && forms.none(PhelReadForms::holdsReaderConditional) && PhelReadForms.hasMatchingBrackets(map)) {
                     report(forms.last(), "PHEL210", "A map needs a value for every key")
                 }
                 reportDuplicates(PhelDuplicateKeyFinder.duplicateKeys(map))

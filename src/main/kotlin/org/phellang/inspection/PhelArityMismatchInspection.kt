@@ -11,6 +11,7 @@ import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.utils.PhelPsiUtils
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelPipeShortFn
+import org.phellang.language.psi.analysis.PhelReadForms
 
 /** Warns when a call passes the wrong number of arguments to a known function. */
 class PhelArityMismatchInspection : LocalInspectionTool() {
@@ -29,7 +30,7 @@ class PhelArityMismatchInspection : LocalInspectionTool() {
 
                 // A removed `|(...)` short function is one argument, not its `|` and its list.
                 val argCount = PhelPipeShortFn.withoutMarkers(forms).size - 1
-                if (!arities.accepts(argCount)) {
+                if (!arities.accepts(argCount) && PhelReadForms.canBeCounted(o)) {
                     holder.registerProblem(
                         head,
                         "Wrong number of args ($argCount) passed to '$name'. Expected: ${arities.describe()}.",

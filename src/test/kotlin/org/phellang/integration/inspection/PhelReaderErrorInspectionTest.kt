@@ -70,6 +70,15 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** The forms behind the mistake may be no part of the map. */
+    fun testAMapWithABracketMistakeIsNotCounted() {
+        for (map in listOf(
+            "(def m {:a 1 )\n(def n 2)", "(def m {:a 1 ] :b})", "(def m {:a 1\n(def n 2)", "(def m {:a '] :b})", "(def m {:a (f 1 :b})",
+        )) {
+            assertEquals(map, emptyList<String>(), errors(map).filter { "[PHEL210]" in it })
+        }
+    }
+
     fun testABrokenRegexIsReported() {
         for ((regex, problem) in listOf(
             "#\"(a\"" to "a ) is missing", "#\"[a\"" to "a ] is missing", "#\"a**\"" to "* has nothing to repeat",

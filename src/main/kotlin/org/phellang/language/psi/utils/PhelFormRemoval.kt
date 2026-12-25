@@ -5,14 +5,13 @@ import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import org.phellang.language.psi.PhelTypes
+import org.phellang.language.psi.elements.PhelTokenSets
 
 /**
  * Deletes forms from a list or a vector, with the whitespace on one side of them: no blank line stays behind, no two
  * forms run together, and no bracket ends up behind a line comment.
  */
 internal object PhelFormRemoval {
-
-    private val CLOSING = setOf(PhelTypes.PAREN2, PhelTypes.BRACKET2)
 
     /** Deletes [first] to [last], two siblings, and everything between them. */
     fun remove(first: PsiElement, last: PsiElement) {
@@ -21,7 +20,7 @@ internal object PhelFormRemoval {
         val previous = PsiTreeUtil.skipWhitespacesBackward(first)
         val next = PsiTreeUtil.skipWhitespacesForward(last)
 
-        val isLast = next == null || next.elementType in CLOSING
+        val isLast = next == null || next.elementType in PhelTokenSets.CLOSING_BRACKETS
         val followsComment = previous.elementType == PhelTypes.LINE_COMMENT
         val commentIsBelow = next.elementType == PhelTypes.LINE_COMMENT && after.hasLineBreak()
 

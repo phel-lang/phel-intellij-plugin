@@ -21,10 +21,10 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 internal object PhelDuplicateKeyFinder {
 
     fun duplicateKeys(map: PhelMap): List<PhelForm> {
-        val forms = PhelPsiUtils.activeForms(map)
-        if (forms.any(PhelReadForms::mayStandForSeveralForms)) return emptyList()
+        if (!PhelReadForms.canBeCounted(map)) return emptyList()
+        val keys = PhelPsiUtils.activeForms(map).filterIndexed { index, _ -> index % 2 == 0 }
 
-        return repeated(forms.filterIndexed { index, _ -> index % 2 == 0 }) { constantOf(it, PhelNamespacedMap.namespaceOf(map)) }
+        return repeated(keys) { constantOf(it, PhelNamespacedMap.namespaceOf(map)) }
     }
 
     fun duplicateElements(set: PhelSet): List<PhelForm> = repeated(PhelPsiUtils.activeForms(set))

@@ -3,7 +3,7 @@ package org.phellang.indexing.scanner
 import org.phellang.registry.PhelArity
 import org.phellang.registry.SymbolType
 
-/** A public top-level definition. [parameterLists] holds the parameters of each arity, as written. */
+/** A public top-level definition. [parameterLists] holds the parameters of each arity, as written, if they are known. */
 data class PhelDefinition(
     val name: String,
     val type: SymbolType,

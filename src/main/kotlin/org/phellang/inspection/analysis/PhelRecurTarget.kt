@@ -1,6 +1,7 @@
 package org.phellang.inspection.analysis
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelList
@@ -13,6 +14,7 @@ import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelBindingVector
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelParameterAnalyzer
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Where a `recur` jumps back to, as far as the enclosing forms tell without expanding a macro. */
@@ -24,7 +26,7 @@ internal sealed interface PhelRecurTarget {
     /** Nothing: [reason] says what is in the way. */
     data class None(val reason: String) : PhelRecurTarget
 
-    /** An unknown macro is around it, and what it does with its body is not known. */
+    /** An unknown macro is around it, or a syntax error, which may be what separates it from its loop. */
     data object Unknown : PhelRecurTarget
 
     companion object {
@@ -48,18 +50,20 @@ internal sealed interface PhelRecurTarget {
             var child: PsiElement = recur
 
             for (parent in generateSequence(recur.parent) { it.parent }) {
-                when (parent) {
-                    is PhelHashFn -> return Frame(argumentCount = null)
+                val target = when (parent) {
+                    is PhelHashFn -> Frame(argumentCount = null)
                     is PhelVec -> when {
-                        parent.parent is PhelReaderConditionalSplice -> return Unknown
-                        !isBindingVector(parent) -> return None(NOT_LAST)
+                        parent.parent is PhelReaderConditionalSplice -> Unknown
+                        isBindingVector(parent) -> null
+                        else -> None(NOT_LAST)
                     }
 
-                    is PhelMap, is PhelSet -> return None(NOT_LAST)
-                    is PhelList -> targetIn(parent, child)?.let { return it }
-                    is PhelForm, is PhelReaderConditional, is PhelReaderConditionalSplice -> Unit
-                    else -> return None("no loop or function is around it")
+                    is PhelMap, is PhelSet -> None(NOT_LAST)
+                    is PhelList -> targetIn(parent, child)
+                    is PhelForm, is PhelReaderConditional, is PhelReaderConditionalSplice -> null
+                    else -> None("no loop or function is around it")
                 }
+                if (target != null) return if (PsiTreeUtil.hasErrorElements(parent)) Unknown else target
                 if (parent is PhelForm) child = parent
             }
 
@@ -92,7 +96,8 @@ internal sealed interface PhelRecurTarget {
         }
 
         private fun loopBindings(forms: List<PhelForm>): Int? =
-            (forms.getOrNull(1) as? PhelVec)?.let { vector -> PhelBindingVector.entriesOf(vector).count { it.isPattern } }
+            (forms.getOrNull(1) as? PhelVec)?.takeIf(PhelReadForms::canBeCounted)
+                ?.let { vector -> PhelBindingVector.entriesOf(vector).count { it.isPattern } }
 
         /** The function whose body [list] is: a `fn` or `defn`, one of its arities, a method, or a `letfn` function. */
         private fun functionTarget(list: PhelList, head: String?, forms: List<PhelForm>): Frame? {
@@ -109,13 +114,13 @@ internal sealed interface PhelRecurTarget {
             return when {
                 holderHead == LETFN && list.parent === PhelPsiUtils.activeForms(holder).getOrNull(1) -> Frame(parameterCount(parameters))
                 list.parent !== holder -> null
-                holderHead in METHODS_WITH_IMPLICIT_THIS -> Frame(parameterCount(parameters) - 1)
+                holderHead in METHODS_WITH_IMPLICIT_THIS -> Frame(parameterCount(parameters)?.minus(1))
                 holderHead in METHODS_WITH_EXPLICIT_THIS -> Frame(parameterCount(parameters))
                 else -> null
             }
         }
 
-        private fun parameterCount(parameters: PhelVec): Int =
-            PhelPsiUtils.activeForms(parameters).count { it.text != REST_MARKER }
+        private fun parameterCount(parameters: PhelVec): Int? =
+            if (PhelReadForms.canBeCounted(parameters)) PhelPsiUtils.activeForms(parameters).count { it.text != REST_MARKER } else null
     }
 }
