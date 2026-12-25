@@ -1,6 +1,8 @@
 package org.phellang.integration.psi
 
+import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.PlatformTestUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
@@ -59,6 +61,34 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
 
             assertNull("($form zzz) must not make `zzz` a definition, resolved to line $line", line)
         }
+    }
+
+    /** What Rename, Find Usages and Safe Delete work on. */
+    fun testADefinitionAtTheCaretIsTheTargetHoweverOftenItIsUsed() {
+        for (uses in listOf("", "(total)", "(total) (total)")) {
+            myFixture.configureByText("r${fileIndex++}.phel", "(ns my.app$fileIndex)\n(defn <caret>total [] 1)\n$uses\n")
+
+            assertEquals(uses, myFixture.file.text.indexOf("total"), myFixture.elementAtCaret.textOffset)
+        }
+    }
+
+    fun testAKeyWithANamespaceAtTheCaretIsTheTargetHoweverOftenItIsUsed() {
+        for (key in listOf("user/<caret>id", "<caret>user/id", "user/id<caret>")) {
+            for (uses in listOf("1", "id", "(+ id id)")) {
+                myFixture.configureByText("r${fileIndex++}.phel", "(ns my.app)\n(defn f [{:keys [$key]}] $uses)\n")
+
+                assertEquals("$key $uses", myFixture.file.text.indexOf("id"), myFixture.elementAtCaret.textOffset)
+            }
+        }
+    }
+
+    fun testGoToDeclarationOnADefinitionOpensItsOnlyUse() {
+        myFixture.configureByText("r${fileIndex++}.phel", "(ns my.app)\n(defn <caret>total [] 1)\n(total)\n")
+
+        myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        assertEquals(myFixture.file.text.lastIndexOf("total"), myFixture.caretOffset)
     }
 
     fun testLocalAndSameFileResolutionAreUnaffected() {

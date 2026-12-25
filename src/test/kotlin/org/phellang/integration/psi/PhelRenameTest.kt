@@ -119,6 +119,20 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** The editor renames what the reference at the caret leads to, and that of a definition leads to its uses. */
+    fun testRenamingATypeAtTheCaretWithOneUseOfItsName() {
+        myFixture.configureByText(
+            "rename_at_caret.phel",
+            "(ns app.main)\n(defrecord <caret>Person [name])\n(println (->Person \"a\") (map->Person {}) (Person? 1) Person)\n",
+        )
+        myFixture.renameElementAtCaret("User")
+
+        assertEquals(
+            "(ns app.main)\n(defrecord User [name])\n(println (->User \"a\") (map->User {}) (User? 1) User)\n",
+            myFixture.file.text,
+        )
+    }
+
     fun testRenamingAProtocolMethodRenamesItsCalls() {
         assertFullRename(
             source = "(ns app.main)\n(defprotocol Shape (area [this]))\n(println (area 1))\n",
@@ -249,6 +263,12 @@ class PhelRenameTest : PhelIntegrationTestCase() {
             source = "(defstruct s [x] Shape (area [this] (* x x)) (width [x] x))\n(def x 1)",
             expected = "(defstruct s [y] Shape (area [this] (* y y)) (width [x] x))\n(def x 1)",
         )
+    }
+
+    fun testRenamingKeepsTheSpaceAroundAName() {
+        val source = "(defn   x    [a]   a)\n(let [b     (x    1)\n   c  (x\n 2), d   x   ] [x   b ,  x, x])"
+
+        assertFormRename(source, source.replace("x", "y"))
     }
 
     fun testADefinitionAndAParameterOfTheSameNameAreRenamedApart() {

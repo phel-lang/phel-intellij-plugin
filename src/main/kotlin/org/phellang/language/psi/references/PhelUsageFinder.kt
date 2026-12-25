@@ -27,8 +27,8 @@ internal object PhelUsageFinder {
     fun findUsages(symbol: PhelSymbol, symbolName: String): List<PsiElement> =
         if (PhelSymbolAnalyzer.isLocalBinding(symbol)) usagesOfLocal(symbol, symbolName)
         else (findInCurrentFile(symbol, symbolName) + findAcrossProject(symbol, symbolName))
-            // A namespace `config` is no use of a definition `config`.
-            .filterNot(PhelNamespaceResolver::isNamespaceName)
+            // A namespace or an alias `config` is no use of a definition `config`.
+            .filterNot(PhelNamespaceResolver::namesNamespace)
 
     /** Another declaration of the name, such as a `let` that hides [symbol], is no usage. */
     private fun usagesOfLocal(symbol: PhelSymbol, symbolName: String): List<PsiElement> =

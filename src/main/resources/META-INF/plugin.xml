@@ -78,6 +78,9 @@
         <lang.findUsagesProvider
                 language="Phel"
                 implementationClass="org.phellang.language.psi.navigation.PhelFindUsagesProvider"/>
+        <targetElementEvaluator
+                language="Phel"
+                implementationClass="org.phellang.language.psi.navigation.PhelTargetElementEvaluator"/>
         <gotoSymbolContributor
                 implementation="org.phellang.navigation.PhelGotoSymbolContributor"/>
         <breadcrumbsInfoProvider
@@ -244,6 +247,8 @@
         <runLineMarkerContributor
                 language="Phel"
                 implementationClass="org.phellang.run.PhelRunLineMarkerContributor"/>
+        <referencesSearch
+                implementation="org.phellang.language.psi.references.PhelNamespaceUsagesSearcher"/>
         <lang.refactoringSupport
                 language="Phel"
                 implementationClass="org.phellang.refactoring.PhelRefactoringSupportProvider"/>

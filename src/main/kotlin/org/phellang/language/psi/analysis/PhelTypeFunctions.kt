@@ -60,17 +60,17 @@ object PhelTypeFunctions {
     }
 
     /**
-     * What [name] becomes when [declaration], the symbol it comes from, is renamed to [newName]: `->Person` keeps its
-     * arrow.
+     * What [name] becomes when its declaration is renamed to [newName]: `->Person` keeps its arrow. Any other name does
+     * not ask for the declaration, as a rename would look it up again after each change.
      */
-    fun renamed(name: String, declaration: PsiElement?, newName: String): String {
-        val declared = declaration?.text ?: return newName
+    fun renamed(name: String, newName: String, findDeclaration: () -> PsiElement?): String {
+        val prefix = listOf(CONSTRUCTOR_PREFIX, MAP_CONSTRUCTOR_PREFIX).firstOrNull(name::startsWith).orEmpty()
+        val suffix = PREDICATE_SUFFIX.takeIf(name::endsWith).orEmpty()
+        if (prefix.isEmpty() && suffix.isEmpty()) return newName
 
-        return when (declared) {
-            name.removePrefix(CONSTRUCTOR_PREFIX), name.removePrefix(MAP_CONSTRUCTOR_PREFIX) ->
-                name.dropLast(declared.length) + newName
-
-            name.removeSuffix(PREDICATE_SUFFIX) -> newName + name.drop(declared.length)
+        return when (findDeclaration()?.text) {
+            name.removePrefix(prefix) -> prefix + newName
+            name.removeSuffix(suffix) -> newName + suffix
             else -> newName
         }
     }

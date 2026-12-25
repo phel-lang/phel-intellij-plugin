@@ -99,6 +99,21 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Go to declaration opens a definition that is commented out, such as `#_(defn total ...)`, only when there is no other.
 - Renaming a namespace leaves a definition of the same name alone, as in `(ns config)` with a `(def config {})`, and
   renaming the definition leaves the namespace alone.
+- Renaming a namespace also changes the calls that are written with it: `(app.main/run 1)`, and `(main/run 1)` or
+  `::main/key` in a file that requires it without an alias. They kept the old name, which broke them.
+- Renaming an alias, such as the `u` of `(:require app.util :as u)`, changes its uses: `u/run` and `::u/key`. Only the
+  `(:require ...)` changed. **Find Usages** on an alias lists them.
+- **Go to Declaration** on the `u` of `u/run` leads to the alias, and on the `app.main` of `app.main/run` to the
+  namespace. Both led nowhere.
+- Renaming a definition leaves an alias of the same name alone, as in `(:require app.util :as u)` with a `(def u 1)`.
+- Renaming a definition that has exactly one use, and **Find Usages** on it, work on the definition. The IDE took the
+  use for it, so renaming a `(defrecord Person [name])` left its `->Person` and `Person?` as they were, and **Find
+  Usages** listed the definition itself.
+- **Rename** and **Find Usages** work with the caret on a key that has a namespace, as in `{:keys [user/id]}`. Unless the
+  name had exactly one use, they found nothing there.
+- Renaming keeps the space around each use as it is. It removed commas and changed indents, so `[run a, run]` became
+  `[walk a walk]`. The quick-fixes for a deprecated function and for a wrong namespace in a `(:require ...)` did the same.
+- Renaming a name with many uses is about three times as fast.
 - Hover on a private function of your own shows its parameters and its documentation. It said "Symbol", or showed the
   function of `phel.core` that has the same name.
 - Go to declaration works on a Clojure name in a require, such as `(:require clojure.string)`, and on core functions in

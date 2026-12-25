@@ -9,12 +9,6 @@ import org.phellang.language.psi.files.PhelFile
 
 object PhelPsiFactory {
 
-    fun createSymbol(project: Project, text: String): PhelSymbol {
-        val file = createFile(project, "($text)")
-        return PsiTreeUtil.findChildOfType(file, PhelSymbol::class.java)
-            ?: throw IllegalStateException("Failed to create symbol from text: $text")
-    }
-
     fun createList(project: Project, text: String): PhelList {
         val file = createFile(project, text)
         return PsiTreeUtil.findChildOfType(file, PhelList::class.java)

@@ -94,13 +94,20 @@ object PhelNamespaceUtils {
      * (`SymbolResolver::resolveWithAlias`), `clojure.string` for `phel.string` included. Of two imports with one alias
      * the last counts. That is how it was before Phel 1.0, which rejects the second one.
      */
-    internal fun importedNamespaceFor(file: PhelFile, qualifier: String): String? {
+    internal fun importedNamespaceFor(file: PhelFile, qualifier: String): String? =
+        extractImports(file).getOrNull(indexOfImport(file, qualifier))?.fullNamespace
+
+    /** The spec that requires the [importedNamespaceFor] a [qualifier]. */
+    internal fun findRequireSpec(file: PhelFile, qualifier: String): PhelRequireClauseAnalyzer.Spec? =
+        PhelRequireClauseAnalyzer.specsOf(environmentDeclaration(file)).getOrNull(indexOfImport(file, qualifier))
+
+    private fun indexOfImport(file: PhelFile, qualifier: String): Int {
         val declaredName = PhelStandardLibraryNamespaces.declaredNameOf(qualifier)
 
-        return extractImports(file).lastOrNull { spec ->
+        return extractImports(file).indexOfLast { spec ->
             val byAlias = if (spec.alias != null) spec.alias == qualifier else spec.shortNamespace == qualifier
             byAlias || PhelStandardLibraryNamespaces.declaredNameOf(spec.fullNamespace) == declaredName
-        }?.fullNamespace
+        }
     }
 
     internal fun normalizedNamespaceFor(file: PhelFile, qualifier: String): String? =

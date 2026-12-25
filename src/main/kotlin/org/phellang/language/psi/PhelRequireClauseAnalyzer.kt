@@ -31,6 +31,7 @@ internal object PhelRequireClauseAnalyzer {
         val referredSymbols: List<PhelSymbol> get() = referVectors.flatMap(::referredSymbolsIn)
     }
 
+    /** One for each of the [specsOf], in their order. */
     fun imports(nsDeclaration: PhelList?): List<RequireImport> = specsOf(nsDeclaration).map(::importOf)
 
     /** As written. */
@@ -60,7 +61,7 @@ internal object PhelRequireClauseAnalyzer {
     fun namespaceReferringWith(requireForm: PhelList, vector: PhelVec): String? =
         specsIn(requireForm).firstOrNull { spec -> spec.referVectors.any { it === vector } }?.namespace
 
-    private fun specsOf(nsDeclaration: PhelList?): List<Spec> =
+    fun specsOf(nsDeclaration: PhelList?): List<Spec> =
         nsDeclaration?.let(PhelNamespaceForm::findRequireForms).orEmpty().flatMap(::specsIn)
 
     fun specsIn(requireForm: PhelList): List<Spec> {
@@ -71,7 +72,7 @@ internal object PhelRequireClauseAnalyzer {
         while (i < forms.size) {
             val form = forms[i]
             if (form is PhelVec) {
-                specAt(PhelPsiUtils.activeForms(form), 0, vectorSpec = form)?.let { specs += it.first }
+                specIn(form)?.let { specs += it }
                 i++
                 continue
             }
@@ -87,6 +88,9 @@ internal object PhelRequireClauseAnalyzer {
 
         return specs
     }
+
+    /** The spec that [vector] spells: `[a.b :as x]`. */
+    fun specIn(vector: PhelVec): Spec? = specAt(PhelPsiUtils.activeForms(vector), 0, vectorSpec = vector)?.first
 
     /**
      * The spec whose namespace is at [start], and the index behind it. Null when no symbol is there.

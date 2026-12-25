@@ -5,8 +5,9 @@ import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.openapi.project.Project
 import org.phellang.language.psi.PhelNamespaceImporter
 import org.phellang.language.psi.PhelNamespaceNames
-import org.phellang.language.psi.PhelPsiFactory
+import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 class PhelDeprecatedFunctionQuickFix(private val replacement: String) : LocalQuickFix {
 
@@ -16,14 +17,10 @@ class PhelDeprecatedFunctionQuickFix(private val replacement: String) : LocalQui
 
     // Let an exception out: the platform then undoes the rename too, which does not compile without the require.
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
-        val element = descriptor.psiElement
+        val symbol = descriptor.psiElement as? PhelSymbol ?: return
+        PhelPsiUtils.changeToken(symbol, replacement)
 
-        // Read before replace() invalidates the element.
-        val file = element.containingFile as? PhelFile
-
-        val newElement = PhelPsiFactory.createSymbol(project, replacement)
-        element.replace(newElement)
-
+        val file = symbol.containingFile as? PhelFile
         val namespace = PhelNamespaceNames.extractNamespace(replacement)
         if (file != null && namespace != null) {
             PhelNamespaceImporter.ensureNamespaceImported(file, namespace)

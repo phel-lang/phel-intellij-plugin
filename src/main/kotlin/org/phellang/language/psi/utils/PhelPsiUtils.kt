@@ -4,6 +4,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.impl.source.tree.LeafElement
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.*
@@ -81,6 +82,17 @@ object PhelPsiUtils {
         } else {
             symbol.textRange.startOffset
         }
+    }
+
+    /** The one token of [form], a symbol or a keyword. The quote of a `':key` stands before it in the keyword. */
+    fun tokenOf(form: PhelForm): PsiElement = form.lastChild
+
+    /**
+     * Changes the text of the [tokenOf] a [form]. With `replace` the platform also formats the space around the form, and
+     * `[a, b]` loses its comma.
+     */
+    fun changeToken(form: PhelForm, text: String) {
+        (tokenOf(form).node as LeafElement).replaceWithText(text)
     }
 
     /** The head of the list around [symbol]: `defn` for the `foo` of `(defn foo [])`. */

@@ -99,6 +99,7 @@ set ::= '#{' set_body '}'
 symbol ::= sym
   {mixin="org.phellang.language.psi.impl.PhelNamedElementImpl" implements="com.intellij.psi.PsiNameIdentifierOwner"}
 keyword ::= keyword_token | ':' | '::'
+  {mixin="org.phellang.language.psi.mixins.PhelKeywordMixin"}
 literal ::= ratio | number | hexnum | binnum | octnum | radixnum | bool | nil | nan | symbolic_num | string | char | regex_literal
   {mixin="org.phellang.language.psi.mixins.PhelLiteralMixin"}
 
