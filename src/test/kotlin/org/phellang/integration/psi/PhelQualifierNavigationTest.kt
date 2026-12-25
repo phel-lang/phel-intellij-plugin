@@ -1,7 +1,10 @@
 package org.phellang.integration.psi
 
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.searches.ReferencesSearch
+import com.intellij.testFramework.PlatformTestUtil
 import org.phellang.integration.PhelIntegrationTestCase
 
 /** Where the part of a name before the `/` leads to. */
@@ -54,6 +57,16 @@ class PhelQualifierNavigationTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testGoToDeclarationJumpsToTheAliasOrTheNamespace() {
+        val util = myFixture.addFileToProject("src/util.phel", "(ns app.util)\n").virtualFile
+
+        goToDeclarationIn("(ns app.main (:require app.util :as u))\n(<caret>u/run 1)\n")
+        assertEquals(myFixture.file.text.indexOf("u))"), myFixture.caretOffset)
+
+        goToDeclarationIn("(ns app.main)\n(<caret>app.util/run 1)\n")
+        assertEquals(listOf(util), FileEditorManager.getInstance(project).selectedFiles.toList())
+    }
+
     fun testTheUsagesOfAnAlias() {
         myFixture.addFileToProject("src/other.phel", "(in-ns app.main)\n(u/run 1)\n")
         myFixture.addFileToProject("src/stranger.phel", "(ns app.stranger (:require app.util :as u))\n(u/run 1)\n")
@@ -79,6 +92,13 @@ class PhelQualifierNavigationTest : PhelIntegrationTestCase() {
         configure(code)
 
         return myFixture.getReferenceAtCaretPosition()?.resolve()?.let { "${it.text} in ${it.containingFile.name}" }
+    }
+
+    private fun goToDeclarationIn(code: String) {
+        configure(code)
+
+        myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
     }
 
     private fun elementAtCaretOf(code: String): PsiElement {

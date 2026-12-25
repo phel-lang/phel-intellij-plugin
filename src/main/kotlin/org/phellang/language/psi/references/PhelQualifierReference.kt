@@ -2,10 +2,7 @@ package org.phellang.language.psi.references
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiElementResolveResult
-import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiReferenceBase
-import com.intellij.psi.ResolveResult
 import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelKeyword
@@ -22,7 +19,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * `(:require ...)`, or without one to the name in the `(ns ...)` of the namespace.
  */
 internal class PhelQualifierReference private constructor(element: PhelForm, range: TextRange) :
-    PsiReferenceBase<PhelForm>(element, range, /* soft = */ true), PsiPolyVariantReference {
+    PsiReferenceBase<PhelForm>(element, range, /* soft = */ true) {
 
     private enum class Kind { ALIAS, LAST_PART, FULL_NAME, NONE }
 
@@ -40,9 +37,6 @@ internal class PhelQualifierReference private constructor(element: PhelForm, ran
             else -> Kind.FULL_NAME
         }
     }
-
-    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> =
-        PsiElementResolveResult.createResults(findTargets())
 
     override fun resolve(): PsiElement? = findTargets().firstOrNull()
 
