@@ -1,7 +1,5 @@
 package org.phellang.inspection.analysis
 
-import com.intellij.openapi.util.Key
-import com.intellij.psi.util.CachedValue
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
@@ -12,13 +10,13 @@ import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
 import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelTopLevelForm
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.files.PhelTextCache
 import org.phellang.language.psi.utils.PhelPsiUtils
-import org.phellang.language.psi.utils.cachedPerPsi
 
 /** Finds the private definitions that nothing mentions in their namespace, which alone can use them. */
 internal object PhelUnusedPrivateDefinitionFinder {
 
-    private val MENTIONED_NAMES_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.unusedPrivate.mentionedNames")
+    private val MENTIONED_NAMES = PhelTextCache("phel.unusedPrivate.mentionedNames", ::mentionedNamesIn)
 
     /** The names of the unused private definitions in [file]. */
     fun unusedPrivateDefinitionsIn(file: PhelFile): List<PhelSymbol> {
@@ -32,7 +30,7 @@ internal object PhelUnusedPrivateDefinitionFinder {
         if (unusedHere.isEmpty()) return emptyList()
 
         val otherFiles = otherFilesOfTheNamespace(file)
-        return unusedHere.filter { name -> otherFiles.none { name.text in mentionedNamesIn(it) } }
+        return unusedHere.filter { name -> otherFiles.none { name.text in MENTIONED_NAMES.of(it) } }
     }
 
     private fun privateNameDefinedBy(call: PhelList): PhelSymbol? {
@@ -53,9 +51,7 @@ internal object PhelUnusedPrivateDefinitionFinder {
         return PhelNamespaceFiles.filesOf(file.project, namespace).filter { it != file }
     }
 
-    /** Kept, since an edit changes one file of a namespace and not the others. */
-    private fun mentionedNamesIn(file: PhelFile): Set<String> =
-        cachedPerPsi(file, MENTIONED_NAMES_KEY) { mentionsIn(file).mapTo(HashSet()) { it.text } }
+    private fun mentionedNamesIn(file: PhelFile): Set<String> = mentionsIn(file).mapTo(HashSet()) { it.text }
 
     /** The symbols in [file] that can mean a definition. A type tag does not: `^vector` names a type. */
     private fun mentionsIn(file: PhelFile): Sequence<PhelSymbol> =

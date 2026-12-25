@@ -35,6 +35,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Opening a project no longer reads all of its Phel files. What they define is kept on disk, like the indexes of other
   languages, and only a changed file is read again.
 - With the caret on the name of a definition, the plugin no longer loads every file that requires its namespace.
+- With the caret on a function of `phel.core`, the plugin no longer parses all files of `phel.core` again each time, only
+  the one that defines it. Highlighting a file of `phel.core` itself parses fewer of the others too.
 - The functions of Phel and PHP load faster and take less memory. The texts of their documentation are read when you
   hover over one.
 - Opening a test from the test results no longer parses all Phel files of the project.

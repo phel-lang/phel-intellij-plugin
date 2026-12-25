@@ -1,8 +1,15 @@
 package org.phellang.integration.psi
 
+import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.vfs.VfsUtil
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
+import com.intellij.psi.impl.PsiManagerEx
+import com.intellij.psi.impl.source.PsiFileImpl
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -37,6 +44,20 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         (symbol.reference as PsiPolyVariantReference).multiResolve(false).mapNotNull { it.element }
 
     private fun fileOf(element: PsiElement?): String? = element?.containingFile?.virtualFile?.path
+
+    private fun parsed(file: VirtualFile): PsiFileImpl = psiManager.findFile(file) as PsiFileImpl
+
+    /** As the garbage collector does with a file that no editor shows. */
+    private fun forgetParsed(vararg files: VirtualFile) {
+        val fileManager = (psiManager as PsiManagerEx).fileManager
+        WriteAction.run<Throwable> { files.forEach { fileManager.setViewProvider(it, null) } }
+    }
+
+    private fun replaceText(file: PsiFile, text: String) {
+        val documents = PsiDocumentManager.getInstance(project)
+        WriteCommandAction.runWriteCommandAction(project) { documents.getDocument(file)!!.setText(text) }
+        documents.commitAllDocuments()
+    }
 
     fun testANameDefinedOnlyInAnUnrequiredNamespaceHasNoTarget() {
         file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
@@ -280,6 +301,80 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
 
         assertEquals(newer.virtualFile.path, fileOf(use(required, "n/go").reference?.resolve()))
         assertEquals(newer.virtualFile.path, fileOf(use(unrequired, "newer/go").reference?.resolve()))
+    }
+
+    /** `phel.core` has about 30 files. */
+    fun testACoreNameIsLookedUpInTheFileThatDefinesItOnly() {
+        val numbers = vendorFile("core/numbers.phel", "(in-ns phel.core)\n(defn inc [x] x)\n").virtualFile
+        val lists = vendorFile("core/lists.phel", "(in-ns phel.core)\n(defn map [f xs] xs)\n").virtualFile
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] (map inc [1]))\n")
+        targets(use(main, "inc"))
+        forgetParsed(numbers, lists)
+
+        assertEquals(listOf(lists.path), targets(use(main, "map")).map(::fileOf))
+
+        assertFalse(parsed(numbers).isContentsLoaded)
+    }
+
+    fun testADefinitionThatIsNotSavedYetIsFound() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn inc [x] x)\n")
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] (map inc [1]))\n")
+        assertEmpty(targets(use(main, "map")))
+
+        replaceText(core, "(ns phel.core)\n(defn map [f xs] xs)\n")
+        forgetParsed(core.virtualFile)
+
+        assertEquals(listOf(core.virtualFile.path), targets(use(main, "map")).map(::fileOf))
+        assertEmpty(targets(use(main, "inc")))
+    }
+
+    fun testANameThatIsLookedUpBeforeAnEditIsCommittedIsFoundAfterwards() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn inc [x] x)\n")
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] (map inc [1]))\n")
+        val documents = PsiDocumentManager.getInstance(project)
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            documents.getDocument(core)!!.setText("(ns phel.core)\n(defn map [f xs] xs)\n")
+            assertEmpty(targets(use(main, "map")))
+        }
+        documents.commitAllDocuments()
+
+        assertEquals(listOf(core.virtualFile.path), targets(use(main, "map")).map(::fileOf))
+    }
+
+    fun testADefinitionThatAQuickFixDeletesIsGoneBeforeTheDocumentFollows() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn map [f xs] xs)\n")
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] (map inc [1]))\n")
+        assertSize(1, targets(use(main, "map")))
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            PsiTreeUtil.getChildrenOfTypeAsList(core, PhelList::class.java).last().delete()
+            assertEmpty(targets(use(main, "map")))
+        }
+    }
+
+    fun testAFileThatIsWrittenOutsideTheEditorIsReadAgain() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn inc [x] x)\n").virtualFile
+        val main = file("main", "(ns ${ns("main")})\n(defn f [] (map inc [1]))\n")
+        assertEmpty(targets(use(main, "map")))
+        forgetParsed(core)
+
+        WriteAction.run<Throwable> { VfsUtil.saveText(core, "(ns phel.core)\n(defn map [f xs] xs)\n") }
+
+        assertEquals(listOf(core.path), targets(use(main, "map")).map(::fileOf))
+        assertEmpty(targets(use(main, "inc")))
+    }
+
+    fun testAnExcludedFileThatLeavesPhelCoreIsNotSearched() {
+        withExcludedPhelFile("core/lists.phel", "(in-ns phel.core)\n(defn map [f xs] xs)\n") {
+            val lists = myFixture.findFileInTempDir("vendor/phel-lang/phel-lang/src/phel/core/lists.phel")
+            val main = file("main", "(ns ${ns("main")})\n(defn f [] (map inc [1]))\n")
+            assertEquals(listOf(lists.path), targets(use(main, "map")).map(::fileOf))
+
+            replaceText(parsed(lists), "(ns phel.core.lists)\n(defn map [f xs] xs)\n")
+
+            assertEmpty(targets(use(main, "map")))
+        }
     }
 
     /** Phel's own repository has no Phel under `vendor/`: `phel.core` is a namespace of the project there. */
