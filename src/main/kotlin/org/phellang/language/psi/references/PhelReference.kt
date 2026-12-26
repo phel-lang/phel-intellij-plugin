@@ -33,7 +33,8 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
     private fun resolveUncached(): Array<ResolveResult> {
         val name = PhelPsiUtils.getName(myElement)
         val targets = when {
-            PhelTypeTags.isTypeTag(myElement) -> resolveTypeTag()
+            // `^map` names a class, see PhpClassReference, and is no use of a `map`.
+            PhelTypeTags.isTypeTag(myElement) -> emptyList()
             PhelSymbolAnalyzer.isDefinition(myElement) -> PhelUsageFinder.findUsages(myElement, name)
             else -> findDefinitions(name)
         }
@@ -70,9 +71,9 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
         return PhelDefinitionSearcher.findOwnDefinitions(myElement)
             .ifEmpty { findReferred(name) }
             .ifEmpty { findInCore(name) }
-            .ifEmpty { findUnseen(name) }
-            // The PHP index is asked last, so that names of Phel do not pay for it.
+            // The PHP index is asked after these, so that names of Phel do not pay for it.
             .ifEmpty { resolvePhpTargets() }
+            .ifEmpty { findUnseen(name) }
     }
 
     /** What a `(comment ...)` defines, for example, which is the best answer for the other names in it. */
@@ -91,20 +92,6 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
         PhelNamespaceFiles.filesOf(myElement.project, CORE_NAMESPACE)
             .flatMap { PhelDefinitionFinder.collectDefinitionsIn(it, name) }
 
-    /**
-     * A type tag names PHP classes, see [PhpClassResolver.typeTagFqns], and never something of Phel: `^map` is no use
-     * of `phel.core/map` or of a local `map`, so renaming those leaves it alone.
-     */
-    private fun resolveTypeTag(): List<PsiElement> {
-        if (!PhpIndexBridge.isAvailable()) return emptyList()
-
-        val file = myElement.containingFile as? PhelFile ?: return emptyList()
-        val useFqnIndex = PhelNamespaceUtils.buildUseFqnIndex(file)
-
-        return PhpClassResolver.typeTagFqns(myElement.text, useFqnIndex)
-            .flatMap { PhpIndexBridge.findClassesByFqn(myElement.project, it) }
-    }
-
     /** The member when there is one, else the class: `Foo.` leads to `__construct`. */
     private fun resolvePhpTargets(): List<PsiElement> {
         val members = PhpClassResolver.resolveAsPhpMember(myElement)
@@ -120,17 +107,13 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
         return multiResolve(false).firstOrNull()?.element
     }
 
+    /** The class of `App.Foo` belongs to [PhpClassReference]. With a second reference to it a rename changes it twice. */
     override fun isReferenceTo(element: PsiElement): Boolean =
-        multiResolve(false).any { element == it.element }
+        multiResolve(false).any { element == it.element } && element !in PhpClassResolver.resolveAsPhpClass(myElement)
 
     @Throws(IncorrectOperationException::class)
-    override fun handleElementRename(newElementName: String): PsiElement {
-        val name = PhelPsiUtils.getName(myElement)
-        val newName = PhelTypeFunctions.renamed(name, newElementName, ::resolve)
-
-        // Only the name part changes: `str/join` becomes `str/<new>`, and `Person.` becomes `<new>.`.
-        return myElement.setName(TextRange.from(PhelPsiUtils.nameStart(myElement), name.length).replace(myElement.text, newName))
-    }
+    override fun handleElementRename(newElementName: String): PsiElement =
+        myElement.setName(PhelTypeFunctions.renamed(PhelPsiUtils.getName(myElement), newElementName, ::resolve))
 
     // bindToElement stays as it is in PsiReferenceBase: it throws, which tells the platform that a move is not
     // supported.

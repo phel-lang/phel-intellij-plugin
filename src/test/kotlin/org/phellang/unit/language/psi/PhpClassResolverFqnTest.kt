@@ -47,6 +47,11 @@ class PhpClassResolverFqnTest {
             "CompilerFacade." to "\\Phel\\Compiler\\CompilerFacade",
             "CompilerFacade/VERSION" to "\\Phel\\Compiler\\CompilerFacade",
             "ArrayObject." to "\\ArrayObject",
+            "CompilerFacade" to "\\Phel\\Compiler\\CompilerFacade",
+            "ArrayObject" to "\\ArrayObject",
+            "App.User" to "\\App\\User",
+            "App.User." to "\\App\\User",
+            "App.User/find" to "\\App\\User",
         )
 
         for ((text, expected) in classes) assertEquals(expected, PhpClassResolver.classFqnIn(text, useIndex), text)
@@ -54,44 +59,34 @@ class PhpClassResolverFqnTest {
 
     @Test
     fun `new, a method, a field and a name of Phel are no class`() {
-        for (text in listOf("new", ".format", ".-y", "map", "str/join", "..")) {
+        for (text in listOf("new", ".format", ".-y", "map", "str/join", "..", ".", "/", "app.user", "app.user/find")) {
             assertNull(PhpClassResolver.classFqnIn(text, useIndex), text)
         }
     }
 
     @Test
-    fun `a short value tag names the class Phel backs it with, nullable or not`() {
-        val map = listOf("\\Phel\\Lang\\Collections\\Map\\PersistentMapInterface")
-        assertEquals(map, PhpClassResolver.typeTagFqns("map", useIndex))
-        assertEquals(map, PhpClassResolver.typeTagFqns("?map", useIndex))
-        assertEquals(map, PhpClassResolver.typeTagFqns("map|null", useIndex))
+    fun `a short value tag names the class Phel backs it with`() {
+        assertEquals("\\Phel\\Lang\\Collections\\Map\\PersistentMapInterface", PhpClassResolver.typeTagFqn("map", useIndex))
     }
 
     @Test
-    fun `a bare class name resolves through the use table`() {
-        assertEquals(listOf("\\DateTime"), PhpClassResolver.typeTagFqns("DateTime", useIndex))
-        assertEquals(listOf("\\Phel\\Compiler\\CompilerFacade"), PhpClassResolver.typeTagFqns("CompilerFacade", useIndex))
+    fun `a bare class name in a tag resolves through the use table`() {
+        assertEquals("\\DateTime", PhpClassResolver.typeTagFqn("DateTime", useIndex))
+        assertEquals("\\Phel\\Compiler\\CompilerFacade", PhpClassResolver.typeTagFqn("CompilerFacade", useIndex))
     }
 
     @Test
-    fun `dotted and rooted class names are taken as written`() {
-        assertEquals(listOf("\\Phel\\Lang\\Keyword"), PhpClassResolver.typeTagFqns("Phel.Lang.Keyword", useIndex))
-        assertEquals(listOf("\\DateTimeImmutable"), PhpClassResolver.typeTagFqns("\\DateTimeImmutable", useIndex))
+    fun `any other name in a tag is taken as written`() {
+        for (name in listOf("Phel.Lang.Keyword", "Phel\\Lang\\Keyword", "\\Phel\\Lang\\Keyword")) {
+            assertEquals("\\Phel\\Lang\\Keyword", PhpClassResolver.typeTagFqn(name, useIndex), name)
+        }
+        assertEquals("\\ArrayObject", PhpClassResolver.typeTagFqn("ArrayObject", useIndex))
     }
 
     @Test
-    fun `each class member of a union or intersection is named`() {
-        assertEquals(
-            listOf("\\DateTime", "\\Phel\\Compiler\\CompilerFacade"),
-            PhpClassResolver.typeTagFqns("DateTime&CompilerFacade", useIndex),
-        )
-    }
-
-    @Test
-    fun `a PHP type or a bare name nothing imports names no class`() {
-        assertEquals(emptyList<String>(), PhpClassResolver.typeTagFqns("int", useIndex))
-        assertEquals(emptyList<String>(), PhpClassResolver.typeTagFqns("?string", useIndex))
-        assertEquals(emptyList<String>(), PhpClassResolver.typeTagFqns("Unimported", useIndex))
+    fun `a PHP type names no class`() {
+        assertNull(PhpClassResolver.typeTagFqn("int", useIndex))
+        assertNull(PhpClassResolver.typeTagFqn("null", useIndex))
     }
 
     @Test

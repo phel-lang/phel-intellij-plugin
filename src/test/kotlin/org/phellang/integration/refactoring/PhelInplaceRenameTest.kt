@@ -1,48 +1,17 @@
 package org.phellang.integration.refactoring
 
 import com.intellij.codeInsight.template.TemplateManager
-import com.intellij.codeInsight.template.impl.TemplateManagerImpl
 import com.intellij.codeInsight.template.impl.TextExpression
 import com.intellij.ide.scratch.ScratchRootType
-import com.intellij.openapi.actionSystem.IdeActions
-import com.intellij.openapi.application.impl.NonBlockingReadActionImpl
 import com.intellij.openapi.util.registry.Registry
-import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import com.intellij.refactoring.BaseRefactoringProcessor.ConflictsInTestsException
-import com.intellij.refactoring.rename.RenameDialog
-import com.intellij.refactoring.rename.RenameRefactoringDialog
 import com.intellij.refactoring.util.CommonRefactoringUtil.RefactoringErrorHintException
 import com.intellij.testFramework.EditorTestUtil.CARET_TAG
-import com.intellij.testFramework.PlatformTestUtil
-import com.intellij.ui.UiInterceptors
-import com.intellij.ui.awt.RelativePoint
-import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.infrastructure.PhelLanguage
-import org.phellang.language.psi.PhelSymbol
 
 /** Shift+F6 as a user presses it: the name changes in the editor, and in the other files once Enter is pressed. */
-class PhelInplaceRenameTest : PhelIntegrationTestCase() {
-
-    private enum class Place { EDITOR, DIALOG, NOWHERE }
-
-    /** What each dialog renames, and the new name it offers. */
-    private val dialogs = ArrayList<Pair<String?, String>>()
-
-    override fun setUp() {
-        super.setUp()
-        TemplateManagerImpl.setTemplateTesting(testRootDisposable)
-        UiInterceptors.registerPersistent(testRootDisposable, object :
-            UiInterceptors.PersistentUiInterceptor<RenameRefactoringDialog>(RenameRefactoringDialog::class.java) {
-            override fun shouldIntercept(component: RenameRefactoringDialog): Boolean = true
-
-            override fun doIntercept(component: RenameRefactoringDialog, owner: RelativePoint?) {
-                component as RenameDialog
-                dialogs += (component.psiElement as PhelSymbol).name to component.suggestedNames.first()
-                component.close()
-            }
-        })
-    }
+class PhelInplaceRenameTest : PhelEditorRenameTestCase() {
 
     fun testTheUsesInTheFileChangeWhileYouType() {
         open("(ns app.main)\n(defn <caret>greet [x] x)\n[(greet 1) (app.main/greet 2)]\n")
@@ -196,6 +165,27 @@ class PhelInplaceRenameTest : PhelIntegrationTestCase() {
             myFixture.type("X")
 
             assertEquals(typed, myFixture.editor.document.text.lines()[1])
+        }
+    }
+
+    /** Such as a class of PHP when the IDE has no PHP plugin. */
+    fun testANameThatTheIdeDoesNotKnow() {
+        for (use in listOf("(<caret>Foo. 1)", "(Foo.<caret> 1)", "(new Fo<caret>o 1)", "(Foo<caret> 1)", "[Foo<caret>]")) {
+            open("(ns app.main)\n$use\nFoo\n")
+
+            assertEquals(use, Place.EDITOR, pressShiftF6())
+            myFixture.type("Baz")
+            pressEnter()
+
+            assertEquals("(ns app.main)\n${use.replace(CARET_TAG, "").replace("Foo", "Baz")}\nFoo\n", myFixture.file.text)
+        }
+
+        for (tag in listOf("<caret>Foo", "Fo<caret>o", "?Fo<caret>o", "<caret>?Foo", "Foo<caret>|null", "A<caret>pp.Foo", "ma<caret>p")) {
+            val source = "(ns app.main)\n(defn f [^$tag x] x)\n"
+            open(source)
+
+            assertEquals(tag, Place.NOWHERE, pressShiftF6())
+            assertEquals(source.replace(CARET_TAG, ""), myFixture.file.text)
         }
     }
 
@@ -372,32 +362,5 @@ class PhelInplaceRenameTest : PhelIntegrationTestCase() {
         assertEquals(message, expected.joinToString("\n"), files.joinToString("\n") { it.text })
         val beforeCaret = myFixture.file.text.take(myFixture.caretOffset)
         assertTrue("$message -> $beforeCaret|", beforeCaret.endsWith(newName))
-    }
-
-    private fun pressShiftF6(): Place {
-        PsiDocumentManager.getInstance(project).commitAllDocuments()
-        val dialogsBefore = dialogs.size
-        myFixture.performEditorAction(IdeActions.ACTION_RENAME)
-
-        return when {
-            dialogs.size > dialogsBefore -> Place.DIALOG
-            TemplateManagerImpl.getTemplateState(myFixture.editor) != null -> Place.EDITOR
-            else -> Place.NOWHERE
-        }
-    }
-
-    private fun pressEnter() {
-        myFixture.type('\n')
-        waitForTheRename()
-    }
-
-    private fun pressEscape() {
-        myFixture.performEditorAction(IdeActions.ACTION_EDITOR_ESCAPE)
-        waitForTheRename()
-    }
-
-    private fun waitForTheRename() {
-        NonBlockingReadActionImpl.waitForAsyncTaskCompletion()
-        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
     }
 }

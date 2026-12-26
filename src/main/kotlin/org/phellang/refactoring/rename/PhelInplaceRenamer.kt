@@ -11,6 +11,7 @@ import com.intellij.refactoring.RefactoringActionHandler
 import com.intellij.refactoring.rename.inplace.MemberInplaceRenamer
 import com.intellij.refactoring.rename.inplace.VariableInplaceRenameHandler
 import com.intellij.refactoring.rename.inplace.VariableInplaceRenamer
+import org.phellang.language.psi.references.PhpClassReference
 
 /**
  * Changes only the name in a symbol: the `id` of `{:keys [user/id]}` and the `Person` of `->Person`. The platform
@@ -33,6 +34,10 @@ internal class PhelInplaceRenamer(
 
         return TextRange(block.hostToInjected(range.startOffset), block.hostToInjected(range.endOffset))
     }
+
+    /** The alias of a `(:use App.Foo :as AppFoo)` stays, although it contains the name. */
+    override fun acceptReference(reference: PsiReference): Boolean =
+        (reference as? PhpClassReference)?.isAlias != true && super.acceptReference(reference)
 
     override fun getRangeToRename(element: PsiElement): TextRange =
         nameIn(element, TextRange(0, element.textLength))

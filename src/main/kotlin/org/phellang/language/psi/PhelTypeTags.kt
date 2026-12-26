@@ -1,5 +1,6 @@
 package org.phellang.language.psi
 
+import com.intellij.openapi.util.TextRange
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -27,8 +28,10 @@ object PhelTypeTags {
         "true", "false", "self", "static", "parent",
     )
 
-    /** One member of a tag: `?map` is a nullable `map`, and `map|null` has two members. */
-    data class Member(val name: String, val nullable: Boolean)
+    /** One member of a tag: `?map` is a nullable `map`, and `map|null` has two members. The [name] is at [range]. */
+    data class Member(val name: String, val nullable: Boolean, val range: TextRange)
+
+    private val MEMBER = Regex("""(\??)([^?|&][^|&]*)""")
 
     /** True for the tag of `^tag`, and of its long form `^{:tag tag}`. */
     fun isTypeTag(symbol: PhelSymbol): Boolean =
@@ -45,12 +48,13 @@ object PhelTypeTags {
     }
 
     /** The members of a union (`|`) or intersection (`&`), without their `?`. */
-    fun members(tag: String): List<Member> = tag.split('|', '&')
-        .map(String::trim)
-        .mapNotNull { part ->
-            val nullable = part.startsWith('?')
-            part.removePrefix("?").takeIf { it.isNotEmpty() }?.let { Member(it, nullable) }
+    fun members(tag: String): List<Member> = MEMBER.findAll(tag)
+        .map { match ->
+            val (questionMark, name) = match.destructured
+            val start = match.range.first + questionMark.length
+            Member(name, nullable = questionMark.isNotEmpty(), TextRange.from(start, name.length))
         }
+        .toList()
 
     fun backingClass(name: String): String? = VALUE_TYPE_ALIASES[name]
 }
