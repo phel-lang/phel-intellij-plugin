@@ -21,7 +21,7 @@
     <depends>com.intellij.modules.platform</depends>
 
     <!-- Makes the classes of the PHP plugin visible to this one, so that a PHP class in Phel code resolves to its
-         declaration (PhpIndexBridge). The descriptor adds nothing else. -->
+         declaration (PhpIndexBridge). The descriptor adds what is of use only with the PHP plugin. -->
     <depends optional="true" config-file="phel-php-integration.xml">com.jetbrains.php</depends>
 
     <!-- Extension points - https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->

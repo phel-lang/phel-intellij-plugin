@@ -1,3 +1,7 @@
-<!-- Loaded when the PHP plugin is there. Empty: the dependency in plugin.xml is all that is needed. -->
+<!-- Loaded when the PHP plugin is there. -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <fileBasedIndex implementation="org.phellang.indexing.PhpUsageIndex"/>
+        <phpDeadCode implementation="org.phellang.inspection.PhelPhpEntryPoint"/>
+    </extensions>
 </idea-plugin>

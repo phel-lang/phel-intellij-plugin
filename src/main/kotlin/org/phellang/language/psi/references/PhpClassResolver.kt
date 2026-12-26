@@ -29,9 +29,12 @@ object PhpClassResolver {
         val classFqn = classFqnOf(symbol) ?: return emptyList()
         val memberName = memberNameIn(symbol) ?: return emptyList()
 
-        return PhpIndexBridge.findClassesByFqn(symbol.project, classFqn)
-            .flatMap { PhpIndexBridge.findMemberInClass(it, memberName) }
+        return findMembers(symbol.project, classFqn, memberName)
     }
+
+    /** The members of [classFqn], inherited ones included, that Phel calls [name]. */
+    fun findMembers(project: Project, classFqn: String, name: String): List<PsiElement> =
+        PhpIndexBridge.findClassesByFqn(project, classFqn).flatMap { PhpIndexBridge.findMemberInClass(it, name) }
 
     /** The public members of [classFqn], inherited ones included, each kind and name once. */
     fun listMembers(project: Project, classFqn: String): List<PhpMemberInfo> {
