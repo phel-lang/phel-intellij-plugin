@@ -85,6 +85,15 @@ class PhpClassMoveTest : PhpClassTestCase() {
         ) { moveClass("\\App\\Foo", "Lib") }
     }
 
+    /** The most common move, as a namespace has a folder of its own. */
+    fun testAClassThatGoesToAnotherFolder() {
+        assertChanges(
+            "(ns a.b (:use App.Foo))\n[(Foo.) (App.Foo/create) ^App.Foo x]" to
+                    "(ns a.b (:use App.Model.Foo))\n[(Foo.) (App.Model.Foo/create) ^App.Model.Foo x]",
+        ) { moveClass("\\App\\Foo", "App\\Model", newFile("Model", "Foo.php")) }
+        assertEquals("Model", phpClass("\\App\\Model\\Foo").containingFile.containingDirectory.name)
+    }
+
     /** PHP deletes it, and writes a new one into the new file. */
     fun testAClassThatGetsAFileOfItsOwn() {
         myFixture.addFileToProject("src/shapes.php", "<?php\nnamespace App;\ninterface Shape {}\nclass Circle {}\nenum Kind {}\n")
@@ -173,9 +182,11 @@ class PhpClassMoveTest : PhpClassTestCase() {
         run("move.clazz.PhpMoveClassProcessor", project, moveOf(name, namespace, newFile), false, false)
 
     private fun moveOf(name: String, namespace: String, newFile: Any? = null): Any {
-        val isOneOfSeveral = newFile != null
+        val isOneOfSeveral = phpType("refactoring.move.clazz.PhpMoveClassDialog").methods
+            .single { it.name == "isScopeHolderContainsMultipleClasses" }
+            .invoke(null, phpClass(name))
 
-        return create("move.clazz.PhpMoveClassSettings", phpClass(name), namespace, newFile, isOneOfSeveral, isOneOfSeveral)
+        return create("move.clazz.PhpMoveClassSettings", phpClass(name), namespace, newFile, isOneOfSeveral, newFile != null)
     }
 
     private fun newFile(directory: String, name: String): Any {

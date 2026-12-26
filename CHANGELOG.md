@@ -26,6 +26,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
   the function it stands for.
 - **Rename** asks before it goes on when the new name is taken, and shows each place that would break or mean something
   else: an alias or a function that has the name, or the `(count xs)` in a function whose parameter becomes `count`.
+- An import of a PHP class that does not exist, such as a `(:use App.User)` whose class was moved outside the IDE, is
+  marked. Phel stops there with "Cannot import unknown PHP symbol". When one other class has that name, a quick-fix
+  imports it. This needs the PHP plugin, which PhpStorm has.
 
 ### Changed
 

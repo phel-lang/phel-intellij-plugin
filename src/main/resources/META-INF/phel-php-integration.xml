@@ -2,6 +2,14 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <fileBasedIndex implementation="org.phellang.indexing.PhpUsageIndex"/>
+        <localInspection
+                language="Phel"
+                shortName="PhelUnknownPhpImport"
+                displayName="Import of an unknown PHP class"
+                groupName="Phel"
+                enabledByDefault="true"
+                level="WARNING"
+                implementationClass="org.phellang.inspection.PhelUnknownPhpImportInspection"/>
         <phpDeadCode implementation="org.phellang.inspection.PhelPhpEntryPoint"/>
         <refactoring.helper implementation="org.phellang.refactoring.PhelPhpClassMoveHelper"/>
     </extensions>
