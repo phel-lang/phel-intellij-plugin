@@ -12,6 +12,7 @@ import org.phellang.language.psi.files.PhelFile
  * | `(.-field obj)`                 | a field                    |
  * | `(Foo/method args)`             | a static method call       |
  * | `Foo/CONST`, `Foo/$field`       | a constant, a static field |
+ * | `Foo/.method`                   | a method, as a function    |
  *
  * Only the text tells a class from a Phel namespace: it starts with a `\` or an uppercase letter, or the file's
  * `(:use ...)` imports it.
@@ -21,6 +22,13 @@ object PhelInteropShorthands {
     private const val NEW_KEYWORD = "new"
 
     const val PHP_QUALIFIER = "php/"
+
+    const val STATIC_FIELD_MARK = "$"
+    const val METHOD_MARK = "."
+
+    /** The `$` of `Foo/$count` or the dot of `Foo/.area` for the [name] behind the `/`. PHP's own names have none. */
+    fun memberMark(name: String): String =
+        name.take(1).takeIf { it == STATIC_FIELD_MARK || it == METHOD_MARK }.orEmpty()
 
     fun isPhpQualified(text: String): Boolean = text.startsWith(PHP_QUALIFIER)
 

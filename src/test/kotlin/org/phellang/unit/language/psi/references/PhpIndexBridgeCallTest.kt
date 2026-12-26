@@ -43,7 +43,7 @@ class PhpIndexBridgeCallTest {
             methods = listOf(
                 Method("format", parameters = arrayOf(Parameter("date"), Parameter("zone"))),
                 Method("now", static = true),
-                Method("secret", access = Access.PRIVATE),
+                Method("secret", public = false),
                 Method("__construct"),
             ),
         )
@@ -56,13 +56,25 @@ class PhpIndexBridgeCallTest {
     }
 
     @Test
-    fun `collects constants and fields, and only a constant is static without being asked`() {
-        val phpClass = PhpClass(fields = listOf(Field("ATOM", constant = true), Field("zone", constant = false)))
+    fun `collects the public constants and fields, and a constant is always static`() {
+        val phpClass = PhpClass(
+            fields = listOf(
+                Field("ATOM", constant = true), Field("zone"), Field("count", static = true), Field("secret", public = false),
+            ),
+        )
 
         val members = PhpIndexBridge.collectMembers(phpClass)
 
-        assertEquals(listOf(MemberKind.CONSTANT, MemberKind.FIELD), members.map { it.kind })
-        assertEquals(listOf(true, false), members.map { it.isStatic })
+        assertEquals(listOf(MemberKind.CONSTANT, MemberKind.FIELD, MemberKind.FIELD), members.map { it.kind })
+        assertEquals(listOf(true, false, true), members.map { it.isStatic })
+        assertEquals(listOf("ATOM", null, "\$count"), members.map { it.phelName })
+    }
+
+    @Test
+    fun `a method of an object has a dot in Phel`() {
+        val members = PhpIndexBridge.collectMembers(PhpClass(methods = listOf(Method("format"), Method("now", static = true))))
+
+        assertEquals(listOf(".format", "now"), members.map { it.phelName })
     }
 
     @Test
@@ -73,12 +85,16 @@ class PhpIndexBridgeCallTest {
     }
 
     @Test
-    fun `finds the methods and the fields of a name`() {
-        val method = Method("format")
-        val field = Field("format", constant = false)
-        val phpClass = PhpClass(methods = listOf(method, Method("now")), fields = listOf(field))
+    fun `finds the methods, the constants and the fields of a name as Phel tells them apart`() {
+        val method = Method("size")
+        val constant = Field("size", constant = true)
+        val field = Field("size", static = true)
+        val phpClass = PhpClass(methods = listOf(method, Method("now")), fields = listOf(constant, field))
 
-        assertEquals(listOf<PsiElement>(method, field), PhpIndexBridge.findMemberInClass(phpClass, "format"))
+        assertEquals(listOf<PsiElement>(method, constant), PhpIndexBridge.findMemberInClass(phpClass, "size"))
+        assertEquals(listOf<PsiElement>(field), PhpIndexBridge.findMemberInClass(phpClass, "\$size"))
+        assertEquals(listOf<PsiElement>(method), PhpIndexBridge.findMemberInClass(phpClass, ".size"))
+        assertEquals(emptyList<PsiElement>(), PhpIndexBridge.findMemberInClass(phpClass, "\$now"))
     }
 
     @Test
@@ -105,30 +121,34 @@ class PhpIndexBridgeCallTest {
         fun getFields(): Collection<PsiElement> = fields
     }
 
+    open class Member(name: String, private val static: Boolean, private val public: Boolean) : NameOnly(name) {
+        fun getModifier(): Modifier = Modifier(static, public)
+    }
+
     class Method(
         name: String,
-        private val static: Boolean = false,
-        private val access: Access = Access.PUBLIC,
+        static: Boolean = false,
+        public: Boolean = true,
         private val parameters: Array<Parameter> = emptyArray(),
-    ) : NameOnly(name) {
-        fun isStatic(): Boolean = static
-        fun getModifier(): Modifier = Modifier(access)
+    ) : Member(name, static, public) {
         fun getParameters(): Array<Parameter> = parameters
     }
 
-    /** Has no `isStatic`, which a constant does not need to be static. */
-    class Field(name: String, private val constant: Boolean) : NameOnly(name) {
+    class Field(
+        name: String,
+        private val constant: Boolean = false,
+        static: Boolean = false,
+        public: Boolean = true,
+    ) : Member(name, static, public) {
         fun isConstant(): Boolean = constant
-        fun getModifier(): Modifier = Modifier(Access.PUBLIC)
     }
 
     class Parameter(private val phpName: String) {
         fun getName(): String = phpName
     }
 
-    class Modifier(private val access: Access) {
-        fun getAccess(): Access = access
+    class Modifier(private val static: Boolean, private val public: Boolean) {
+        fun isStatic(): Boolean = static
+        fun isPublic(): Boolean = public
     }
-
-    enum class Access { PUBLIC, PRIVATE }
 }

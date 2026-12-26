@@ -130,6 +130,14 @@ refreshed, since completion, hover and arity checking are all driven by it.
   in `(new User 1)`, `(User/create)`, `(catch User e ...)` and the `Team` of `^User|Team`. They found nothing there, or
   another class, and **Rename** at `(User. 1)` took the constructor for the class.
 - **Rename** at `(User. 1)` keeps the dot when the IDE does not know the class.
+- **Go to Declaration**, **Find Usages** and **Rename** know the static field in `User/$count` and the method in
+  `User/.getName`. They took both for the class, and a rename in PHP left the Phel code as it was.
+- `(User/instance)` is the method of that name only. A static field `$instance` was taken for it as well, so renaming the
+  field broke the call.
+- Completion after `User/` inserts `User/$count` and `User/.getName`, as Phel wants them. It inserted `User/count` and
+  `User/getName`, which do not run. It no longer offers fields that need an object.
+- Renaming a PHP method in the editor works in a file that names its class in two ways, as in `(User/create)` and
+  `(\App\User/create)`. It ended in an IDE error.
 - After a **Rename** in a Phel file, recent IDE versions such as 2026.3 reported an internal error, "Read access is
   allowed from inside read-action only". The name was changed all the same.
 - `(stdClass.)` and `(new stdClass)` are no longer reported as unknown names.

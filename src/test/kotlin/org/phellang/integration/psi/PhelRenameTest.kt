@@ -179,6 +179,19 @@ class PhelRenameTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** Of a member of a PHP class, as in `Foo/$count`, the mark is no part of the name. Here it is. */
+    fun testRenamingANameThatStartsWithADollar() {
+        val user = myFixture.addFileToProject("src/rename_user.phel", "(ns app.user (:require app.main :as M))\n[M/\$x]\n")
+
+        assertFullRename(
+            source = "(ns app.main)\n(declare \$x)\n(def \$x 1)\n[\$x app.main/\$x]\n",
+            symbolText = "\$x",
+            newName = "\$y",
+            expected = "(ns app.main)\n(declare \$y)\n(def \$y 1)\n[\$y app.main/\$y]\n",
+        )
+        assertEquals("(ns app.user (:require app.main :as M))\n[M/\$y]\n", user.text)
+    }
+
     fun testRenamingALetfnFunctionRenamesItsCalls() {
         assertFullRename(
             source = "(ns app.main)\n(letfn [(twice [x] (* 2 x))] (twice 1))\n",

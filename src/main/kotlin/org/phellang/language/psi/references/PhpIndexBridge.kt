@@ -5,6 +5,9 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
+import org.phellang.language.psi.PhelInteropShorthands.METHOD_MARK
+import org.phellang.language.psi.PhelInteropShorthands.STATIC_FIELD_MARK
+import org.phellang.language.psi.PhelInteropShorthands.memberMark
 import java.lang.reflect.InvocationTargetException
 
 /**
@@ -18,13 +21,15 @@ internal object PhpIndexBridge {
 
     const val CONSTRUCTOR_NAME = "__construct"
 
-    private val phpIndexClass: Class<*>? by lazy {
+    private val phpIndexClass: Class<*>? by lazy { findClass("com.jetbrains.php.PhpIndex") }
+    private val methodClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.Method") }
+
+    private fun findClass(name: String): Class<*>? =
         try {
-            Class.forName("com.jetbrains.php.PhpIndex", false, javaClass.classLoader)
+            Class.forName(name, false, javaClass.classLoader)
         } catch (_: ClassNotFoundException) {
             null
         }
-    }
 
     /** False when the PHP plugin is not installed. */
     fun isAvailable(): Boolean = phpIndexClass != null
@@ -45,11 +50,22 @@ internal object PhpIndexBridge {
         }
     }
 
-    fun findMemberInClass(phpClass: PsiElement, memberName: String): List<PsiElement> =
+    fun isMethod(element: PsiElement): Boolean = methodClass?.isInstance(element) == true
+
+    /** [memberName] is what Phel writes behind the `Foo/`: `create`, `LIMIT`, `$count` or `.area`. */
+    fun findMemberInClass(phpClass: PsiElement, memberName: String): List<PsiElement> {
+        val mark = memberMark(memberName)
+        fun named(accessor: String) = membersOf(phpClass, accessor).filter { nameOf(it) == memberName.removePrefix(mark) }
+
         // The PHP plugin counts the constants among the fields.
-        (membersOf(phpClass, "getMethods") + membersOf(phpClass, "getFields"))
-            .filter { nameOf(it) == memberName }
-            .filterIsInstance<PsiElement>()
+        val members = when (mark) {
+            STATIC_FIELD_MARK -> named("getFields").filterNot(::isConstant)
+            METHOD_MARK -> named("getMethods")
+            else -> named("getMethods") + named("getFields").filter(::isConstant)
+        }
+
+        return members.filterIsInstance<PsiElement>()
+    }
 
     fun collectMembers(phpClass: PsiElement): List<PhpMemberInfo> {
         val out = mutableListOf<PhpMemberInfo>()
@@ -57,20 +73,18 @@ internal object PhpIndexBridge {
         membersOf(phpClass, "getMethods").forEach { method ->
             val name = nameOf(method) ?: return@forEach
             if (name == CONSTRUCTOR_NAME) return@forEach // surfaced via `Class.`, not `Class/`
-            if (!isAccessible(method)) return@forEach
+            if (!isPublic(method)) return@forEach
             val element = method as? PsiElement ?: return@forEach
-            val isStatic = call(method, "isStatic") as? Boolean ?: false
-            out += PhpMemberInfo(name, MemberKind.METHOD, isStatic, methodSignature(method, name), element)
+            out += PhpMemberInfo(name, MemberKind.METHOD, isStatic(method), methodSignature(method, name), element)
         }
 
         membersOf(phpClass, "getFields").forEach { field ->
             val name = nameOf(field) ?: return@forEach
-            if (!isAccessible(field)) return@forEach
+            if (!isPublic(field)) return@forEach
             val element = field as? PsiElement ?: return@forEach
-            val isConstant = call(field, "isConstant") as? Boolean ?: false
-            val isStatic = call(field, "isStatic") as? Boolean ?: isConstant
+            val isConstant = isConstant(field)
             val kind = if (isConstant) MemberKind.CONSTANT else MemberKind.FIELD
-            out += PhpMemberInfo(name, kind, isStatic, name, element)
+            out += PhpMemberInfo(name, kind, isConstant || isStatic(field), name, element)
         }
 
         return out
@@ -102,6 +116,8 @@ internal object PhpIndexBridge {
 
     private fun nameOf(member: Any): String? = call(member, "getName") as? String
 
+    private fun isConstant(field: Any): Boolean = call(field, "isConstant") as? Boolean ?: false
+
     private fun methodSignature(method: Any, name: String): String {
         val parameters = call(method, "getParameters") as? Array<*> ?: return "$name(...)"
         val rendered = parameters.joinToString(", ") { parameter -> parameter?.let(::nameOf)?.let { "$$it" } ?: "?" }
@@ -110,10 +126,10 @@ internal object PhpIndexBridge {
     }
 
     /** True when the modifier cannot be read, too: better one member too many than none at all. */
-    private fun isAccessible(member: Any): Boolean {
-        val access = call(member, "getModifier")?.let { call(it, "getAccess") } ?: return true
-        val name = call(access, "name") as? String ?: return true
+    private fun isPublic(member: Any): Boolean = askModifier(member, "isPublic") ?: true
 
-        return name.uppercase() == "PUBLIC"
-    }
+    private fun isStatic(member: Any): Boolean = askModifier(member, "isStatic") ?: false
+
+    private fun askModifier(member: Any, question: String): Boolean? =
+        call(member, "getModifier")?.let { call(it, question) } as? Boolean
 }
