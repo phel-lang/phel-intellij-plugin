@@ -10,7 +10,10 @@ import org.phellang.registry.SymbolType
 /** Renders the signature shown for an indexed definition: `(my-fn x & rest)`. */
 internal object PhelSignatureBuilder {
 
-    private val WITH_PARAMETERS = setOf(SymbolType.FUNCTION, SymbolType.MACRO, SymbolType.STRUCT)
+    /** Calling one makes an object and passes a value for each field. */
+    private val WITH_FIELDS = setOf(SymbolType.STRUCT, SymbolType.RECORD, SymbolType.TYPE)
+
+    private val WITH_PARAMETERS = WITH_FIELDS + SymbolType.FUNCTION + SymbolType.MACRO
 
     /** One line for each parameter list, or dots when these are not known. A `def` is no call, so only its name. */
     fun signatureFor(type: SymbolType, name: String, parameterLists: List<List<String>>): String = when {
@@ -30,7 +33,7 @@ internal object PhelSignatureBuilder {
         val direct = listOfNotNull(findDirectParameterVector(forms))
         val vectors = when (type) {
             SymbolType.FUNCTION, SymbolType.MACRO -> direct.ifEmpty { arityClauseVectors(forms) }
-            SymbolType.STRUCT -> direct
+            in WITH_FIELDS -> direct
             else -> emptyList()
         }
 

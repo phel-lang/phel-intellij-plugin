@@ -48,6 +48,14 @@ class PhelParameterInfoHandlerTest : PhelIntegrationTestCase() {
         assertEquals(listOf("name", "greeting"), arities!!.single().params)
     }
 
+    fun testOffersTheFieldsOfARecord() {
+        for (call in listOf("(Person <caret>)", "(Person. <caret>)")) {
+            val arities = aritiesAt("(ns app.m)\n(defrecord Person [name age])\n(defn f [] $call)\n")
+
+            assertEquals(call, listOf("name", "age"), arities?.single()?.params)
+        }
+    }
+
     fun testOffersTheAritiesOfTheDivisionFunction() {
         val arities = aritiesAt("(ns app.m)\n(defn f [] (/ <caret>))\n")
 

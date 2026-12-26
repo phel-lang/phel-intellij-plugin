@@ -149,6 +149,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Completion no longer offers PHP functions that PHP 8 removed, such as `php/each` and `php/create_function`.
 - A correct call to a `deftrace` function of another namespace is no longer reported, and completion and hover show
   its parameters. Calls to a function of another file that has no parameters written yet are no longer reported.
+- The arguments of a record and of a type are counted, like those of a struct. Phel rejects `(Person 1 2)` and
+  `(Person. 1 2)` for a `(defrecord Person [name])`, and the editor said nothing. Hover, and completion for a record of
+  another file, show `(Person name)` where they showed `(Person)`, and the parameter hints name the fields.
 - A function whose parameter destructures over several lines, has a bracket in a string default or ends in `*` is
   checked for the right number of arguments. Some correct calls were reported and some wrong ones were not.
 - Renaming a parameter or a `let` name changes only the places that read it. It also changed other functions, a

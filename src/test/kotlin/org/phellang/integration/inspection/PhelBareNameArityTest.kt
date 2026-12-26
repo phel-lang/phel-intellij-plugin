@@ -48,6 +48,7 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
     fun testAParameterVectorThatIsNotClosedTellsNoArity() {
         for (definition in listOf(
             "(defn f [x (g x))", "(defn f [x) x)", "(defn f ([x] x) ([x y (g x)))", "(defn f [{:keys [a b] c] a)", "(defstruct f [x)",
+            "(defrecord f [x)", "(deftype f [x)",
         )) {
             assertEmpty(definition, warnings("(ns app.a)\n$definition\n(f 1 2 3 4)\n"))
         }
@@ -216,6 +217,41 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
             ),
             warnings(types + "(->Person \"a\")\n(Person? 1 2)\n(area 1 2 3)\n"),
         )
+    }
+
+    fun testTheFieldsOfARecordAndATypeAreCounted() {
+        val types = "(ns app.t)\n(defrecord Person [name age])\n(deftype Box [^:volatile-mutable v] Shape (area [this] [1 2 3]))\n(defrecord Nobody [])\n"
+
+        assertEmpty(
+            warnings(types + "(Person \"a\" 1)\n(Person. \"a\" 1)\n(Box 1)\n(Box. 1)\n(Nobody)\n"),
+        )
+        assertEquals(
+            listOf(
+                "Wrong number of args (1) passed to 'Person'. Expected: 2.",
+                "Wrong number of args (3) passed to 'Person.'. Expected: 2.",
+                "Wrong number of args (0) passed to 'Box'. Expected: 1.",
+                "Wrong number of args (1) passed to 'Nobody'. Expected: 0.",
+            ),
+            warnings(types + "(Person \"a\")\n(Person. \"a\" 1 2)\n(Box)\n(Nobody 1)\n"),
+        )
+    }
+
+    fun testTheFieldsOfARecordInAnotherNamespaceAreCounted() {
+        myFixture.addFileToProject("src/lib/r.phel", "(ns lib.r)\n(defrecord Person [name age])\n(deftype Box [v])\n")
+
+        assertEquals(
+            listOf(
+                "Wrong number of args (1) passed to 'r/Person'. Expected: 2.",
+                "Wrong number of args (1) passed to 'r/Person.'. Expected: 2.",
+                "Wrong number of args (2) passed to 'Box'. Expected: 1.",
+            ),
+            warnings("(ns app.a (:require lib.r :as r :refer [Box]))\n(r/Person 1)\n(r/Person. 1)\n(r/Person 1 2)\n(Box 1 2)\n(Box 1)\n"),
+        )
+    }
+
+    /** `(defn my-error [& args] ...)` is what a `defexception` makes. */
+    fun testTheArgumentsOfAnExceptionAreNotCounted() {
+        assertEmpty(warnings("(ns app.e)\n(defexception my-error)\n(my-error)\n(my-error \"a\" 1)\n(my-error. \"a\" 1 nil)\n"))
     }
 
     fun testTheDeclarationOfAMethodIsNoCall() {

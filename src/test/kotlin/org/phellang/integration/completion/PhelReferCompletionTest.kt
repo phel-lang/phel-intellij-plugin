@@ -42,6 +42,14 @@ class PhelReferCompletionTest : PhelIntegrationTestCase() {
         assertDoesntContain(offered, "split")
     }
 
+    fun testShowsTheFieldsOfARecord() {
+        myFixture.addFileToProject("src/lib/people.phel", "(ns lib.people)\n(defrecord Person [name age])\n(defn greet [person] person)\n")
+
+        val offered = itemsIn("(ns app.main\n  (:require lib.people :refer [<caret>]))")
+
+        assertEquals("(Person name age)", LookupElementPresentation.renderElement(offered.first { it.lookupString == "Person" }).typeText)
+    }
+
     /** The documentation holds HTML, which a completion list would show as it is written. */
     fun testDescribesANameWithoutMarkup() {
         val item = itemsIn("(ns app.main\n  (:require phel.bench :refer [<caret>]))").first { it.lookupString == "defbench" }
