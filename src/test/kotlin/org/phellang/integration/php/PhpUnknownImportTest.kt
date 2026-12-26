@@ -1,11 +1,22 @@
 package org.phellang.integration.php
 
+import com.intellij.codeInspection.InspectionEngine
+import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ex.InspectionToolRegistrar
-import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
+import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.platform.backend.workspace.WorkspaceModel
+import com.intellij.platform.backend.workspace.toVirtualFileUrl
+import com.intellij.platform.workspace.storage.MutableEntityStorage
+import com.intellij.psi.PsiFile
+import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.VfsTestUtil
+import com.intellij.workspaceModel.ide.ProjectRootEntity
+import com.intellij.workspaceModel.ide.ProjectRootEntitySource
 
 /** A `(:use ...)` of a class that PHP does not have. Phel stops there: `Cannot import unknown PHP symbol`. */
 class PhpUnknownImportTest : PhpClassTestCase() {
@@ -108,22 +119,30 @@ class PhpUnknownImportTest : PhpClassTestCase() {
         }
     }
 
-    /** Its classes are those of another project. */
-    fun testAFileOutsideTheProject() {
+    /** PhpStorm opens a folder before it indexes it. The editor waits for that, "Inspect Code" does not. */
+    fun testAFolderThatIsNotIndexed() {
         val code = "(ns a.b (:use App.Nope))"
-        myFixture.enableInspections(inspection)
-
-        myFixture.configureByText("main.phel", code)
-        assertSize(1, marksInTheEditor())
+        assertSize(1, inspectCode(myFixture.configureByText("main.phel", code)))
 
         withFileOutsideTheProject("main.phel", code) { file ->
-            myFixture.configureFromExistingVirtualFile(file)
-            assertEmpty(marksInTheEditor())
+            val model = WorkspaceModel.getInstance(project)
+            val folder = ProjectRootEntity(file.parent.toVirtualFileUrl(model.getVirtualFileUrlManager()), ProjectRootEntitySource)
+            fun change(update: (MutableEntityStorage) -> Unit) = runWriteAction { model.updateProjectModel("Test", update) }
+
+            change { it.addEntity(folder) }
+            try {
+                assertTrue(GlobalSearchScope.projectScope(project).contains(file))
+                assertEmpty(inspectCode(psiManager.findFile(file)!!))
+            } finally {
+                change { it.removeEntity(it.entities(ProjectRootEntity::class.java).single { added -> added.root == folder.root }) }
+            }
         }
     }
 
-    private fun marksInTheEditor(): List<String> =
-        myFixture.doHighlighting(HighlightSeverity.WARNING).map { it.description }.filter { "PHP class" in it }
+    private fun inspectCode(file: PsiFile): List<ProblemDescriptor> =
+        InspectionEngine.runInspectionOnFile(
+            file, LocalInspectionToolWrapper(inspection), InspectionManager.getInstance(project).createNewGlobalContext(),
+        )
 
     private fun withLibrary(code: String, check: () -> Unit) {
         withFileOutsideTheProject("classes.php", code) { file ->

@@ -5,8 +5,7 @@ import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
-import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.PsiSearchScopeUtil
+import com.intellij.workspaceModel.core.fileIndex.WorkspaceFileIndex
 import org.phellang.inspection.analysis.PhelUnknownPhpImportFinder
 import org.phellang.inspection.quickfixes.PhelChangePhpImportQuickFix
 import org.phellang.language.psi.PhelList
@@ -20,9 +19,9 @@ import org.phellang.language.psi.files.PhelFile
  */
 class PhelUnknownPhpImportInspection : LocalInspectionTool() {
 
-    /** For a file from elsewhere it is not known which classes it has. */
+    /** PHP knows no class of a folder that is not indexed. The editor waits for that, "Inspect Code" does not. */
     override fun isAvailableForFile(file: PsiFile): Boolean =
-        PsiSearchScopeUtil.isInScope(GlobalSearchScope.projectScope(file.project), file)
+        file.virtualFile?.let(WorkspaceFileIndex.getInstance(file.project)::isIndexable) == true
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
