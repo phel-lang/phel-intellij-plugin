@@ -111,6 +111,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   Usages** listed the definition itself.
 - **Rename** and **Find Usages** work with the caret on a key that has a namespace, as in `{:keys [user/id]}`. Unless the
   name had exactly one use, they found nothing there.
+- **Go to Declaration**, **Rename** and **Find Usages** work with the caret right behind a name such as `valid?` or
+  `swap!`. They found nothing there.
 - Renaming keeps the space around each use as it is. It removed commas and changed indents, so `[run a, run]` became
   `[walk a walk]`. The quick-fixes for a deprecated function and for a wrong namespace in a `(:require ...)` did the same.
 - Renaming a name with many uses is about three times as fast.
