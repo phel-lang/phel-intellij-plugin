@@ -17,7 +17,7 @@ import org.phellang.registry.PhelCompletionPriority
  * - `Foo`, as in `(new Foo ...)` or a `catch`
  * - `Foo.`, the same as `(new Foo ...)`
  * - `Foo/`, to type a static member after it
- * - `Foo/name` for each public member, when the PHP plugin is there to list them
+ * - `Foo/create`, `Foo/LIMIT`, `Foo/$count` and `Foo/.area` for the public members, when the PHP plugin is there to list them
  */
 object PhelUsedClassCompletionHelper {
     fun addUsedClassCompletions(result: CompletionResultSet, file: PhelFile) {
@@ -27,16 +27,19 @@ object PhelUsedClassCompletionHelper {
             result.addElement(staticPrefixLookup(className))
 
             for (member in PhpClassResolver.listMembers(file.project, fqn)) {
-                result.addElement(memberLookup(className, member))
+                member.phelName?.let { result.addElement(memberLookup(className, it, member)) }
             }
         }
     }
 
     private fun memberLookup(
         className: String,
+        phelName: String,
         member: PhpMemberInfo,
     ) = PrioritizedLookupElement.withPriority(
-        LookupElementBuilder.create("$className/${member.name}")
+        LookupElementBuilder.create("$className/$phelName")
+            // For who types the name as in PHP, without the `$` or the dot.
+            .withLookupString("$className/${member.name}")
             .withIcon(PhelIcons.FILE)
             .withTypeText(memberTypeText(member), true)
             .withTailText(memberTailText(member), true),

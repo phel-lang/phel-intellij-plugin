@@ -19,19 +19,23 @@ import com.intellij.refactoring.rename.inplace.MemberInplaceRenamer
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.references.PhpClassReference
+import org.phellang.language.psi.references.PhpIndexBridge
 import org.phellang.refactoring.rename.PhelInplaceRenamer
 
 /** Renames in the editor. For what it leaves out, the platform opens its dialog. */
 class PhelInplaceRenameHandler : MemberInplaceRenameHandler() {
 
-    /** True for each use of a PHP class, as the rename in the editor of the PHP plugin fails in Phel code. */
+    /**
+     * True for each use of a PHP class or method, as the rename in the editor of the PHP plugin fails in Phel code. It
+     * takes the dot of `Foo/.area` for a part of the name.
+     */
     override fun isAvailable(element: PsiElement?, editor: Editor, file: PsiFile): Boolean {
         if (PhelInplaceRenamer.atCaret(editor) != null) return true
         if (element == null || !editor.settings.isVariableInplaceRenameEnabled) return false
         if (element is PhelSymbol) return canRenameInEditor(element, editor, file)
 
         return file is PhelFile && formAtCaret(editor, file)?.references.orEmpty()
-            .any { it is PhpClassReference && it.isReferenceTo(element) }
+            .any { (it is PhpClassReference || PhpIndexBridge.isMethod(element)) && it.isReferenceTo(element) }
     }
 
     private fun canRenameInEditor(element: PsiElement, editor: Editor, file: PsiFile): Boolean =

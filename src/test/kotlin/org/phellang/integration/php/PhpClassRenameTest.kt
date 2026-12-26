@@ -140,13 +140,35 @@ class PhpClassRenameTest : PhpClassTestCase() {
             (ns a.b (:use App.Foo App.Foo :as F))
             [(Foo/create) (F/create) (App.Foo/create) (\App\Foo/create) (-> 1 (Foo/create)) create (create/create)]
             [Foo/LIMIT F/LIMIT App.Foo/LIMIT \App\Foo/LIMIT LIMIT]
+            [Foo/${'$'}count F/${'$'}count \App\Foo/${'$'}count (set! Foo/count 1) ${'$'}count count]
+            [(map Foo/.area xs) (\App\Foo/.area x) area]
         """.trimIndent()
         val file = myFixture.addFileToProject("src/main.phel", source)
 
         myFixture.renameElement(memberOfFoo("create"), "make")
         myFixture.renameElement(memberOfFoo("LIMIT"), "MAX")
+        myFixture.renameElement(memberOfFoo("\$count"), "total")
+        myFixture.renameElement(memberOfFoo(".area"), "surface")
 
-        assertEquals(source.replace("Foo/create", "Foo/make").replace("F/create", "F/make").replace("/LIMIT", "/MAX"), file.text)
+        assertEquals(
+            source.replace("Foo/create", "Foo/make").replace("F/create", "F/make").replace("/LIMIT", "/MAX")
+                .replace("/\$count", "/\$total").replace("/count", "/total").replace("/.area", "/.surface"),
+            file.text,
+        )
+    }
+
+    fun testAFieldWithTheNameOfAMethod() {
+        myFixture.addFileToProject(
+            "src/Bar.php",
+            "<?php\nnamespace App;\nclass Bar { public static ${'$'}instance; public static function instance() {} }\n",
+        )
+        val file = myFixture.addFileToProject("src/main.phel", "[(App.Bar/instance) App.Bar/\$instance]\n")
+
+        myFixture.renameElement(PhpIndexBridge.findMemberInClass(phpClass("\\App\\Bar"), "\$instance").single(), "cached")
+        assertEquals("[(App.Bar/instance) App.Bar/\$cached]\n", file.text)
+
+        myFixture.renameElement(PhpIndexBridge.findMemberInClass(phpClass("\\App\\Bar"), "instance").single(), "get")
+        assertEquals("[(App.Bar/get) App.Bar/\$cached]\n", file.text)
     }
 
     fun testInTheEditorOfThePhpFile() {
@@ -160,6 +182,20 @@ class PhpClassRenameTest : PhpClassTestCase() {
 
         assertEquals("(ns a.b (:use App.Client))\n[(Client. 1) Client/LIMIT ^Client x]\n", file.text)
         assertEquals("Client.php", myFixture.file.name)
+    }
+
+    fun testAMemberInTheEditorOfThePhpFile() {
+        val file = myFixture.addFileToProject("src/main.phel", "(ns a.b (:use App.Foo))\n[Foo/\$count (set! Foo/count 1) (Foo/.area x)]\n")
+        myFixture.openFileInEditor(phpClass("\\App\\Foo").containingFile.virtualFile)
+
+        for ((name, newName) in listOf("count" to "total", "area" to "surface")) {
+            myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf(name))
+            assertEquals(name, Place.EDITOR, pressShiftF6())
+            myFixture.type(newName)
+            pressEnter()
+        }
+
+        assertEquals("(ns a.b (:use App.Foo))\n[Foo/\$total (set! Foo/total 1) (Foo/.surface x)]\n", file.text)
     }
 
     /** At each place of the caret, for a class without a constructor too. */
@@ -189,9 +225,12 @@ class PhpClassRenameTest : PhpClassTestCase() {
         }
     }
 
-    /** By the PHP plugin itself. */
+    /** The constant by the PHP plugin itself. */
     fun testAMemberInTheEditor() {
-        for (use in listOf("(Foo/<caret>create)", "(Foo/cr<caret>eate)", "(App.Foo/create<caret>)", "[Foo/LIM<caret>IT]")) {
+        for (use in listOf(
+            "(Foo/<caret>create)", "(Foo/cr<caret>eate)", "(App.Foo/create<caret>)", "[(\\App\\Foo/create) (Foo/cr<caret>eate)]",
+            "[(map Foo/.create xs) (Foo/cr<caret>eate)]", "[Foo/LIM<caret>IT]",
+        )) {
             val member = memberOfFoo(if ("LIMIT" in use.replace(CARET_TAG, "")) "LIMIT" else "create") as PsiNamedElement
             val oldName = member.name!!
             val source = "(ns a.b (:use App.Foo))\n$use\n[(Foo/create) Foo/LIMIT \\App\\Foo/LIMIT (\\App\\Foo/create)]\n"
@@ -218,6 +257,27 @@ class PhpClassRenameTest : PhpClassTestCase() {
             assertEquals(use, Place.DIALOG, pressShiftF6())
             assertEquals("Foo" to "Foo", dialogs.last())
             assertEquals(source.replace(CARET_TAG, ""), myFixture.file.text)
+        }
+    }
+
+    /** The marked text is the name that PHP has, without the `$` or the dot. */
+    fun testAMemberWithAMarkInTheEditor() {
+        for (use in listOf(
+            "Foo/\$co<caret>unt", "Foo/<caret>\$count", "\\App\\Foo/\$count<caret>", "(set! Foo/co<caret>unt 1)",
+            "(Foo/.ar<caret>ea x)", "(map Foo/<caret>.area xs)", "\\App\\Foo/.area<caret>", "(Foo/.<caret>area x)",
+        )) {
+            val name = if ("count" in use.replace(CARET_TAG, "")) "count" else "area"
+            val source = "(ns a.b (:use App.Foo))\n$use\n[Foo/\$count (set! Foo/count 2) Foo/.area]\n"
+            myFixture.configureByText("main.phel", source)
+            val member = memberOfFoo(if (name == "count") "\$count" else ".area")
+
+            assertEquals(use, Place.EDITOR, pressShiftF6())
+            myFixture.type("other")
+            pressEnter()
+
+            assertEquals(use, source.replace(CARET_TAG, "").replace(name, "other"), myFixture.file.text)
+            assertEquals(use, "other", (member as PsiNamedElement).name)
+            myFixture.renameElement(member, name)
         }
     }
 

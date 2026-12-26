@@ -3,10 +3,13 @@ package org.phellang.language.psi.references
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import org.phellang.language.psi.PhelInteropShorthands
+import org.phellang.language.psi.PhelInteropShorthands.STATIC_FIELD_MARK
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Turns a Phel symbol into the PHP class or member it names. [PhpIndexBridge] does the lookup. */
 object PhpClassResolver {
@@ -17,15 +20,14 @@ object PhpClassResolver {
     }
 
     /**
-     * The member that `Foo/method` or `Foo/CONST` names, or the constructor for `Foo.`.
+     * The member that `Foo/create`, `Foo/LIMIT`, `Foo/$count` or `Foo/.area` names, or the constructor for `Foo.`.
      * Empty when it is not found: try [resolveAsPhpClass] then.
      */
     fun resolveAsPhpMember(symbol: PhelSymbol): List<PsiElement> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
 
-        val text = symbol.text
         val classFqn = classFqnOf(symbol) ?: return emptyList()
-        val memberName = extractMemberName(text) ?: return emptyList()
+        val memberName = memberNameIn(symbol) ?: return emptyList()
 
         return PhpIndexBridge.findClassesByFqn(symbol.project, classFqn)
             .flatMap { PhpIndexBridge.findMemberInClass(it, memberName) }
@@ -91,11 +93,19 @@ object PhpClassResolver {
         return useFqnIndex[name] ?: phpFqnFromUseEntry(name)
     }
 
-    /** `method` for `Foo/method`, `__construct` for `Foo.`, or null when [text] names no member. */
-    private fun extractMemberName(text: String): String? {
+    /** `create` for `Foo/create`, `__construct` for `Foo.`, or null when [symbol] names no member. */
+    private fun memberNameIn(symbol: PhelSymbol): String? {
+        val text = symbol.text
         if (text.endsWith(".") && text.length > 1) return PhpIndexBridge.CONSTRUCTOR_NAME
-        if (!text.contains("/")) return null
-        val tail = text.substringAfterLast('/')
-        return tail.ifEmpty { null }
+        val name = text.substringAfterLast('/', "").ifEmpty { return null }
+
+        return if (isChangedBySet(symbol)) STATIC_FIELD_MARK + name.removePrefix(STATIC_FIELD_MARK) else name
+    }
+
+    /** `(set! Foo/count 1)` can only mean the field, so the `$` may be left out. */
+    private fun isChangedBySet(symbol: PhelSymbol): Boolean {
+        val call = PhelFormWalker.enclosingLists(symbol).firstOrNull() ?: return false
+
+        return PhelFormWalker.headText(call) == "set!" && PhelPsiUtils.asSymbol(PhelPsiUtils.activeForms(call).getOrNull(1)) === symbol
     }
 }

@@ -8,6 +8,7 @@ import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import com.intellij.util.IncorrectOperationException
+import org.phellang.language.psi.PhelInteropShorthands
 import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.analysis.PhelLocals
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
@@ -112,8 +113,16 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
         multiResolve(false).any { element == it.element } && element !in PhpClassResolver.resolveAsPhpClass(myElement)
 
     @Throws(IncorrectOperationException::class)
-    override fun handleElementRename(newElementName: String): PsiElement =
-        myElement.setName(PhelTypeFunctions.renamed(PhelPsiUtils.getName(myElement), newElementName, ::resolve))
+    override fun handleElementRename(newElementName: String): PsiElement {
+        val name = PhelPsiUtils.getName(myElement)
+        val mark = PhelInteropShorthands.memberMark(name)
+        // A definition of Phel can have such a name as well.
+        if (mark.isNotEmpty() && PhpClassResolver.classFqnOf(myElement) != null && resolve() !is PhelSymbol) {
+            return myElement.setName(mark + newElementName)
+        }
+
+        return myElement.setName(PhelTypeFunctions.renamed(name, newElementName, ::resolve))
+    }
 
     // bindToElement stays as it is in PsiReferenceBase: it throws, which tells the platform that a move is not
     // supported.

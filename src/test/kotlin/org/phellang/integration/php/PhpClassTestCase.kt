@@ -17,8 +17,10 @@ abstract class PhpClassTestCase : PhelEditorRenameTestCase() {
                 class Foo {
                     const LIMIT = 1;
                     public static ${'$'}count = 0;
+                    public ${'$'}size;
                     public function __construct(${'$'}size = 1) {}
                     public static function create() {}
+                    public function area() {}
                 }
             """.trimIndent(),
         )
@@ -26,6 +28,7 @@ abstract class PhpClassTestCase : PhelEditorRenameTestCase() {
 
     protected fun phpClass(name: String): PsiElement = PhpIndexBridge.findClassesByFqn(project, name).single()
 
+    /** [name] is written as in Phel: `$count` and `.area`. */
     protected fun memberOfFoo(name: String): PsiElement =
         PhpIndexBridge.findMemberInClass(phpClass("\\App\\Foo"), name).single()
 }
