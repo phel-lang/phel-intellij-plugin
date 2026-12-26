@@ -13,7 +13,7 @@ internal object PhelUseClauseAnalyzer {
     /**
      * One class of a clause. [nameSource] is the symbol that [shortName] comes from: the alias, or the class itself.
      */
-    class Import(classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
+    class Import(val classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
         val className: String = classSymbol.text
     }
 
@@ -41,6 +41,13 @@ internal object PhelUseClauseAnalyzer {
         if ((forms[0] as? PhelKeyword)?.text != ":use") return false
 
         return forms.drop(1).any { it === symbol || PsiTreeUtil.isAncestor(it, symbol, false) }
+    }
+
+    /** True for the `App.Foo` of a `(:use App.Foo :as F)`, but not for the `F`. */
+    fun isImportedClass(symbol: PhelSymbol): Boolean {
+        val clause = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
+
+        return isUseClassSymbol(symbol) && importsOf(clause).any { it.classSymbol === symbol }
     }
 
     fun imports(nsDeclaration: PhelList?): List<Import> =

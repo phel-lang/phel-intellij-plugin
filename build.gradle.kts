@@ -112,6 +112,10 @@ kover {
         sources {
             excludedSourceSets.add("generator")
         }
+        // Velocity, with which the IDE makes new files, takes the field that Kover adds to a class for a setting.
+        instrumentation {
+            excludedClasses.add("org.apache.velocity.*")
+        }
     }
     reports {
         filters {

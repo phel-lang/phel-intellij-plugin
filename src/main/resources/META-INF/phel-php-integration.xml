@@ -3,5 +3,6 @@
     <extensions defaultExtensionNs="com.intellij">
         <fileBasedIndex implementation="org.phellang.indexing.PhpUsageIndex"/>
         <phpDeadCode implementation="org.phellang.inspection.PhelPhpEntryPoint"/>
+        <refactoring.helper implementation="org.phellang.refactoring.PhelPhpClassMoveHelper"/>
     </extensions>
 </idea-plugin>
