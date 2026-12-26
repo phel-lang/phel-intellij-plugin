@@ -43,7 +43,7 @@ internal object PhelUseClauseAnalyzer {
         return forms.drop(1).any { it === symbol || PsiTreeUtil.isAncestor(it, symbol, false) }
     }
 
-    private fun imports(nsDeclaration: PhelList?): List<Import> =
+    fun imports(nsDeclaration: PhelList?): List<Import> =
         nsDeclaration?.let(PhelNamespaceForm::findUseForms).orEmpty().flatMap(::importsOf)
 
     fun importsOf(clause: PhelList): List<Import> {

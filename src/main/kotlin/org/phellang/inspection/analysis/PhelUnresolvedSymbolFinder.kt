@@ -102,14 +102,7 @@ internal object PhelUnresolvedSymbolFinder {
         // PhelRemovedShortFnInspection reports a removed `|(...)`, with its `$1` and `$&`.
         if (PhelPipeShortFn.isMarker(symbol) || PhelPipeShortFn.isPlaceholder(symbol)) return true
 
-        return PhelSymbolAnalyzer.isDefinition(symbol) || isMethodName(symbol)
-    }
-
-    /** The `getIterator` of `(reify \IteratorAggregate (getIterator [this] ...))` names a method of the interface. */
-    private fun isMethodName(symbol: PhelSymbol): Boolean {
-        val function = PsiTreeUtil.getParentOfType(symbol, PhelList::class.java) ?: return false
-
-        return PhelFormWalker.headSymbol(function) === symbol && PhelParameterAnalyzer.isNamedFunction(function)
+        return PhelSymbolAnalyzer.isDefinition(symbol) || PhelParameterAnalyzer.isMethodName(symbol)
     }
 
     /**

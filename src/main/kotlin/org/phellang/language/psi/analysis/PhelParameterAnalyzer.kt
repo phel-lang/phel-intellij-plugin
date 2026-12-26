@@ -100,11 +100,25 @@ internal object PhelParameterAnalyzer {
     /** False for a list that only reads like a call: quoted data, or a function of a type or of a `letfn`. */
     fun isCall(list: PhelList): Boolean = !isNamedFunction(list) && !PhelFormWalker.isQuotedData(list)
 
+    /** Whether [symbol] is what a call calls: the `f` of `(f x)` and of `#(f %)`. */
+    fun isCalled(symbol: PhelSymbol): Boolean {
+        val call = PhelFormWalker.enclosingCalls(symbol).firstOrNull() ?: return false
+
+        return PhelFormWalker.headSymbol(call) === symbol && (call !is PhelList || isCall(call))
+    }
+
     /** `(area [this] ...)` in a type and `(twice [x] ...)` in a `letfn` read like calls, and declare a function. */
     fun isNamedFunction(list: PhelList): Boolean {
         val holder = PhelFormWalker.enclosingLists(list).firstOrNull() ?: return false
         if (PhelFormWalker.headText(holder) in PhelSpecialForms.METHOD_HOLDING) return list.parent === holder
 
         return PhelNamedLocals.isLetfnFunction(list)
+    }
+
+    /** The `getIterator` of `(reify \IteratorAggregate (getIterator [this] ...))` names a method of the interface. */
+    fun isMethodName(symbol: PhelSymbol): Boolean {
+        val function = PhelFormWalker.enclosingLists(symbol).firstOrNull() ?: return false
+
+        return PhelFormWalker.headSymbol(function) === symbol && isNamedFunction(function)
     }
 }

@@ -24,6 +24,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   function form of date and `XMLWriter` methods, such as `php/date_add` and `php/xmlwriter_text`, and
   `php/getimagesize` and its siblings. A deprecated alias, such as `php/is_long`, comes with a quick-fix that calls
   the function it stands for.
+- **Rename** asks before it goes on when the new name is taken, and shows each place that would break or mean something
+  else: an alias or a function that has the name, or the `(count xs)` in a function whose parameter becomes `count`.
 
 ### Changed
 
