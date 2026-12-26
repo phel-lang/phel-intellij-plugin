@@ -27,6 +27,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Changed
 
+- **Rename** (**Shift+F6**) works right in the editor: type the new name, press Enter, and all files change. It opened a
+  dialog, which now comes with a second **Shift+F6**.
 - Completion lists the functions of your project before native PHP functions.
 - Highlighting takes less time and memory, most of all in large files.
 - The IDE parses a file again after each edit. That takes less than half of the work now, and a third of the memory.

@@ -252,6 +252,8 @@
         <lang.refactoringSupport
                 language="Phel"
                 implementationClass="org.phellang.refactoring.PhelRefactoringSupportProvider"/>
+        <renameHandler
+                implementation="org.phellang.refactoring.PhelInplaceRenameHandler"/>
         <refactoring.safeDeleteProcessor
                 implementation="org.phellang.refactoring.safedelete.PhelSafeDeleteProcessor"/>
         <lang.namesValidator
