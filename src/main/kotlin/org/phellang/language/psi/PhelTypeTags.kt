@@ -1,6 +1,7 @@
 package org.phellang.language.psi
 
 import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
@@ -35,10 +36,13 @@ object PhelTypeTags {
 
     /** True for the tag of `^tag`, and of its long form `^{:tag tag}`. */
     fun isTypeTag(symbol: PhelSymbol): Boolean =
-        symbol.parent is PhelMetadata || isTagEntry(symbol)
+        symbol.parent is PhelMetadata || isTagEntry(PhelPsiUtils.formOf(symbol))
 
-    private fun isTagEntry(symbol: PhelSymbol): Boolean {
-        val form = PhelPsiUtils.formOf(symbol)
+    /** The same for the token of a [string], as in `^"App.User"`. */
+    fun isTagInString(string: PsiElement): Boolean =
+        string.parent is PhelMetadata || (string.parent as? PhelLiteral)?.let(::isTagEntry) == true
+
+    private fun isTagEntry(form: PhelForm): Boolean {
         val map = form.parent as? PhelMap ?: return false
         if (map.parent !is PhelMetadata) return false
 

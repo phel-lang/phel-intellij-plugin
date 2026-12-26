@@ -4,6 +4,8 @@ import com.intellij.util.indexing.FileBasedIndexExtension
 import com.intellij.util.io.DataExternalizer
 import org.phellang.indexing.PhelDefinitionIndex
 import org.phellang.indexing.PhelDefinitionIndex.FileDefinitions
+import org.phellang.indexing.PhpUsageIndex
+import org.phellang.indexing.PhpUsageIndex.FileUsages
 import org.phellang.indexing.scanner.PhelDefinition
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceIndex
@@ -43,6 +45,16 @@ class PhelFileIndexTest : PhelIntegrationTestCase() {
         )
 
         for (value in values) assertEquals(value, storedAndRead(PhelNamespaceIndex(), value))
+    }
+
+    fun testPhpUsages() {
+        val values = listOf(
+            FileUsages("app.main", mapOf("User" to "\\App\\User", "U" to "\\App\\User"), setOf("User/create", ".getName", "größe")),
+            FileUsages(null, emptyMap(), setOf("php/helper")),
+            FileUsages("app.main", mapOf("User" to "\\App\\User"), emptySet()),
+        )
+
+        for (value in values) assertEquals(value, storedAndRead(PhpUsageIndex(), value))
     }
 
     /** Otherwise the IDE keeps what an older release has read from a file until somebody edits it. */

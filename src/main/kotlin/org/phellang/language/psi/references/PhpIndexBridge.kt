@@ -22,6 +22,7 @@ internal object PhpIndexBridge {
     const val CONSTRUCTOR_NAME = "__construct"
 
     private val phpIndexClass: Class<*>? by lazy { findClass("com.jetbrains.php.PhpIndex") }
+    private val declarationClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.PhpNamedElement") }
     private val methodClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.Method") }
 
     private fun findClass(name: String): Class<*>? =
@@ -51,6 +52,13 @@ internal object PhpIndexBridge {
     }
 
     fun isMethod(element: PsiElement): Boolean = methodClass?.isInstance(element) == true
+
+    /**
+     * What PHP calls [element]: `\App\User` for a class, `\App\User.create` and `\App\User.$count` for its members.
+     * Null for what is no declaration.
+     */
+    fun fqnOf(element: PsiElement): String? =
+        if (declarationClass?.isInstance(element) == true) call(element, "getFQN") as? String else null
 
     /** [memberName] is what Phel writes behind the `Foo/`: `create`, `LIMIT`, `$count` or `.area`. */
     fun findMemberInClass(phpClass: PsiElement, memberName: String): List<PsiElement> {
@@ -126,7 +134,7 @@ internal object PhpIndexBridge {
     }
 
     /** True when the modifier cannot be read, too: better one member too many than none at all. */
-    private fun isPublic(member: Any): Boolean = askModifier(member, "isPublic") ?: true
+    fun isPublic(member: Any): Boolean = askModifier(member, "isPublic") ?: true
 
     private fun isStatic(member: Any): Boolean = askModifier(member, "isStatic") ?: false
 

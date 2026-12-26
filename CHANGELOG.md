@@ -138,6 +138,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   `User/getName`, which do not run. It no longer offers fields that need an object.
 - Renaming a PHP method in the editor works in a file that names its class in two ways, as in `(User/create)` and
   `(\App\User/create)`. It ended in an IDE error.
+- PhpStorm no longer marks PHP code as unused when Phel code uses it: a class, a function, a constant, or a method, a
+  field or a constant of a class.
 - After a **Rename** in a Phel file, recent IDE versions such as 2026.3 reported an internal error, "Read access is
   allowed from inside read-action only". The name was changed all the same.
 - `(stdClass.)` and `(new stdClass)` are no longer reported as unknown names.
