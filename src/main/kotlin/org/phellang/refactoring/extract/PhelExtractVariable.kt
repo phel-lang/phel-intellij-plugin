@@ -111,7 +111,8 @@ internal object PhelExtractVariable {
         if (!isLetLike(call) || runsForEachElement(call, vector, expression)) return true
 
         val bound = PhelDestructuringAnalyzer.letBoundNames(vector)
-        return PsiTreeUtil.findChildrenOfType(expression, PhelSymbol::class.java).any { it.text in bound }
+        return PsiTreeUtil.findChildrenOfType(expression, PhelSymbol::class.java)
+            .any { PhelPsiUtils.textWithoutDot(it) in bound }
     }
 
     /** The forms of [call] that the new `let` goes around; empty when it goes around [expression] alone. */

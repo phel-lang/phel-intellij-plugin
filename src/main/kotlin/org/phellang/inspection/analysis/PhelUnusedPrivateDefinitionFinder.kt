@@ -24,7 +24,7 @@ internal object PhelUnusedPrivateDefinitionFinder {
         if (definitions.isEmpty()) return emptyList()
 
         val names = definitions.mapTo(HashSet()) { it.text }
-        val mentions = mentionsIn(file).filter { it.text in names }.groupBy { it.text }
+        val mentions = mentionsIn(file).groupBy(PhelPsiUtils::textWithoutDot).filterKeys(names::contains)
         // A recursive call counts as a use, so a function that only calls itself is not reported.
         val unusedHere = definitions.filter { name -> mentions[name.text].orEmpty().all { it === name } }
         if (unusedHere.isEmpty()) return emptyList()
@@ -51,7 +51,8 @@ internal object PhelUnusedPrivateDefinitionFinder {
         return PhelNamespaceFiles.filesOf(file.project, namespace).filter { it != file }
     }
 
-    private fun mentionedNamesIn(file: PhelFile): Set<String> = mentionsIn(file).mapTo(HashSet()) { it.text }
+    private fun mentionedNamesIn(file: PhelFile): Set<String> =
+        mentionsIn(file).mapTo(HashSet(), PhelPsiUtils::textWithoutDot)
 
     /** The symbols in [file] that can mean a definition. A type tag does not: `^vector` names a type. */
     private fun mentionsIn(file: PhelFile): Sequence<PhelSymbol> =

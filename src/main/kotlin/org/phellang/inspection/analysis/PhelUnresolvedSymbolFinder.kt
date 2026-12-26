@@ -49,18 +49,21 @@ internal object PhelUnresolvedSymbolFinder {
 
     private val MACROS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.macrosOfFile")
 
+    private val PHP_CLASS_NAME = Regex("[A-Za-z_]\\w*")
+
     /** `clojure.lang.Keyword` names the PHP class that stands for the Clojure one. */
     private const val CLOJURE_CLASSES = "clojure.lang."
 
     /** The name [symbol] fails to resolve, or null when it resolves or is not a reference at all. */
     fun unresolvedName(symbol: PhelSymbol): String? {
-        val text = symbol.text
+        val text = PhelPsiUtils.textWithoutDot(symbol)
         val file = symbol.containingFile as? PhelFile ?: return null
 
         // Each check can only clear the name, so their order decides the cost. Few names get past the first two, and
         // the last two are the slowest.
         val isCleared = !mayBeAReference(text) ||
                 isKnownName(text, file) ||
+                namesAPhpClass(symbol, text) ||
                 isDeclaredHere(symbol) ||
                 PhelSymbolAnalyzer.isLocalBindingOrReference(symbol) ||
                 isBeyondStaticAnalysis(symbol, file) ||
@@ -79,6 +82,18 @@ internal object PhelUnresolvedSymbolFinder {
         if (text.startsWith(".") || text.startsWith(CLOJURE_CLASSES)) return false
 
         return !PhelInteropShorthands.isInteropClassName(text)
+    }
+
+    /**
+     * The class in `(stdClass.)` and `(new stdClass)`. When nothing defines the name, the compiler takes it for a class
+     * of PHP (`PhpNewSymbol::looksLikeRootPhpClassName`).
+     */
+    private fun namesAPhpClass(symbol: PhelSymbol, name: String): Boolean {
+        val form = PhelPsiUtils.formOf(symbol)
+        val forms = (form.parent as? PhelList)?.let(PhelPsiUtils::activeForms).orEmpty()
+        val isMade = name != symbol.text || forms.getOrNull(1) === form && forms.first().textMatches("new")
+
+        return isMade && PHP_CLASS_NAME.matches(name)
     }
 
     /** Whether the standard library, a clause of the `ns` form or the project has something called [name]. */

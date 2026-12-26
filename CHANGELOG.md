@@ -117,6 +117,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
   name had exactly one use, they found nothing there.
 - **Go to Declaration**, **Rename** and **Find Usages** work with the caret right behind a name such as `valid?` or
   `swap!`. They found nothing there.
+- `(Person. "Ann")`, the short form that makes a record, counts as a use of `(defrecord Person [name])`. **Rename** left
+  it as it was, and **Go to Declaration** and **Find Usages** did not know it.
+- `(stdClass.)` and `(new stdClass)` are no longer reported as unknown names.
 - Renaming keeps the space around each use as it is. It removed commas and changed indents, so `[run a, run]` became
   `[walk a walk]`. The quick-fixes for a deprecated function and for a wrong namespace in a `(:require ...)` did the same.
 - Renaming a name with many uses is about three times as fast.

@@ -79,6 +79,14 @@ class PhelInplaceRenameTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testARecordThatIsMadeWithADot() {
+        val source = "(ns app.main)\n(defrecord Person [name])\n[(Person. 1) (Person 2)]\n"
+
+        for (atCaret in listOf("(defrecord <caret>Person", "(<caret>Person.", "(Person<caret>.", "(Person.<caret>")) {
+            assertRenamed("User", source.replace(atCaret.replace("<caret>", ""), atCaret)) { it.replace("Person", "User") }
+        }
+    }
+
     fun testALocal() {
         for (source in listOf(
             "(defn f [<caret>x] (let [y x] (+ x y)))",

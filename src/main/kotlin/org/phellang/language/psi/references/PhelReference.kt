@@ -125,24 +125,22 @@ class PhelReference(element: PhelSymbol) : PsiReferenceBase<PhelSymbol>(element)
 
     @Throws(IncorrectOperationException::class)
     override fun handleElementRename(newElementName: String): PsiElement {
-        val currentText = myElement.text
+        val name = PhelPsiUtils.getName(myElement)
+        val newName = PhelTypeFunctions.renamed(name, newElementName, ::resolve)
 
-        // Only the name part changes: `str/join` becomes `str/<new>`.
-        val slashIndex = currentText.lastIndexOf('/')
-        val newName = PhelTypeFunctions.renamed(currentText.substring(slashIndex + 1), newElementName, ::resolve)
-
-        return myElement.setName(currentText.take(slashIndex + 1) + newName)
+        // Only the name part changes: `str/join` becomes `str/<new>`, and `Person.` becomes `<new>.`.
+        return myElement.setName(TextRange.from(PhelPsiUtils.nameStart(myElement), name.length).replace(myElement.text, newName))
     }
 
     // bindToElement stays as it is in PsiReferenceBase: it throws, which tells the platform that a move is not
     // supported.
 
-    /** The name without its qualifier: the `join` of `str/join`. */
-    override fun calculateDefaultRangeInElement(): TextRange {
-        val length = myElement.textLength
-
-        return TextRange(length - PhelPsiUtils.getName(myElement).length, length)
-    }
+    /**
+     * The name without its qualifier: the `join` of `str/join`. The dot of `(Person. "a")` belongs to it, as the platform
+     * finds nothing for a caret behind the range.
+     */
+    override fun calculateDefaultRangeInElement(): TextRange =
+        TextRange(PhelPsiUtils.nameStart(myElement), myElement.textLength)
 
     private companion object {
         /** Without state, so one is enough: [ResolveCache] keys on the reference. */

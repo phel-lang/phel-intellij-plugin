@@ -64,7 +64,7 @@ internal class PhelNameConflictFinder(private val renamed: PhelSymbol, private v
     private fun conflictsInNamespace(known: List<PhelSymbol>): List<PhelRenameConflict> {
         val file = known.first().containingFile as? PhelFile ?: return emptyList()
         val isOwn = renamed in known
-        val names = if (isOwn) definedNames() else known.map { it.text }.distinct()
+        val names = if (isOwn) definedNames() else known.map(PhelPsiUtils::textWithoutDot).distinct()
 
         return names.flatMap { name ->
             namingsOf(newNameOf(name), file).ifEmpty {
@@ -112,7 +112,7 @@ internal class PhelNameConflictFinder(private val renamed: PhelSymbol, private v
 
         return filesSpelling(file.project, PhelNamespaceFiles.filesSharingNamespaceOf(file).asSequence(), name)
             .flatMap { PhelUsageFinder.symbolsNamed(it, name) }
-            .filter { it.text == name && meansCore(it) && isUse(it) }
+            .filter { PhelPsiUtils.textWithoutDot(it) == name && meansCore(it) && isUse(it) }
             .toList()
     }
 
@@ -126,7 +126,8 @@ internal class PhelNameConflictFinder(private val renamed: PhelSymbol, private v
     private fun meansCore(symbol: PhelSymbol): Boolean {
         val file = symbol.containingFile as? PhelFile ?: return false
 
-        return PhelDefinitionSearcher.isDefinedElsewhere(symbol) && !PhelNamespaceUtils.coreNameFilter(file).hides(symbol.text)
+        return PhelDefinitionSearcher.isDefinedElsewhere(symbol) &&
+                !PhelNamespaceUtils.coreNameFilter(file).hides(PhelPsiUtils.textWithoutDot(symbol))
     }
 
     /** [newNames] are the symbols that the rename changes, with what they become. */
@@ -160,7 +161,7 @@ internal class PhelNameConflictFinder(private val renamed: PhelSymbol, private v
 
     private fun hasMeaning(symbol: PhelSymbol): Boolean {
         val file = symbol.containingFile as? PhelFile ?: return false
-        if (symbol.text in PhelNamespaceUtils.extractUsedClasses(file) || meansCore(symbol)) return true
+        if (PhelPsiUtils.textWithoutDot(symbol) in PhelNamespaceUtils.extractUsedClasses(file) || meansCore(symbol)) return true
 
         return (symbol.reference as? PsiPolyVariantReference)?.multiResolve(false).orEmpty().isNotEmpty()
     }

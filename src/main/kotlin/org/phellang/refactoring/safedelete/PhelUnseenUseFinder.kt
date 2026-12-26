@@ -25,10 +25,16 @@ internal object PhelUnseenUseFinder {
             .flatMap { PhelUsageFinder.symbolsNamed(it, name).asSequence() }
             .filter { it !== definition }
             .filterNot { PhelSymbolAnalyzer.isDefinition(it) || isInsideDeleted(it) }
-            // `php/name` is PHP interop, never a Phel definition.
-            .filterNot { PhelPsiUtils.getQualifier(it) == PhelNamespaceNames.PHP_INTEROP_QUALIFIER }
+            .filterNot(::namesPhp)
             .filter(::resolvesToNothing)
             .toList()
+    }
+
+    /** `php/name` always does, and `(Person. "a")` when nothing in Phel has the name. */
+    private fun namesPhp(symbol: PhelSymbol): Boolean = when (PhelPsiUtils.getQualifier(symbol)) {
+        PhelNamespaceNames.PHP_INTEROP_QUALIFIER -> true
+        null -> PhelPsiUtils.textWithoutDot(symbol) != symbol.text
+        else -> false
     }
 
     private fun resolvesToNothing(symbol: PhelSymbol): Boolean =

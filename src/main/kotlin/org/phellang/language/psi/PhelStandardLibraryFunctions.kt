@@ -14,7 +14,7 @@ internal object PhelStandardLibraryFunctions {
      * file can still hide a bare name, which the caller has to check.
      */
     fun namedBy(symbol: PhelSymbol): PhelFunction? {
-        val text = symbol.text
+        val text = PhelPsiUtils.textWithoutDot(symbol)
         if (PhelInteropShorthands.isPhpQualified(text)) return PhelFunctionRegistry.getFunction(text)
 
         val file = symbol.containingFile as? PhelFile

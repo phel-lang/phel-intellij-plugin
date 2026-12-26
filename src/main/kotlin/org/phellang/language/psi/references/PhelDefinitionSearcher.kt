@@ -10,6 +10,7 @@ import org.phellang.language.psi.PhelStandardLibraryNamespaces.CORE_NAMESPACE
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.analysis.PhelDefinitionPrivacy
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * Finds the definitions of an unqualified name. As in the compiler, that is never a search of the whole project: only
@@ -34,7 +35,7 @@ internal object PhelDefinitionSearcher {
      * so one further down does not hide a referred name or one of `phel.core`.
      */
     fun findOwnDefinitions(symbol: PhelSymbol): List<PsiElement> {
-        val live = findInOwnNamespace(symbol, symbol.text).filter(PhelDefinitionFinder::isLive)
+        val live = findInOwnNamespace(symbol, PhelPsiUtils.textWithoutDot(symbol)).filter(PhelDefinitionFinder::isLive)
         // In the `:refer [...]` itself the name is that of the other namespace.
         if (live.isEmpty() || PhelReferUtils.isInsideReferVector(symbol)) return emptyList()
 
@@ -57,14 +58,14 @@ internal object PhelDefinitionSearcher {
 
     /** True when the name of [symbol] can mean something else further up or down in its file. */
     fun dependsOnPosition(symbol: PhelSymbol): Boolean =
-        findInCurrentFile(symbol, symbol.text).isNotEmpty() && isDefinedElsewhere(symbol)
+        findInCurrentFile(symbol, PhelPsiUtils.textWithoutDot(symbol)).isNotEmpty() && isDefinedElsewhere(symbol)
 
     /** True when a `:refer` takes the bare name [symbol] from another namespace, or `phel.core` has it. */
     fun isDefinedElsewhere(symbol: PhelSymbol): Boolean {
         val file = symbol.containingFile as? PhelFile ?: return false
         if (isInCore(symbol)) return false
 
-        return PhelNamespaceUtils.findReferSource(file, symbol.text) != null ||
+        return PhelNamespaceUtils.findReferSource(file, PhelPsiUtils.textWithoutDot(symbol)) != null ||
                 PhelStandardLibraryFunctions.namedBy(symbol) != null
     }
 
