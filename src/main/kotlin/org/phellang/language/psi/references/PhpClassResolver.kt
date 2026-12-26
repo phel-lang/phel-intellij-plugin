@@ -12,7 +12,7 @@ import org.phellang.language.psi.files.PhelFile
 object PhpClassResolver {
     fun resolveAsPhpClass(symbol: PhelSymbol): List<PsiElement> {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
-        val fqn = computeTargetFqn(symbol) ?: return emptyList()
+        val fqn = classFqnOf(symbol) ?: return emptyList()
         return PhpIndexBridge.findClassesByFqn(symbol.project, fqn)
     }
 
@@ -24,7 +24,7 @@ object PhpClassResolver {
         if (!PhpIndexBridge.isAvailable()) return emptyList()
 
         val text = symbol.text
-        val classFqn = computeTargetFqn(symbol) ?: return emptyList()
+        val classFqn = classFqnOf(symbol) ?: return emptyList()
         val memberName = extractMemberName(text) ?: return emptyList()
 
         return PhpIndexBridge.findClassesByFqn(symbol.project, classFqn)
@@ -41,33 +41,28 @@ object PhpClassResolver {
             .filter { seen.add("${it.kind}:${it.name}") }
     }
 
-    /** The full name of the PHP class that [symbol] names, or null when it names none. */
-    private fun computeTargetFqn(symbol: PhelSymbol): String? {
+    /** The full name of the PHP class that [symbol] names or takes a member of, or null when it names none. */
+    fun classFqnOf(symbol: PhelSymbol): String? {
         val file = symbol.containingFile as? PhelFile ?: return null
-        val useFqnIndex = PhelNamespaceUtils.buildUseFqnIndex(file)
         val text = symbol.text
 
-        // An entry of the clause itself.
-        if (PhelNamespaceUtils.isUseClassSymbol(symbol)) return useFqnIndex[text] ?: phpFqnFromUseEntry(text)
+        classFqnIn(text, PhelNamespaceUtils.buildUseFqnIndex(file))?.let { return it }
+        // Outside the clause itself, `phpDocumentor.Reflection` is no class: it needs a `\` in front.
+        val isEntry = ('.' in text || '\\' in text) && PhelNamespaceUtils.isUseClassSymbol(symbol)
 
-        return classFqnIn(text, useFqnIndex)
+        return if (isEntry) phpFqnFromUseEntry(text) else null
     }
 
     /**
-     * The full name of the class in [text], a spelling of [PhelInteropShorthands]: for `Foo.` and `Foo/method` the one
-     * that [useFqnIndex] has for `Foo`, or else `\Foo`. Null for those without a class, such as `.method` and `new`.
+     * The full name of the class in [text], on its own or in a spelling of [PhelInteropShorthands]: for `Foo`, `Foo.` and
+     * `Foo/method` the one that [useFqnIndex] has for `Foo`, or else `\Foo`. Null for those without a class, such as
+     * `.method` and `new`.
      */
     fun classFqnIn(text: String, useFqnIndex: Map<String, String>): String? {
-        if (!PhelInteropShorthands.isInteropShorthand(text, useFqnIndex.keys)) return null
+        val className = if ('/' in text) text.substringBeforeLast('/') else text.removeSuffix(".")
 
-        val className = when {
-            text.endsWith('.') -> text.dropLast(1)
-            '/' in text -> text.substringBeforeLast('/')
-            text.startsWith('\\') -> text
-            else -> return null
-        }
-
-        return if (className.startsWith('\\')) className else useFqnIndex[className] ?: phpFqnFromUseEntry(className)
+        return useFqnIndex[className]
+            ?: className.takeIf(PhelInteropShorthands::isInteropClassName)?.let(::phpFqnFromUseEntry)
     }
 
     /**
@@ -81,25 +76,19 @@ object PhpClassResolver {
     }
 
     /**
-     * The PHP classes that a type tag names, read as upstream's `TagResolver` does. Each member of a union or
-     * intersection is one of these:
+     * The PHP class that [name], a member of a type tag, stands for, read as upstream's `TagResolver` does:
      *
      * * a short tag (`map`): the class Phel backs it with
-     * * a dotted or rooted name: that class
      * * a bare name (`DateTime`): the class that [useFqnIndex], built from the file's `(:use ...)`, has for it
+     * * any other name, dotted, rooted or bare: that class
      *
-     * A PHP type (`int`, `null`) names no class. Neither does a bare name that nothing imports: Phel emits it as
-     * written.
+     * A PHP type (`int`, `null`) names no class.
      */
-    fun typeTagFqns(tag: String, useFqnIndex: Map<String, String>): List<String> =
-        PhelTypeTags.members(tag).mapNotNull { typeTagMemberFqn(it.name, useFqnIndex) }.distinct()
-
-    private fun typeTagMemberFqn(name: String, useFqnIndex: Map<String, String>): String? {
+    fun typeTagFqn(name: String, useFqnIndex: Map<String, String>): String? {
         if (name in PhelTypeTags.PHP_TYPES) return null
         PhelTypeTags.backingClass(name)?.let { return "\\$it" }
-        if (name.startsWith('\\') || '.' in name) return phpFqnFromUseEntry(name)
 
-        return useFqnIndex[name]
+        return useFqnIndex[name] ?: phpFqnFromUseEntry(name)
     }
 
     /** `method` for `Foo/method`, `__construct` for `Foo.`, or null when [text] names no member. */

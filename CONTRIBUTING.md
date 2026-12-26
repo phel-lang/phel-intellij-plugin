@@ -31,8 +31,11 @@ This launches a sandboxed IDE instance with the plugin loaded.
 ### Running Tests
 
 ```bash
-./gradlew test
+./gradlew test         # without the PHP plugin, which is optional
+./gradlew testWithPhp  # the tests in integration/php, with it
 ```
+
+`./gradlew check` runs both.
 
 ## Development Workflow
 
@@ -41,7 +44,7 @@ This launches a sandboxed IDE instance with the plugin loaded.
 3. **Write tests** for new features or bug fixes.
 4. **Run the full build** to ensure nothing is broken:
    ```bash
-   ./gradlew clean test verifyPlugin buildPlugin
+   ./gradlew clean check verifyPlugin buildPlugin
    ```
 5. **Submit a pull request** against `main`.
 
@@ -56,7 +59,8 @@ This launches a sandboxed IDE instance with the plugin loaded.
 ### Testing
 
 - **Unit tests** go in `src/test/kotlin/org/phellang/unit/`
-- **Integration tests** go in `src/test/kotlin/org/phellang/integration/`
+- **Integration tests** go in `src/test/kotlin/org/phellang/integration/`, and in `integration/php/` when they need the
+  PHP plugin
 - Integration tests should use IntelliJ's `BasePlatformTestCase` / light fixtures
 - JUnit 5 (Jupiter) with `useJUnitPlatform()`
 

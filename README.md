@@ -45,7 +45,7 @@ git clone git@github.com:phel-lang/phel-intellij-plugin.git
 cd phel-intellij-plugin
 
 ./gradlew runIde              # launch a sandbox IDE with the plugin
-./gradlew test                # run the test suite
+./gradlew check               # run all tests
 ./gradlew buildPlugin         # build the distributable zip
 ./gradlew updatePhelRegistry  # regenerate the function registry from api.json
 ```

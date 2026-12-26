@@ -128,6 +128,20 @@ kover {
     }
 }
 
+/** The tests that need the PHP plugin. It is optional, so all others run without it. */
+val phpTests = "org/phellang/integration/php/**"
+
+val testWithPhp by intellijPlatformTesting.testIde.registering {
+    plugins {
+        // The one for the version of IDEA above.
+        plugin("com.jetbrains.php", "253.32098.37")
+    }
+    task {
+        description = "Runs the tests that need the PHP plugin"
+        include(phpTests)
+    }
+}
+
 val generatePhelLexer = tasks.register<GenerateLexerTask>("generatePhelLexer") {
     sourceFile.set(file("src/main/kotlin/org/phellang/language/Phel.flex"))
     targetRootOutputDir.set(file("src/main/gen"))
@@ -201,6 +215,14 @@ tasks {
     }
 
     test {
+        exclude(phpTests)
+    }
+
+    check {
+        dependsOn(testWithPhp)
+    }
+
+    withType<Test> {
         useJUnitPlatform {
             includeEngines("junit-jupiter", "junit-vintage")
         }

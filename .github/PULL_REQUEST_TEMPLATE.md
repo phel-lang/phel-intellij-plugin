@@ -13,7 +13,7 @@
 
 ## Checklist
 
-- [ ] Tests pass locally (`./gradlew test`)
+- [ ] Tests pass locally (`./gradlew check`)
 - [ ] Plugin verifier passes (`./gradlew verifyPlugin`)
 - [ ] New features are registered in `plugin.xml` (if applicable)
 - [ ] Lexer/parser regenerated after `.flex`/`.bnf` changes (if applicable)

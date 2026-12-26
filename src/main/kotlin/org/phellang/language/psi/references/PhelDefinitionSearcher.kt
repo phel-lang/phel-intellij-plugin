@@ -1,6 +1,7 @@
 package org.phellang.language.psi.references
 
 import com.intellij.psi.PsiElement
+import org.phellang.language.psi.PhelDefinitionKind
 import org.phellang.language.psi.PhelNamespaceFiles
 import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.PhelNamespaceUtils
@@ -17,6 +18,12 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * the file's own namespace, or the one the name is `:refer`'d from, can have it.
  */
 internal object PhelDefinitionSearcher {
+
+    /** Each becomes a PHP class, which a protocol does not. */
+    private val CLASSES = setOf(
+        PhelDefinitionKind.STRUCT, PhelDefinitionKind.INTERFACE, PhelDefinitionKind.EXCEPTION, PhelDefinitionKind.ENUM,
+        PhelDefinitionKind.RECORD, PhelDefinitionKind.TYPE,
+    )
 
     fun findInCurrentFile(symbol: PhelSymbol, symbolName: String): List<PsiElement> =
         PhelDefinitionFinder.collectDefinitionsIn(symbol.containingFile, symbolName)
@@ -41,6 +48,13 @@ internal object PhelDefinitionSearcher {
 
         return if (isDefinedElsewhere(symbol) && live.none { isReadBefore(it, symbol) }) emptyList() else live
     }
+
+    /** The types of its own namespace that [name], in the type tag [tag], can mean. */
+    fun findOwnTypes(tag: PhelSymbol, name: String): List<PhelSymbol> =
+        findInOwnNamespace(tag, name).filterIsInstance<PhelSymbol>().filter {
+            PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(it)) in CLASSES &&
+                    PhelDefinitionFinder.isLive(it) && isReadBefore(it, tag)
+        }
 
     /** One is enough, such as a `(declare f)`. The metadata of a definition's own name knows the name too. */
     fun isReadBefore(definition: PsiElement, symbol: PhelSymbol): Boolean {

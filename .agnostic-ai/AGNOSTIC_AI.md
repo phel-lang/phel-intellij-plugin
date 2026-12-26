@@ -7,6 +7,7 @@ IntelliJ IDEA plugin for the [Phel language](https://phel-lang.org/) (Lisp-inspi
 ```bash
 ./gradlew runIde                # sandbox IDE with the plugin
 ./gradlew test                  # unit + integration tests
+./gradlew testWithPhp           # integration tests that need the PHP plugin
 ./gradlew build                 # full build
 ./gradlew generatePhelLexer     # lexer from .flex
 ./gradlew generatePhelParser    # parser from .bnf
