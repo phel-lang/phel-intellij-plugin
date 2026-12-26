@@ -9,6 +9,7 @@ import com.intellij.openapi.application.impl.NonBlockingReadActionImpl
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
+import com.intellij.refactoring.BaseRefactoringProcessor.ConflictsInTestsException
 import com.intellij.refactoring.rename.RenameDialog
 import com.intellij.refactoring.rename.RenameRefactoringDialog
 import com.intellij.refactoring.util.CommonRefactoringUtil.RefactoringErrorHintException
@@ -323,6 +324,27 @@ class PhelInplaceRenameTest : PhelIntegrationTestCase() {
             pressEnter()
 
             assertEquals(name, source.replace(CARET_TAG, ""), myFixture.file.text)
+        }
+    }
+
+    /** In a test the platform throws where it would ask. */
+    fun testItAsksBeforeANameThatIsTaken() {
+        open("(ns config)\n(defn port [] 80)\n", "config.phel")
+
+        for ((newName, source) in listOf(
+            "s" to "(ns app.main (:require app.util :as u phel.string :as s))\n(<caret>u/run (s/trim \"a\"))\n",
+            "config" to "(ns app.main (:require app.util :as u))\n[(<caret>u/run 1) (config/port)]\n",
+            "count" to "(ns app.main)\n(defn <caret>size [xs] xs)\n[(size [1]) (count [2])]\n",
+            "count" to "(ns app.main)\n(defn total [<caret>xs] (+ xs (count [2])))\n",
+        )) {
+            open(source)
+
+            assertEquals(source, Place.EDITOR, pressShiftF6())
+            myFixture.type(newName)
+            val question = runCatching { pressEnter() }.exceptionOrNull()
+
+            assertTrue("$source: $question", question is ConflictsInTestsException)
+            assertEquals(source.replace(CARET_TAG, ""), myFixture.file.text)
         }
     }
 

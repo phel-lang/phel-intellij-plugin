@@ -14,6 +14,7 @@ internal object PhelFormWalker {
 
     const val QUOTE = "quote"
     const val CASE = "case"
+    private const val COMMENT = "comment"
     val UNQUOTES = setOf("~", "~@")
 
     /** Everything [element] is in, innermost first, without the file and its folders. */
@@ -22,6 +23,9 @@ internal object PhelFormWalker {
 
     /** The [PhelList] ancestors of [element], innermost first. */
     fun enclosingLists(element: PsiElement): Sequence<PhelList> = ancestorsOf(element).filterIsInstance<PhelList>()
+
+    /** True for what stands in a `(comment ...)`, which the compiler passes over. */
+    fun isInComment(element: PsiElement): Boolean = enclosingLists(element).any { headText(it) == COMMENT }
 
     /** The calls around [element], innermost first: `(let ...)`, and `#(let ...)` as well. */
     fun enclosingCalls(element: PsiElement): Sequence<PsiElement> =

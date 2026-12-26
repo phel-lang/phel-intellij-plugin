@@ -42,7 +42,7 @@ internal object PhelDefinitionSearcher {
     }
 
     /** One is enough, such as a `(declare f)`. The metadata of a definition's own name knows the name too. */
-    private fun isReadBefore(definition: PsiElement, symbol: PhelSymbol): Boolean {
+    fun isReadBefore(definition: PsiElement, symbol: PhelSymbol): Boolean {
         if (definition.containingFile != symbol.containingFile) return true
         val list = PhelDefinitionFinder.definitionAround(definition) ?: return false
 

@@ -63,6 +63,13 @@ internal object PhelNamespaceFiles {
         return (inProject + inVendor).distinct()
     }
 
+    /** [file] itself and the others of its namespace, which share its definitions and its `(:require ...)`. */
+    fun filesSharingNamespaceOf(file: PhelFile): List<PhelFile> {
+        val namespace = PhelNamespaceForm.declaredNamespace(file) ?: return listOf(file)
+
+        return (listOf(file) + filesOf(file.project, namespace)).distinct()
+    }
+
     /** The files of every namespace whose last part is [shortNamespace]. */
     fun filesWithShortNamespace(project: Project, shortNamespace: String): List<PhelFile> {
         val snapshot = snapshot(project)

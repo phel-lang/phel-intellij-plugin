@@ -25,6 +25,15 @@ object PhelSpecialForms {
         "->", "->>", "as->", "some->", "some->>", "doto",
     ) + CONDITIONAL_THREADING
 
+    /**
+     * The heads that the compiler reads itself (`AnalyzePersistentList`), whatever else has the name: `(load x)` never
+     * calls a `load` of your own.
+     */
+    val ALWAYS_SPECIAL: Set<String> = setOf(
+        "def", "defonce", "ns", "in-ns", "use", "load", "fn", "quote", "var", "do", "break", "if", "apply", "let",
+        "new", "recur", "try", "throw", "loop", "foreach", "set-var",
+    )
+
     /** The forms that declare a program symbol. `ns` is none: it names a namespace. */
     val DEFINITION_FORMS: Set<String> = PhelDefinitionKind.coveredKeywords
 

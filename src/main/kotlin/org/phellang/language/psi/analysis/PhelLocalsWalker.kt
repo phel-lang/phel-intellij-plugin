@@ -25,7 +25,7 @@ import java.util.IdentityHashMap
  * | `(as-> v x ...)`, `(catch E x ...)` | what follows them                                                   |
  * | `(defstruct s [x] (m [this] ...))`  | the methods                                                         |
  */
-internal class PhelLocalsWalker private constructor() {
+internal class PhelLocalsWalker private constructor(private val newNames: Map<PhelSymbol, String>) {
 
     /** The [local] introduced last, which hides an [outer] one of its name. */
     private class Scope(val local: PhelLocal, val outer: Scope?)
@@ -55,7 +55,7 @@ internal class PhelLocalsWalker private constructor() {
 
     private fun note(symbol: PhelSymbol, scope: Scope?) {
         if (scope == null || symbol in locals) return
-        val local = find(symbol.text, scope) ?: return
+        val local = find(newNames[symbol] ?: symbol.text, scope) ?: return
         if (PhelTypeTags.isTypeTag(symbol) || PhelFormWalker.isDefinedName(symbol)) return
 
         locals[symbol] = local
@@ -68,7 +68,7 @@ internal class PhelLocalsWalker private constructor() {
     }
 
     private fun introduce(kind: Kind, name: String, binder: PsiElement, scope: Scope?): Scope =
-        Scope(locals.getOrPut(binder) { PhelLocal(kind, name, binder) }, scope)
+        Scope(locals.getOrPut(binder) { PhelLocal(kind, newNames[binder] ?: name, binder) }, scope)
 
     private fun introduce(kind: Kind, name: PhelSymbol, scope: Scope?): Scope = introduce(kind, name.text, name, scope)
 
@@ -241,8 +241,11 @@ internal class PhelLocalsWalker private constructor() {
         private val WITH_ELSE = setOf("if-let", "if-some")
         private const val ELSE_INDEX = 3
 
-        /** Every symbol in [form] that introduces or reads a local, with that local. */
-        fun localsIn(form: PhelForm): Map<PsiElement, PhelLocal> =
-            PhelLocalsWalker().apply { visit(form, scope = null) }.locals.ifEmpty { emptyMap() }
+        /**
+         * Every symbol in [form] that introduces or reads a local, with that local. Those in [newNames] count as if they
+         * had their new name already.
+         */
+        fun localsIn(form: PhelForm, newNames: Map<PhelSymbol, String> = emptyMap()): Map<PsiElement, PhelLocal> =
+            PhelLocalsWalker(newNames).apply { visit(form, scope = null) }.locals.ifEmpty { emptyMap() }
     }
 }

@@ -23,8 +23,6 @@ internal object PhelDefinitionFinder {
 
     private val DEFINED_NAMES = PhelTextCache("phel.definedNames") { file: PsiFile -> definitionsByName(file).keys.toSet() }
 
-    private const val COMMENT = "comment"
-
     /** The definitions of [symbolName] anywhere in [file], in document order, those that are not [isLive] too. */
     fun collectDefinitionsIn(file: PsiFile, symbolName: String): List<PsiElement> {
         // So that no file is parsed again only to see that it does not define the name.
@@ -66,9 +64,8 @@ internal object PhelDefinitionFinder {
         val nameForm = PsiTreeUtil.findFirstParent(name) { it.parent is PhelList } as? PhelForm ?: return false
 
         if (PhelPsiUtils.asSymbol(nameForm) !== name || nameForm.readerMacros.isNotEmpty()) return false
-        if (!PhelReadForms.isRead(list) || PhelFormWalker.isInQuoteContext(list)) return false
 
-        return PhelFormWalker.enclosingLists(list).none { PhelFormWalker.headText(it) == COMMENT }
+        return PhelReadForms.isRead(list) && !PhelFormWalker.isInQuoteContext(list) && !PhelFormWalker.isInComment(list)
     }
 
     /** The form that [name] is the name in, or for a method the type it belongs to. */

@@ -14,7 +14,7 @@ import org.phellang.language.psi.PhelSymbol
  * What stands in a form at the top of a file, in document order. The form keeps it until something in it changes, so
  * that after an edit only the edited form is read again, and not the whole file.
  */
-internal class PhelTopLevelForm private constructor(form: PhelForm) {
+internal class PhelTopLevelForm private constructor(private val form: PhelForm) {
 
     val symbols: List<PhelSymbol>
     val keywords: List<PhelKeyword>
@@ -37,6 +37,12 @@ internal class PhelTopLevelForm private constructor(form: PhelForm) {
             .filter { PhelFormWalker.headText(it) in PhelSpecialForms.NAME_DECLARING }
             .toList()
     }
+
+    fun mentions(name: String): Boolean = name in form.text
+
+    /** The [locals] as they would be if the symbols in [newNames] had their new name. */
+    fun localsWith(newNames: Map<PhelSymbol, String>): Map<PsiElement, PhelLocal> =
+        PhelLocalsWalker.localsIn(form, newNames)
 
     companion object {
         private val KEY: Key<PhelTopLevelForm> = Key.create("phel.topLevelForm")
