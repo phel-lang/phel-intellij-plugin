@@ -1,5 +1,6 @@
 package org.phellang.integration.psi
 
+import com.intellij.codeInsight.TargetElementUtil
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -79,6 +80,63 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
 
                 assertEquals("$key $uses", myFixture.file.text.indexOf("id"), myFixture.elementAtCaret.textOffset)
             }
+        }
+    }
+
+    /** The platform knows what a name in Java can end in, and looks for no other name in front of the caret. */
+    fun testTheCaretCanStandRightBehindAName() {
+        for (name in listOf("valid?", "swap!", "*limit*", "a->", "same=", "x'", "tag#", "+", "limit")) {
+            for (code in listOf(
+                "(defn $name<caret> [x] x)\n($name 1)",
+                "(defn $name [x] x)\n($name<caret> 1)",
+                "(defn $name [x] x)\n[$name<caret>]",
+                "(defn $name [x] x)\n(app.main/$name<caret> 1)",
+                "(defn $name [x] x)\n$name<caret>",
+            )) {
+                myFixture.configureByText("behind.phel", "(ns app.main)\n$code")
+
+                assertEquals(code, myFixture.file.text.indexOf(name, "(ns app.main)".length), myFixture.elementAtCaret.textOffset)
+            }
+        }
+    }
+
+    fun testTheCaretBetweenTwoNamesOrBehindABracket() {
+        for ((code, target) in listOf(
+            "(defn *x* [y] y)\n(*x* 1)<caret>*x*" to "*x*",
+            "(defn + [y] y)\n(map '<caret>+ [1])" to "+",
+            "(defn f [x] x)\n(f<caret> 1)" to "f",
+            "(defn f [x] x)<caret>" to null,
+            "(defn f [x]<caret> x)" to null,
+            "(defn f <caret> [x] x)" to null,
+        )) {
+            myFixture.configureByText("between.phel", "(ns app.main)\n$code\n")
+
+            val found = TargetElementUtil.findTargetElement(myFixture.editor, TargetElementUtil.getInstance().allAccepted)
+            assertEquals(code, target, found?.text)
+        }
+    }
+
+    fun testGoToDeclarationWithTheCaretRightBehindAName() {
+        for ((code, target) in listOf(
+            "(defn valid? [x] x)\n(valid?<caret> 1)" to "valid?",
+            "(ns app.main (:require app.util :as u!))\n(u!<caret>/run 1)" to "u!",
+            "(ns app.main (:require app.util :as str))\n(str<caret>/join 1)" to "str",
+        )) {
+            myFixture.configureByText("r${fileIndex++}.phel", code)
+
+            myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+            assertEquals(code, myFixture.file.text.indexOf(target), myFixture.caretOffset)
+        }
+    }
+
+    fun testFindUsagesWithTheCaretRightBehindAName() {
+        for (code in listOf("(defn valid?<caret> [x] x)\n(valid? 1)", "(defn valid? [x] x)\n(valid?<caret> 1)")) {
+            myFixture.configureByText("r${fileIndex++}.phel", code)
+
+            val target = myFixture.elementAtCaret
+            assertEquals(code, listOf(code.replace("<caret>", "").lastIndexOf("valid?")), myFixture.findUsages(target).map { it.element!!.textOffset })
         }
     }
 
