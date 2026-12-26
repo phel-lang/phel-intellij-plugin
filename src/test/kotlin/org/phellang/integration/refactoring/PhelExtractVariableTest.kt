@@ -115,6 +115,10 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
             "(defn f [] (let [a 1 b (+ a <selection>(* a 3)</selection>)] b))",
             "(defn f [] (let [a 1 b (+ a (let [x (* a 3)] x))] b))",
         )
+        assertExtracted(
+            "(defn f [] (let [a \"DateTime\" b (str <selection>(a. 1)</selection>)] b))",
+            "(defn f [] (let [a \"DateTime\" b (str (let [x (a. 1)] x))] b))",
+        )
     }
 
     fun testStaysInACatchThatNamesTheException() {

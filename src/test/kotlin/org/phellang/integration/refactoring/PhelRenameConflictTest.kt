@@ -33,8 +33,9 @@ class PhelRenameConflictTest : PhelIntegrationTestCase() {
         )
         assertConflicts(
             "Bar",
-            "(ns app.main (:use Foo.Bar))\n(defn f [<caret>x] (instance? «Bar» (Bar. x)))",
+            "(ns app.main (:use Foo.Bar))\n(defn f [<caret>x] (instance? «Bar» («Bar.» x)))",
             "This Bar would mean the renamed function parameter",
+            "This Bar. would mean the renamed function parameter",
         )
     }
 
@@ -199,6 +200,14 @@ class PhelRenameConflictTest : PhelIntegrationTestCase() {
                 "(ns app.a (:require app.main :refer [->Person]))\n(defn User [] 1)\n(defn «->User» [] (->Person 1))",
             ),
             "The name ->User is already defined here",
+        )
+        assertConflicts(
+            "Animal",
+            listOf(
+                "(ns app.main)\n(defrecord <caret>Person [name])",
+                "(ns app.b (:require app.main :refer [Person]))\n(def «Animal» 1)\n[(Person. 1) (Person 2)]",
+            ),
+            "The name Animal is already defined here",
         )
     }
 

@@ -68,6 +68,13 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.m)\n(defn extracted [x]\n  (let [x (+ x 1)] x))\n\n(defn f [x] (extracted x))\n", extracted)
     }
 
+    /** `(class. 1)` makes an object of the class that the local holds. */
+    fun testTakesALocalThatHoldsAClass() {
+        val extracted = extracted("(ns app.m)\n(defn f [class] <selection>(class. 1)</selection>)\n")
+
+        assertEquals("(ns app.m)\n(defn extracted [class]\n  (class. 1))\n\n(defn f [class] (extracted class))\n", extracted)
+    }
+
     fun testTakesALocalThatAKeywordBinds() {
         val extracted = extracted("(ns app.m)\n(defn f [m] (let [{:keys [:id]} m] <selection>(inc id)</selection>))\n")
 

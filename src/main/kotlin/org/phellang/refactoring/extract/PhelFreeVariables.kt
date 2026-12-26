@@ -5,6 +5,7 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.analysis.PhelLocals
+import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * The locals an expression uses but does not bind: the parameters of a function extracted from it. In
@@ -17,7 +18,7 @@ internal object PhelFreeVariables {
         // `^atom` names a type, not the `atom` binding it spells, so it needs no parameter.
         .filterNot(PhelTypeTags::isTypeTag)
         .filter { isBoundOutside(expression, it) }
-        .map { it.text }
+        .map(PhelPsiUtils::textWithoutDot)
         .distinct()
 
     private fun isBoundOutside(expression: PhelForm, symbol: PhelSymbol): Boolean {

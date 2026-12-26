@@ -17,7 +17,7 @@ internal object PhelLocalFunctionIndex {
     private val DEFINING = PhelSpecialForms.FUNCTION_DEFINING - "fn"
 
     fun namesLocalFunction(symbol: PhelSymbol): Boolean =
-        (symbol.containingFile as? PhelFile)?.let { symbol.text in namesDefinedIn(it) } == true
+        (symbol.containingFile as? PhelFile)?.let { PhelPsiUtils.textWithoutDot(symbol) in namesDefinedIn(it) } == true
 
     /** Cached, because highlighting asks once per symbol. */
     private fun namesDefinedIn(file: PhelFile): Set<String> =

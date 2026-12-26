@@ -37,6 +37,11 @@ class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
         assertEquals("(greet name:\"a\" greeting:\"b\")", shown("(greet \"a\" \"b\")", "(defn greet [name greeting] 1)"))
     }
 
+    fun testTheArgumentsOfAConstructorCallAreNamed() {
+        assertEquals("(point. x:1 y:2)", shown("(point. 1 2)", "(defstruct point [x y])"))
+        assertEquals("(greet. name:1)", shown("(greet. 1)", "(defn greet [name] 1)"))
+    }
+
     fun testTheArgumentCountPicksTheArity() {
         val definitions = "(defn greet ([name] 1) ([greeting name & others] 2))"
 

@@ -55,7 +55,7 @@ internal class PhelLocalsWalker private constructor(private val newNames: Map<Ph
 
     private fun note(symbol: PhelSymbol, scope: Scope?) {
         if (scope == null || symbol in locals) return
-        val local = find(newNames[symbol] ?: symbol.text, scope) ?: return
+        val local = find(newNames[symbol] ?: PhelPsiUtils.textWithoutDot(symbol), scope) ?: return
         if (PhelTypeTags.isTypeTag(symbol) || PhelFormWalker.isDefinedName(symbol)) return
 
         locals[symbol] = local

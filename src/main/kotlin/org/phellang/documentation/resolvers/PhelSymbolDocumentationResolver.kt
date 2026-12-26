@@ -26,7 +26,7 @@ import org.phellang.registry.PhelFunctionRegistry
 class PhelSymbolDocumentationResolver {
     fun resolveDocumentation(element: PsiElement?, originalElement: PsiElement?): String? {
         val symbol = PhelPsiUtils.symbolAround(originalElement) ?: PhelPsiUtils.symbolAround(element) ?: return null
-        val symbolName = symbol.text
+        val symbolName = PhelPsiUtils.textWithoutDot(symbol)
 
         val content = when {
             PhelTypeTags.isTypeTag(symbol) -> typeTagDocumentation(symbolName)
@@ -118,7 +118,7 @@ class PhelSymbolDocumentationResolver {
         val definitions = PhelDefinitionSearcher.findOwnDefinitions(symbol)
             .mapNotNull { name ->
                 PhelDefinitionFinder.definitionAround(name)?.let(PhelDefinitionScanner::definitionsBy)
-                    ?.findLast { it.definition.name == symbol.text }
+                    ?.findLast { it.definition.name == PhelPsiUtils.textWithoutDot(symbol) }
                     ?.let { PhelProjectSymbol(it.definition, namespace, name.containingFile.viewProvider.virtualFile) }
             }
 
