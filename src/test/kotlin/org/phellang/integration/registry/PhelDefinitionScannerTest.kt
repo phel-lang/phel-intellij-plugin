@@ -40,13 +40,16 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
         assertEquals("(f x)", signatureOf("(deftrace f [x] x)"))
     }
 
-    fun testStructRendersItsFields() {
+    fun testATypeRendersItsFields() {
         assertEquals("(point x y)", signatureOf("(defstruct point [x y])"))
+        assertEquals("(Point x y)", signatureOf("(defrecord Point [x y] Shape (area [this] 1))"))
+        assertEquals("(Point x y)", signatureOf("(deftype Point [x y])"))
+        assertEquals("(Nobody)", signatureOf("(defrecord Nobody [])"))
     }
 
     /** `(f)` would say that it takes no arguments. */
     fun testParametersThatAMistakeHidesRenderAnEllipsis() {
-        for (definition in listOf("(defn f [x (g x))", "(defn f ([x] x) ([x (g x))", "(defmacro f [x (g x))", "(defstruct f [x)")) {
+        for (definition in listOf("(defn f [x (g x))", "(defn f ([x] x) ([x (g x))", "(defmacro f [x (g x))", "(defstruct f [x)", "(defrecord f [x)", "(deftype f)")) {
             assertEquals(definition, "(f ...)", signatureOf(definition))
         }
     }

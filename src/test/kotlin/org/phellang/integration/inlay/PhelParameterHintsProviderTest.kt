@@ -40,6 +40,14 @@ class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
     fun testTheArgumentsOfAConstructorCallAreNamed() {
         assertEquals("(point. x:1 y:2)", shown("(point. 1 2)", "(defstruct point [x y])"))
         assertEquals("(greet. name:1)", shown("(greet. 1)", "(defn greet [name] 1)"))
+        assertEquals("(Person. name:\"a\" age:1)", shown("(Person. \"a\" 1)", "(defrecord Person [name age])"))
+        assertEquals("(Box v:1)", shown("(Box 1)", "(deftype Box [v])"))
+    }
+
+    fun testTheArgumentsOfARecordInAnotherNamespaceAreNamed() {
+        myFixture.addFileToProject("src/lib/people.phel", "(ns lib.people)\n(defrecord Person [name age])\n")
+
+        assertEquals("(lib.people/Person. name:\"a\" age:1)", shown("(lib.people/Person. \"a\" 1)"))
     }
 
     fun testTheArgumentCountPicksTheArity() {

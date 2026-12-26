@@ -58,7 +58,8 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
             "(do (defn zebra [x] x))" to "(zebra x)",
             "(declare zebra)\n(defn- zebra [x y] x)" to "(zebra x y)",
             "(defprotocol ^:private Stripes (zebra [this n]))" to "(zebra this n)",
-            "(defrecord ^:private zebra [stripes])" to "defrecord in app.hover",
+            "(defrecord ^:private zebra [stripes])" to "(zebra stripes)",
+            "(deftype ^:private zebra [stripes legs])" to "(zebra stripes legs)",
         )
 
         for ((definition, expected) in definitions) {
