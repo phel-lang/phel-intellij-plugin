@@ -14,7 +14,8 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 
 /**
  * The reference of what names a PHP class: `App.Foo`, the `Foo` of `Foo/create`, and each one of the type tag
- * `^Foo|Bar`. As in [PhelReference], the dot of `(Foo. 1)` belongs to it.
+ * `^Foo|Bar`, where it can be the class that Phel makes of a `(defrecord Foo ...)`. As in [PhelReference], the dot of
+ * `(Foo. 1)` belongs to it.
  */
 internal class PhpClassReference private constructor(
     symbol: PhelSymbol,
@@ -31,30 +32,33 @@ internal class PhpClassReference private constructor(
     /** Not kept: a rename changes the first name of `^Foo|Foo` before it comes to the second one. */
     override fun getRangeInElement(): TextRange = rangeIn(myElement.text)
 
-    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> =
-        if (namesClass()) {
-            PsiElementResolveResult.createResults(PhpIndexBridge.findClassesByFqn(myElement.project, fqn))
-        } else {
-            ResolveResult.EMPTY_ARRAY
+    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> = PsiElementResolveResult.createResults(
+        when {
+            PhelTypeTags.isTypeTag(myElement) -> findOwnTypes().ifEmpty(::findPhpClasses)
+            namesPhpClass() -> findPhpClasses()
+            else -> emptyList()
         }
+    )
 
     /** The first one, as in [PhelReference]: a library may bring a class that another has too. */
     override fun resolve(): PsiElement? = multiResolve(false).firstOrNull()?.element
 
+    private fun findPhpClasses(): List<PsiElement> = PhpIndexBridge.findClassesByFqn(myElement.project, fqn)
+
     /** False when something of Phel has the name. */
-    private fun namesClass(): Boolean = when {
-        '/' in myElement.text -> true
-        PhelTypeTags.isTypeTag(myElement) -> !namesOwnType()
-        else -> (myElement.reference as PsiPolyVariantReference).multiResolve(false).any { it.element !is PhelSymbol }
+    private fun namesPhpClass(): Boolean = '/' in myElement.text ||
+            (myElement.reference as PsiPolyVariantReference).multiResolve(false).any { it.element !is PhelSymbol }
+
+    /** For the `^Foo` of a namespace with a `(defrecord Foo ...)`, but neither for `^\Foo` nor for an imported `Foo`. */
+    private fun findOwnTypes(): List<PsiElement> {
+        val isImported = className in PhelNamespaceUtils.extractUsedClasses(myElement.containingFile as PhelFile)
+
+        return if (isImported || fqn != "\\$className") emptyList()
+        else PhelDefinitionSearcher.findOwnTypes(myElement, className)
     }
 
-    /** True for a `^Foo` behind `(defrecord Foo ...)`, but not for `^\Foo`, and not when the `Foo` is imported. */
-    private fun namesOwnType(): Boolean =
-        fqn == "\\$className" &&
-                className !in PhelNamespaceUtils.extractUsedClasses(myElement.containingFile as PhelFile) &&
-                PhelDefinitionSearcher.findOwnTypes(myElement, className).isNotEmpty()
-
-    override fun isReferenceTo(element: PsiElement): Boolean = element !is PhelSymbol && super.isReferenceTo(element)
+    override fun isReferenceTo(element: PsiElement): Boolean =
+        (element !is PhelSymbol || PhelTypeTags.isTypeTag(myElement)) && super.isReferenceTo(element)
 
     override fun handleElementRename(newElementName: String): PsiElement {
         if (!isAlias) {
@@ -69,11 +73,11 @@ internal class PhpClassReference private constructor(
     companion object {
         private fun shortNameOf(name: String): String = PhelNamespaceUtils.extractShortClassName(name).orEmpty()
 
-        /** None without the PHP plugin, which has the classes. */
+        /** Without the PHP plugin, which has the classes, only those in type tags. */
         fun allIn(symbol: PhelSymbol): List<PhpClassReference> {
-            val file = symbol.containingFile as? PhelFile
-            if (file == null || !PhpIndexBridge.isAvailable()) return emptyList()
+            val file = symbol.containingFile as? PhelFile ?: return emptyList()
             if (PhelTypeTags.isTypeTag(symbol)) return allInTag(symbol, PhelNamespaceUtils.buildUseFqnIndex(file))
+            if (!PhpIndexBridge.isAvailable()) return emptyList()
 
             val fqn = PhpClassResolver.classFqnOf(symbol) ?: return emptyList()
             return listOf(PhpClassReference(symbol, fqn) { TextRange(0, it.substringBeforeLast('/').length) })

@@ -65,7 +65,7 @@ class PhpClassRenameTest : PhpClassTestCase() {
         )
     }
 
-    /** Each of these makes a class, which the tags behind it mean. A protocol makes none. */
+    /** Each of these makes a class, which the tags of the namespace mean. A protocol makes none. */
     fun testATypeOfPhelWithTheNameOfTheClass() {
         myFixture.addFileToProject("src/Top.php", "<?php\nclass Top {}\n")
         val types = listOf(
@@ -75,7 +75,7 @@ class PhpClassRenameTest : PhpClassTestCase() {
 
         assertRenamesTheClass(
             *types.mapIndexed { index, type ->
-                "(ns a.type$index)\n(defn f [^<Top> a] a)\n$type\n(defn g [^Top a ^\\<Top> b] a)"
+                "(ns a.type$index)\n(defn f [^Top a] a)\n$type\n(defn g [^Top a ^\\<Top> b] a)"
             }.toTypedArray(),
             "(ns a.protocol)\n(defprotocol Top (a [this]))\n(defn g [^<Top> a] a)",
             name = "\\Top",

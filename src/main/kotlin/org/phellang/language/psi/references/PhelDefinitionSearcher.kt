@@ -49,12 +49,17 @@ internal object PhelDefinitionSearcher {
         return if (isDefinedElsewhere(symbol) && live.none { isReadBefore(it, symbol) }) emptyList() else live
     }
 
-    /** The types of its own namespace that [name], in the type tag [tag], can mean. */
+    /**
+     * The types of its own namespace that [name], in the type tag [tag], means. Those further down count too: `phel run`
+     * looks for a class of PHP then, but an app of `phel build` finds the type.
+     */
     fun findOwnTypes(tag: PhelSymbol, name: String): List<PhelSymbol> =
-        findInOwnNamespace(tag, name).filterIsInstance<PhelSymbol>().filter {
-            PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(it)) in CLASSES &&
-                    PhelDefinitionFinder.isLive(it) && isReadBefore(it, tag)
-        }
+        findInOwnNamespace(tag, name).filterIsInstance<PhelSymbol>()
+            // `Person?` and `->Person` lead to the `Person` that defines them.
+            .filter { it.text == name && definesClass(it) && PhelDefinitionFinder.isLive(it) }
+
+    fun definesClass(definition: PhelSymbol): Boolean =
+        PhelDefinitionKind.fromKeyword(PhelPsiUtils.getDefiningKeyword(definition)) in CLASSES
 
     /** One is enough, such as a `(declare f)`. The metadata of a definition's own name knows the name too. */
     fun isReadBefore(definition: PsiElement, symbol: PhelSymbol): Boolean {

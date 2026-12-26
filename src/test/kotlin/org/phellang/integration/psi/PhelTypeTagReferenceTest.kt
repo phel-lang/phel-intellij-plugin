@@ -9,7 +9,7 @@ import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 import org.phellang.language.psi.files.PhelFile
 
-/** The PHP plugin is not on the test classpath, so here a type tag resolves to nothing. */
+/** What a type tag never means. The PHP plugin is not here, so it leads nowhere. */
 class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0

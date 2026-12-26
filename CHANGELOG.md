@@ -119,6 +119,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
   `swap!`. They found nothing there.
 - `(Person. "Ann")`, the short form that makes a record, counts as a use of `(defrecord Person [name])`. **Rename** left
   it as it was, and **Go to Declaration** and **Find Usages** did not know it.
+- Renaming a `(defrecord Person [name])` also changes the type tags of its namespace that name it, as in
+  `(defn greet [^Person p] ...)`. They kept the old name, and `(greet p)` then failed with a type error. **Go to
+  Declaration**, **Find Usages** and **Safe Delete** know them too. It is the same for `defstruct`, `deftype`,
+  `definterface`, `defexception` and `defenum`.
 - Renaming a PHP class changes the Phel code that uses it: `(:use App.User)`, `(User. 1)`, `(User/create)`, `App.User`
   and type tags such as `^?User`, but not a name in a string. It broke the code: the import became `(:use Client)`,
   `^?User` became `^Client`, and calls kept the old name.
