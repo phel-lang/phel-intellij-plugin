@@ -126,6 +126,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - Renaming a PHP class changes the Phel code that uses it: `(:use App.User)`, `(User. 1)`, `(User/create)`, `App.User`
   and type tags such as `^?User`, but not a name in a string. It broke the code: the import became `(:use Client)`,
   `^?User` became `^Client`, and calls kept the old name.
+- Moving a PHP class (**F6**) changes the full name of the class in Phel code too: `(:use App.User)` becomes
+  `(:use App.Model.User)`. So does moving or renaming a whole PHP namespace. The IDE changed the PHP code only, and Phel
+  stopped with "Cannot import unknown PHP symbol".
 - **Go to Declaration**, **Find Usages** and **Rename** work on the name of a PHP class at every place in Phel code, as
   in `(new User 1)`, `(User/create)`, `(catch User e ...)` and the `Team` of `^User|Team`. They found nothing there, or
   another class, and **Rename** at `(User. 1)` took the constructor for the class.

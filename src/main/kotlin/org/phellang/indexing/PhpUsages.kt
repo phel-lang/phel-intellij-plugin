@@ -1,5 +1,6 @@
 package org.phellang.indexing
 
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import org.phellang.indexing.PhpUsageIndex.FileUsages
@@ -67,5 +68,10 @@ class PhpUsages private constructor(files: Map<VirtualFile, FileUsages>) {
 
         /** Whether Phel code uses [declaration], a class, a function or a constant of PHP, or a member of a class. */
         fun isUsed(declaration: PsiElement): Boolean = VIEW.of(declaration.project).include(declaration)
+
+        /** The PHP classes that Phel code uses of [namespace], such as `\App`, and of those in it. An empty one has all. */
+        fun findClassesIn(project: Project, namespace: String): List<PsiElement> =
+            VIEW.of(project).names.filter { it.startsWith("$namespace\\") }
+                .flatMap { PhpIndexBridge.findClassesByFqn(project, it) }
     }
 }

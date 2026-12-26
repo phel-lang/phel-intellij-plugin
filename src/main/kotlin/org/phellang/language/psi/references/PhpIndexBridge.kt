@@ -24,6 +24,9 @@ internal object PhpIndexBridge {
     private val phpIndexClass: Class<*>? by lazy { findClass("com.jetbrains.php.PhpIndex") }
     private val declarationClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.PhpNamedElement") }
     private val methodClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.Method") }
+    private val namespaceClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.PhpNamespace") }
+    private val typeClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.elements.PhpClass") }
+    private val fileClass: Class<*>? by lazy { findClass("com.jetbrains.php.lang.psi.PhpFile") }
 
     private fun findClass(name: String): Class<*>? =
         try {
@@ -36,22 +39,35 @@ internal object PhpIndexBridge {
     fun isAvailable(): Boolean = phpIndexClass != null
 
     /** Classes, interfaces, traits and enums. */
-    fun findClassesByFqn(project: Project, fqn: String): List<PsiElement> {
+    fun findClassesByFqn(project: Project, fqn: String): List<PsiElement> =
+        // `getClassesByFQN` would miss interfaces, such as `PersistentMapInterface`.
+        askIndex(project, "getAnyByFQN", fqn)
+
+    /** The same by their short name, in any namespace. */
+    fun findClassesByName(project: Project, name: String): List<PsiElement> =
+        listOf("getClassesByName", "getInterfacesByName", "getTraitsByName").flatMap { askIndex(project, it, name) }
+
+    private fun askIndex(project: Project, question: String, name: String): List<PsiElement> {
         val phpIndex = phpIndexClass ?: return emptyList()
         return try {
             val instance = phpIndex.getMethod("getInstance", Project::class.java).invoke(null, project)
-            // `getClassesByFQN` would miss interfaces, such as `PersistentMapInterface`.
-            val getByFqn = phpIndex.getMethod("getAnyByFQN", String::class.java)
-            val phpTypes = getByFqn.invoke(instance, fqn) as? Collection<*> ?: return emptyList()
-            phpTypes.filterIsInstance<PsiElement>()
+            val phpTypes = phpIndex.getMethod(question, String::class.java).invoke(instance, name) as? Collection<*>
+            phpTypes.orEmpty().filterIsInstance<PsiElement>()
         } catch (t: Throwable) {
             rethrowIfPlatformControlFlow(t)
-            LOG.warn("PHP type lookup failed for '$fqn'", t)
+            LOG.warn("PHP type lookup failed for '$name'", t)
             emptyList()
         }
     }
 
     fun isMethod(element: PsiElement): Boolean = methodClass?.isInstance(element) == true
+
+    fun isNamespace(element: PsiElement): Boolean = namespaceClass?.isInstance(element) == true
+
+    /** True for what a class has its full name from: the file, the namespace or the name of that, and itself. */
+    fun decidesOnClassName(element: PsiElement): Boolean =
+        isNamespace(element) || element.parent?.let(::isNamespace) == true ||
+                typeClass?.isInstance(element) == true || fileClass?.isInstance(element) == true
 
     /**
      * What PHP calls [element]: `\App\User` for a class, `\App\User.create` and `\App\User.$count` for its members.
