@@ -2,6 +2,7 @@ package org.phellang.refactoring
 
 import com.intellij.codeInsight.TargetElementUtil
 import com.intellij.ide.DataManager
+import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -63,6 +64,8 @@ class PhelInplaceRenameHandler : MemberInplaceRenameHandler() {
 
             else -> super.invoke(project, editor, file, dataContext)
         }
+        // The element is a new one now. Full Line Code Completion asks for it next, without the lock to look for it.
+        dataContext.getData(CommonDataKeys.PSI_ELEMENT)
     }
 
     /**

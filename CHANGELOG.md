@@ -130,6 +130,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   in `(new User 1)`, `(User/create)`, `(catch User e ...)` and the `Team` of `^User|Team`. They found nothing there, or
   another class, and **Rename** at `(User. 1)` took the constructor for the class.
 - **Rename** at `(User. 1)` keeps the dot when the IDE does not know the class.
+- After a **Rename** in a Phel file, recent IDE versions such as 2026.3 reported an internal error, "Read access is
+  allowed from inside read-action only". The name was changed all the same.
 - `(stdClass.)` and `(new stdClass)` are no longer reported as unknown names.
 - Renaming keeps the space around each use as it is. It removed commas and changed indents, so `[run a, run]` became
   `[walk a walk]`. The quick-fixes for a deprecated function and for a wrong namespace in a `(:require ...)` did the same.
