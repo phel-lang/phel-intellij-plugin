@@ -6,7 +6,7 @@ import java.io.File
 
 class InspectionDescriptionsTest {
 
-    private val pluginXml = File("src/main/resources/META-INF/plugin.xml")
+    private val descriptors = listOf("plugin.xml", "phel-php-integration.xml").map { File("src/main/resources/META-INF/$it") }
     private val descriptionsDir = File("src/main/resources/inspectionDescriptions")
 
     private val shortNamePattern =
@@ -14,9 +14,11 @@ class InspectionDescriptionsTest {
 
     @Test
     fun `every registered localInspection has a non-empty description file`() {
-        val shortNames = shortNamePattern.findAll(pluginXml.readText()).map { it.groupValues[1] }.toList()
-
-        assertTrue(shortNames.isNotEmpty(), "expected localInspection registrations in plugin.xml")
+        val shortNames = descriptors.flatMap { descriptor ->
+            val found = shortNamePattern.findAll(descriptor.readText()).map { it.groupValues[1] }.toList()
+            assertTrue(found.isNotEmpty(), "expected localInspection registrations in ${descriptor.name}")
+            found
+        }
 
         val missing = shortNames.filter { shortName ->
             val file = File(descriptionsDir, "$shortName.html")

@@ -40,23 +40,32 @@ internal object PhpIndexBridge {
 
     /** Classes, interfaces, traits and enums. */
     fun findClassesByFqn(project: Project, fqn: String): List<PsiElement> =
-        // `getClassesByFQN` would miss interfaces, such as `PersistentMapInterface`.
-        askIndex(project, "getAnyByFQN", fqn)
+        askForClasses(project, fqn).orEmpty()
 
     /** The same by their short name, in any namespace. */
     fun findClassesByName(project: Project, name: String): List<PsiElement> =
-        listOf("getClassesByName", "getInterfacesByName", "getTraitsByName").flatMap { askIndex(project, it, name) }
+        listOf("getClassesByName", "getInterfacesByName", "getTraitsByName").flatMap { askIndex(project, it, name).orEmpty() }
 
-    private fun askIndex(project: Project, question: String, name: String): List<PsiElement> {
-        val phpIndex = phpIndexClass ?: return emptyList()
+    /** Null when PHP gives no answer, as without its plugin. */
+    fun hasClassOrConstant(project: Project, fqn: String): Boolean? {
+        val classes = askForClasses(project, fqn) ?: return null
+
+        return classes.isNotEmpty() || (askIndex(project, "getConstantsByFQN", fqn) ?: return null).isNotEmpty()
+    }
+
+    /** `getClassesByFQN` would miss interfaces, such as `PersistentMapInterface`. */
+    private fun askForClasses(project: Project, fqn: String): List<PsiElement>? = askIndex(project, "getAnyByFQN", fqn)
+
+    private fun askIndex(project: Project, question: String, name: String): List<PsiElement>? {
+        val phpIndex = phpIndexClass ?: return null
         return try {
             val instance = phpIndex.getMethod("getInstance", Project::class.java).invoke(null, project)
-            val phpTypes = phpIndex.getMethod(question, String::class.java).invoke(instance, name) as? Collection<*>
-            phpTypes.orEmpty().filterIsInstance<PsiElement>()
+            val found = phpIndex.getMethod(question, String::class.java).invoke(instance, name) as? Collection<*>
+            found.orEmpty().filterIsInstance<PsiElement>()
         } catch (t: Throwable) {
             rethrowIfPlatformControlFlow(t)
-            LOG.warn("PHP type lookup failed for '$name'", t)
-            emptyList()
+            LOG.warn("PHP lookup failed for '$name'", t)
+            null
         }
     }
 

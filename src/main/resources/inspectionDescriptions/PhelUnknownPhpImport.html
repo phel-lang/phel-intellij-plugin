@@ -1,0 +1,26 @@
+<html>
+<body>
+<p>Reports a class in <code>(:use ...)</code> that PHP does not have.</p>
+
+<p>Phel looks for each class when it reads the <code>ns</code> form, and stops with
+    <code>PHEL001 Cannot import unknown PHP symbol</code>. The most common cause is a class that was
+    renamed or moved to another namespace.</p>
+
+<h3>Example:</h3>
+<pre><code>
+(ns app.example
+  (:use App.User))   ;; reported when the class is App\Model\User
+</code></pre>
+
+<p>A quick-fix writes the right name when there is just one class of that short name.</p>
+
+<h3>Not reported</h3>
+<ul>
+    <li>A constant of PHP, which Phel can import too.</li>
+    <li>A name in a namespace that starts in lower case, such as <code>my_app.model.User</code>. It may be a
+        <code>defrecord</code> of a Phel file, which becomes such a class.</li>
+    <li>The classes of Phel itself, such as <code>Phel.Lang.Symbol</code>. Phel may be installed outside the
+        project.</li>
+</ul>
+</body>
+</html>

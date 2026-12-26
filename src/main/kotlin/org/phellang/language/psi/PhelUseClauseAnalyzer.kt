@@ -15,6 +15,9 @@ internal object PhelUseClauseAnalyzer {
      */
     class Import(val classSymbol: PhelSymbol, val shortName: String, val nameSource: PhelSymbol) {
         val className: String = classSymbol.text
+
+        /** The name PHP has for it: `\Foo\Bar` for `Foo.Bar`. */
+        val fqn: String get() = "\\" + className.removePrefix("\\").replace('.', '\\')
     }
 
     /** `Phel.Compiler.CompilerFacade` -> `CompilerFacade`. Null when [text] has no class name. */
@@ -27,7 +30,7 @@ internal object PhelUseClauseAnalyzer {
     fun buildUseFqnIndex(nsDeclaration: PhelList?): Map<String, String> {
         val index = mutableMapOf<String, String>()
         for (import in imports(nsDeclaration)) {
-            index.putIfAbsent(import.shortName, "\\" + import.className.removePrefix("\\").replace('.', '\\'))
+            index.putIfAbsent(import.shortName, import.fqn)
         }
         return index
     }
