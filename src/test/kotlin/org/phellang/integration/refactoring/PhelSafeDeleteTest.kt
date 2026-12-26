@@ -130,6 +130,17 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertEmpty(usages)
     }
 
+    fun testATypeTagThatNamesARecordIsAUsage() {
+        val file = configure("(ns app\\m)\n(defrecord Person [name])\n(defn f [^?Person p] p)\n")
+        val name = definitionNamed(file, "Person")
+
+        val usages = mutableListOf<UsageInfo>()
+        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+
+        assertEquals(listOf("?Person"), usages.map { it.element!!.text })
+        assertFalse((usages.single() as SafeDeleteReferenceSimpleDeleteUsageInfo).isSafeDelete)
+    }
+
     fun testRefusesWhenTheNameIsStillUsed() {
         val file = configure("(ns app\\m)\n(defn helper [] 1)\n(defn caller [] (helper))\n")
 

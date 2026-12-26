@@ -136,6 +136,15 @@ class PhelRenameConflictTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testATypeTagNeverMeansALocal() {
+        assertNoConflicts("User", "(defrecord <caret>Person [name])\n(defn f [User ^Person a ^Person|null b] [User a b])")
+        assertConflicts(
+            "User",
+            "(defrecord <caret>Person [name])\n(defn f [User ^Person a] («Person.» User))",
+            "This use of Person. would mean the function parameter User",
+        )
+    }
+
     fun testACallThatWouldBecomeASpecialForm() {
         val message = "This call of run would be read as the special form load"
 
