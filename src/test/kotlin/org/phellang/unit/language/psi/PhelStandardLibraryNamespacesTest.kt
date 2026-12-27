@@ -97,6 +97,7 @@ class PhelStandardLibraryNamespacesTest {
     @Test
     fun `a name of something else has no full name`() {
         assertNull(PhelStandardLibraryNamespaces.fullNameOf("unknown"))
+        assertNull(PhelStandardLibraryNamespaces.fullNameOf("JSON"))
         assertNull(PhelStandardLibraryNamespaces.fullNameOf("php"))
     }
 }
