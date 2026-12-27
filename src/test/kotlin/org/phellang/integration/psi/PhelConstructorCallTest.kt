@@ -9,7 +9,6 @@ import com.intellij.refactoring.BaseRefactoringProcessor.ConflictsInTestsExcepti
 import com.intellij.refactoring.safeDelete.SafeDeleteProcessor
 import com.intellij.testFramework.EditorTestUtil.CARET_TAG
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.inspection.PhelUnusedLetBindingInspection
@@ -137,12 +136,10 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
         val file = myFixture.configureByText(
             "main.phel",
             "(ns app.main (:require phel.http :as h))\n(defstruct point [x y])\n[(point 1 2) (point. 1 2) h/uri (h/uri. 1 2 3 4 5 6 7)]\n",
-        ) as PhelFile
-        val hoverOn = { name: String ->
-            symbolAtLast(file, name).let { PhelSymbolDocumentationResolver().resolveDocumentation(it, it) }
-        }
+        )
+        val hoverOn = { name: String -> hoverAt(file.text.lastIndexOf(name)).orEmpty() }
 
-        assertTrue(hoverOn("point.").orEmpty(), hoverOn("point.").orEmpty().contains("(point x y)"))
+        assertTrue(hoverOn("point."), hoverOn("point.").contains("(point x y)"))
         assertEquals(hoverOn("point 1"), hoverOn("point."))
         assertEquals(hoverOn("h/uri "), hoverOn("h/uri."))
     }

@@ -3,7 +3,6 @@ package org.phellang.integration.registry
 import com.intellij.codeInsight.lookup.Lookup
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelReferSymbolValidator
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -51,9 +50,8 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
 
     fun testHoverShowsAnInNsDefinitionsDocs() {
         val file = main("(ns app.main\n  (:require app.core :as c))\n(c/bucket-fn 1 2)\n")
-        val symbol = symbolAtLast(file, "c/bucket-fn")
+        val doc = hoverAt(file.text.lastIndexOf("c/bucket-fn")).orEmpty()
 
-        val doc = PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
         assertTrue(doc, doc.contains("From the bucket."))
     }
 

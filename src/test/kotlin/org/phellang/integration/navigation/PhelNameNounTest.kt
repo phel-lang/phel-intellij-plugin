@@ -1,11 +1,11 @@
 package org.phellang.integration.navigation
 
+import com.intellij.lang.findUsages.DescriptiveNameUtil
 import com.intellij.navigation.NavigationItem
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.language.psi.navigation.PhelFindUsagesProvider
 
 /** How the IDE describes a name in the titles of Find Usages and Rename. */
 class PhelNameNounTest : PhelIntegrationTestCase() {
@@ -14,7 +14,7 @@ class PhelNameNounTest : PhelIntegrationTestCase() {
         val file = myFixture.configureByText("noun.phel", source)
         val symbol = PsiTreeUtil.findElementOfClassAtOffset(file, myFixture.caretOffset, PhelSymbol::class.java, false)!!
 
-        assertEquals(source, expected, PhelFindUsagesProvider().getDescriptiveName(symbol))
+        assertEquals(source, expected, DescriptiveNameUtil.getDescriptiveName(symbol))
         assertEquals(source, expected, (symbol as NavigationItem).presentation!!.presentableText)
     }
 

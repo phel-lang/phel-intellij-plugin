@@ -1,21 +1,13 @@
 package org.phellang.integration.documentation
 
-import com.intellij.openapi.util.text.StringUtil
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.files.PhelFile
 
 class PhelReferHoverTest : PhelIntegrationTestCase() {
 
     private fun hoverAtLast(source: String, needle: String): String {
-        val file = myFixture.configureByText("refer_hover.phel", source) as PhelFile
-        val offset = file.text.lastIndexOf(needle)
-        val symbol = PsiTreeUtil.findElementOfClassAtOffset(file, offset, PhelSymbol::class.java, false)!!
+        myFixture.configureByText("refer_hover.phel", source)
 
-        val html = PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
-        return StringUtil.unescapeXmlEntities(html.replace(Regex("<[^>]*>"), " ")).replace(Regex("\\s+"), " ").trim()
+        return hoverAt(source.lastIndexOf(needle)).orEmpty()
     }
 
     fun testAReferredStandardLibraryFunctionShowsItsDocumentation() {

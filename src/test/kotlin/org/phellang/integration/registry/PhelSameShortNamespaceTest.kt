@@ -5,7 +5,6 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelReferSymbolValidator
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelArityMismatchInspection
@@ -349,8 +348,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     }
 
     private fun hover(file: PhelFile, needle: String): String {
-        val symbol = symbolAtLast(file, needle)
-        return PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
+        return hoverAt(file.text.lastIndexOf(needle)).orEmpty()
     }
 
     fun testHoverOnAReferredNameShowsTheReferringNamespacesDocs() {

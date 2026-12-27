@@ -1,20 +1,15 @@
 package org.phellang.integration.documentation
 
-import org.phellang.documentation.PhelDocumentationProvider
 import org.phellang.integration.PhelIntegrationTestCase
 
-class PhelDocumentationProviderTest : PhelIntegrationTestCase() {
+class PhelQualifiedCallHoverTest : PhelIntegrationTestCase() {
 
-    private val provider = PhelDocumentationProvider()
     private var fileIndex = 0
 
     private fun hoverAtLast(source: String, needle: String): String? {
-        val file = myFixture.configureByText("provider_hover${fileIndex++}.phel", source)
-        val offset = source.lastIndexOf(needle)
-        val leaf = file.findElementAt(offset)
-        val target = provider.getCustomDocumentationElement(myFixture.editor, file, leaf, offset)
+        myFixture.configureByText("qualified_hover${fileIndex++}.phel", source)
 
-        return provider.generateDoc(target, leaf)
+        return hoverAt(source.lastIndexOf(needle))
     }
 
     fun testAnAliasedCallShowsTheFunctionOfItsNamespace() {
@@ -28,6 +23,14 @@ class PhelDocumentationProviderTest : PhelIntegrationTestCase() {
         val doc = hoverAtLast(source, "string/replace").orEmpty()
 
         assertTrue(doc, doc.contains("(replace s match replacement)"))
+    }
+
+    fun testACallByTheFullNamespaceIsNotTheProjectNamespaceOfThatShortName() {
+        myFixture.addFileToProject("src/app/string.phel", "(ns app.string)\n(defn upper-case \"Mine.\" [s] s)\n")
+        val source = "(ns app.main\n  (:require phel.string))\n(phel.string/upper-case \"a\")\n"
+        val doc = hoverAtLast(source, "phel.string/upper-case").orEmpty()
+
+        assertTrue(doc, doc.contains("Converts string to all upper-case."))
     }
 
     fun testACoreCallByItsNamespaceShowsTheCoreFunction() {
