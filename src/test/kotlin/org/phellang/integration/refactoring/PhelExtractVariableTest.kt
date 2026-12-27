@@ -85,6 +85,14 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         )
     }
 
+    /** The rows of an `are` stand behind its template. */
+    fun testWrapsOnlyTheTemplateOfAnAre() {
+        for (are in listOf("are", "t/are")) assertExtracted(
+            "(deftest adds ($are [a b] (= <selection>(inc a)</selection> b) 1 2 2 3))",
+            "(deftest adds ($are [a b] (let [x (inc a)] (= x b)) 1 2 2 3))",
+        )
+    }
+
     fun testStaysInsideAFunctionInTheBodyOfALet() {
         assertExtracted(
             "(defn f [xs] (let [a 1] (map (fn [b] (+ a <selection>(* b 2)</selection>)) xs)))",

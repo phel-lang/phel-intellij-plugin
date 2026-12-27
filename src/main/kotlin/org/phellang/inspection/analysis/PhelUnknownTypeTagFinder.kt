@@ -88,12 +88,19 @@ internal object PhelUnknownTypeTagFinder {
         val tagged = PsiTreeUtil.getParentOfType(symbol, PhelMetadata::class.java)?.parent as? PhelForm ?: return false
         if (PhelFormWalker.isQuotedData(tagged) || !PhelReadForms.isRead(tagged)) return false
 
-        return isParameterOrField(tagged) || isReturnType(tagged)
+        return isField(tagged) || !isInAListOfTypes(symbol) && (isParameter(tagged) || isReturnType(tagged))
     }
 
-    private fun isParameterOrField(tagged: PhelForm): Boolean {
+    /** `^{:tag (long int)}`: the compiler drops such a tag from most functions, and finds nothing wrong with it. */
+    private fun isInAListOfTypes(symbol: PhelSymbol): Boolean =
+        PhelPsiUtils.formOf(symbol).parent.let { it is PhelList || it is PhelVec }
+
+    private fun isField(tagged: PhelForm): Boolean =
+        (tagged.parent as? PhelVec)?.let { isAt(2, it, PhelSpecialForms.WITH_FIELDS) } == true
+
+    private fun isParameter(tagged: PhelForm): Boolean {
         val vector = tagged.parent as? PhelVec ?: return false
-        if (!PhelParameterAnalyzer.isParameterVector(vector)) return isAt(2, vector, PhelSpecialForms.WITH_FIELDS)
+        if (!PhelParameterAnalyzer.isParameterVector(vector)) return false
 
         return holderOf(vector) !in DROPS_THE_RECEIVER || PhelPsiUtils.activeForms(vector).first() !== tagged
     }

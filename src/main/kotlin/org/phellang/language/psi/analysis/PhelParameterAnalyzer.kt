@@ -8,6 +8,7 @@ import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.PhelTypeTags
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -25,9 +26,8 @@ internal object PhelParameterAnalyzer {
      */
     fun findParameterVector(function: PsiElement): PhelVec? {
         val children = PhelPsiUtils.activeForms(function)
-        val functionType = children.firstOrNull()?.let(PhelFormWalker::symbolTextOf) ?: return null
 
-        return when (functionType) {
+        return when (PhelFormWalker.headName(function) ?: return null) {
             "fn" -> vectorAt(children, if (PhelPsiUtils.asSymbol(children.getOrNull(1)) == null) 1 else 2)
             in PhelSpecialForms.FUNCTION_DEFINING -> children.drop(2).firstOrNull { !isSignaturePrelude(it) } as? PhelVec
             DEFMETHOD -> vectorAt(children, 3)
@@ -95,10 +95,15 @@ internal object PhelParameterAnalyzer {
 
     /** True for a list that takes parameters: a function, a `defmethod`, or the `are` of a test. */
     fun declaresParameters(list: PhelList): Boolean =
-        PhelFormWalker.headText(list) in WITH_PARAMETERS || isNamedFunction(list)
+        PhelFormWalker.headName(list) in WITH_PARAMETERS || isNamedFunction(list)
 
-    /** False for a list that only reads like a call: quoted data, or a function of a type or of a `letfn`. */
-    fun isCall(list: PhelList): Boolean = !isNamedFunction(list) && !PhelFormWalker.isQuotedData(list)
+    /**
+     * False for a list that only reads like a call: quoted data, a function of a type or of a `letfn`, or the types in
+     * `^{:tag (int string)}`.
+     */
+    fun isCall(list: PhelList): Boolean =
+        !isNamedFunction(list) && !PhelFormWalker.isQuotedData(list) &&
+                PhelFormWalker.headSymbol(list)?.let(PhelTypeTags::isTypeTag) != true
 
     /** Whether [symbol] is what a call calls: the `f` of `(f x)` and of `#(f %)`. */
     fun isCalled(symbol: PhelSymbol): Boolean {

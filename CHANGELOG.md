@@ -45,6 +45,14 @@ refreshed, since completion, hover and arity checking are all driven by it.
   import was not offered.
 - The division function behind a namespace, as in `(c// 6 3)` with `phel.core :as c`, has its documentation, parameters,
   color and definition. The plugin did not know the name.
+- `(is (thrown? ...))` is no longer marked as an unknown name in a file that does not refer `thrown?`: `is` knows it, as
+  it knows `thrown-with-msg?`, `output?` and what a project adds with `(defmethod phel.test/assert-expr ...)`.
+- An unknown name in a method of a record, a type, a struct or an enum is marked. Phel rejects it, and the editor showed
+  nothing.
+- The names in the tag of a parameter or a field, as in `^{:tag (int float string)}`, are read as types. `string` was
+  marked there as an unknown name, and `int` as a call with a wrong number of arguments.
+- The names that a macro of the project binds are no longer marked as unknown when the macro is called with its
+  namespace, as in `(db/with-conn [conn 1] (inc conn))`. The same goes for the names in a `t/are`.
 
 ## [1.9.0] - 2026-12-27
 

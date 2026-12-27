@@ -36,6 +36,9 @@ internal object PhelFormWalker {
 
     fun headText(call: PsiElement): String? = headSymbol(call)?.text
 
+    /** The head without its namespace: `are` for `(t/are ...)`. */
+    fun headName(call: PsiElement): String? = headSymbol(call)?.let(PhelPsiUtils::getName)
+
     fun symbolTextOf(element: PsiElement): String? = PhelPsiUtils.asSymbol(element)?.text
 
     /** The calls at the top of [file]: no list after a `#_`, and none under a quote. */
@@ -112,11 +115,10 @@ internal object PhelFormWalker {
 
     /** True for the `f` of `(defn f ...)`. The `~f` in the template of a macro reads a local instead. */
     fun isDefinedName(symbol: PhelSymbol): Boolean {
-        val forms = PhelPsiUtils.activeForms(enclosingLists(symbol).firstOrNull() ?: return false)
-        // `t/deftest` defines a name like a referred `deftest` does.
-        val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.let(PhelPsiUtils::getName)
+        val list = enclosingLists(symbol).firstOrNull() ?: return false
 
-        return head in PhelSpecialForms.DEFINITION_FORMS && nameIntroducedBy(forms.getOrNull(1)) === symbol
+        return headName(list) in PhelSpecialForms.DEFINITION_FORMS &&
+                nameIntroducedBy(PhelPsiUtils.activeForms(list).getOrNull(1)) === symbol
     }
 
     /** The symbol that [form] is, where the code introduces a name. Null for a `~name`, which reads one instead. */

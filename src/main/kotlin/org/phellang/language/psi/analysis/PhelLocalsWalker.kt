@@ -100,7 +100,7 @@ internal class PhelLocalsWalker private constructor(private val newNames: Map<Ph
                 visitType(call, fields, scope)
             }
 
-            head in PhelParameterAnalyzer.WITH_PARAMETERS ->
+            PhelFormWalker.headName(call) in PhelParameterAnalyzer.WITH_PARAMETERS ->
                 visitFunction(call, PhelParameterAnalyzer.findParameterVector(call), scope)
 
             head == PhelFormWalker.QUOTE -> forEachChild(call) { visit(it, scope, isData = true) }

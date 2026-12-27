@@ -83,11 +83,24 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
                     "(println (describe Suit/hearts))",
         )
         assertClean("(deftrace f [x y] (+ x y))\n(println (f 1 2))", ns = "(ns app.main\n  (:require phel.trace :refer [deftrace]))")
-        assertClean(
-            "(deftest adds (are [x y] (= x y) 1 1 2 2) (is (thrown? RuntimeException (throw (RuntimeException. \"a\")))))",
-            ns = "(ns app.main\n  (:require phel.test :refer [are deftest is thrown?]))",
-        )
         assertClean("(println (match [1 2] [a b] (+ a b) [_ _] 0))", ns = "(ns app.main\n  (:require phel.match :refer [match]))")
+    }
+
+    /** `is` picks the assertion by the first name in its form, so a file does not refer that name. */
+    fun testAssertions() {
+        val custom = "(defmethod phel.test/assert-expr 'close? [message form] `(println ~message ~(second form)))"
+        myFixture.addFileToProject("src/app/assertions.phel", "(ns app.assertions)\n$custom\n")
+
+        assertClean(
+            "(deftest adds (are [x y] (= x y) 1 1 2 2))",
+            "(deftest fails (is (thrown? RuntimeException (throw (RuntimeException. \"a\"))) \"why\"))",
+            "(deftest fails (is (thrown-with-msg? RuntimeException #\"a\" (throw (RuntimeException. \"a\")))))",
+            "(deftest prints (is (output? \"hi\" (print \"hi\"))))",
+            "(deftest fails (are [e] (thrown? e (throw (RuntimeException. \"a\"))) RuntimeException Exception))",
+            "(deftest fails (let [f #(is (thrown? RuntimeException (throw (RuntimeException. (str %)))))] (f 1)))",
+            "(deftest nears (is (close? 1)))",
+            ns = "(ns app.main\n  (:require phel.test :refer [are deftest is]))",
+        )
     }
 
     fun testWhatIsNotRun() {
@@ -112,6 +125,9 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
         assertClean(
             "(defn f [x] {:pre [(pos? x)] :post [(> % 0)]} x)",
             "(defn ^int f [^int x ^{:tag int} y ^?string z ^int|null w & ys] [x y z w ys])",
+            "(defn f [^{:tag (int float string)} x ^{:tag (int [Countable Stringable])} y] [x y])",
+            "(defn f [^{:tag (long int)} x ^{:tag [long Countable]} y] [x y])",
+            "(defstruct boxed [^{:tag (int string)} value])",
             "(println (condp some [1 2] #{3} :>> inc #{2} :>> dec :none) (case 3 (1 2) :low 3 :mid :hi))",
         )
     }
@@ -121,11 +137,13 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
             "(defrecord P [x y])\n(println (:x (->P 1 2)) (:y (map->P {:x 1 :y 2})) (P? (->P 1 2)))",
             "(defstruct point [x y])\n(println (point? (point 1 2)))",
             "(defstruct bag [size] Countable (count [_] size))\n(println (count (bag 2)))",
+            "(defstruct* pair [x y])\n(defstruct* sack [size] Countable (count [_] size))",
             "(defprotocol Q (area [this]) (scale [this k]))\n(deftype S [w] Q (area [_] w) (scale [this k] (* k (area this))))\n" +
                     "(println (scale (->S 2) 3) (S? (->S 1)))",
             "(println (reify Countable (count [_] 3)))",
             "(println (reify \\IteratorAggregate (getIterator [_] (new \\ArrayIterator (php/array 1 2)))))",
             "(defprotocol Shape (area [this]))\n(extend-type :string Shape (area [_] 1))\n(println (area \"a\"))",
+            "(definterface Limits (within? [this n]) :php/const (^{:tag int} MAX 100) (DEFAULT nil))",
         )
     }
 
@@ -137,10 +155,16 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
 
     fun testNamespaceClauses() {
         assertClean("(println ::s/a)", ns = "(ns app.main\n  (:require [phel.string :as s]))")
-        assertClean("(t/deftest adds (t/is (= 1 1)))", ns = "(ns app.main\n  (:require [phel.test :as t]))")
+        assertClean("(t/deftest adds (t/is (= 1 1)) (t/are [x y] (= x y) 1 1 2 2))", ns = "(ns app.main\n  (:require [phel.test :as t]))")
         assertClean("(println (join \",\" [1]))", ns = "(ns app.main\n  \"What it is for.\"\n  {:author \"x\"}\n  (:require phel.string :refer [join]))")
         assertClean("(println (K/create \"a\") (date. \"now\"))", ns = "(ns app.main\n  (:use Phel.Lang.Keyword :as K DateTime :as date))")
         assertClean("(defn map [x] x)\n(println (map 1))", ns = "(ns app.main\n  (:refer-clojure :exclude [map]))")
+    }
+
+    fun testAMacroOfAnotherFile() {
+        myFixture.addFileToProject("src/app/db.phel", "(ns app.db)\n(defmacro with-conn [binding & body] `(let ~binding ~@body))\n")
+
+        assertClean("(println (db/with-conn [conn 1] (inc conn)))", ns = "(ns app.main\n  (:require app.db :as db))")
     }
 
     fun testMacros() {

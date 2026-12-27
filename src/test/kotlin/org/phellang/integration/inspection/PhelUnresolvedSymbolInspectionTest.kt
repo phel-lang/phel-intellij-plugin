@@ -39,6 +39,19 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Cannot resolve symbol 'nope'"), problems)
     }
 
+    fun testAnUnknownNameInAMethodIsReported() {
+        val types = mapOf(
+            "defprotocol" to listOf("defrecord Box [size]", "deftype Box [size]"),
+            "definterface" to listOf("defstruct box [size]", "defstruct* box [size]", "defenum Box :small", "reify"),
+        )
+
+        for ((kind, implementations) in types) for (type in implementations) {
+            val source = "($kind Shape (area [this]))\n($type Shape (area [this] (nope this)))"
+
+            assertEquals(source, listOf("Cannot resolve symbol 'nope'"), inspect(source))
+        }
+    }
+
     fun testTheNameOfAnAnonymousFunctionIsReportedOutsideOfIt() {
         val problems = inspect("(fn helper [x] (helper x))\n(helper 1)")
 
@@ -84,9 +97,33 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         assertSilent("(require 'phel.string)")
     }
 
+    /** Phel: "thrown? is in phel.test: add (:require phel.test :refer [thrown?])". */
+    fun testAnAssertionIsKnownOnlyDirectlyInAnIs() {
+        for (call in listOf(
+            "(println (thrown? Exception 1))", "(phel.test/is (= 1 (thrown? Exception 1)))", "(phel.test/is thrown?)",
+            "(phel.test/is true (thrown? Exception 1))", "(phel.test/are [x] (= x 1) (thrown? Exception 1))",
+        )) {
+            assertEquals(call, listOf("Cannot resolve symbol 'thrown?'"), inspect(call))
+        }
+        assertEquals(listOf("Cannot resolve symbol 'throwm?'"), inspect("(phel.test/is (throwm? Exception 1))"))
+    }
+
+    /** The compiler runs the metadata of a name that it defines. */
+    fun testAListInTheTagOfADefinitionIsACall() {
+        for (source in listOf("(def ^{:tag (int nope)} x 1)", "(def ^{:tag [int nope]} x 1)", "(defn ^{:tag (int nope)} f [] 1)")) {
+            assertEquals(source, listOf("Cannot resolve symbol 'nope'"), inspect(source))
+        }
+    }
+
     fun testForwardAndBackwardFileReferencesAreSilent() {
         assertSilent("(defn f [] (helper))\n(defn helper [] 1)")
         assertSilent("(defn helper [] 1)\n(defn f [] (helper))")
+    }
+
+    fun testAFunctionWithTheNameOfAMacroIsNoMacro() {
+        val problems = inspect("(defmacro join [& body] `(let [it 1] ~@body))\n(phel.string/join it [1])")
+
+        assertEquals(listOf("Cannot resolve symbol 'it'"), problems)
     }
 
     /** A macro's expansion can bind names that appear nowhere in the source. */
@@ -96,6 +133,7 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
 
         myFixture.addFileToProject("src/xns_macros/util.phel", "(ns xnsmacros.util)\n(defmacro with-that [& body] `(let [that 1] ~@body))\n")
         assertSilent("(defn f [] (with-that (+ that 1)))")
+        assertSilent("(defn f [] (xnsmacros.util/with-that (+ that 1)))")
     }
 
     fun testRestMarkerAndShortFunctionParametersAreSilent() {

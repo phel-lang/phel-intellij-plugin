@@ -49,7 +49,7 @@ object PhelSpecialForms {
     )
 
     /** Forms whose third element is a vector of fields. */
-    val WITH_FIELDS: Set<String> = setOf("defstruct", "defrecord", "deftype")
+    val WITH_FIELDS: Set<String> = setOf("defstruct", "defstruct*", "defrecord", "deftype")
 
     /** Forms that hold methods, `(name [this x] ...)`, which read like calls and are none. */
     val METHOD_HOLDING: Set<String> = TYPE_DECLARING + setOf("reify", "extend-type", "extend-protocol")
@@ -61,7 +61,7 @@ object PhelSpecialForms {
     val VARIADIC_HEADS: Set<String> = setOf(
         "if", "if-not", "when", "when-not", "new",
         "do", "recur", "def", "def-", "defonce",
-        "defstruct", "definterface", "defexception", "declare", "ns", "quote", "var",
+        "defstruct", "defstruct*", "definterface", "defexception", "declare", "ns", "quote", "var",
         "try", "catch", "finally", "throw", "case", "cond", "condp", "and", "or",
         "comment", "deftest", "is", "are", "testing", "with-output-buffer",
         "import", "require", "use", "set!", "..", ".",

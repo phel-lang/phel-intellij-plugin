@@ -34,7 +34,7 @@ object PhelTypeTags {
 
     private val MEMBER = Regex("""(\??)([^?|&][^|&]*)""")
 
-    /** True for the tag of `^tag`, and of its long form `^{:tag tag}`. */
+    /** True for the tag of `^tag`, and for each type in its long form: `^{:tag tag}` or `^{:tag (int string)}`. */
     fun isTypeTag(symbol: PhelSymbol): Boolean =
         symbol.parent is PhelMetadata || isTagEntry(PhelPsiUtils.formOf(symbol))
 
@@ -43,12 +43,29 @@ object PhelTypeTags {
         string.parent is PhelMetadata || (string.parent as? PhelLiteral)?.let(::isTagEntry) == true
 
     private fun isTagEntry(form: PhelForm): Boolean {
-        val map = form.parent as? PhelMap ?: return false
-        if (map.parent !is PhelMetadata) return false
+        val tag = wholeTagAround(form)
+        val map = tag.parent as? PhelMap ?: return false
+        val metadata = map.parent as? PhelMetadata ?: return false
+        if (tag !== form && isOnDefinedName(metadata)) return false
 
         val entries = PhelPsiUtils.activeForms(map)
-        val index = entries.indexOf(form)
+        val index = entries.indexOf(tag)
         return index % 2 == 1 && entries[index - 1].text == ":tag"
+    }
+
+    /** In a tag, a list is a union of types, and a vector an intersection. */
+    private tailrec fun wholeTagAround(form: PhelForm): PhelForm {
+        val container = form.parent
+
+        return if (container is PhelList || container is PhelVec) wholeTagAround(container) else form
+    }
+
+    /** The compiler runs the metadata of a name that it defines: the list in `(def ^{:tag (f)} x 1)` is a call. */
+    private fun isOnDefinedName(metadata: PhelMetadata): Boolean {
+        val name = metadata.parent
+        val forms = PhelPsiUtils.activeForms(name.parent as? PhelList ?: return false)
+
+        return forms.getOrNull(1) === name && PhelPsiUtils.asSymbol(forms[0])?.text in PhelSpecialForms.DEFINITION_FORMS
     }
 
     /** The members of a union (`|`) or intersection (`&`), without their `?`. */

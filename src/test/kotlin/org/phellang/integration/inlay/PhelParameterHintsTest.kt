@@ -112,7 +112,7 @@ class PhelParameterHintsTest : PhelIntegrationTestCase() {
         val lists = listOf(
             "(defprotocol Shape (area [this]))", "(definterface Shape (area [this]))", "(defprotocol Polite (greet [this]))",
             "'(greet 1)", "'(a (greet 1))", "(quote (greet 1))", "(case 1 (greet 1) 2)",
-            "(-> 1 (case (greet 1) 2))",
+            "(-> 1 (case (greet 1) 2))", "(defn f [^{:tag (greet 1)} x] x)",
         )
 
         for (list in lists) assertEquals(list, shown(list, definitions))
