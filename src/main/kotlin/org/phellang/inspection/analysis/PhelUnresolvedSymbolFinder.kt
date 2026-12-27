@@ -45,7 +45,7 @@ internal object PhelUnresolvedSymbolFinder {
     private const val CATCH = "catch"
 
     /** The names in these are declared there, or need not exist. */
-    private val OPAQUE_HEADS = PhelSpecialForms.TYPE_DECLARING + setOf("ns", "comment")
+    private val OPAQUE_HEADS = setOf("ns", "comment", "defprotocol")
 
     /** They read like the forms of core, but a file has to refer them. Nothing in Phel is called `import`. */
     private val OUTSIDE_OF_CORE = setOf("deftest", "is", "are", "testing", "deftrace", "defbench", "defspec", "import")
@@ -131,21 +131,22 @@ internal object PhelUnresolvedSymbolFinder {
     private fun isBeyondStaticAnalysis(symbol: PhelSymbol, file: PhelFile): Boolean {
         if (PhelTypeTags.isTypeTag(symbol)) return true
         if (isInsideQuotedForm(symbol) || PhelFormWalker.isQuotedData(symbol)) return true
+        if (PhelAssertionForms.isNameOfOne(symbol)) return true
         val ownMacros = macrosDefinedIn(file)
 
         return PhelFormWalker.enclosingCalls(symbol).any { call ->
-            val head = PhelFormWalker.headText(call) ?: return@any false
+            val head = PhelFormWalker.headSymbol(call) ?: return@any false
+            val name = head.text
 
-            givesNamesAMeaning(head) ||
-                    head == CATCH && isCatchBinding(symbol, call) ||
-                    head in ownMacros || isMacroOfTheProject(head, file)
+            givesNamesAMeaning(name) ||
+                    name == CATCH && isCatchBinding(symbol, call) ||
+                    name in ownMacros || isMacroOfTheProject(head, file)
         }
     }
 
     /**
      * An argument of a `php/` call may be a PHP constant, and the `getName` of the removed `(php/-> obj (getName))` is
-     * a method. `(defstruct R [routes] Router (match-by-path [this path] ...))` declares fields, methods and
-     * parameters.
+     * a method.
      */
     private fun givesNamesAMeaning(head: String): Boolean =
         head in OPAQUE_HEADS ||
@@ -184,8 +185,12 @@ internal object PhelUnresolvedSymbolFinder {
     }
 
     /** A macro may bind names that the source does not show. */
-    private fun isMacroOfTheProject(name: String, file: PhelFile): Boolean =
-        PhelProjectSymbols.of(file.project).findByName(name).any { it.type == SymbolType.MACRO }
+    private fun isMacroOfTheProject(head: PhelSymbol, file: PhelFile): Boolean {
+        val symbols = PhelProjectSymbols.of(file.project)
+        val qualifier = PhelPsiUtils.getQualifier(head) ?: return symbols.findByName(head.text).any { it.type == SymbolType.MACRO }
+
+        return symbols.findQualified(file, qualifier, PhelPsiUtils.getName(head))?.type == SymbolType.MACRO
+    }
 
     /** Read from the file itself: the index holds no private macro, and no file outside the project. */
     private fun macrosDefinedIn(file: PhelFile): Set<String> = cachedPerPsi(file, MACROS_KEY) {

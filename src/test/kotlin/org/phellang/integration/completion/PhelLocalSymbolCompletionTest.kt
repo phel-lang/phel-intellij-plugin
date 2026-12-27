@@ -30,6 +30,9 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         val method = completionsFor("(defn f [outer] (reify P (m [this inner] <caret>)))")
         assertTrue("expected this, inner and outer in $method", method.containsAll(listOf("this", "inner", "outer")))
 
+        val table = completionsFor("(t/are [row] (= <caret>) 1)")
+        assertTrue("expected row in $table", table.contains("row"))
+
         val letfn = completionsFor("(letfn [(twice [zfactor] zfac<caret>)] 1)")
         assertTrue("expected zfactor in $letfn", letfn.contains("zfactor") || "zfactor)" in myFixture.file.text.substringAfter(']'))
     }

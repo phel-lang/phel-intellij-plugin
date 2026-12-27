@@ -210,7 +210,8 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
         assertReported(
             "long: [PHEL001] 'long' is no type",
             "(defn f [^long x] x)", "(defn ^long f [x] x)", "(defn f ^long [x] x)", "(def f (fn ^long [x] x))", "(defn f [& ^long xs] xs)",
-            "(defn f [^{:tag long} x] x)", "(defstruct s [^long x])", "(deftype S [^long x])", "(definterface I (m ^long [this x]))",
+            "(defn f [^{:tag long} x] x)", "(defstruct s [^long x])", "(defstruct* s [^long x])", "(deftype S [^long x])",
+            "(defstruct s [^{:tag (long int)} x])", "(defstruct s [^{:tag [long Countable]} x])", "(definterface I (m ^long [this x]))",
             "(defprotocol P (m [this ^long x]))", "(defmethod m :a [^long x] x)", "(letfn [(g [^long x] x)] (g 1))",
         )
         assertReported("long: [PHEL001] 'long' is no type", "(defenum E :a I (m [this ^long n] 1))", "(def r (reify I (m [this ^long n] 1)))")

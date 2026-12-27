@@ -44,7 +44,7 @@ internal object PhelArityCallSite {
 
         if (PhelFormWalker.isInQuoteContext(list)) return true
         if (isMethodOfARemovedForm(list)) return true
-        if (isThreadedArgList(list) || PhelParameterAnalyzer.isNamedFunction(list)) return true
+        if (isThreadedArgList(list) || !PhelParameterAnalyzer.isCall(list)) return true
 
         return PhelLocals.of(head) != null
     }

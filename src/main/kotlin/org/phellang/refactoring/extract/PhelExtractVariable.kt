@@ -126,7 +126,7 @@ internal object PhelExtractVariable {
         val body = withoutConditions(call, PhelPsiUtils.activeForms(call).filter { isBehind(vector, it) })
         val holding = body.filter { PsiTreeUtil.isAncestor(it, expression, false) }
 
-        return if (holding.isEmpty() || PhelFormWalker.headText(call) in SEPARATE_BODIES) holding else body
+        return if (holding.isEmpty() || PhelFormWalker.headName(call) in SEPARATE_BODIES) holding else body
     }
 
     /** The argument of [call] that holds [expression], when it is one of [ARGUMENTS_THAT_ALWAYS_RUN]'s others. */
