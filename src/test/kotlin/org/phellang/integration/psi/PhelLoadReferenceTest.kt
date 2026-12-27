@@ -38,6 +38,63 @@ class PhelLoadReferenceTest : PhelIntegrationTestCase() {
         assertNull("missing target should not resolve", target)
     }
 
+    fun testTheLoadsOfARenamedFile() {
+        val meta = myFixture.addFileToProject("phel/core/meta.phel", "(ns phel.core.meta)\n")
+        val code = { name: String -> "(ns phel.core)\n(load \"core/$name\")\n(load \"/phel/core/$name\")\n(load-file \"core/$name.phel\")\n" }
+        val caller = myFixture.addFileToProject("phel/core.phel", code("meta"))
+
+        myFixture.renameElement(meta, "data.phel")
+
+        assertEquals("data.phel", meta.name)
+        assertEquals(code("data"), caller.text)
+    }
+
+    fun testARenameToAnotherTypeOfFileLeavesTheLoad() {
+        val meta = myFixture.addFileToProject("phel/core/meta.phel", "(ns phel.core.meta)\n")
+        val caller = myFixture.addFileToProject("phel/core.phel", "(ns phel.core)\n(load \"core/meta\")\n")
+
+        myFixture.renameElement(meta, "meta.txt")
+
+        assertEquals("(ns phel.core)\n(load \"core/meta\")\n", caller.text)
+    }
+
+    fun testAPathWithALeadingSlashStartsAtASourceRoot() {
+        val meta = myFixture.addFileToProject("lib/meta.phel", "(ns lib.meta)\n")
+        myFixture.addFileToProject("phel/lib/meta.phel", "(ns phel.lib.meta)\n")
+        val caller = myFixture.addFileToProject("phel/core.phel", "(ns phel.core)\n(load \"/lib/meta\")\n")
+
+        assertEquals(meta, resolveAtMarker(caller, "\"/lib/meta\""))
+    }
+
+    fun testThePathOfARenamedPhpFile() {
+        val legacy = myFixture.addFileToProject("legacy.php", "<?php\n")
+        val caller = myFixture.addFileToProject("app/main.phel", "(ns app.main (:require-file \"../legacy.php\"))\n")
+
+        myFixture.renameElement(legacy, "old.php")
+
+        assertEquals("(ns app.main (:require-file \"../old.php\"))\n", caller.text)
+    }
+
+    /** Phel takes no `../`: outside of its folder a path starts at a source root. */
+    fun testTheLoadsOfAMovedFile() {
+        myFixture.addFileToProject("phel/meta.phel", "(ns phel.meta)\n")
+        val caller = myFixture.addFileToProject("phel/core.phel", "(ns phel.core)\n(load \"meta\")\n")
+        listOf("phel/core", "lib").forEach(myFixture.tempDirFixture::findOrCreateDir)
+
+        myFixture.moveFile("phel/meta.phel", "phel/core")
+        assertEquals("(ns phel.core)\n(load \"core/meta\")\n", caller.text)
+
+        myFixture.moveFile("phel/core/meta.phel", "lib")
+        assertEquals("(ns phel.core)\n(load \"/lib/meta\")\n", caller.text)
+    }
+
+    fun testADiscardedFormInFrontOfThePath() {
+        myFixture.addFileToProject("src/main.phel", "(ns app.main)\n")
+        val caller = myFixture.addFileToProject("src/app.phel", "(ns app.app)\n(load #_\"old\" \"main\")\n")
+
+        assertEquals("main.phel", (resolveAtMarker(caller, "\"main\"") as? PhelFile)?.name)
+    }
+
     private fun resolveAtMarker(file: com.intellij.psi.PsiFile, marker: String): com.intellij.psi.PsiElement? {
         val phelFile = PsiManager.getInstance(project).findFile(file.virtualFile) as PhelFile
         val offset = phelFile.text.indexOf(marker) + 1 // inside the opening quote
