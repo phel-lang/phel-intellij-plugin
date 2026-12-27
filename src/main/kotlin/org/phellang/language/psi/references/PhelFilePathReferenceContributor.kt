@@ -2,9 +2,11 @@ package org.phellang.language.psi.references
 
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.patterns.PlatformPatterns
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiReferenceBase
@@ -62,7 +64,7 @@ private class PhelFilePathReferenceProvider : PsiReferenceProvider() {
 
     private fun loadFormKind(literal: PhelLiteral): LoadFormKind? {
         val list = literal.parent as? PhelList ?: return null
-        val forms = list.forms
+        val forms = PhelPsiUtils.activeForms(list)
         if (forms.size < 2) return null
 
         val head = forms[0]
@@ -91,20 +93,41 @@ private class PhelLoadReference(
         return PsiManager.getInstance(element.project).findFile(targetFile)
     }
 
+    override fun handleElementRename(newElementName: String): PsiElement =
+        write(path.substring(0, path.lastIndexOf('/') + 1) + newElementName)
+
+    /** For a file that moved. Phel takes no `../`, but a `/` in front of a path from a source root. */
+    override fun bindToElement(element: PsiElement): PsiElement {
+        val file = (element as? PsiFile)?.virtualFile ?: return myElement
+        val fromFolder = myElement.containingFile.virtualFile?.parent?.let { VfsUtilCore.getRelativePath(file, it) }
+        val newPath = fromFolder ?: sourceRoots().firstNotNullOfOrNull { VfsUtilCore.getRelativePath(file, it) }?.let { "/$it" }
+
+        return newPath?.let(::write) ?: myElement
+    }
+
+    /** Phel rejects a path with the extension. */
+    private fun write(newPath: String): PsiElement = super.handleElementRename(newPath.removeSuffix(EXTENSION))
+
+    private fun sourceRoots(): Array<VirtualFile> = ProjectRootManager.getInstance(myElement.project).contentSourceRoots
+
     private fun resolveTargetFile(): VirtualFile? {
-        val relativePath = if (path.endsWith(".phel")) path else "$path.phel"
+        val relativePath = if (path.endsWith(EXTENSION)) path else "$path$EXTENSION"
 
         element.containingFile.virtualFile?.parent
             ?.findFileByRelativePath(relativePath)
             ?.takeIf { !it.isDirectory }
             ?.let { return it }
 
-        for (sourceRoot in ProjectRootManager.getInstance(element.project).contentSourceRoots) {
+        for (sourceRoot in sourceRoots()) {
             sourceRoot.findFileByRelativePath(relativePath)
                 ?.takeIf { !it.isDirectory }
                 ?.let { return it }
         }
 
         return null
+    }
+
+    private companion object {
+        const val EXTENSION = ".phel"
     }
 }

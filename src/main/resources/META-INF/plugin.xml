@@ -88,6 +88,9 @@
         <psi.referenceContributor
                 language="Phel"
                 implementation="org.phellang.language.psi.references.PhelFilePathReferenceContributor"/>
+        <lang.elementManipulator
+                forClass="org.phellang.language.psi.PhelLiteral"
+                implementationClass="org.phellang.language.psi.references.PhelLiteralManipulator"/>
         <lang.foldingBuilder
                 language="Phel"
                 implementationClass="org.phellang.editor.folding.PhelFoldingBuilder"/>

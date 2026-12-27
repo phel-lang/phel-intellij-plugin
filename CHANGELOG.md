@@ -19,6 +19,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **New > Phel File** in the folder `app-lib` beside the project `app` no longer starts the namespace with `-lib`.
 - The preview in **Settings > Editor > Color Scheme > Phel Lang** has a sample for characters, tagged literals, a dot
   and bad characters. Changing one of these colors showed nothing.
+- Renaming or moving a file changes the `(load ...)`, `(load-file ...)` and `(:require-file ...)` that name it. Renaming
+  a file that a `load` names failed with an error.
 
 ## [1.9.0] - 2026-12-27
 
