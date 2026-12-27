@@ -1,6 +1,7 @@
 ;; Code as it looks while somebody types. What is around a mistake keeps its form.
 (wrong ] bracket)
 (defn f [x] (g [x))
+(set #{1 2)
 (prefix ')
 (prefix ^)
 (tag #inst)
