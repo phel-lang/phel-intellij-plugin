@@ -65,6 +65,7 @@ NS_MAP_PREFIX="#:" [a-zA-Z] [a-zA-Z0-9_\-]* ("." [a-zA-Z0-9_\-]+)*
   // Of two matches of the same length the first rule wins, so ##Inf comes before the malformed ##.
   "#?@("                 { return PhelTypes.READER_COND_SPLICE; }
   "#?("                  { return PhelTypes.READER_COND; }
+  "#?@"                  { return BAD_CHARACTER; } // One token, since the editor reads only two tokens back for a typed `(`
   "#("                   { return PhelTypes.HASH_PAREN; }
   "#'"                   { return PhelTypes.VAR_QUOTE; }
   "##-Inf"               { return PhelTypes.SYMBOLIC_NUM; }
