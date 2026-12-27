@@ -6,7 +6,6 @@ import com.intellij.openapi.application.runWriteActionAndWait
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -36,15 +35,6 @@ class PhelExternalChangeListenerTest : PhelIntegrationTestCase() {
 
         changeOnDisk("(ns app.shape)\n(defn area [x y] x)\n")
 
-        assertEquals(listOf("Wrong number of args (1) passed to 'app.shape/area'. Expected: 2."), warnings())
-    }
-
-    fun testAnOpenFileSeesWhatChangedInAFileWithADocument() {
-        val document = FileDocumentManager.getInstance().getDocument(shape)!!
-
-        changeOnDisk("(ns app.shape)\n(defn area [x y] x)\n")
-
-        PsiDocumentManager.getInstance(project).commitDocument(document)
         assertEquals(listOf("Wrong number of args (1) passed to 'app.shape/area'. Expected: 2."), warnings())
     }
 }

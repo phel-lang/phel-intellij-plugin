@@ -1,8 +1,7 @@
 package org.phellang.integration.registry
 
 import com.intellij.codeInsight.lookup.Lookup
-import org.phellang.annotator.validators.PhelFunctionReferenceValidator
-import org.phellang.annotator.validators.PhelReferSymbolValidator
+import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -37,15 +36,15 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
     }
 
     fun testAnAliasedCallIntoAnInNsFileResolves() {
-        val file = main("(ns app.main\n  (:require app.core :as c))\n(c/bucket-fn 1 2)\n")
+        main("(ns app.main\n  (:require app.core :as c))\n(c/bucket-fn 1 2)\n")
 
-        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "c/bucket-fn")))
+        assertEmpty(myFixture.doHighlighting(HighlightSeverity.WARNING))
     }
 
     fun testAReferOfAnInNsDefinitionResolves() {
-        val file = main("(ns app.main\n  (:require app.core :refer [bucket-fn]))\n")
+        main("(ns app.main\n  (:require app.core :refer [bucket-fn]))\n")
 
-        assertEmpty(PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "bucket-fn")))
+        assertEmpty(myFixture.doHighlighting(HighlightSeverity.WARNING))
     }
 
     fun testHoverShowsAnInNsDefinitionsDocs() {

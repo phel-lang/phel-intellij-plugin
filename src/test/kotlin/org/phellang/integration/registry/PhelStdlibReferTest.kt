@@ -44,22 +44,6 @@ class PhelStdlibReferTest : PhelIntegrationTestCase() {
         }
     }
 
-    fun testCompletionOffersTheNamesOfItsNamespace() {
-        myFixture.configureByText("refer.phel", "(ns app.main\n  (:require phel.walk :refer [<caret>]))\n")
-        myFixture.completeBasic()
-
-        assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "postwalk", "prewalk")
-    }
-
-    fun testCompletionLeavesOutTheNamesAlreadyReferred() {
-        myFixture.configureByText("refer.phel", "(ns app.main\n  (:require phel.walk :refer [postwalk <caret>]))\n")
-        myFixture.completeBasic()
-
-        val offered = myFixture.lookupElementStrings.orEmpty()
-        assertContainsElements(offered, "prewalk")
-        assertDoesntContain(offered, "postwalk")
-    }
-
     private fun unresolvedIn(require: String): List<String> =
         warningsIn(require).mapNotNull { it.description }.filter { it.startsWith("Cannot resolve") }
 

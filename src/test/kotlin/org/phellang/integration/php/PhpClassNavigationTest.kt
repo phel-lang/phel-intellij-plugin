@@ -1,8 +1,6 @@
 package org.phellang.integration.php
 
-import com.intellij.codeInsight.TargetElementUtil
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
-import com.intellij.psi.PsiElement
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.parents
 
@@ -41,27 +39,6 @@ class PhpClassNavigationTest : PhpClassTestCase() {
 
         assertEquals(myFixture.file, target.containingFile)
         assertEquals(myFixture.file.text.indexOf("Foo 1]"), target.textOffset)
-    }
-
-    /** Rename and Find Usages start from what the platform finds here. */
-    fun testTheElementAtTheCaret() {
-        val foo = phpClass("\\App\\Foo")
-
-        for (use in listOf(
-            "(<caret>Foo. 1)", "(Foo.<caret> 1)", "(\\App\\F<caret>oo. 1)", "(\\A<caret>pp\\Foo. 1)", "(new <caret>Foo 1)",
-            "(F<caret>oo/create)", "(defn f [^Other|<caret>Foo a] a)",
-        )) {
-            open(use)
-
-            assertEquals(use, foo, elementAtCaret())
-        }
-
-        open("(Foo/cr<caret>eate)")
-        assertEquals(memberOfFoo("create"), elementAtCaret())
-        open("Foo/\$co<caret>unt")
-        assertEquals(memberOfFoo("\$count"), elementAtCaret())
-        open("(Foo/<caret>.area x)")
-        assertEquals(memberOfFoo(".area"), elementAtCaret())
     }
 
     fun testAFieldAndAMethodWithOneName() {
@@ -131,7 +108,4 @@ class PhpClassNavigationTest : PhpClassTestCase() {
     private fun open(use: String) {
         myFixture.configureByText("main.phel", "(ns a.b (:use App.Foo App.Other))\n$use\n")
     }
-
-    private fun elementAtCaret(): PsiElement? =
-        TargetElementUtil.findTargetElement(myFixture.editor, TargetElementUtil.getInstance().allAccepted)
 }

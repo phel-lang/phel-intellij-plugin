@@ -1,10 +1,8 @@
 package org.phellang.integration.annotator
 
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.annotator.validators.PhelNamespaceValidator
-import org.phellang.annotator.validators.PhelValidationProblem
+import com.intellij.codeInsight.daemon.impl.HighlightInfo
+import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
 
 class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
 
@@ -15,31 +13,42 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         myFixture.addFileToProject("src/nsval/geometry.phel", "(ns nsval.geometry)\n(defn area [r] r)\n")
     }
 
-    private fun problemsOf(call: String, source: String): List<PhelValidationProblem> {
-        val file = myFixture.configureByText("namespace_validator${fileIndex++}.phel", source)
-        val symbol = PsiTreeUtil.findElementOfClassAtOffset(file, source.lastIndexOf(call), PhelSymbol::class.java, false)!!
-        return PhelNamespaceValidator.validateNamespace(symbol)
+    /** What the editor says at the last [call] in [source], with the fixes it offers. */
+    private fun problemsOf(call: String, source: String): List<Problem> {
+        myFixture.configureByText("namespace_validator${fileIndex++}.phel", source)
+
+        return myFixture.doHighlighting(HighlightSeverity.WARNING).filter { it.startOffset == source.lastIndexOf(call) }
+            .map { Problem(it.description, fixesOf(it)) }
     }
+
+    private fun fixesOf(mark: HighlightInfo): List<String> = buildList {
+        mark.findRegisteredQuickFix<Unit> { fix, _ ->
+            add(fix.action.text)
+            null
+        }
+    }
+
+    private class Problem(val message: String, val quickFixes: List<String>)
 
     fun testAMissingImportSuggestsTheProjectNamespaceWithItsShortName() {
         val problem = problemsOf("geometry/area", "(ns nsval.main\n  (:require wrong.geometry))\n(geometry/area 1)\n").single()
 
         assertEquals("Imported namespace does not exist. Did you mean 'nsval.geometry'?", problem.message)
-        assertEquals("Import 'nsval.geometry'", problem.quickFix?.text)
+        assertEquals(listOf("Import 'nsval.geometry'"), problem.quickFixes)
     }
 
     fun testAMissingImportThatNothingResemblesHasNoFix() {
         val problem = problemsOf("missing/go", "(ns nsval.main\n  (:require totally.missing))\n(missing/go)\n").single()
 
         assertEquals("Imported namespace does not exist", problem.message)
-        assertNull(problem.quickFix)
+        assertEmpty(problem.quickFixes)
     }
 
     fun testAnUnknownQualifierDoesNotExist() {
         val problem = problemsOf("nowhere/go", "(ns nsval.main)\n(nowhere/go)\n").single()
 
         assertEquals("Namespace 'nowhere' does not exist", problem.message)
-        assertNull(problem.quickFix)
+        assertEmpty(problem.quickFixes)
     }
 
     fun testAShortNameOfAnExistingNamespaceIsNotImported() {
@@ -49,7 +58,7 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
             val problem = problemsOf(call, "(ns nsval.main)\n($call 1)\n").single()
 
             assertEquals("Namespace '${call.substringBefore('/')}' is not imported", problem.message)
-            assertEquals("Import '$namespace'", problem.quickFix?.text)
+            assertEquals(listOf("Import '$namespace'"), problem.quickFixes)
         }
     }
 
@@ -65,6 +74,13 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         assertEmpty(problemsOf("php/strlen", "(ns nsval.main)\n(php/strlen \"a\")\n"))
     }
 
+    /** Phel finds the namespace of the file, core, and a full name of the standard library by itself. */
+    fun testAFullNameThatNeedsNoImport() {
+        for (name in listOf("nsval.main/go", "phel.string/join", "clojure.core/map")) {
+            assertEmpty(name, problemsOf(name, "(ns nsval.main)\n(defn go [x y] [x y])\n($name 1 [2])\n"))
+        }
+    }
+
     fun testARequiredNamespaceIsFine() {
         assertEmpty(problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry))\n(geometry/area 1)\n"))
         assertEmpty(problemsOf("s/join", "(ns nsval.main\n  (:require phel.string :as s))\n(s/join [1])\n"))
@@ -74,11 +90,11 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
     fun testTheShortNameOfANamespaceRequiredUnderAnAliasIsReported() {
         val geometry = problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry :as g))\n(geometry/area 1)\n").single()
         assertEquals("Namespace 'nsval.geometry' is required as 'g'", geometry.message)
-        assertNull(geometry.quickFix)
+        assertEmpty(geometry.quickFixes)
 
         val string = problemsOf("string/join", "(ns nsval.main\n  (:require phel.string :as s))\n(string/join [1])\n").single()
         assertEquals("Namespace 'phel.string' is required as 's'", string.message)
-        assertNull(string.quickFix)
+        assertEmpty(string.quickFixes)
     }
 
     fun testANamespaceRequiredUnderAnAliasIsReachedByTheAliasAndItsFullName() {
@@ -95,14 +111,14 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         }
 
         val unrequired = problemsOf("clojure.string/join", "(ns nsval.main)\n(clojure.string/join [1])\n").single()
-        assertEquals("Import 'clojure.string'", unrequired.quickFix?.text)
+        assertEquals(listOf("Import 'clojure.string'"), unrequired.quickFixes)
     }
 
     fun testAnAliasOfAnotherNamespaceDoesNotHideTheMissingImport() {
         val problem = problemsOf("string/join", "(ns nsval.main\n  (:require app.string :as s))\n(string/join [1])\n").single()
 
         assertEquals("Namespace 'string' is not imported", problem.message)
-        assertEquals("Import 'phel.string'", problem.quickFix?.text)
+        assertEquals(listOf("Import 'phel.string'"), problem.quickFixes)
     }
 
     fun testTheShortNameWorksWhenTheNamespaceIsAlsoRequiredPlainly() {

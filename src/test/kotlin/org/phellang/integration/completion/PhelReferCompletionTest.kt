@@ -33,6 +33,10 @@ class PhelReferCompletionTest : PhelIntegrationTestCase() {
 
         assertContainsElements(offered, "split")
         assertDoesntContain(offered, "join")
+
+        myFixture.addFileToProject("src/lib/shapes.phel", "(ns lib.shapes)\n(def area 1)\n(def circle 1)\n(def square 1)\n")
+
+        assertSameElements(offeredIn("(ns app.main\n  (:require lib.shapes :refer [area <caret>]))"), "circle", "square")
     }
 
     fun testStillOffersANameTheListDiscards() {
