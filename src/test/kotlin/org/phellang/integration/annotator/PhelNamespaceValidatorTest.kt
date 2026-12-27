@@ -62,6 +62,16 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         }
     }
 
+    /** All of a `#(...)` has one color, but that is no reason to miss a mistake in it. */
+    fun testANameInAShortFunctionIsChecked() {
+        val string = problemsOf("string/join", "(ns nsval.main)\n(map #(string/join %) [[1]])\n").single()
+        assertEquals("Namespace 'string' is not imported", string.message)
+        assertEquals(listOf("Import 'phel.string'"), string.quickFixes)
+
+        val geometry = problemsOf("geometry/nope", "(ns nsval.main\n  (:require nsval.geometry))\n(map #(geometry/nope %) [1])\n").single()
+        assertEquals("Cannot resolve function 'nope' in namespace 'geometry'", geometry.message)
+    }
+
     fun testALoneSlashIsNoQualifier() {
         val source = "(ns nsval.main)\n(defn mean [xs] (apply / xs))\n"
 
