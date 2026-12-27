@@ -58,11 +58,17 @@ This launches a sandboxed IDE instance with the plugin loaded.
 
 ### Testing
 
-- **Unit tests** go in `src/test/kotlin/org/phellang/unit/`
-- **Integration tests** go in `src/test/kotlin/org/phellang/integration/`, and in `integration/php/` when they need the
-  PHP plugin
-- Integration tests should use IntelliJ's `BasePlatformTestCase` / light fixtures
-- JUnit 5 (Jupiter) with `useJUnitPlatform()`
+A red test should mean that something a user would notice is broken, and a refactoring should keep every test green.
+
+- **Features** are tested in `src/test/kotlin/org/phellang/integration/`, through the IDE: open a Phel file with IntelliJ's
+  light fixtures (`BasePlatformTestCase`), do what the user does, and check what the user sees. Do not build the class of
+  the feature: a test should fail when it is missing in `plugin.xml`. `PhelPareditActionsTest` is a good example.
+- **Rules on plain values** are tested in `src/test/kotlin/org/phellang/unit/` (JUnit 5), with every combination and
+  without PSI or mocks.
+- Tests that need the PHP plugin go in `integration/php/` and run with `./gradlew testWithPhp`.
+- Long output is compared with files in `src/test/testData/`: parser trees and colors. To accept a new result, delete the
+  expected file and run the test twice.
+- Before you trust a new test, break the code it covers and see it fail.
 
 ### Lexer & Parser
 

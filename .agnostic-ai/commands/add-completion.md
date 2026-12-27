@@ -7,5 +7,5 @@ Ask for: the kind of completion (template, namespace function, PHP interop, loca
 Then:
 1. Read the existing code in `src/main/kotlin/org/phellang/completion/` and follow its patterns.
 2. Register it in `plugin.xml` if needed.
-3. Add a test.
+3. Add a test in `src/test/kotlin/org/phellang/integration/completion/` that completes in a file and compares the text after it.
 4. Run `./gradlew test`.
