@@ -76,11 +76,12 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
             "deftrace" to "(deftrace f [x] x)",
             "defbench" to "(defbench adding 1)",
             "defspec" to "(defspec adds 1)",
-            "require" to "(require 'phel.string)",
             "import" to "(import 'DateTime)",
         )
 
         for ((name, call) in calls) assertEquals(call, listOf("Cannot resolve symbol '$name'"), inspect(call))
+        // The REPL knows it.
+        assertSilent("(require 'phel.string)")
     }
 
     fun testForwardAndBackwardFileReferencesAreSilent() {

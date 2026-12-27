@@ -48,8 +48,7 @@ internal object PhelUnresolvedSymbolFinder {
     private val OPAQUE_HEADS = PhelSpecialForms.TYPE_DECLARING + setOf("ns", "comment")
 
     /** They read like the forms of core, but a file has to refer them. Nothing in Phel is called `import`. */
-    private val OUTSIDE_OF_CORE =
-        setOf("deftest", "is", "are", "testing", "deftrace", "defbench", "defspec", "require", "import")
+    private val OUTSIDE_OF_CORE = setOf("deftest", "is", "are", "testing", "deftrace", "defbench", "defspec", "import")
 
     private val MACROS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.macrosOfFile")
 
