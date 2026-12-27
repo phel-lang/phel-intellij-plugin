@@ -33,7 +33,7 @@ class PhelUnknownPhpImportInspection : LocalInspectionTool() {
                     holder.registerProblem(
                         symbol,
                         "PHP class '${symbol.text}' does not exist" + if (meant == null) "" else ". Did you mean '$meant'?",
-                        ProblemHighlightType.WARNING,
+                        ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
                         *listOfNotNull(meant?.let(::PhelChangePhpImportQuickFix)).toTypedArray(),
                     )
                 }

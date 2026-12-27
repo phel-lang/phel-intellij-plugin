@@ -1,6 +1,10 @@
 package org.phellang.integration.inspection
 
+import com.intellij.codeHighlighting.HighlightDisplayLevel
+import com.intellij.codeInsight.daemon.HighlightDisplayKey
+import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.profile.codeInspection.InspectionProjectProfileManager
 import org.phellang.integration.PhelIntegrationTestCase
 
 /** An inspection that loses its registration, or is off from the start, marks nothing for users. */
@@ -34,14 +38,34 @@ class PhelRegisteredInspectionsTest : PhelIntegrationTestCase() {
     }
 
     fun testEveryInspectionMarksItsSampleInTheEditor() {
-        myFixture.enableInspections(*registeredInspections.map { it.instantiateTool() as LocalInspectionTool }.toTypedArray())
+        enableAll()
 
         for ((inspection, mark) in marks) {
             val (code, expected) = mark
-            myFixture.configureByText("sample.phel", code)
 
-            val shown = myFixture.doHighlighting().filter { it.inspectionToolId == inspection }.map { "${it.severity.name}: ${it.description}" }
-            assertEquals(code, listOf(expected), shown)
+            assertEquals(code, listOf(expected), marksIn(code, inspection).map { "${it.severity.name}: ${it.description}" })
         }
+    }
+
+    fun testTheSeverityFromTheSettings() {
+        enableAll()
+        val profile = InspectionProjectProfileManager.getInstance(project).currentProfile
+
+        for ((inspection, mark) in marks) {
+            for (level in listOf(HighlightDisplayLevel.ERROR, HighlightDisplayLevel.WEAK_WARNING)) {
+                profile.setErrorLevel(HighlightDisplayKey.find(inspection)!!, level, project)
+
+                assertEquals(inspection, listOf(level.severity), marksIn(mark.first, inspection).map { it.severity })
+            }
+        }
+    }
+
+    private fun enableAll() =
+        myFixture.enableInspections(*registeredInspections.map { it.instantiateTool() as LocalInspectionTool }.toTypedArray())
+
+    private fun marksIn(code: String, inspection: String): List<HighlightInfo> {
+        myFixture.configureByText("sample.phel", code)
+
+        return myFixture.doHighlighting().filter { it.inspectionToolId == inspection }
     }
 }

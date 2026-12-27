@@ -18,7 +18,7 @@ class PhelShadowedLetBindingInspection : LocalInspectionTool() {
                     holder.registerProblem(
                         target,
                         "Binding '${target.text}' shadows an outer binding.",
-                        ProblemHighlightType.WEAK_WARNING,
+                        ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
                     )
                 }
             }

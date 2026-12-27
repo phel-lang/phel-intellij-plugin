@@ -27,7 +27,7 @@ class PhelUnresolvedSymbolInspection : LocalInspectionTool() {
                     emptyArray()
                 }
 
-                holder.registerProblem(o, "Cannot resolve symbol '$name'", ProblemHighlightType.WARNING, *fixes)
+                holder.registerProblem(o, "Cannot resolve symbol '$name'", ProblemHighlightType.GENERIC_ERROR_OR_WARNING, *fixes)
             }
         }
     }
