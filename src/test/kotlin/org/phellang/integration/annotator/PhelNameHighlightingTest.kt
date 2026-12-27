@@ -1,9 +1,11 @@
 package org.phellang.integration.annotator
 
 import com.intellij.openapi.editor.colors.TextAttributesKey
+import org.phellang.core.highlighting.PhelAnnotationConstants.ANONYMOUS_FUNCTION
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_CALL
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_NAME
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_PARAMETER
+import org.phellang.core.highlighting.PhelAnnotationConstants.NAMESPACE_SYMBOL
 import org.phellang.core.highlighting.PhelAnnotationConstants.PHP_INTEROP
 import org.phellang.core.highlighting.PhelAnnotationConstants.REGULAR_SYMBOL
 import org.phellang.core.highlighting.PhelAnnotationConstants.VARIADIC_PARAMETER
@@ -59,10 +61,53 @@ class PhelNameHighlightingTest : PhelIntegrationTestCase() {
         assertColour(FUNCTION_NAME, "$ns(defn f [] (<caret>horse))")
     }
 
+    fun testAFormOfTheLanguageHasTheColourOfACall() {
+        for (form in listOf("def", "defn", "fn", "if", "let", "do", "quote", "try", "throw", "/")) {
+            assertColour(FUNCTION_CALL, "(<caret>$form 1 2)")
+        }
+    }
+
+    fun testANameThatPhelDoesNotKnow() {
+        assertColour(FUNCTION_NAME, "(<caret>zebra 1)")
+        assertColour(FUNCTION_NAME, "(<caret>php 1)")
+        assertColour(REGULAR_SYMBOL, "(println <caret>zebra)")
+    }
+
+    fun testANameOfAnotherNamespace() {
+        assertColour(NAMESPACE_SYMBOL, "(ns app (:require phel.string :as s))\n(<caret>s/join [])")
+        assertColour(NAMESPACE_SYMBOL, "(<caret>my-ns\\func 1)")
+    }
+
+    fun testANameThatIsStillTypedIsNoError() {
+        assertColour(FUNCTION_NAME, "(ns app (:require phel.string :as s))\n(<caret>s/)")
+    }
+
+    fun testWhatGoesToPhpHasTheColourOfPhp() {
+        for (call in listOf(
+            "php/strlen s", "php/-> d (m)", "php/:: C (m)", "php/new C", "php/+ 1 2", ".format d", ".-year d", "DateTime. 1",
+            "DateTime/createFromFormat 1", "\\DateTime. 1",
+        )) {
+            assertColour(PHP_INTEROP, "(<caret>$call)")
+        }
+        assertColour(PHP_INTEROP, "(println <caret>DateTime/ATOM)")
+    }
+
     fun testTheClassOfANewHasTheColourOfPhp() {
         assertColour(PHP_INTEROP, "(new <caret>Foo 1)")
         assertColour(PHP_INTEROP, "(new ^:shared <caret>Foo 1)")
-        assertColour(REGULAR_SYMBOL, "(new Foo <caret>bar)")
+        assertColour(REGULAR_SYMBOL, "(new <caret>foo 1)")
+        assertColour(REGULAR_SYMBOL, "(new Foo <caret>Bar)")
+    }
+
+    /** One colour for the whole form, so that no name in it stands out. */
+    fun testAShortFunctionHasAColourOfItsOwn() {
+        myFixture.configureByText("name_colour${fileIndex++}.phel", "(map #(str % [[xs]] (inc 1)) xs)")
+        val colours = myFixture.doHighlighting().filter { it.forcedTextAttributesKey != null }
+
+        assertSameElements(
+            colours.map { it.text to it.forcedTextAttributesKey },
+            "map" to FUNCTION_CALL, "#(str % [[xs]] (inc 1))" to ANONYMOUS_FUNCTION, "xs" to REGULAR_SYMBOL,
+        )
     }
 
     fun testTheMarkerOfTheRestParameter() {
