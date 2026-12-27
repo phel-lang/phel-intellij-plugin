@@ -1,89 +1,33 @@
 package org.phellang.unit.actions.namespace
 
-import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.PsiDirectory
-import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.Mock
-import org.mockito.Mockito.*
-import org.mockito.junit.jupiter.MockitoExtension
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.phellang.actions.namespace.PhelNamespaceGenerator
 
-@ExtendWith(MockitoExtension::class)
 class PhelNamespaceGeneratorTest {
 
-    @Mock
-    private lateinit var mockProject: Project
-
-    @Mock
-    private lateinit var mockDirectory: PsiDirectory
-
-    @Mock
-    private lateinit var mockVirtualFile: VirtualFile
-
-    private lateinit var generator: PhelNamespaceGenerator
-
-    @BeforeEach
-    fun setUp() {
-        generator = PhelNamespaceGenerator()
+    @ParameterizedTest
+    @CsvSource(
+        "/work/app,            user.phel, user",
+        "/work/app,            user,      user",
+        "/work/app/src,        user.phel, user",
+        "/work/app/modules,    user.phel, modules.user",
+        "/work/app/src/main/a, user.phel, a.user",
+        "/work/app/src/a/b/c,  user.phel, a.b.c.user",
+        "/work/app/public/a,   user.phel, a.user",
+        "/work/app/tests/a,    user.phel, a.user",
+        // Only the folders in front of the code are left out.
+        "/work/app/src/a/src,  user.phel, a.src.user",
+        "/elsewhere/lib,       user.phel, lib.user",
+    )
+    fun `the namespace follows the folders below the source root`(directory: String, file: String, namespace: String) {
+        assertEquals(namespace, PhelNamespaceGenerator().generateNamespace("/work/app", directory, file))
     }
 
     @Test
-    fun `generateNamespace should integrate all components correctly`() {
-        val projectBasePath = "/project/root"
-        val directoryPath = "/project/root/src/main/my/module"
-        val fileName = "MyFile.phel"
-
-        `when`(mockDirectory.project).thenReturn(mockProject)
-        `when`(mockProject.basePath).thenReturn(projectBasePath)
-        `when`(mockDirectory.virtualFile).thenReturn(mockVirtualFile)
-        `when`(mockVirtualFile.path).thenReturn(directoryPath)
-
-        val result = generator.generateNamespace(mockDirectory, fileName)
-        assertEquals("my.module.MyFile", result)
-    }
-
-    @Test
-    fun `generateNamespace should handle null project base path`() {
-        val fileName = "MyFile.phel"
-
-        `when`(mockDirectory.project).thenReturn(mockProject)
-        `when`(mockProject.basePath).thenReturn(null)
-
-        val result = generator.generateNamespace(mockDirectory, fileName)
-        assertEquals("MyFile", result)
-    }
-
-    @Test
-    fun `generateNamespace should handle root directory`() {
-        val projectBasePath = "/project/root"
-        val directoryPath = "/project/root"
-        val fileName = "App.phel"
-
-        `when`(mockDirectory.project).thenReturn(mockProject)
-        `when`(mockProject.basePath).thenReturn(projectBasePath)
-        `when`(mockDirectory.virtualFile).thenReturn(mockVirtualFile)
-        `when`(mockVirtualFile.path).thenReturn(directoryPath)
-
-        val result = generator.generateNamespace(mockDirectory, fileName)
-        assertEquals("App", result)
-    }
-
-    @Test
-    fun `generateNamespace should handle deep nesting`() {
-        val projectBasePath = "/project/root"
-        val directoryPath = "/project/root/src/main/deep/nested/structure/module"
-        val fileName = "DeepModule.phel"
-
-        `when`(mockDirectory.project).thenReturn(mockProject)
-        `when`(mockProject.basePath).thenReturn(projectBasePath)
-        `when`(mockDirectory.virtualFile).thenReturn(mockVirtualFile)
-        `when`(mockVirtualFile.path).thenReturn(directoryPath)
-
-        val result = generator.generateNamespace(mockDirectory, fileName)
-        assertEquals("deep.nested.structure.module.DeepModule", result)
+    fun `without a project folder the name is all there is`() {
+        assertEquals("user", PhelNamespaceGenerator().generateNamespace(null, "/work/app/src/a", "user.phel"))
     }
 }
