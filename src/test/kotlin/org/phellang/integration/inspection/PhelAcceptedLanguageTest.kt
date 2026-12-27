@@ -109,6 +109,7 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
         assertClean(
             "(defrecord P [x y])\n(println (:x (->P 1 2)) (:y (map->P {:x 1 :y 2})) (P? (->P 1 2)))",
             "(defstruct point [x y])\n(println (point? (point 1 2)))",
+            "(defstruct bag [size] Countable (count [_] size))\n(println (count (bag 2)))",
             "(defprotocol Q (area [this]) (scale [this k]))\n(deftype S [w] Q (area [_] w) (scale [this k] (* k (area this))))\n" +
                     "(println (scale (->S 2) 3) (S? (->S 1)))",
             "(println (reify Countable (count [_] 3)))",

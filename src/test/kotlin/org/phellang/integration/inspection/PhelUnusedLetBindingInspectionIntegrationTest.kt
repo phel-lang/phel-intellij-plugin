@@ -11,6 +11,11 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
         assertTrue("x is used as y's value, so nothing should be flagged: $warnings", warnings.isEmpty())
     }
 
+    fun testABindingReadByALaterFormOfTheBodyIsNotFlagged() {
+        val warnings = inspect("(ns app.m)\n(defn f []\n  (let [x 1]\n    (println 0)\n    (println x)))\n")
+        assertTrue("x is read by the second form: $warnings", warnings.isEmpty())
+    }
+
     fun testTrulyUnusedBindingIsFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn f []\n  (let [unused 1]\n    42))\n")
         assertEquals(listOf("Binding 'unused' is never used."), warnings)
