@@ -18,6 +18,7 @@ import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.ui.UiInterceptors
 import com.intellij.util.ui.UIUtil
@@ -27,13 +28,22 @@ import java.io.IOException
 /** New > Phel File: the popup asks for a name, and the file gets the namespace of its folder. */
 class PhelNewFileActionTest : PhelIntegrationTestCase() {
 
+    override fun setUp() {
+        super.setUp()
+        deleteSources()
+    }
+
     override fun tearDown() {
         try {
-            val sources = LocalFileSystem.getInstance().findFileByPath("${project.basePath}/src")
-            WriteAction.run<IOException> { sources?.delete(this) }
+            deleteSources()
         } finally {
             super.tearDown()
         }
+    }
+
+    private fun deleteSources() {
+        val sources = LocalFileSystem.getInstance().refreshAndFindFileByPath("${project.basePath}/src")
+        WriteAction.run<IOException> { sources?.delete(this) }
     }
 
     fun testTheFileDeclaresTheNamespaceOfItsFolder() {
@@ -59,6 +69,12 @@ class PhelNewFileActionTest : PhelIntegrationTestCase() {
         assertNull(createFile("src", "user"))
         assertEquals(1, messages.size)
         assertTrue(messages.single(), messages.single().contains(taken.name))
+    }
+
+    fun testAFileCanBeMadeWhileTheIdeIndexes() {
+        val file = DumbModeTestUtils.computeInDumbModeSynchronously(project) { newFile("src", "user") }
+
+        assertEquals("user.phel", file.name)
     }
 
     fun testTheNewMenuOffersIt() {
