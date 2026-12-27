@@ -78,7 +78,7 @@ class PhelParameterInfoTest : PhelIntegrationTestCase() {
         assertPopup(methodOf("defprotocol"), "protocol-name, <b>& opts+sigs</b>")
     }
 
-    fun testWhatHasNoPositionalParametersOpensNoPopup() {
+    fun testACallWithoutKnownParametersOpensNoPopup() {
         assertNoPopup("(ns app.m)\n(let [<caret>] 1)")
         assertNoPopup("(ns app.m)\n(php/strlen <caret>)")
         assertNoPopup("(ns app.m)\n(let [map (fn [x] x)] (map <caret>))")

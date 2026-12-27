@@ -384,8 +384,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     fun testHoverThroughAnAliasDoesNotShowTheNamespaceTheAliasIsNamedLike() {
         val file = main("(ns app.main\n  (:require phel.string :as json))\n(json/encode 1)\n")
 
-        val doc = hover(file, "json/encode")
-        assertFalse(doc, doc.contains("Encodes a Phel value to a JSON string"))
+        assertEquals("json/encode Symbol", hover(file, "json/encode"))
     }
 
     fun testHoverInsideAProjectReferVectorShowsItsOwnDocsNotTheStdlibs() {

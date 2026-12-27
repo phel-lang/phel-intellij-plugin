@@ -47,9 +47,11 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
     }
 
     /** The text of the popup that the IDE shows on hover at [offset] of the open file, or null without one. */
-    protected fun hoverAt(offset: Int): String? = hoverTargetAt(offset)
-        ?.let { computeDocumentationBlocking(it.createPointer()) }
-        ?.let { StringUtil.removeHtmlTags(it.html).replace(Regex("\\s+"), " ").trim() }
+    protected fun hoverAt(offset: Int): String? =
+        hoverHtmlAt(offset)?.let { StringUtil.removeHtmlTags(it).replace(Regex("\\s+"), " ").trim() }
+
+    protected fun hoverHtmlAt(offset: Int): String? =
+        hoverTargetAt(offset)?.let { computeDocumentationBlocking(it.createPointer()) }?.html
 
     /** The HTML of the short text on Ctrl and hover. */
     protected fun hintAt(offset: Int): String? = hoverTargetAt(offset)?.computeDocumentationHint()

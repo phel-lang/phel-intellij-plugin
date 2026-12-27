@@ -72,6 +72,17 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
         }
     }
 
+    /** The popup reads HTML, where a plain line break is a space. */
+    fun testEveryArityAndEveryLineOfADocstringHasItsOwnLine() {
+        for (namespace in listOf("(ns app.hover)\n", "")) {
+            hoverIn("$namespace(defn zebra \"Has\nstripes.\" ([] 1) ([x] x))")
+            val html = hoverHtmlAt(myFixture.file.text.indexOf("zebra")).orEmpty()
+
+            assertTrue(html, html.contains("Has<br />stripes."))
+            if (namespace.isNotEmpty()) assertTrue(html, html.contains("(zebra)<br />(zebra x)"))
+        }
+    }
+
     fun testWhatDefinesNothingIsNoDefinition() {
         for (source in listOf("(println zebra)", "(defmethod zebra :small [x] x)")) {
             assertEquals(source, "zebra Symbol", hoverIn(source))
@@ -123,6 +134,7 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
         val doc = hoverOn("(defn- zebra [x] \"localhost\" x)")
 
         assertFalse(doc, doc.contains("localhost"))
+        assertTrue(doc, doc.contains("(zebra x)"))
     }
 
     fun testAStringBesideAnArgumentIsNoDocstring() {
