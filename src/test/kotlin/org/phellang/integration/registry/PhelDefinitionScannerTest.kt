@@ -1,19 +1,67 @@
 package org.phellang.integration.registry
 
+import org.phellang.indexing.scanner.PhelDefinition
 import org.phellang.indexing.scanner.PhelDefinitionScanner
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
 class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
 
-    private fun scanOne(def: String) =
-        PhelDefinitionScanner
-            .definitionsIn(myFixture.configureByText("a.phel", "(ns my\\app)\n$def") as PhelFile)
-            .first().definition
+    private fun scan(source: String): List<PhelDefinition> {
+        val file = myFixture.configureByText("a.phel", "(ns my\\app)\n$source") as PhelFile
 
-    private fun signatureOf(def: String) = scanOne(def).signature
+        return PhelDefinitionScanner.definitionsIn(file).map { it.definition }
+    }
 
-    private fun docstringOf(def: String) = scanOne(def).docstring
+    private fun namesIn(source: String) = scan(source).map { it.name }
+
+    private fun signatureOf(def: String) = scan(def).first().signature
+
+    private fun docstringOf(def: String) = scan(def).first().docstring
+
+    /** `defn-`, a `^` flag on the name, or a keyword or map between name and value (`DefSymbol.php`). */
+    fun testAPrivateDefinitionIsLeftOut() {
+        for (definition in listOf(
+            "(defn- a [] 1)", "(def- a 1)", "(defmacro- a [] 1)",
+            "(def ^:private a 1)", "(def ^{:private true} a 1)", "(defmacro ^:private a [] 1)",
+            "(def a :private 1)", "(def a {:private true :doc \"d\"} 1)", "(defn a {:private true} [x] x)",
+            // The value of `:kind` first, and a key of its own after it.
+            "(def a {:kind :private :private true} 1)",
+        )) {
+            assertEmpty(definition, namesIn(definition))
+        }
+    }
+
+    fun testADefinitionThatOnlyMentionsPrivateIsPublic() {
+        for (definition in listOf(
+            "(defn a [] (get opts :private-mode))", "(defn a \"Returns :public or :private for x.\" [x] x)",
+            "(def ^{:private false} a 1)", "(def a {:kind :private :private false} 1)",
+            // The map is the value here: no form follows it.
+            "(def a {:visibility :private-ish})",
+        )) {
+            assertEquals(definition, listOf("a"), namesIn(definition))
+        }
+    }
+
+    fun testAPrivateDefinitionDoesNotHideItsNeighbours() {
+        assertEquals(
+            listOf("public-one", "public-two"),
+            namesIn("(def ^:private secret 1)\n(defn public-one [] secret)\n(defn- hidden [] 1)\n(defn public-two [] 2)"),
+        )
+    }
+
+    fun testADiscardedOrQuotedDefinitionIsLeftOut() {
+        assertEquals(listOf("a", "e"), namesIn("(defn a [] 1)\n#_(defn b [] 2)\n#_#_(defn c [] 3) (defn d [] 4)\n(defn e [] 5)"))
+        assertEquals(listOf("d"), namesIn("'(defn a [] 1)\n`(defn b [] 2)\n(quote (defn c [] 3))\n(defn d [] 4)"))
+    }
+
+    /** It would shift every place behind it. */
+    fun testADiscardedFormInADefinitionIsSkipped() {
+        assertEquals(listOf("real"), namesIn("(defn #_old real [x] x)"))
+        assertEquals(listOf("real"), namesIn("(defn #_#_a b real [x] x)"))
+        assertEquals("(f a b)", signatureOf("(defn #_junk f [a b] \"doc\" body)"))
+        assertEquals("(f a c)", signatureOf("(defn f [a #_b c] body)"))
+    }
 
     fun testNoArgumentFunctionRendersBareName() {
         assertEquals("(f)", signatureOf("(defn f [] 1)"))
@@ -72,6 +120,8 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
         assertNull(docstringOf("(defn f [x] (println x) \"bye\")"))
         assertNull(docstringOf("(def greeting \"hello\")"))
         assertNull(docstringOf("(def config {:doc \"a value\"})"))
+        assertNull(docstringOf("(defn f [x] x)"))
+        assertNull(docstringOf("(def x 42)"))
     }
 
     fun testDocstringFromAMetadataMap() {
@@ -93,13 +143,5 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
     fun testADocstringIsReadWithItsEscapes() {
         assertEquals("a \"quoted\" word\nand a \\ too", docstringOf("(def x \"a \\\"quoted\\\" word\\nand a \\\\ too\" 1)"))
         assertEquals("matches \\d+ and costs \$5", docstringOf("(def x \"matches \\d+ and costs \\\$5\" 1)"))
-    }
-
-    fun testDefinitionWithoutADocstringHasNone() {
-        assertNull(docstringOf("(defn f [x] x)"))
-    }
-
-    fun testNonStringBodyIsNotReadAsADocstring() {
-        assertNull(docstringOf("(def x 42)"))
     }
 }

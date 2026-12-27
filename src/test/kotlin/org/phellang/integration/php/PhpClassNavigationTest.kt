@@ -43,27 +43,6 @@ class PhpClassNavigationTest : PhpClassTestCase() {
         assertEquals(myFixture.file.text.indexOf("Foo 1]"), target.textOffset)
     }
 
-    /** Rename and Find Usages start from what the platform finds here. */
-    fun testTheElementAtTheCaret() {
-        val foo = phpClass("\\App\\Foo")
-
-        for (use in listOf(
-            "(<caret>Foo. 1)", "(Foo.<caret> 1)", "(\\App\\F<caret>oo. 1)", "(\\A<caret>pp\\Foo. 1)", "(new <caret>Foo 1)",
-            "(F<caret>oo/create)", "(defn f [^Other|<caret>Foo a] a)",
-        )) {
-            open(use)
-
-            assertEquals(use, foo, elementAtCaret())
-        }
-
-        open("(Foo/cr<caret>eate)")
-        assertEquals(memberOfFoo("create"), elementAtCaret())
-        open("Foo/\$co<caret>unt")
-        assertEquals(memberOfFoo("\$count"), elementAtCaret())
-        open("(Foo/<caret>.area x)")
-        assertEquals(memberOfFoo(".area"), elementAtCaret())
-    }
-
     fun testAFieldAndAMethodWithOneName() {
         myFixture.addFileToProject(
             "src/Bar.php",

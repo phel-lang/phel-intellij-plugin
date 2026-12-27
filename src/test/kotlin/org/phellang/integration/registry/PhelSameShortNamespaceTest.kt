@@ -3,8 +3,6 @@ package org.phellang.integration.registry
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
-import org.phellang.annotator.validators.PhelFunctionReferenceValidator
-import org.phellang.annotator.validators.PhelReferSymbolValidator
 import org.phellang.indexing.PhelProjectSymbols
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.inspection.PhelArityMismatchInspection
@@ -63,23 +61,18 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     }
 
     fun testAReferIsCheckedAgainstTheNamespaceItNames() {
-        val file = main("(ns app.main\n  (:require lib.util :refer [helper only-in-app]))\n")
-
-        assertEmpty(PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "helper")))
-        assertEquals(
-            listOf("Cannot resolve 'only-in-app' in namespace 'lib.util'"),
-            PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "only-in-app")).map { it.message },
-        )
+        for (spec in listOf("lib.util :refer [helper only-in-app]", "[lib.util :refer [helper only-in-app]]")) {
+            assertEquals(
+                spec, listOf("Cannot resolve 'only-in-app' in namespace 'lib.util'"), highlightingProblems("(ns app.main\n  (:require $spec))\n"),
+            )
+        }
     }
 
     /** `phel.string` has a `split`; `app.string` does not. */
     fun testAReferFromAProjectNamespaceIsNotSatisfiedByTheStdlib() {
-        val file = main("(ns app.main\n  (:require app.string :refer [join split]))\n")
-
-        assertEmpty(PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "join")))
         assertEquals(
             listOf("Cannot resolve 'split' in namespace 'app.string'"),
-            PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "split")).map { it.message },
+            highlightingProblems("(ns app.main\n  (:require app.string :refer [join split]))\n"),
         )
     }
 
@@ -100,19 +93,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     }
 
     fun testAReferIsCheckedAgainstItsOwnSpecInAClauseOfSeveral() {
-        val file = main("(ns app.main\n  (:require app.util :as u lib.util :refer [count]))\n")
-
-        assertEmpty(PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "count")))
-    }
-
-    fun testAReferInAVectorSpecIsChecked() {
-        val file = main("(ns app.main\n  (:require [lib.util :refer [helper only-in-app]]))\n")
-
-        assertEmpty(PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "helper")))
-        assertEquals(
-            listOf("Cannot resolve 'only-in-app' in namespace 'lib.util'"),
-            PhelReferSymbolValidator.validateReferSymbol(symbolAtLast(file, "only-in-app")).map { it.message },
-        )
+        assertEmpty(highlightingProblems("(ns app.main\n  (:require app.util :as u lib.util :refer [count]))\n"))
     }
 
     private fun highlightingProblems(source: String): List<String> {
@@ -136,47 +117,37 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
     }
 
     fun testAnAliasedCallIsCheckedAgainstTheAliasedNamespace() {
-        val file = main("(ns app.main\n  (:require lib.util :as l))\n(l/helper 1 2 3)\n(l/only-in-app)\n")
-
-        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "l/helper")))
         assertEquals(
             listOf("Cannot resolve function 'only-in-app' in namespace 'l'"),
-            PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "l/only-in-app")).map { it.message },
+            highlightingProblems("(ns app.main\n  (:require lib.util :as l))\n(l/helper 1 2 3)\n(l/only-in-app)\n"),
         )
     }
 
     fun testAnAliasedCallIntoAProjectNamespaceIsNotSatisfiedByTheStdlib() {
-        val file = main("(ns app.main\n  (:require app.string :as s))\n(s/join 1 2)\n(s/split \"a\" \",\")\n")
-
-        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "s/join")))
         assertEquals(
             listOf("Cannot resolve function 'split' in namespace 's'"),
-            PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "s/split")).map { it.message },
+            highlightingProblems("(ns app.main\n  (:require app.string :as s))\n(s/join 1 2)\n(s/split \"a\" \",\")\n"),
         )
     }
 
     fun testADefaultAliasIsCheckedAgainstItsNamespace() {
-        val file = main("(ns app.main\n  (:require lib.util))\n(util/only-in-app)\n")
-
         assertEquals(
             listOf("Cannot resolve function 'only-in-app' in namespace 'util'"),
-            PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "util/only-in-app")).map { it.message },
+            highlightingProblems("(ns app.main\n  (:require lib.util))\n(util/only-in-app)\n"),
         )
     }
 
-    /** The namespace is what is wrong, and the namespace validator says so. */
-    fun testACallThroughTheAliasOfAMissingNamespaceIsLeftToTheNamespaceValidator() {
-        val file = main("(ns app.main\n  (:require gone.string :as s))\n(s/nope 1)\n")
-
-        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "s/nope")))
+    fun testACallThroughTheAliasOfAMissingNamespaceIsReportedOnce() {
+        assertEquals(
+            listOf("Namespace 'gone.nowhere' does not exist", "Imported namespace does not exist"),
+            highlightingProblems("(ns app.main\n  (:require gone.nowhere :as g))\n(g/nope 1)\n"),
+        )
     }
 
     /** Excluded files are not indexed, so the plugin cannot tell which functions the namespace has. */
     fun testACallIntoAVendorNamespaceThePluginDoesNotListIsNotReported() =
         withExcludedPhelFile("newer.phel", "(ns phel.newer)\n(defn go [] 1)\n") {
-            val file = main("(ns app.main\n  (:require phel.newer :as n))\n(n/go)\n")
-
-            assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "n/go")))
+            assertEmpty(highlightingProblems("(ns app.main\n  (:require phel.newer :as n))\n(n/go)\n"))
         }
 
     fun testAliasCompletionOffersOnlyTheAliasedNamespace() {

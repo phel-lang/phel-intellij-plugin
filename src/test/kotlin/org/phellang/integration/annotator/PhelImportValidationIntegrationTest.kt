@@ -67,6 +67,54 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("expected a missing-namespace warning, got: $warnings", warnings.any { it.contains("does not exist") })
     }
 
+    /** Phel accepts both, and removing the second would leave `w2/` and `postwalk` without a namespace. */
+    fun testALaterImportThatAddsAnAliasOrANameIsNoDuplicate() {
+        assertEmpty(warningsFor("(ns app.a\n  (:require phel.walk :as w)\n  (:require phel.walk :as w2))\n(w/walk 1 1 1) (w2/walk 1 1 1)\n"))
+        assertEmpty(warningsFor("(ns app.a\n  (:require phel.walk)\n  (:require phel.walk :refer [postwalk]))\n(walk/walk 1 1 1) (postwalk 1 1)\n"))
+    }
+
+    fun testALaterImportWithTheSameAliasAndNamesIsADuplicate() {
+        val require = "(:require phel.walk :as w :refer [postwalk])"
+
+        assertContainsElements(
+            warningsFor("(ns app.a\n  $require\n  $require)\n(postwalk 1 1)\n"),
+            "Duplicate import: 'phel.walk' is already imported",
+        )
+    }
+
+    /** Its quick-fix would remove the only live one. */
+    fun testAnImportBehindADiscardedOneIsNoDuplicate() {
+        assertEmpty(warningsFor("(ns app.a\n  (:require #_phel.string phel.string))\n(string/join \"\" [])\n"))
+    }
+
+    /** Phel warns about the backslash form, so a fix must not write it. */
+    fun testTheNamespaceThatWasMeantIsNamedWithDotsHoweverItsFileSpellsIt() {
+        myFixture.addFileToProject("src/spelling.phel", "(ns tools\\spelling)\n(defn go [] 1)\n")
+
+        assertContainsElements(
+            warningsFor("(ns app.a\n  (:require other.spelling))\n(spelling/go)\n"),
+            "Namespace 'other.spelling' does not exist. Did you mean 'tools.spelling'?",
+        )
+    }
+
+    /** A Phel release can add a namespace before the plugin lists it, and most projects exclude `vendor/`. */
+    fun testANamespaceOfAnExcludedVendorFolderIsKnown() =
+        withExcludedPhelFile("newer.phel", "(ns phel.newer)\n") {
+            assertEmpty(warningsFor("(ns app.a\n  (:require phel.newer))\n(newer/go)\n"))
+            assertContainsElements(
+                warningsFor("(ns app.a\n  (:require phel.missing))\n(missing/go)\n"), "Namespace 'phel.missing' does not exist",
+            )
+        }
+
+    fun testAClojureNamespaceOfTheProjectIsKnown() {
+        myFixture.addFileToProject("src/clojure/data/csv.phel", "(ns clojure.data.csv)\n(defn read-csv [s] s)\n")
+
+        assertEmpty(warningsFor("(ns app.a\n  (:require clojure.data.csv :as csv))\n(csv/read-csv 1)\n"))
+        assertContainsElements(
+            warningsFor("(ns app.a\n  (:require clojure.data.xml :as xml))\n(xml/parse 1)\n"), "Namespace 'clojure.data.xml' does not exist",
+        )
+    }
+
     fun testTheHyphenatedHttpClientNamespaceIsKnown() {
         val warnings = warningsFor("(ns app.m\n  (:require phel.http-client :as hc))\n\n(defn f [] (hc/get \"https://example.com\"))\n")
 
