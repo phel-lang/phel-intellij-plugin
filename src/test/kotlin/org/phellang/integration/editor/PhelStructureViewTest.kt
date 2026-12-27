@@ -55,7 +55,11 @@ class PhelStructureViewTest : PhelIntegrationTestCase() {
             OpenSourceUtil.openSourcesFrom(DataManager.getInstance().getDataContext(view.tree), true)
         }
 
-        assertEquals(myFixture.file.text.indexOf("(defn area"), myFixture.editor.caretModel.offset)
+        // The IDE goes there in the background from 2026.3 on.
+        val definition = myFixture.file.text.indexOf("(defn area")
+        PlatformTestUtil.waitWithEventsDispatching(
+            "The caret is not at the definition", { myFixture.editor.caretModel.offset == definition }, 5,
+        )
     }
 
     fun testListsEveryFormThatDefinesAName() {
