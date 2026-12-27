@@ -65,9 +65,6 @@ internal object PhelDestructuringAnalyzer {
 
     fun parameterNames(parameterVector: PhelVec): List<String> = parameterPatterns(parameterVector).flatMap(::boundNames)
 
-    fun parameterSymbols(parameterVector: PhelVec): List<PhelSymbol> =
-        parameterPatterns(parameterVector).flatMap(::boundSymbols)
-
     fun letPatterns(bindingVector: PhelVec): List<PhelForm> =
         PhelBindingVector.entriesOf(bindingVector).filter { it.isPattern }.map { it.form }
 
