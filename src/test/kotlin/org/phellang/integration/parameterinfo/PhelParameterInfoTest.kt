@@ -29,6 +29,16 @@ class PhelParameterInfoTest : PhelIntegrationTestCase() {
         assertPopup("$definition(gre<caret>et \"a\" \"b\")", "name, greeting")
     }
 
+    fun testBehindASpaceTheParameterOfTheNextArgumentIsBold() {
+        val definition = "(ns app.m)\n(defn greet [name greeting] 1)\n"
+
+        assertPopup("$definition(greet <caret>)", "<b>name</b>, greeting")
+        assertPopup("$definition(greet \"a\" <caret>)", "name, <b>greeting</b>")
+        assertPopup("$definition(greet \"a\" <caret>\"b\")", "name, <b>greeting</b>")
+        assertPopup("$definition(greet \"a\" \"b\" <caret>)", "grey: name, greeting")
+        assertPopup("$definition(-> \"a\" (greet <caret>))", "name, <b>greeting</b>")
+    }
+
     fun testEveryArgumentPastTheFixedOnesGoesToTheRestParameter() {
         val definition = "(ns app.m)\n(defn greet [name & others] 1)\n"
 

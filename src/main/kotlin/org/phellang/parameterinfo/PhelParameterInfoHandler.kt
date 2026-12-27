@@ -29,6 +29,9 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         context.showHint(element, element.textRange.startOffset, this)
     }
 
+    /** Else the IDE gives the place in front of a space, though a space ends an argument here. */
+    override fun isWhitespaceSensitive(): Boolean = true
+
     override fun findElementForUpdatingParameterInfo(context: UpdateParameterInfoContext): PhelList? = callAt(context)
 
     override fun updateParameterInfo(parameterOwner: PhelList, context: UpdateParameterInfoContext) {
@@ -89,12 +92,17 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         return PhelFormWalker.headSymbol(list)?.let(PhelArityResolver::positionalArities)
     }
 
-    /** The parameter that the argument at [offset] goes to, 0 for the first one. -1 when the caret is still on the head. */
+    /**
+     * The parameter for the argument at [offset], or for the one that is typed there: 0 for the first one. -1 when the
+     * caret is still on the head.
+     */
     private fun parameterIndexAt(call: PhelList, offset: Int): Int {
         val forms = PhelPipeShortFn.withoutMarkers(PhelPsiUtils.activeForms(call))
-        val argument = forms.drop(1).indexOfLast { it.textRange.startOffset <= offset }
+        if (forms.isEmpty() || offset <= forms.first().textRange.endOffset) return -1
+
+        val argumentsBefore = forms.drop(1).count { it.textRange.endOffset < offset }
 
         // `(-> x (f 1))` calls `(f x 1)`.
-        return if (argument >= 0 && PhelThreadedSteps.isCompletedInFront(call)) argument + 1 else argument
+        return if (PhelThreadedSteps.isCompletedInFront(call)) argumentsBefore + 1 else argumentsBefore
     }
 }
