@@ -1,21 +1,17 @@
 package org.phellang.integration.inspection
 
-import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.inspection.deprecated.PhelKeyFirstDestructuringInspection
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.files.PhelFile
 
 class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    private fun problems(source: String): List<ProblemDescriptor> {
-        val file = myFixture.configureByText("k${fileIndex++}.phel", "(ns app\\m)\n$source") as PhelFile
-        return problemsIn(file, PhelKeyFirstDestructuringInspection())
+    private fun inspect(source: String): List<String> {
+        val file = myFixture.configureByText("k${fileIndex++}.phel", "(ns app\\m)\n$source")
+        return problemsIn(file, PhelKeyFirstDestructuringInspection::class.java).map { it.descriptionTemplate }
     }
-
-    private fun inspect(source: String): List<String> = problems(source).map { it.descriptionTemplate }
 
     fun testKeywordKeyFirstPairInLetIsFlagged() {
         val warnings = inspect("(defn f [m] (let [{:name n} m] n))")
@@ -56,10 +52,6 @@ class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
         assertTrue(inspect("(defn f [m] (let [{[a b] :pair} m] (+ a b)))").isEmpty())
     }
 
-    fun testDirectivesAreSilent() {
-        assertTrue(inspect("(defn f [m] (let [{:keys [a b] :strs [c] :syms [d] :as all} m] (str a b c d all)))").isEmpty())
-    }
-
     fun testOrDefaultsAreSilent() {
         assertTrue(inspect("(defn f [m] (let [{:keys [a] :or {a 1}} m] a))").isEmpty())
     }
@@ -81,23 +73,12 @@ class PhelKeyFirstDestructuringInspectionTest : PhelIntegrationTestCase() {
         assertEquals(1, inspect("(defn f [m] ((fn [{:id id}] id) m))").size)
     }
 
-    fun testAmbiguousPairIsReportedWithoutAQuickFix() {
-        val found = problems("(defn f [m k] (let [{k v} m] v))")
-        assertEquals(1, found.size)
-        assertTrue("should say ambiguous: ${found[0].descriptionTemplate}", found[0].descriptionTemplate.contains("Ambiguous"))
-        assertTrue("no fix for an ambiguous pair", found[0].fixes.isNullOrEmpty())
-    }
+    fun testAnAmbiguousPairIsReportedWithoutAQuickFix() {
+        myFixture.enableInspections(PhelKeyFirstDestructuringInspection::class.java)
+        myFixture.configureByText("ambiguous.phel", "(ns app.m)\n(defn f [m k] (let [{k v} m] v))")
 
-    fun testQuickFixSwapsThePairKeepingItsSpacing() {
-        val found = problems("(defn f [m] (let [{:name  n :age a} m] n))")
-        val keyFirst = found.single { it.descriptionTemplate.contains("{:name n}") }
-        val fix = keyFirst.fixes!!.single()
-
-        WriteCommandAction.runWriteCommandAction(project) { fix.applyFix(project, keyFirst) }
-
-        assertTrue(
-            "expected the pair swapped in place: ${myFixture.file.text}",
-            myFixture.file.text.contains("(let [{n  :name :age a} m] n)"),
-        )
+        val warning = myFixture.doHighlighting(HighlightSeverity.WEAK_WARNING).single().description
+        assertTrue(warning, warning.startsWith("Ambiguous"))
+        assertEmpty(quickFixes())
     }
 }

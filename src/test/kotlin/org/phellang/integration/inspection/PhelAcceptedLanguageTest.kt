@@ -4,31 +4,13 @@ import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.inspection.PhelArityMismatchInspection
-import org.phellang.inspection.PhelInvalidFormInspection
-import org.phellang.inspection.PhelReaderErrorInspection
-import org.phellang.inspection.PhelUnresolvedSymbolInspection
-import org.phellang.inspection.PhelUnusedImportInspection
-import org.phellang.inspection.PhelUnusedLetBindingInspection
-import org.phellang.inspection.PhelUnusedParameterInspection
-import org.phellang.inspection.deprecated.PhelBackslashNamespaceInspection
-import org.phellang.inspection.deprecated.PhelDeprecatedFunctionInspection
-import org.phellang.inspection.deprecated.PhelKeyFirstDestructuringInspection
-import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
-import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
 class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        val tools: List<LocalInspectionTool> = listOf(
-            PhelArityMismatchInspection(), PhelInvalidFormInspection(), PhelReaderErrorInspection(),
-            PhelUnresolvedSymbolInspection(), PhelUnusedImportInspection(), PhelUnusedLetBindingInspection(),
-            PhelUnusedParameterInspection(), PhelBackslashNamespaceInspection(), PhelDeprecatedFunctionInspection(),
-            PhelKeyFirstDestructuringInspection(), PhelRemovedShortFnInspection(), PhelSupersededFormInspection(),
-        )
-        myFixture.enableInspections(*tools.toTypedArray())
+        myFixture.enableInspections(*registeredInspections.map { it.instantiateTool() as LocalInspectionTool }.toTypedArray())
     }
 
     private fun assertClean(vararg bodies: String, ns: String = "(ns app.main)") {
@@ -127,6 +109,7 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
         assertClean(
             "(defrecord P [x y])\n(println (:x (->P 1 2)) (:y (map->P {:x 1 :y 2})) (P? (->P 1 2)))",
             "(defstruct point [x y])\n(println (point? (point 1 2)))",
+            "(defstruct bag [size] Countable (count [_] size))\n(println (count (bag 2)))",
             "(defprotocol Q (area [this]) (scale [this k]))\n(deftype S [w] Q (area [_] w) (scale [this k] (* k (area this))))\n" +
                     "(println (scale (->S 2) 3) (S? (->S 1)))",
             "(println (reify Countable (count [_] 3)))",

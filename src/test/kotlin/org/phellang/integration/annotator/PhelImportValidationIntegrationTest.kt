@@ -81,7 +81,7 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
     }
 
     private fun warningsFor(text: String): List<String> {
-        myFixture.enableInspections(PhelUnusedImportInspection())
+        myFixture.enableInspections(PhelUnusedImportInspection::class.java)
         myFixture.configureByText("a.phel", text)
         return myFixture.doHighlighting()
             .filter { it.severity == HighlightSeverity.WARNING || it.severity == HighlightSeverity.WEAK_WARNING }

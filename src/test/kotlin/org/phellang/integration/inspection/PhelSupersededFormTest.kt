@@ -1,15 +1,19 @@
 package org.phellang.integration.inspection
 
 import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.inspection.deprecated.PhelSupersededFormInspection
 import org.phellang.integration.PhelIntegrationTestCase
 
-/** Most replacements reorder the call, so where none is offered matters as much as the rewrites. */
-class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
+/**
+ * Phel 0.52 removed these forms as source (#2859, #2877, #2888) and kept the rest of the `php/` family. Most
+ * replacements reorder the call, so where none is offered matters as much as the rewrites.
+ */
+class PhelSupersededFormTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        myFixture.enableInspections(PhelSupersededFormInspection())
+        myFixture.enableInspections(PhelSupersededFormInspection::class.java)
     }
 
     fun testAMethodCall() {
@@ -166,7 +170,7 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
     }
 
     fun testFixAllRewritesEveryForm() {
-        configure("(php/-> (php/new \\DateTime) (format (php/:: \\DateTimeInterface ATOM)))\n(set-var x 1)")
+        configureAtForm("(php/-> (php/new \\DateTime) (format (php/:: \\DateTimeInterface ATOM)))\n(set-var x 1)")
         val fixAll = myFixture.availableIntentions.single { it.text.startsWith("Fix all") }
 
         myFixture.launchAction(fixAll)
@@ -175,7 +179,7 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
     }
 
     fun testFixAllRewritesNestedCalls() {
-        configure("(php/-> (php/-> d (setTime 1 (php/-> o hour))) (format \"Y\"))\n(php/-> o name)")
+        configureAtForm("(php/-> (php/-> d (setTime 1 (php/-> o hour))) (format \"Y\"))\n(php/-> o name)")
         val fixAll = myFixture.availableIntentions.single { it.text.startsWith("Fix all") }
 
         myFixture.launchAction(fixAll)
@@ -184,7 +188,7 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
     }
 
     fun testTheBulbShowsTheReplacementAndItsPreview() {
-        configure("(php/-> d (format \"Y\"))")
+        configureAtForm("(php/-> d (format \"Y\"))")
         val fix = replacement()!!
 
         assertEquals("Replace with '(.format d \"Y\")'", fix.text)
@@ -201,6 +205,46 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
             listOf("[PHEL012] 'php/->' was removed as source in Phel 0.52; write (.method obj arg) or (.-field obj) instead"),
             errors(),
         )
+    }
+
+    fun testAFormWithoutAReplacementIsReportedWithItsSpelling() {
+        configure("(apply php/new xs)")
+        assertEquals(
+            listOf("[PHEL012] 'php/new' was removed as source in Phel 0.52; write (Foo. arg) or (new Foo arg) instead"),
+            errors(),
+        )
+
+        configure("(set-var v 1)")
+        assertEquals(
+            listOf(
+                "[PHEL012] 'set-var' was removed as source in Phel 0.52; " +
+                    "write (alter-var-root #'v f), or (set! v x) for the current binding frame instead",
+            ),
+            errors(),
+        )
+    }
+
+    fun testWhatIsStillValidIsNotReported() {
+        for (form in listOf(
+            "(php/aget arr 0)", "(php/aset arr 0 1)", "(php/apush arr 1)", "(php/aunset arr 0)", "(php/oset (.-slot o) 1)",
+            "(php/ref x)", "(php/callable f)", "(set! v 1)",
+        )) {
+            configure(form)
+            assertEquals(form, emptyList<String>(), errors())
+        }
+    }
+
+    /** Phel 1.0.0 evaluates both: a quoted name is data. */
+    fun testAQuotedNameIsNotReported() {
+        for (form in listOf("(special-symbol? 'php/new)", "(quote (php/-> o (m)))")) {
+            configure(form)
+            assertEquals(form, emptyList<String>(), errors())
+        }
+    }
+
+    fun testALocalOfThatNameIsNotReported() {
+        configure("(defn f [set-var] (set-var 1))")
+        assertEmpty(errors())
     }
 
     /** `php/Foo::BAR` is one name: it takes the spelling the compiler's own message gives. */
@@ -229,6 +273,11 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
 
     private fun configure(source: String) {
         myFixture.configureByText("superseded.phel", "(ns app.main)\n$source")
+    }
+
+    /** With the caret in the removed form. */
+    private fun configureAtForm(source: String) {
+        configure(source)
         myFixture.editor.caretModel.moveToOffset(REMOVED_FORM.find(myFixture.file.text)!!.range.first + 1)
     }
 
@@ -236,19 +285,19 @@ class PhelSupersededFormQuickFixTest : PhelIntegrationTestCase() {
         myFixture.availableIntentions.singleOrNull { it.text.startsWith("Replace with '") }
 
     private fun assertRewritten(source: String, expected: String) {
-        configure(source)
+        configureAtForm(source)
         val fix = replacement() ?: error("no replacement offered for $source")
         myFixture.launchAction(fix)
         assertEquals("(ns app.main)\n$expected", myFixture.file.text)
     }
 
     private fun assertNotOffered(source: String) {
-        configure(source)
+        configureAtForm(source)
         assertNull("offered for $source: ${replacement()?.text}", replacement())
     }
 
     private fun errors(): List<String> =
-        myFixture.doHighlighting().mapNotNull { it.description }.filter { it.startsWith("[PHEL012]") }
+        myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description }
 
     private companion object {
         val REMOVED_FORM = Regex("php/(->|::|new|[\\\\\\w]+::)")

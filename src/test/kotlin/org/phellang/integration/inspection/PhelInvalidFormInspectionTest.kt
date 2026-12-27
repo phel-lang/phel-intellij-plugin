@@ -7,7 +7,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
 
     private fun errors(source: String): List<String> {
-        myFixture.enableInspections(PhelInvalidFormInspection())
+        myFixture.enableInspections(PhelInvalidFormInspection::class.java)
         myFixture.configureByText("forms.phel", "(ns app.m)\n$source\n")
 
         return myFixture.doHighlighting(HighlightSeverity.ERROR).map { "${it.text}: ${it.description}" }
@@ -189,7 +189,7 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
     }
 
     private fun assertNsReported(expected: String, clause: String) {
-        myFixture.enableInspections(PhelInvalidFormInspection())
+        myFixture.enableInspections(PhelInvalidFormInspection::class.java)
         myFixture.configureByText("ns.phel", "(ns app.m\n  $clause)\n")
 
         assertEquals(clause, listOf(expected), myFixture.doHighlighting(HighlightSeverity.ERROR).map { "${it.text}: ${it.description}" })
@@ -343,7 +343,7 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
             "(:require phel.string :as string phel.html)", "(:require phel.string :refer [join join])", "(:use DateTime :as d DateTimeZone :as D)",
             "(:require phel.html :as join) (:require phel.string :refer [join])", "(:require clojure.set) (:require app.set)",
         )) {
-            myFixture.enableInspections(PhelInvalidFormInspection())
+            myFixture.enableInspections(PhelInvalidFormInspection::class.java)
             myFixture.configureByText("ns.phel", "(ns app.m\n  $clause)\n")
             assertEquals(clause, emptyList<String>(), myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description })
         }
@@ -363,7 +363,7 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
     }
 
     private fun tagWarnings(source: String): List<String> {
-        myFixture.enableInspections(PhelInvalidFormInspection())
+        myFixture.enableInspections(PhelInvalidFormInspection::class.java)
         myFixture.configureByText("tags.phel", "(ns app.m)\n$source\n")
 
         return myFixture.doHighlighting(HighlightSeverity.WARNING).mapNotNull { it.description }.filter { it.startsWith("[PHEL001]") }

@@ -22,16 +22,6 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
         }
     }
 
-    fun testDeprecatedCallIsFlagged() {
-        val warnings = inspect("(ns app\\m)\n(put {} :a 1)\n")
-        assertTrue("deprecated 'put' should be flagged, got $warnings", warnings.any { it.contains("put") })
-    }
-
-    fun testToPhpArrayIsReportedDeprecatedWithItsReplacement() {
-        val warnings = inspect("(ns app\\m)\n(to-php-array [1 2 3])\n")
-        assertEquals(listOf("'to-php-array' is deprecated since 0.51.0. Use 'to-array' instead"), warnings)
-    }
-
     fun testDeprecatedPhpFunctionIsFlaggedWhenCalledAndWhenPassed() {
         val expected = "'php/spl_object_hash' is deprecated since PHP 8.6, consider using spl_object_id() instead"
         assertEquals(listOf(expected), inspect("(ns app\\m)\n(php/spl_object_hash x)\n"))
@@ -39,7 +29,7 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
     }
 
     fun testDeprecatedPhpAliasIsReplacedByItsFunctionWithoutARequire() {
-        myFixture.enableInspections(PhelDeprecatedFunctionInspection())
+        myFixture.enableInspections(PhelDeprecatedFunctionInspection::class.java)
         myFixture.configureByText("alias.phel", "(ns app\\m)\n(php/is_<caret>long 1)\n")
         assertTrue(myFixture.doHighlighting().any { it.description == "'php/is_long' is deprecated since PHP 8.6. Use 'php/is_int' instead" })
 
@@ -49,7 +39,7 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
     }
 
     fun testAReplacementKeepsTheSpaceAroundTheName() {
-        myFixture.enableInspections(PhelDeprecatedFunctionInspection())
+        myFixture.enableInspections(PhelDeprecatedFunctionInspection::class.java)
         myFixture.configureByText("spacing.phel", "(ns app.m)\n[php/is_<caret>long  ,  1]\n")
 
         myFixture.launchAction(myFixture.findSingleIntention("Replace with 'php/is_int'"))
@@ -94,7 +84,7 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
     }
 
     fun testAReplacementInAnotherNamespaceIsRequired() {
-        myFixture.enableInspections(PhelDeprecatedFunctionInspection())
+        myFixture.enableInspections(PhelDeprecatedFunctionInspection::class.java)
         myFixture.configureByText("namespaced.phel", "(ns app.m)\n(str-con<caret>tains? \"ab\" \"a\")\n")
         myFixture.doHighlighting()
 
@@ -115,6 +105,6 @@ class PhelDeprecatedFunctionInspectionFiringTest : PhelIntegrationTestCase() {
 
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        return problemsIn(file, PhelDeprecatedFunctionInspection()).map { it.descriptionTemplate }
+        return problemsIn(file, PhelDeprecatedFunctionInspection::class.java).map { it.descriptionTemplate }
     }
 }

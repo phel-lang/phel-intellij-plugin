@@ -7,7 +7,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
 
     private fun errors(source: String): List<String> {
-        myFixture.enableInspections(PhelReaderErrorInspection())
+        myFixture.enableInspections(PhelReaderErrorInspection::class.java)
         myFixture.configureByText("reader.phel", "(ns app.m)\n$source\n")
 
         return myFixture.doHighlighting(HighlightSeverity.ERROR).map { "${it.text}: ${it.description}" }
@@ -47,6 +47,8 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
         assertEquals(listOf("0x1: [PHEL203] Duplicate key: 0x1"), errors("(def a {1 :a 0x1 :b})"))
         assertEquals(listOf("nil: [PHEL203] Duplicate key: nil"), errors("(def a #{nil nil})"))
         assertEquals(listOf("[1 2]: [PHEL203] Duplicate key: [1 2]"), errors("(def a {[1 2] 1 [1 2] 2})"))
+        assertEquals(listOf("{:a 1}: [PHEL203] Duplicate key: {:a 1}"), errors("(def a {{:a 1} 1 {:a 1} 2})"))
+        assertEquals(listOf("#{2 1}: [PHEL203] Duplicate key: #{2 1}"), errors("(def a {#{1 2} 1 #{2 1} 2})"))
         assertEquals(listOf("x: [PHEL203] Duplicate key: x"), errors("(defn f [x] #{x x})"))
         assertEquals(listOf("\"a\": [PHEL203] Duplicate key: \"a\""), errors("(def a {\\a 1 \"a\" 2})"))
         assertEquals(listOf(":a: [PHEL203] Duplicate key: :a"), errors("(def a '{:a 1 :a 2})"))
@@ -115,7 +117,7 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
     }
 
     private fun warnings(source: String): List<String> {
-        myFixture.enableInspections(PhelReaderErrorInspection())
+        myFixture.enableInspections(PhelReaderErrorInspection::class.java)
         myFixture.configureByText("tags.phel", "(ns app.m)\n$source\n")
 
         return myFixture.doHighlighting(HighlightSeverity.WARNING).map { "${it.text}: ${it.description}" }

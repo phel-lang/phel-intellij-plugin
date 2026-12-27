@@ -1,17 +1,20 @@
 package org.phellang.integration
 
+import com.intellij.codeInsight.intention.EmptyIntentionAction
+import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.codeInspection.InspectionEngine
 import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.LocalInspectionEP
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.platform.backend.documentation.DocumentationTarget
 import com.intellij.platform.backend.documentation.impl.computeDocumentationBlocking
-import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.InspectionTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.phellang.language.psi.PhelSymbol
@@ -36,17 +39,15 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
         }
     }
 
-    protected fun problemsIn(file: PsiFile, inspection: LocalInspectionTool): List<ProblemDescriptor> {
-        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
-        val visitor = inspection.buildVisitor(holder, true)
-        file.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(element: PsiElement) {
-                element.accept(visitor)
-                super.visitElement(element)
-            }
-        })
+    protected val registeredInspections: List<LocalInspectionEP>
+        get() = LocalInspectionEP.LOCAL_INSPECTION.extensionList.filter { it.language == "Phel" }
 
-        return holder.results
+    /** What the inspection says about [file]. Fails when the plugin does not register it. */
+    protected fun problemsIn(file: PsiFile, inspection: Class<out LocalInspectionTool>): List<ProblemDescriptor> {
+        val tool = LocalInspectionToolWrapper(InspectionTestUtil.instantiateTool(inspection))
+        val context = InspectionManager.getInstance(project).createNewGlobalContext()
+
+        return InspectionEngine.runInspectionOnFile(file, tool, context).sortedBy { it.psiElement.textOffset }
     }
 
     /** The text of the popup that the IDE shows on hover at [offset] of the open file, or null without one. */
@@ -62,6 +63,11 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
     private fun hoverTargetAt(offset: Int): DocumentationTarget? =
         IdeDocumentationTargetProvider.getInstance(project)
             .documentationTargets(myFixture.editor, myFixture.file, offset).firstOrNull()
+
+    /** The quick fixes for everything that is marked in the open file. */
+    protected fun quickFixes(): List<IntentionAction> =
+        // A mark without a fix has an empty one, to which the IDE attaches the options of the inspection.
+        myFixture.getAllQuickFixes().filterNot { it is EmptyIntentionAction }
 
     protected fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
         PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!

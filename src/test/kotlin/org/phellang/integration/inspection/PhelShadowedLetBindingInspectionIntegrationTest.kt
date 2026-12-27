@@ -42,6 +42,6 @@ class PhelShadowedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase(
 
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        return problemsIn(file, PhelShadowedLetBindingInspection()).map { it.descriptionTemplate }
+        return problemsIn(file, PhelShadowedLetBindingInspection::class.java).map { it.descriptionTemplate }
     }
 }

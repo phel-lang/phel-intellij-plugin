@@ -21,7 +21,7 @@ class PhelUnresolvedSymbolResolveCostTest : PhelIntegrationTestCase() {
     private fun inspect(source: String): Pair<PhelFile, List<String>> {
         val file = myFixture.configureByText("c${fileIndex++}.phel", "(ns my\\app)\n$source") as PhelFile
 
-        return file to problemsIn(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate }
+        return file to problemsIn(file, PhelUnresolvedSymbolInspection::class.java).map { it.descriptionTemplate }
     }
 
     /** The occurrences of [name] that read it, not the one that declares it. */

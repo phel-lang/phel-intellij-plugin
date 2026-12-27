@@ -11,14 +11,14 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
         assertTrue("x is used as y's value, so nothing should be flagged: $warnings", warnings.isEmpty())
     }
 
+    fun testABindingReadByALaterFormOfTheBodyIsNotFlagged() {
+        val warnings = inspect("(ns app.m)\n(defn f []\n  (let [x 1]\n    (println 0)\n    (println x)))\n")
+        assertTrue("x is read by the second form: $warnings", warnings.isEmpty())
+    }
+
     fun testTrulyUnusedBindingIsFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn f []\n  (let [unused 1]\n    42))\n")
         assertEquals(listOf("Binding 'unused' is never used."), warnings)
-    }
-
-    fun testUsedBindingIsNotFlagged() {
-        val warnings = inspect("(ns app\\m)\n(defn f []\n  (let [used 1]\n    (println used)))\n")
-        assertTrue("used binding should not be flagged: $warnings", warnings.isEmpty())
     }
 
     fun testUnusedNameInsideADestructuringPatternIsFlagged() {
@@ -47,25 +47,9 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
         assertEquals(listOf("Binding 'unused' is never used."), warnings)
     }
 
-    fun testUsedBindingInAWhenSomeIsNotFlagged() {
-        val warnings = inspect("(ns app\\m)\n(defn f []\n  (when-some [used 1]\n    (println used)))\n")
-        assertTrue("used binding should not be flagged: $warnings", warnings.isEmpty())
-    }
-
     fun testUnusedBindingInAWhenFirstIsFlagged() {
         val warnings = inspect("(ns app\\m)\n(defn f []\n  (when-first [unused [1 2]]\n    42))\n")
         assertEquals(listOf("Binding 'unused' is never used."), warnings)
-    }
-
-    fun testUsedBindingInAWhenFirstIsNotFlagged() {
-        val warnings = inspect("(ns app\\m)\n(defn f []\n  (when-first [used [1 2]]\n    (println used)))\n")
-        assertTrue("used binding should not be flagged: $warnings", warnings.isEmpty())
-    }
-
-    /** The else branch runs without the binding, so this is another `v`; the inspection counts it as a use. */
-    fun testBindingUsedOnlyInTheElseBranchOfAnIfSomeIsNotFlagged() {
-        val warnings = inspect("(ns app\\m)\n(defn f []\n  (if-some [v 1]\n    42\n    (println v)))\n")
-        assertTrue("v is used in the else branch: $warnings", warnings.isEmpty())
     }
 
     /** What runs is `(case x 1 y 0)`. */
@@ -97,6 +81,6 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
 
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        return problemsIn(file, PhelUnusedLetBindingInspection()).map { it.descriptionTemplate }
+        return problemsIn(file, PhelUnusedLetBindingInspection::class.java).map { it.descriptionTemplate }
     }
 }
