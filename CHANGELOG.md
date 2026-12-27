@@ -25,6 +25,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   and bad characters. Changing one of these colors showed nothing.
 - A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
   them only.
+- `deftest`, `is`, `are`, `testing`, `deftrace`, `defbench` and `defspec` are reported when the file does not refer them.
+  Phel rejects them then.
 
 ## [1.9.0] - 2026-12-27
 

@@ -47,6 +47,10 @@ internal object PhelUnresolvedSymbolFinder {
     /** The names in these are declared there, or need not exist. */
     private val OPAQUE_HEADS = PhelSpecialForms.TYPE_DECLARING + setOf("ns", "comment")
 
+    /** They read like the forms of core, but a file has to refer them. Nothing in Phel is called `import`. */
+    private val OUTSIDE_OF_CORE =
+        setOf("deftest", "is", "are", "testing", "deftrace", "defbench", "defspec", "require", "import")
+
     private val MACROS_KEY: Key<CachedValue<Set<String>>> = Key.create("phel.macrosOfFile")
 
     private val PHP_CLASS_NAME = Regex("[A-Za-z_]\\w*")
@@ -99,7 +103,8 @@ internal object PhelUnresolvedSymbolFinder {
     /** Whether the standard library, a clause of the `ns` form or the project has something called [name]. */
     private fun isKnownName(name: String, file: PhelFile): Boolean {
         // Not all of these are in the registry, and none resolves to a definition.
-        if (name in PhelSpecialForms.VARIADIC_HEADS || name in PhelSpecialForms.NAME_DECLARING) return true
+        val isSpecial = name in PhelSpecialForms.VARIADIC_HEADS || name in PhelSpecialForms.NAME_DECLARING
+        if (isSpecial && name !in OUTSIDE_OF_CORE) return true
 
         if (PhelFunctionRegistry.getFunction(name) != null && !isHiddenCoreName(name, file)) return true
         if (PhelNamespaceUtils.isReferredSymbol(file, name)) return true
