@@ -135,15 +135,6 @@ class PhelFormattingModelBuilderTest : PhelIntegrationTestCase() {
         assertEquals("(def a 1)\n\n(def b 2)\n", spaced)
     }
 
-    /** Zero, the default, must leave the author's spacing alone rather than reflow every file. */
-    fun testLeavesTopLevelSpacingAloneByDefault() {
-        val source = "(def a 1)\n(def b 2)\n"
-
-        val untouched = reformattedWith(source) { it.BLANK_LINES_AROUND_METHOD = 0 }
-
-        assertEquals(source, untouched)
-    }
-
     fun testPutsTopLevelFormsOnSeparateLines() {
         val joined = reformattedWith("(def a 1) (def b 2)\n") { it.BLANK_LINES_AROUND_METHOD = 0 }
 

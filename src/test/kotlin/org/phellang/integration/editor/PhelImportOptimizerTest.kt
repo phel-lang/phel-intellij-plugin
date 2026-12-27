@@ -15,11 +15,10 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
     }
 
     fun testRemovesAnUnusedRequire() {
-        val optimized = optimized(
-            "(ns app\\m\n  (:require phel\\str :as str))\n\n(defn f [] 1)\n"
+        assertEquals(
+            "(ns app\\m)\n\n(defn f [] 1)\n",
+            optimized("(ns app\\m\n  (:require phel\\str :as str))\n\n(defn f [] 1)\n"),
         )
-
-        assertFalse("the unused require should be gone: $optimized", optimized.contains("phel\\str"))
     }
 
     fun testKeepsARequireThatIsUsed() {
@@ -64,12 +63,6 @@ class PhelImportOptimizerTest : PhelIntegrationTestCase() {
         val source = "(ns app\\m)\n\n(defn f [] 1)\n"
 
         assertEquals(source, optimized(source))
-    }
-
-    fun testNeverRemovesTheNamespaceDeclarationItself() {
-        val optimized = optimized("(ns app\\m\n  (:require phel\\str :as str))\n\n(defn f [] 1)\n")
-
-        assertTrue("the ns declaration must survive: $optimized", optimized.contains("(ns app\\m"))
     }
 
     fun testKeepsTheUsedNamespaceOfAClause() {

@@ -38,14 +38,23 @@ class PhelPareditActionGroupTest : PhelIntegrationTestCase() {
         assertFalse("Phel Paredit must not appear in every file type", isVisibleIn("a.txt", "plain<caret> text"))
     }
 
-    fun testTheGroupIsAttachedToTheEditorPopupMenuAndKeepsItsActions() {
+    fun testTheGroupIsInTheMenuOfTheEditor() {
         val popup = action(EDITOR_POPUP_ID) as DefaultActionGroup
         val ids = popup.getChildren(null).map { ActionManager.getInstance().getId(it) }
 
         assertTrue("expected $GROUP_ID in the editor popup, found $ids", ids.contains(GROUP_ID))
+    }
 
-        val pareditActions = (action(GROUP_ID) as DefaultActionGroup).getChildren(null)
-        assertEquals("all nine paredit actions should hang off the group", 9, pareditActions.size)
+    fun testTheGroupHasEveryAction() {
+        val group = action(GROUP_ID) as DefaultActionGroup
+
+        assertEquals(
+            listOf(
+                "Slurp Forward", "Barf Forward", "Slurp Backward", "Barf Backward",
+                "Wrap with ( )", "Wrap with [ ]", "Wrap with { }", "Splice", "Raise",
+            ),
+            group.getChildren(null).map { it.templatePresentation.text },
+        )
     }
 
     private companion object {

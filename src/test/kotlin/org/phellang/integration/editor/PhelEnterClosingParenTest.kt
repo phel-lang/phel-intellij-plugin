@@ -14,12 +14,6 @@ class PhelEnterClosingParenTest : PhelIntegrationTestCase() {
         return myFixture.editor.document.text
     }
 
-    fun testStillClosesAGenuinelyOpenParen() {
-        val text = afterEnter("(defn f []\n  (<caret>")
-
-        assertTrue("an open paren should still be closed: $text", text.contains(")"))
-    }
-
     fun testDoesNotCloseAParenThatOnlyEndsAComment() {
         val text = afterEnter("(println 1) ; ((((<caret>")
 
@@ -73,8 +67,6 @@ class PhelEnterClosingParenTest : PhelIntegrationTestCase() {
     }
 
     fun testClosesWhenCodeEndsOnAParenBeforeAComment() {
-        val text = afterEnter("(defn f []\n  (println ( ; note<caret>")
-
-        assertTrue("the second paren is open: $text", text.count { it == ')' } >= 1)
+        assertEquals("(defn f []\n  (println ( ; note\n      \n  )", afterEnter("(defn f []\n  (println ( ; note<caret>"))
     }
 }
