@@ -67,11 +67,13 @@ class PhpClassNavigationTest : PhpClassTestCase() {
         }
     }
 
-    /** The PHP plugin counts the constants among the fields. */
-    fun testAConstantIsNoField() {
-        open("Foo/\$LIM<caret>IT")
+    /** `$LIMIT` names a field, and `LIMIT` is a constant, which the PHP plugin lists among the fields. */
+    fun testAMemberThatTheClassDoesNotHaveLeadsToTheClass() {
+        for (use in listOf("Foo/\$LIM<caret>IT", "(Foo/miss<caret>ing)")) {
+            open(use)
 
-        assertNull(GotoDeclarationAction.findTargetElement(project, myFixture.editor, myFixture.caretOffset))
+            assertEquals(use, phpClass("\\App\\Foo"), GotoDeclarationAction.findTargetElement(project, myFixture.editor, myFixture.caretOffset))
+        }
     }
 
     fun testUsages() {
