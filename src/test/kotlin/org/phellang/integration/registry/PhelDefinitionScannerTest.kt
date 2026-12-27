@@ -120,6 +120,9 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
         assertNull(docstringOf("(defn f [x] (println x) \"bye\")"))
         assertNull(docstringOf("(def greeting \"hello\")"))
         assertNull(docstringOf("(def config {:doc \"a value\"})"))
+    }
+
+    fun testADefinitionWithoutADocstringHasNone() {
         assertNull(docstringOf("(defn f [x] x)"))
         assertNull(docstringOf("(def x 42)"))
     }

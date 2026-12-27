@@ -76,9 +76,9 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
     fun testALaterImportWithTheSameAliasAndNamesIsADuplicate() {
         val require = "(:require phel.walk :as w :refer [postwalk])"
 
-        assertContainsElements(
+        assertEquals(
+            listOf("Duplicate import: 'phel.walk' is already imported"),
             warningsFor("(ns app.a\n  $require\n  $require)\n(postwalk 1 1)\n"),
-            "Duplicate import: 'phel.walk' is already imported",
         )
     }
 
@@ -87,13 +87,16 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
         assertEmpty(warningsFor("(ns app.a\n  (:require #_phel.string phel.string))\n(string/join \"\" [])\n"))
     }
 
-    /** Phel warns about the backslash form, so a fix must not write it. */
+    /** The fix writes the name that is shown, and Phel warns about the backslash form. */
     fun testTheNamespaceThatWasMeantIsNamedWithDotsHoweverItsFileSpellsIt() {
         myFixture.addFileToProject("src/spelling.phel", "(ns tools\\spelling)\n(defn go [] 1)\n")
 
-        assertContainsElements(
+        assertEquals(
+            listOf(
+                "Namespace 'other.spelling' does not exist. Did you mean 'tools.spelling'?",
+                "Imported namespace does not exist. Did you mean 'tools.spelling'?",
+            ),
             warningsFor("(ns app.a\n  (:require other.spelling))\n(spelling/go)\n"),
-            "Namespace 'other.spelling' does not exist. Did you mean 'tools.spelling'?",
         )
     }
 
@@ -101,8 +104,9 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
     fun testANamespaceOfAnExcludedVendorFolderIsKnown() =
         withExcludedPhelFile("newer.phel", "(ns phel.newer)\n") {
             assertEmpty(warningsFor("(ns app.a\n  (:require phel.newer))\n(newer/go)\n"))
-            assertContainsElements(
-                warningsFor("(ns app.a\n  (:require phel.missing))\n(missing/go)\n"), "Namespace 'phel.missing' does not exist",
+            assertEquals(
+                listOf("Namespace 'phel.missing' does not exist", "Imported namespace does not exist"),
+                warningsFor("(ns app.a\n  (:require phel.missing))\n(missing/go)\n"),
             )
         }
 
@@ -110,8 +114,9 @@ class PhelImportValidationIntegrationTest : PhelIntegrationTestCase() {
         myFixture.addFileToProject("src/clojure/data/csv.phel", "(ns clojure.data.csv)\n(defn read-csv [s] s)\n")
 
         assertEmpty(warningsFor("(ns app.a\n  (:require clojure.data.csv :as csv))\n(csv/read-csv 1)\n"))
-        assertContainsElements(
-            warningsFor("(ns app.a\n  (:require clojure.data.xml :as xml))\n(xml/parse 1)\n"), "Namespace 'clojure.data.xml' does not exist",
+        assertEquals(
+            listOf("Namespace 'clojure.data.xml' does not exist", "Imported namespace does not exist"),
+            warningsFor("(ns app.a\n  (:require clojure.data.xml :as xml))\n(xml/parse 1)\n"),
         )
     }
 

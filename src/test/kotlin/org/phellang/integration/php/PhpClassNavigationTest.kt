@@ -1,8 +1,6 @@
 package org.phellang.integration.php
 
-import com.intellij.codeInsight.TargetElementUtil
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
-import com.intellij.psi.PsiElement
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.parents
 
@@ -110,7 +108,4 @@ class PhpClassNavigationTest : PhpClassTestCase() {
     private fun open(use: String) {
         myFixture.configureByText("main.phel", "(ns a.b (:use App.Foo App.Other))\n$use\n")
     }
-
-    private fun elementAtCaret(): PsiElement? =
-        TargetElementUtil.findTargetElement(myFixture.editor, TargetElementUtil.getInstance().allAccepted)
 }
