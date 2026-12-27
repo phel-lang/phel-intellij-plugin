@@ -74,6 +74,13 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         assertEmpty(problemsOf("php/strlen", "(ns nsval.main)\n(php/strlen \"a\")\n"))
     }
 
+    /** Phel finds the namespace of the file, core, and a full name of the standard library by itself. */
+    fun testAFullNameThatNeedsNoImport() {
+        for (name in listOf("nsval.main/go", "phel.string/join", "clojure.core/map")) {
+            assertEmpty(name, problemsOf(name, "(ns nsval.main)\n(defn go [x y] [x y])\n($name 1 [2])\n"))
+        }
+    }
+
     fun testARequiredNamespaceIsFine() {
         assertEmpty(problemsOf("geometry/area", "(ns nsval.main\n  (:require nsval.geometry))\n(geometry/area 1)\n"))
         assertEmpty(problemsOf("s/join", "(ns nsval.main\n  (:require phel.string :as s))\n(s/join [1])\n"))

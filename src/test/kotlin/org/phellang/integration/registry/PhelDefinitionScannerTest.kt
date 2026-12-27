@@ -25,6 +25,7 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
             "(defn- a [] 1)", "(def- a 1)", "(defmacro- a [] 1)",
             "(def ^:private a 1)", "(def ^{:private true} a 1)", "(defmacro ^:private a [] 1)",
             "(def a :private 1)", "(def a {:private true :doc \"d\"} 1)", "(defn a {:private true} [x] x)",
+            "(defn a \"d\" {:private true} [x] x)",
             // The value of `:kind` first, and a key of its own after it.
             "(def a {:kind :private :private true} 1)",
         )) {
@@ -37,7 +38,7 @@ class PhelDefinitionScannerTest : PhelIntegrationTestCase() {
             "(defn a [] (get opts :private-mode))", "(defn a \"Returns :public or :private for x.\" [x] x)",
             "(def ^{:private false} a 1)", "(def a {:kind :private :private false} 1)",
             // The map is the value here: no form follows it.
-            "(def a {:visibility :private-ish})",
+            "(def a {:private true})",
         )) {
             assertEquals(definition, listOf("a"), namesIn(definition))
         }
