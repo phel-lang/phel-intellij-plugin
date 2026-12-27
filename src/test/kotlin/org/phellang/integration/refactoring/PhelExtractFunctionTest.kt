@@ -16,6 +16,11 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         return myFixture.editor.document.text
     }
 
+    /** It has no shortcut, so this is where to find it. */
+    fun testTheRefactorMenuOffersIt() {
+        assertContainsElements(actionsIn("RefactoringMenu"), "Phel.ExtractFunction")
+    }
+
     fun testTakesNoParametersWhenTheExpressionIsSelfContained() {
         val extracted = extracted("(ns app\\m)\n(defn f [] <selection>(* 2 3)</selection>)\n")
 

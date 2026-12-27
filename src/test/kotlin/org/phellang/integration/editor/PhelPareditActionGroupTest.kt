@@ -39,10 +39,7 @@ class PhelPareditActionGroupTest : PhelIntegrationTestCase() {
     }
 
     fun testTheGroupIsInTheMenuOfTheEditor() {
-        val popup = action(EDITOR_POPUP_ID) as DefaultActionGroup
-        val ids = popup.getChildren(null).map { ActionManager.getInstance().getId(it) }
-
-        assertTrue("expected $GROUP_ID in the editor popup, found $ids", ids.contains(GROUP_ID))
+        assertContainsElements(actionsIn("EditorPopupMenu"), GROUP_ID)
     }
 
     fun testTheGroupHasEveryAction() {
@@ -59,6 +56,5 @@ class PhelPareditActionGroupTest : PhelIntegrationTestCase() {
 
     private companion object {
         const val GROUP_ID = "Phel.Paredit"
-        const val EDITOR_POPUP_ID = "EditorPopupMenu"
     }
 }
