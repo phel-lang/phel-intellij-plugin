@@ -233,7 +233,7 @@
                 displayName="Shadowed let binding"
                 groupName="Phel"
                 enabledByDefault="true"
-                level="WARNING"
+                level="WEAK WARNING"
                 implementationClass="org.phellang.inspection.PhelShadowedLetBindingInspection"/>
         <formattingService implementation="org.phellang.editor.format.PhelExternalFormatter"/>
         <lang.formatter

@@ -25,6 +25,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   and bad characters. Changing one of these colors showed nothing.
 - A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
   them only.
+- The severity that you set for **Unresolved symbol**, **Shadowed let binding** and **Import of an unknown PHP class** in
+  **Settings > Editor > Inspections** is used. The marks had a fixed one.
 
 ## [1.9.0] - 2026-12-27
 

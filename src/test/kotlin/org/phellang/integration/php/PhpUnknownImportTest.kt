@@ -1,11 +1,15 @@
 package org.phellang.integration.php
 
+import com.intellij.codeHighlighting.HighlightDisplayLevel
+import com.intellij.codeInsight.daemon.HighlightDisplayKey
+import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.backend.workspace.WorkspaceModel
 import com.intellij.platform.backend.workspace.toVirtualFileUrl
 import com.intellij.platform.workspace.storage.MutableEntityStorage
+import com.intellij.profile.codeInspection.InspectionProjectProfileManager
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.VfsTestUtil
 import com.intellij.workspaceModel.ide.ProjectRootEntity
@@ -131,6 +135,15 @@ class PhpUnknownImportTest : PhpClassTestCase() {
                 change { it.removeEntity(it.entities(ProjectRootEntity::class.java).single { added -> added.root == folder.root }) }
             }
         }
+    }
+
+    fun testTheSeverityFromTheSettings() {
+        myFixture.enableInspections(PhelUnknownPhpImportInspection::class.java)
+        myFixture.configureByText("main.phel", "(ns a.b (:use App.Nope))")
+        InspectionProjectProfileManager.getInstance(project).currentProfile
+            .setErrorLevel(HighlightDisplayKey.find("PhelUnknownPhpImport")!!, HighlightDisplayLevel.ERROR, project)
+
+        assertEquals("PHP class 'App.Nope' does not exist", myFixture.doHighlighting(HighlightSeverity.ERROR).single().description)
     }
 
     private fun withLibrary(code: String, check: () -> Unit) {
