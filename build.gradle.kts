@@ -236,6 +236,10 @@ tasks {
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         }
 
+        // Tests read these by their path. Without this, Gradle takes the last result when only one of them changes.
+        inputs.file("CHANGELOG.md").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.dir("src/test/testData").withPathSensitivity(PathSensitivity.RELATIVE)
+
         minHeapSize = "512m"
         maxHeapSize = "2048m"
 

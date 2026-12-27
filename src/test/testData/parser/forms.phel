@@ -1,0 +1,21 @@
+#!/usr/bin/env phel
+;; Literals, names and collections.
+(ns app.main
+  "What it is for."
+  (:require phel.string :as str)
+  (:use \DateTime))
+
+[1 -2.5 1e3 10N 1.5M 0x1F 0b101 017 16rFF 3/4]
+[##Inf ##-Inf ##NaN NAN]
+[true false nil "a \"string\"" \a \newline \u03BB #"[a-z]+\"?"]
+[:key :app/key ::key ::str/key]
+[map? str/join app\core\map \DateTime/ATOM php/strlen php/+ .method .-field DateTime. / % %1]
+
+[() [] {} #{}]
+{:a 1, :b [2 #{3 (inc 3)}]}
+#:user{:name "Ada" :id 7}
+
+#(* % 2)
+#?(:phel 1 :default 2)
+[#?@(:phel [1 2])]
+[(. date format) (.- date year)]
