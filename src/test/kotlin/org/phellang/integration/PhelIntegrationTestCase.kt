@@ -15,10 +15,13 @@ import org.phellang.language.psi.files.PhelFile
 
 abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
 
-    /** Runs [check] with a file of the Phel package in a `vendor/` that the project excludes, as most do. */
-    protected fun withExcludedPhelFile(name: String, text: String, check: () -> Unit) {
-        myFixture.addFileToProject("composer.json", "{}")
-        val file = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$name", text).virtualFile
+    /**
+     * Runs [check] with a file of the Phel package in a `vendor/` that the project excludes, as most do.
+     * [root] is the folder of the `composer.json`: empty, or a path that ends with a slash.
+     */
+    protected fun withExcludedPhelFile(name: String, text: String, root: String = "", check: () -> Unit) {
+        myFixture.addFileToProject("${root}composer.json", "{}")
+        val file = myFixture.addFileToProject("${root}vendor/phel-lang/phel-lang/src/phel/$name", text).virtualFile
         val vendor = generateSequence(file) { it.parent }.first { it.name == "vendor" }
         PsiTestUtil.addExcludedRoot(module, vendor)
 

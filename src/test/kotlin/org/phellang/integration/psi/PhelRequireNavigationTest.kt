@@ -75,14 +75,15 @@ class PhelRequireNavigationTest : PhelIntegrationTestCase() {
 
     /** As in a repository of several packages, where one of them uses Phel. */
     fun testRequireResolvesIntoTheVendorFolderThatHoldsPhel() {
-        for (packageFolder in listOf("api", "docs", "lib", "shop", "web")) {
-            val inVendor = if (packageFolder == "lib") "phel-lang/phel-lang/src/phel/string.phel" else "autoload.php"
+        for (packageFolder in listOf("api", "docs", "shop", "web")) {
             myFixture.addFileToProject("$packageFolder/composer.json", "{}")
-            myFixture.addFileToProject("$packageFolder/vendor/$inVendor", "(ns phel.string)\n")
+            myFixture.addFileToProject("$packageFolder/vendor/autoload.php", "<?php\n")
         }
         val caller = myFixture.addFileToProject("lib/src/main.phel", "(ns app.main\n  (:require phel.string))\n")
 
-        assertEquals("string.phel", resolveAtMarker(caller, "phel.string)")?.containingFile?.name)
+        withExcludedPhelFile("string.phel", "(ns phel.string)\n", root = "lib/") {
+            assertEquals("string.phel", resolveAtMarker(caller, "phel.string)")?.containingFile?.name)
+        }
     }
 
     fun testRequireOfAClojureNamespaceOfTheProjectResolves() {
