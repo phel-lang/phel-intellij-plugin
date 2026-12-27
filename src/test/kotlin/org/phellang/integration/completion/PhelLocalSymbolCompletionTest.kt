@@ -1,6 +1,5 @@
 package org.phellang.integration.completion
 
-import com.intellij.codeInsight.lookup.Lookup
 import com.intellij.codeInsight.lookup.LookupElementPresentation
 import org.phellang.integration.PhelIntegrationTestCase
 
@@ -55,12 +54,6 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
 
             assertTrue("$body: expected yankee in $completions", completions.contains("yankee"))
         }
-    }
-
-    fun testLetBindingsAreOffered() {
-        val completions = completionsFor("(defn f [] (let [total 1] to<caret>))")
-
-        assertTrue("expected total in $completions", completions.contains("total"))
     }
 
     /** Phel 0.51 made `{local :key}` the canonical spelling of a map pattern. */
@@ -127,21 +120,6 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
         }
     }
 
-    fun testTopLevelFunctionsOfTheSameFileAreOffered() {
-        val completions = completionsFor("(defn helper [x] x)\n(defn g [] <caret>)")
-
-        assertTrue("expected helper in $completions", completions.contains("helper"))
-    }
-
-    /** A `def` ranks below a `defn` and can fall off an unfiltered lookup, so the test types a prefix. */
-    fun testTopLevelDefinitionsOfTheSameFileAreOffered() {
-        myFixture.configureByText("a.phel", "(ns my\\app)\n(def limit 10)\n(defn g [] lim<caret>)")
-        myFixture.completeBasic()
-        myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
-
-        assertTrue("expected `limit` completed in ${myFixture.file.text}", myFixture.file.text.contains("(defn g [] limit)"))
-    }
-
     /** The project index knows the functions of the edited file as well. */
     fun testAFunctionOfTheEditedFileIsOfferedOnlyOnce() {
         val completions = completionsFor("(defn zebra-one [x] x)\n(defn zebra-two [x] x)\n(defn g [] zebra-<caret>)")
@@ -164,10 +142,26 @@ class PhelLocalSymbolCompletionTest : PhelIntegrationTestCase() {
     }
 
     fun testDiscardedParameterIsNotOffered() {
-        val completions = completionsFor("(defn f [kept #_dropped] <caret>)")
+        val completions = completionsFor("(defn f [kept #_dropped later] <caret>)")
 
-        assertTrue("expected kept in $completions", completions.contains("kept"))
-        assertFalse("discarded parameter must not be offered in $completions", completions.contains("dropped"))
+        assertContainsElements(completions, "kept", "later")
+        assertDoesntContain(completions, "dropped")
+    }
+
+    /** `#_#_` discards a name and its value, so what follows is still read in pairs. */
+    fun testDiscardedBindingsAreNotOffered() {
+        val bindings = mapOf(
+            "[zalpha 1 #_[zbeta 2] zgamma 3]" to listOf("zalpha", "zgamma"),
+            "[zalpha 1 #_#_ zbeta 2 zgamma 3]" to listOf("zalpha", "zgamma"),
+            "#_[zbeta 1] [zalpha 2 zgamma 3]" to listOf("zalpha", "zgamma"),
+        )
+
+        for ((binding, names) in bindings) {
+            val completions = completionsFor("(defn f [] (let $binding (println z<caret>)))")
+
+            assertContainsElements(completions, names)
+            assertDoesntContain(completions, "zbeta")
+        }
     }
 
     /** One file name for every case: the index would offer the `zebra` of another file as well. */

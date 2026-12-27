@@ -1,17 +1,17 @@
 package org.phellang.integration.refactoring
 
+import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.refactoring.util.CommonRefactoringUtil
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.refactoring.extract.PhelExtractFunctionHandler
 
+/** Refactor > Extract Phel Function. What it declines for the reason of Extract Variable is in the test of that one. */
 class PhelExtractFunctionTest : PhelIntegrationTestCase() {
 
-    private val handler = PhelExtractFunctionHandler()
     private var fileIndex = 0
 
     private fun extracted(source: String): String {
         myFixture.configureByText("ef${fileIndex++}.phel", source)
-        handler.invoke(project, myFixture.editor, myFixture.file, null)
+        myFixture.performEditorAction("Phel.ExtractFunction")
 
         return myFixture.editor.document.text
     }
@@ -167,32 +167,20 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
         assertEquals("(ns app.m)\n(defn extracted [n]\n  (% n 2))\n\n(defn f [n] (if (= 0 (extracted n)) 1 2))\n", extracted)
     }
 
-    fun testDeclinesAStepOfAThreadingMacro() =
-        assertDeclined(
-            "(defn f [x y] (-> x <selection>(foo y)</selection>))",
-            "The threading macro around this call adds an argument to it.",
-        )
-
-    fun testDeclinesAListThatIsNoCall() =
-        assertDeclined(
-            "(defn f [] (try (g) <selection>(catch Exception e 0)</selection>))",
-            "This is a part of the form around it, not an expression.",
-        )
-
     fun testExtractsAWholeShortFunction() {
         val extracted = extracted("(ns app.m)\n(defn f [xs] <selection>(map #(* % 2) xs)</selection>)\n")
 
         assertEquals("(ns app.m)\n(defn extracted [xs]\n  (map #(* % 2) xs))\n\n(defn f [xs] (extracted xs))\n", extracted)
     }
 
-    fun testDeclinesAnExpressionThatJumpsOutOfItself() =
-        assertDeclined(
-            "(defn f [i] (if (< i 3) <selection>(recur (inc i))</selection> i))",
-            "The 'recur' in this expression belongs to a loop or a function around it.",
-        )
-
     fun testDeclinesAPartOfATemplate() =
         assertDeclined("(defmacro m [a] `(+ ~a <selection>(* 2 3)</selection>))", "Code in a quote or a template cannot be extracted.")
+
+    fun testIsHiddenInAnotherLanguage() {
+        myFixture.configureByText("notes.txt", "plain <selection>text</selection>")
+
+        assertFalse(myFixture.testAction(ActionManager.getInstance().getAction("Phel.ExtractFunction")).isVisible)
+    }
 
     private fun assertDeclined(source: String, reason: String) {
         try {
@@ -200,6 +188,7 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
             fail("expected the refactoring to decline, got: $extracted")
         } catch (expected: CommonRefactoringUtil.RefactoringErrorHintException) {
             assertEquals(reason, expected.message)
+            assertEquals("(ns app.m)\n${source.replace(Regex("</?selection>"), "")}\n", myFixture.editor.document.text)
         }
     }
 }

@@ -66,6 +66,7 @@ class PhelCallPositionCompletionTest : PhelIntegrationTestCase() {
     fun testDefinitionFormsDoNotDominateHeadPosition() {
         val top = completionsAt("(defn f [] (<caret>))").take(12)
 
+        assertSize(12, top)
         for (definitionForm in listOf("def", "defstruct", "definterface", "defexception")) {
             assertFalse("`$definitionForm` should not crowd the top of a call position: $top", top.contains(definitionForm))
         }

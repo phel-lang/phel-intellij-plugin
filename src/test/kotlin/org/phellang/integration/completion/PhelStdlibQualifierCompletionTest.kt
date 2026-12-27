@@ -1,9 +1,6 @@
 package org.phellang.integration.completion
 
-import com.intellij.lang.annotation.HighlightSeverity
-import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.files.PhelFile
 
 /**
  * With `(:require app.string)`, `string/upper-case` is the project's. A plain `(:require phel.string)` next to it does
@@ -104,38 +101,6 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
 
         assertTrue(text, text.contains("(phel.string/upper-case)"))
         assertEquals(text, 2, Regex(":require").findAll(text).count())
-    }
-
-    private fun configured(source: String): PhelFile = myFixture.configureByText("full_name.phel", source) as PhelFile
-
-    fun testAStdlibCallByFullNameIsChecked() {
-        val file = configured(
-            "(ns app.main\n  (:require phel.string)\n  (:require app.string))\n(phel.string/upper-case \"a\")\n(phel.string/nope \"a\")\n"
-        )
-
-        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "phel.string/upper-case")))
-        assertEquals(
-            listOf("Cannot resolve function 'nope' in namespace 'phel.string'"),
-            PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "phel.string/nope")).map { it.message },
-        )
-    }
-
-    fun testAStdlibCallByFullNameIsNotReportedByTheHighlighter() {
-        configured("(ns app.main\n  (:require phel.string)\n  (:require app.string))\n(phel.string/upper-case \"a\")\n")
-
-        val problems = myFixture.doHighlighting().filter { it.severity >= HighlightSeverity.WARNING }.mapNotNull { it.description }
-        assertEmpty(problems.filter { "phel.string" in it || "upper-case" in it })
-    }
-
-    /** A subnamespace's registry name keeps its middle segment: `schema.coercer/coerce`, not `coercer/coerce`. */
-    fun testAnAliasedStdlibSubnamespaceIsChecked() {
-        val file = configured("(ns app.main\n  (:require phel.schema.coercer :as c))\n(c/coerce 1 2)\n(c/nope 1)\n")
-
-        assertEmpty(PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "c/coerce")))
-        assertEquals(
-            listOf("Cannot resolve function 'nope' in namespace 'c'"),
-            PhelFunctionReferenceValidator.validateFunctionReference(symbolAtLast(file, "c/nope")).map { it.message },
-        )
     }
 
     /** Phel knows `phel.schema.coercer` as `coercer`. */

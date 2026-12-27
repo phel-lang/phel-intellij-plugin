@@ -26,8 +26,6 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
         assertTrue("expected completions at this position", completions.isNotEmpty())
     }
 
-    fun testSuppressedWhileNamingADef() = assertSuppressed("(def <caret>)")
-
     fun testSuppressedWhileNamingAnyDefinitionForm() {
         for (form in listOf(
             "def", "def-", "defn", "defn-", "defmacro", "defmacro-",
@@ -67,9 +65,6 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
     fun testOffersCompletionsWhereADocstringOrMetadataMayFollowInstead() =
         assertOffersCompletions("(defn f <caret>)")
 
-    fun testOffersCompletionsInABodyAfterTheVector() =
-        assertOffersCompletions("(defn f [] (let [a 1] <caret>))")
-
     fun testSuppressedInsideADefnParameterVector() = assertSuppressed("(defn f [<caret>] 1)")
 
     fun testSuppressedInsideADeftraceParameterVector() = assertSuppressed("(deftrace f [<caret>] 1)")
@@ -107,10 +102,6 @@ class PhelCompletionSuppressionTest : PhelIntegrationTestCase() {
         assertOffersCompletions("(defn f [] (let [#_gone keep <caret>] 1))")
         assertSuppressed("(defn f [] (let [#_gone <caret> 1] 1))")
     }
-
-    fun testOffersCompletionsInACallPosition() = assertOffersCompletions("(defn f [] (<caret>))")
-
-    fun testOffersCompletionsInsideABody() = assertOffersCompletions("(defn f [x] <caret>)")
 
     /** Only the first vector after the name declares parameters. */
     fun testOffersCompletionsInsideALiteralVectorInTheBody() =

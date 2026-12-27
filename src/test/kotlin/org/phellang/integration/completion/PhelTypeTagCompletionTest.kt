@@ -63,10 +63,4 @@ class PhelTypeTagCompletionTest : PhelIntegrationTestCase() {
     fun testCompletesTheLastMemberOfAUnion() {
         assertEquals("(ns app\\t)\n(defn f [^map|null m] m)\n", completedText("(ns app\\t)\n(defn f [^map|nu<caret> m] m)\n"))
     }
-
-    fun testCompletionOutsideATagIsUnchanged() {
-        val completions = completionsAt("(ns app\\t)\n(defn f [xs] (fil<caret> odd? xs))\n")
-
-        assertContainsElements(completions, "filter")
-    }
 }

@@ -67,6 +67,28 @@ class PhelQualifierNavigationTest : PhelIntegrationTestCase() {
         assertEquals(listOf(util), FileEditorManager.getInstance(project).selectedFiles.toList())
     }
 
+    fun testGoToDeclarationJumpsToANameOfAnotherFile() {
+        myFixture.addFileToProject("src/util.phel", "(ns app.util)\n(defn run [x] x)\n(defn walk [y] y)\n(defn stop [z] z)\n")
+
+        for ((code, target) in mapOf(
+            "(ns app.main (:require app.util :as u))\n(u/r<caret>un 1)\n" to "run [x] x)",
+            "(ns app.main (:require app.util :refer [walk]))\n(w<caret>alk 1)\n" to "walk [y] y)",
+            "(in-ns app.util)\n(s<caret>top 1)\n" to "stop [z] z)",
+        )) {
+            goToDeclarationIn(code)
+
+            assertEquals(code, "util.phel: $target", openedAtCaret())
+        }
+    }
+
+    fun testGoToDeclarationJumpsToAFunctionOfCore() {
+        withExcludedPhelFile("core.phel", "(ns phel.core)\n(defn map [f xs] xs)\n") {
+            goToDeclarationIn("(ns app.main)\n(m<caret>ap inc [1])\n")
+
+            assertEquals("core.phel: map [f xs] xs)", openedAtCaret())
+        }
+    }
+
     fun testTheUsagesOfAnAlias() {
         myFixture.addFileToProject("src/other.phel", "(in-ns app.main)\n(u/run 1)\n")
         myFixture.addFileToProject("src/stranger.phel", "(ns app.stranger (:require app.util :as u))\n(u/run 1)\n")
@@ -99,6 +121,14 @@ class PhelQualifierNavigationTest : PhelIntegrationTestCase() {
 
         myFixture.performEditorAction(IdeActions.ACTION_GOTO_DECLARATION)
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    }
+
+    /** The file that is open now, and the rest of the line behind the caret. */
+    private fun openedAtCaret(): String {
+        val editor = FileEditorManager.getInstance(project).selectedTextEditor!!
+        val rest = editor.document.text.substring(editor.caretModel.offset).substringBefore('\n')
+
+        return "${editor.virtualFile!!.name}: $rest"
     }
 
     private fun elementAtCaretOf(code: String): PsiElement {
