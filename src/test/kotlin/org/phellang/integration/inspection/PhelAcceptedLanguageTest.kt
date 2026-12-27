@@ -127,6 +127,7 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
             "(defn ^int f [^int x ^{:tag int} y ^?string z ^int|null w & ys] [x y z w ys])",
             "(defn f [^{:tag (int float string)} x ^{:tag (int [Countable Stringable])} y] [x y])",
             "(defn f [^{:tag (long int)} x ^{:tag [long Countable]} y] [x y])",
+            "(defn f ^{:tag (int string)} [x] x)",
             "(defstruct boxed [^{:tag (int string)} value])",
             "(println (condp some [1 2] #{3} :>> inc #{2} :>> dec :none) (case 3 (1 2) :low 3 :mid :hi))",
         )
@@ -143,7 +144,9 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
             "(println (reify Countable (count [_] 3)))",
             "(println (reify \\IteratorAggregate (getIterator [_] (new \\ArrayIterator (php/array 1 2)))))",
             "(defprotocol Shape (area [this]))\n(extend-type :string Shape (area [_] 1))\n(println (area \"a\"))",
-            "(definterface Limits (within? [this n]) :php/const (^{:tag int} MAX 100) (DEFAULT nil))",
+            "(definterface Limits (^int within? [this ^string n ^{:tag (int nil)} m] \"doc\") :php/const (^{:tag int} MAX 100) (DEFAULT nil))",
+            "(definterface* Raw (raw [this ^int n]) (^{:tag (int string)} label [this]))",
+            "(defprotocol Speaks \"doc\" (say [this] [this loudly] \"doc\") (tell [this {:keys [who]}]))",
         )
     }
 

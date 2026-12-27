@@ -45,7 +45,7 @@ internal object PhelUnresolvedSymbolFinder {
     private const val CATCH = "catch"
 
     /** The names in these are declared there, or need not exist. */
-    private val OPAQUE_HEADS = setOf("ns", "comment", "definterface", "definterface*", "defprotocol")
+    private val OPAQUE_HEADS = setOf("ns", "comment", "defprotocol")
 
     /** They read like the forms of core, but a file has to refer them. Nothing in Phel is called `import`. */
     private val OUTSIDE_OF_CORE = setOf("deftest", "is", "are", "testing", "deftrace", "defbench", "defspec", "import")
