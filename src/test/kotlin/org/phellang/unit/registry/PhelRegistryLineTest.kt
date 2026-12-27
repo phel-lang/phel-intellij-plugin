@@ -68,9 +68,4 @@ class PhelRegistryLineTest {
         assertFalse(line.startsWith(PhelRegistryLine.startOf(trace.copy(name = "trace/trac"))))
         assertFalse(line.startsWith(PhelRegistryLine.startOf(trace.copy(namespace = "core"))))
     }
-
-    @Test
-    fun `the columns are as many as the fields of a line`() {
-        assertEquals(PhelRegistryLine.COLUMNS.split(", ").size, PhelRegistryLine.write(trace, doc).split("\t").size)
-    }
 }

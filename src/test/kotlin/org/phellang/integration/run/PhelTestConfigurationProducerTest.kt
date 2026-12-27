@@ -1,15 +1,12 @@
 package org.phellang.integration.run
 
+import com.intellij.execution.RunManager
 import com.intellij.execution.actions.ConfigurationContext
-import com.intellij.execution.actions.LazyRunConfigurationProducer
-import com.intellij.execution.actions.RunConfigurationProducer
 import com.intellij.execution.configurations.RunConfiguration
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.run.PhelRunConfiguration
-import org.phellang.run.PhelRunConfigurationProducer
 import org.phellang.run.PhelRunConfigurationType
 import org.phellang.run.PhelTestConfiguration
-import org.phellang.run.PhelTestConfigurationProducer
 
 class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
 
@@ -24,14 +21,16 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
           (is (= "<h1></h1>" (html [:h1]))))
     """.trimIndent()
 
-    private fun configurationAt(text: String, marker: String): RunConfiguration? {
+    private fun contextAt(text: String, marker: String): ConfigurationContext {
         val file = myFixture.configureByText("html.phel", text)
         val offset = text.indexOf(marker)
         assertTrue("marker '$marker' not found in fixture", offset >= 0)
 
-        val element = file.findElementAt(offset) ?: return null
-        return ConfigurationContext(element).configurationsFromContext?.firstOrNull()?.configuration
+        return ConfigurationContext(file.findElementAt(offset)!!)
     }
+
+    private fun configurationAt(text: String, marker: String): RunConfiguration? =
+        contextAt(text, marker).configurationsFromContext?.firstOrNull()?.configuration
 
     private fun testConfigurationAt(text: String, marker: String): PhelTestConfiguration {
         val configuration = configurationAt(text, marker)
@@ -39,20 +38,12 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
         return configuration as PhelTestConfiguration
     }
 
-    fun testATestFileProducesATestConfiguration() {
-        val configuration = testConfigurationAt(testFile, "(ns")
-
-        // The field holds a quoted parameter list, and the fixture's path may contain a space.
-        val paths = configuration.paths()
-        assertEquals(1, paths.size)
-        assertTrue("expected a single path ending in html.phel, got $paths", paths.single().endsWith("html.phel"))
-    }
-
     fun testTheNamespaceFormRunsTheWholeFile() {
         val configuration = testConfigurationAt(testFile, "(ns")
 
         assertEquals("", configuration.testName)
         assertEquals("Tests: html.phel", configuration.name)
+        assertEquals(listOf(myFixture.file.virtualFile.path), configuration.paths())
     }
 
     fun testAContextInsideATestRunsOnlyThatTest() {
@@ -60,10 +51,6 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
 
         assertEquals("basic-tags", configuration.testName)
         assertEquals("basic-tags", configuration.name)
-    }
-
-    fun testEachTestGetsItsOwnScope() {
-        assertEquals("empty-tags", testConfigurationAt(testFile, "empty-tags").testName)
     }
 
     fun testTheDeepestPartOfATestStillRunsThatTest() {
@@ -90,42 +77,30 @@ class PhelTestConfigurationProducerTest : PhelIntegrationTestCase() {
         assertInstanceOf(configuration, PhelRunConfiguration::class.java)
     }
 
-    /**
-     * All Phel configurations share one `ConfigurationType`, so each producer is offered the others' saved ones. A
-     * narrower type parameter makes the bridge method throw `ClassCastException`, which empties the gutter popup.
-     * It only shows with a saved sibling configuration.
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun erased(producer: LazyRunConfigurationProducer<*>) =
-        producer as RunConfigurationProducer<RunConfiguration>
+    /** The three kinds share one type, so the IDE asks each producer about the saved ones of the others too. */
+    fun testRunningAgainTakesTheConfigurationOfTheFirstRun() {
+        val saved = RunManager.getInstance(project)
+        for (kind in PhelRunConfigurationType.getInstance().configurationFactories) {
+            saved.addConfiguration(saved.createConfiguration("Another ${kind.name}", kind))
+        }
 
-    private fun contextAt(marker: String): ConfigurationContext {
-        val file = myFixture.configureByText("html.phel", testFile)
-        return ConfigurationContext(file.findElementAt(testFile.indexOf(marker))!!)
-    }
+        for ((text, marker) in listOf(
+            testFile to "basic-tags", testFile to "empty-tags", testFile to "(ns", "(ns app.html)" to "(ns",
+        )) {
+            assertNull(marker, contextAt(text, marker).findExisting())
 
-    private fun configurationOfKind(index: Int, name: String) =
-        PhelRunConfigurationType().configurationFactories[index]
-            .createTemplateConfiguration(project)
-            .also { it.name = name }
+            val first = contextAt(text, marker).configurationsFromContext!!.first().configurationSettings
+            saved.addConfiguration(first)
 
-    fun testToleratesBeingOfferedAConfigurationOfASiblingKind() {
-        val context = contextAt("basic-tags")
-
-        for (index in 0..1) {
-            val foreign = configurationOfKind(index, "sibling")
-
-            assertFalse(
-                "the test producer must decline ${foreign.javaClass.simpleName}, not crash on it",
-                erased(PhelTestConfigurationProducer()).isConfigurationFromContext(foreign, context),
-            )
+            assertSame(marker, first, contextAt(text, marker).findExisting())
         }
     }
 
-    fun testTheFileProducerAlsoToleratesASiblingKind() {
-        val context = contextAt("basic-tags")
-        val foreign = configurationOfKind(2, "sibling test")
-
-        assertFalse(erased(PhelRunConfigurationProducer()).isConfigurationFromContext(foreign, context))
+    override fun tearDown() {
+        try {
+            RunManager.getInstance(project).run { allSettings.forEach(::removeConfiguration) }
+        } finally {
+            super.tearDown()
+        }
     }
 }

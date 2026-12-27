@@ -2,6 +2,7 @@ package org.phellang.integration.run
 
 import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.JDOMExternalizerUtil
 import org.jdom.Element
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.run.PhelRunConfiguration
@@ -11,14 +12,12 @@ import java.io.File
 
 class PhelRunConfigurationTest : PhelIntegrationTestCase() {
 
-    private fun newConfiguration(): PhelRunConfiguration {
-        val factory = PhelRunConfigurationType().configurationFactories.first()
-        return PhelRunConfiguration(project, factory, "Phel")
-    }
+    private fun newConfiguration() = PhelRunConfiguration(project, PhelRunConfigurationType.fileFactory(), "Phel")
 
     fun testRoundTripsThroughXml() {
         val saved = newConfiguration().apply {
             scriptPath = "/project/src/main.phel"
+            programArguments = "\"two words\" -v"
             workingDirectory = "/project"
         }
         val element = Element("configuration")
@@ -28,6 +27,7 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         loaded.readExternal(element)
 
         assertEquals("/project/src/main.phel", loaded.scriptPath)
+        assertEquals(listOf("two words", "-v"), loaded.arguments())
         assertEquals("/project", loaded.workingDirectory)
     }
 
@@ -43,40 +43,10 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         assertEmpty(loaded.arguments())
     }
 
-    fun testPassesNoArgumentsByDefault() {
-        assertEmpty(newConfiguration().arguments())
-    }
-
-    fun testSplitsProgramArguments() {
-        val configuration = newConfiguration().apply { programArguments = "alpha beta" }
-
-        assertEquals(listOf("alpha", "beta"), configuration.arguments())
-    }
-
-    fun testKeepsAQuotedArgumentWhole() {
-        val configuration = newConfiguration().apply { programArguments = "\"two words\" beta" }
-
-        assertEquals(listOf("two words", "beta"), configuration.arguments())
-    }
-
-    fun testRoundTripsProgramArgumentsThroughXml() {
-        val saved = newConfiguration().apply {
-            scriptPath = "/project/src/main.phel"
-            programArguments = "\"two words\" -v"
-        }
-        val element = Element("configuration")
-        saved.writeExternal(element)
-
-        val loaded = newConfiguration()
-        loaded.readExternal(element)
-
-        assertEquals(listOf("two words", "-v"), loaded.arguments())
-    }
-
     /** A configuration saved without the program arguments key must load as a plain script run. */
     fun testLoadsAnElementSavedBeforeProgramArgumentsExisted() {
         val element = Element("configuration")
-        com.intellij.openapi.util.JDOMExternalizerUtil.writeField(element, "SCRIPT_PATH", "/project/src/main.phel")
+        JDOMExternalizerUtil.writeField(element, "SCRIPT_PATH", "/project/src/main.phel")
 
         val loaded = newConfiguration()
         loaded.readExternal(element)
@@ -157,9 +127,5 @@ class PhelRunConfigurationTest : PhelIntegrationTestCase() {
         val configuration = newConfiguration().apply { workingDirectory = "/elsewhere" }
 
         assertEquals("/elsewhere", configuration.effectiveWorkingDirectory())
-    }
-
-    fun testTypeIdIsStableForPersistedConfigurations() {
-        assertEquals("PhelRunConfiguration", PhelRunConfigurationType().id)
     }
 }

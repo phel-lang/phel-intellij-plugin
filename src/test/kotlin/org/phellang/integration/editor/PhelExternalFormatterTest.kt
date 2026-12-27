@@ -1,5 +1,7 @@
 package org.phellang.integration.editor
 
+import com.intellij.notification.Notification
+import com.intellij.notification.Notifications
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.progress.EmptyProgressIndicator
@@ -13,16 +15,6 @@ import java.io.File
 class PhelExternalFormatterTest : PhelIntegrationTestCase() {
 
     private val base get() = File(project.basePath!!)
-    private val phel get() = File(base, "bin/phel")
-
-    override fun tearDown() {
-        try {
-            phel.parentFile.deleteRecursively()
-            base.delete()
-        } finally {
-            super.tearDown()
-        }
-    }
 
     fun testTakesTheTextThatPhelWrites() {
         installPhel("""printf '(ns app)\n' > "$2"""")
@@ -36,10 +28,17 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
         assertEquals("fmt in ${base.canonicalPath}\n", reformatted("(ns app)\n"))
     }
 
-    fun testAFailureKeepsTheText() {
-        installPhel("""echo changed > "$2"; exit 3""")
+    fun testAFailureKeepsTheTextAndSaysWhy() {
+        val shown = ArrayList<String>()
+        project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
+            override fun notify(notification: Notification) {
+                shown += "${notification.title}: ${notification.content}"
+            }
+        })
+        installPhel("""echo changed > "$2"; echo "unbalanced (" >&2; exit 3""")
 
         assertEquals("( ns   app )\n", reformatted("( ns   app )\n"))
+        assertEquals(listOf("Phel formatter: unbalanced ("), shown)
     }
 
     fun testCancellingStopsPhelAndKeepsTheText() {
@@ -58,12 +57,6 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
 
         assertEquals("( ns   app )\n", myFixture.editor.document.text)
         assertFalse("phel is still running", isRunning(pid.readText().trim().toLong()))
-    }
-
-    private fun installPhel(script: String) {
-        phel.parentFile.mkdirs()
-        phel.writeText("#!/bin/sh\n$script\n")
-        phel.setExecutable(true)
     }
 
     private fun reformatted(text: String): String {
