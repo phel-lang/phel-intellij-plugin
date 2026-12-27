@@ -1,9 +1,11 @@
 package org.phellang.unit.architecture
 
+import junit.framework.TestCase
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.lang.reflect.Modifier
 
 /** Kotlin's `internal` spans the whole plugin, so only these source scans keep the packages apart. */
 class ArchitectureBoundaryTest {
@@ -106,7 +108,8 @@ class ArchitectureBoundaryTest {
     fun `unit tests need no PSI and no IDE`() {
         val psi = File("src/main/gen/org/phellang/language/psi").list()!!.map { it.removeSuffix(".java") } - "PhelTypes"
         val needsAnIde = Regex(
-            """\bcom\.intellij\.(testFramework|psi\.(?!TokenType\b|tree\.))|$ROOT\.integration\.|""" +
+            """\bcom\.intellij\.(testFramework|mock|lang|openapi\.(application|project|vfs)|""" +
+                    """psi\.(?!TokenType\b|tree\.))|$ROOT\.integration\.|""" +
                     """$ROOT\.language\.psi\.(\*|files\.|impl\.|(${psi.joinToString("|")})\b)""",
         )
 
@@ -135,12 +138,29 @@ class ArchitectureBoundaryTest {
         )
     }
 
-    /** JUnit 3 runs the methods that start with `test` and skips all others without a word. */
+    /**
+     * JUnit 3 skips a method without a word when its name does not start with `test`, or when it takes or returns a
+     * value, as in `fun testX() = open("a")`.
+     */
     @Test
     fun `every public method of an integration test runs`() {
-        val skipped = linesOfTests("integration", Regex("""^ {4}fun (?!`?test)[^(]+\(\)""")).filterKeys { it.endsWith("Test.kt") }
+        val thisClass = File(javaClass.getResource("${javaClass.simpleName}.class")!!.toURI())
+        val classes = generateSequence(thisClass) { it.parentFile }.first { it.name == "phellang" }
+        val methods = File(classes, "integration").walk().filter { it.extension == "class" }
+            .map { "$ROOT." + it.toRelativeString(classes).removeSuffix(".class").replace(File.separatorChar, '.') }
+            .map { Class.forName(it, false, javaClass.classLoader) }
+            .filter { TestCase::class.java.isAssignableFrom(it) }
+            .flatMap { it.declaredMethods.asSequence() }
+            .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
+            .toList()
+        assertTrue(methods.size > 1000, "found only ${methods.size} methods of integration tests")
 
-        assertOnlyIn(emptySet(), skipped, "Start the name with `test`, or make the method private.")
+        val skipped = methods.filterNot { it.name.startsWith("test") && it.returnType == Void.TYPE && it.parameterCount == 0 }
+        assertEquals(
+            emptyList<String>(),
+            skipped.map { "${it.declaringClass.simpleName}.${it.name}" },
+            "Start the name with `test`, take and return nothing, or make the method private.",
+        )
     }
 
     @Test

@@ -172,7 +172,7 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
     fun testThePreviewOfTheCodeStyle() {
         val page = LanguageCodeStyleSettingsProvider.forLanguage(PhelLanguage)!!
 
-        assertClean(page.getCodeSample(LanguageCodeStyleSettingsProvider.SettingsType.BLANK_LINES_SETTINGS), ns = "")
+        assertClean(page.getCodeSample(LanguageCodeStyleSettingsProvider.SettingsType.BLANK_LINES_SETTINGS)!!, ns = "")
     }
 
     fun testCommentsRightAfterAForm() {
