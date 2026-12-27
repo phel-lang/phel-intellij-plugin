@@ -9,7 +9,7 @@ description: Plugin architecture and source layout
 
 A module's entry points live at its root; its internals live in subfolders. For a feature package the entry point is whatever `plugin.xml` instantiates.
 
-Example: `actions/CreatePhelFileAction.kt` is the extension point; `actions/namespace/` and `actions/template/` are collaborators not reachable from `plugin.xml`.
+Example: `actions/CreatePhelFileAction.kt` is the extension point; `actions/namespace/` is a collaborator not reachable from `plugin.xml`.
 
 | Shape           | Root contains                           | Examples                                                                                               |
 |-----------------|-----------------------------------------|--------------------------------------------------------------------------------------------------------|
