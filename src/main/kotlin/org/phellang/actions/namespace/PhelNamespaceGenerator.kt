@@ -8,29 +8,25 @@ class PhelNamespaceGenerator {
         val SKIP_COMMON_ROOT_DIRECTORIES = listOf("src", "main", "resources", "phel", "public", "root", "tests")
     }
 
-    fun generateNamespace(dir: PsiDirectory, fileName: String): String {
-        val project = dir.project
-        val projectBasePath = project.basePath ?: return getFileNameWithoutExtension(fileName)
+    fun generateNamespace(dir: PsiDirectory, fileName: String): String =
+        generateNamespace(dir.project.basePath, dir.virtualFile.path, fileName)
 
-        val pathParts = extractPathParts(dir, projectBasePath) + getFileNameWithoutExtension(fileName)
+    fun generateNamespace(projectPath: String?, directoryPath: String, fileName: String): String {
+        val name = fileName.substringBeforeLast('.')
+        if (projectPath == null) return name
 
-        return pathParts.joinToString(".")
+        return (extractPathParts(projectPath, directoryPath) + name).joinToString(".")
     }
 
-    private fun extractPathParts(dir: PsiDirectory, projectBasePath: String): List<String> {
-        val currentPath = dir.virtualFile.path
-        val relativePath = if (currentPath.startsWith(projectBasePath)) {
-            currentPath.substring(projectBasePath.length).trimStart('/')
+    private fun extractPathParts(projectPath: String, directoryPath: String): List<String> {
+        val relativePath = if (directoryPath.startsWith(projectPath)) {
+            directoryPath.substring(projectPath.length).trimStart('/')
         } else {
-            dir.name
+            directoryPath.substringAfterLast('/')
         }
 
         return relativePath.split('/')
             .filter { it.isNotEmpty() }
             .dropWhile { it in SKIP_COMMON_ROOT_DIRECTORIES }
-    }
-
-    private fun getFileNameWithoutExtension(fileName: String): String {
-        return fileName.substringBeforeLast('.')
     }
 }
