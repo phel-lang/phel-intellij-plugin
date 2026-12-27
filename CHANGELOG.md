@@ -12,6 +12,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Fixed
 
+- **Surround With** puts the brackets around a form that is selected as a whole, such as a `(...)`. They went inside it.
 - A `#?@(...)` gets its colors while you type it. The `#` could stay red.
 - **New > Phel File** gives a name with a dot its whole namespace: `user.service` got `(ns app.user)`.
 - **New > Phel File** makes the folder of a name with a slash, such as `admin/user`. It refused such a name.

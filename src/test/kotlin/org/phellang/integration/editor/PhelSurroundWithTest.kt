@@ -36,6 +36,16 @@ class PhelSurroundWithTest : PhelIntegrationTestCase() {
         assertSurrounded("(f 1 <selection>2</selection> 3)", "[ ] vector", "(f 1 [<caret>2] 3)")
     }
 
+    fun testAFormWithBracketsOfItsOwn() {
+        assertSurrounded("(let <selection>(f 1)</selection> 2)", "[ ] vector", "(let [<caret>(f 1)] 2)")
+        assertSurrounded("(f [<selection>#{1 2}</selection>])", "( ) list", "(f [(<caret>#{1 2})])")
+        assertSurrounded("<selection>[1 2]</selection>\n", "( ) list", "(<caret>[1 2])\n")
+    }
+
+    fun testWithoutASelectionTheLineIsSurrounded() {
+        assertSurrounded("(f 1<caret>)\n", "[ ] vector", "[<caret>(f 1)]\n")
+    }
+
     fun testFormsOfTheFileItself() {
         assertSurrounded("<selection>(f 1)\n(g 2)</selection>\n", "[ ] vector", "[<caret>(f 1)\n(g 2)]\n")
     }
@@ -43,5 +53,11 @@ class PhelSurroundWithTest : PhelIntegrationTestCase() {
     /** Brackets that cut through a form would not balance. */
     fun testAPartOfAFormIsLeftAlone() {
         assertNoBrackets("(f a<selection>bc d</selection>ef)")
+    }
+
+    fun testBracketsWithoutWhatIsWrittenInFrontOfThemAreLeftAlone() {
+        assertNoBrackets("(f '<selection>(a b)</selection>)")
+        assertNoBrackets("(f ^:m <selection>[a b]</selection>)")
+        assertNoBrackets("(f #:user<selection>{:a 1}</selection>)")
     }
 }
