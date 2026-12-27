@@ -12,18 +12,17 @@ class PhelNamespaceGenerator {
         generateNamespace(dir.project.basePath, dir.virtualFile.path, fileName)
 
     fun generateNamespace(projectPath: String?, directoryPath: String, fileName: String): String {
-        val name = fileName.substringBeforeLast('.')
+        val name = fileName.removeSuffix(".phel")
         if (projectPath == null) return name
 
         return (extractPathParts(projectPath, directoryPath) + name).joinToString(".")
     }
 
     private fun extractPathParts(projectPath: String, directoryPath: String): List<String> {
-        val relativePath = if (directoryPath.startsWith(projectPath)) {
-            directoryPath.substring(projectPath.length).trimStart('/')
-        } else {
-            directoryPath.substringAfterLast('/')
-        }
+        val project = projectPath.trimEnd('/') + "/"
+        val directory = "$directoryPath/"
+        val relativePath =
+            if (directory.startsWith(project)) directory.removePrefix(project) else directoryPath.substringAfterLast('/')
 
         return relativePath.split('/')
             .filter { it.isNotEmpty() }

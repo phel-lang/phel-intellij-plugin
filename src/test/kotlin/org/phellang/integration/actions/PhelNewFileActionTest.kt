@@ -60,6 +60,20 @@ class PhelNewFileActionTest : PhelIntegrationTestCase() {
         assertEquals("(ns user)\n\n", file.text)
     }
 
+    fun testADotInTheNameIsPartOfTheNamespace() {
+        val file = newFile("src/app", "user.service")
+
+        assertEquals("user.service.phel", file.name)
+        assertEquals("(ns app.user.service)\n\n", file.text)
+    }
+
+    fun testASlashInTheNameMakesTheFolder() {
+        val file = newFile("src/app", "admin/user")
+
+        assertEquals("${project.basePath}/src/app/admin/user.phel", file.virtualFile.path)
+        assertEquals("(ns app.admin.user)\n\n", file.text)
+    }
+
     /** The IDE shows what goes wrong while the file is made, so nothing on the way may swallow it. */
     fun testANameThatIsTakenIsReported() {
         val taken = newFile("src", "user")
