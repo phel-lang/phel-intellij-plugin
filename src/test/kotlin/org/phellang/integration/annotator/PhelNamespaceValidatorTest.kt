@@ -51,6 +51,13 @@ class PhelNamespaceValidatorTest : PhelIntegrationTestCase() {
         assertEmpty(problem.quickFixes)
     }
 
+    fun testTheCaseOfANamespaceMatters() {
+        val problem = problemsOf("jSON/encode", "(ns nsval.main)\n(jSON/encode 1)\n").single()
+
+        assertEquals("Namespace 'jSON' does not exist", problem.message)
+        assertEmpty(problem.quickFixes)
+    }
+
     fun testAShortNameOfAnExistingNamespaceIsNotImported() {
         val namespaces = mapOf("geometry/area" to "nsval.geometry", "string/join" to "phel.string")
 
