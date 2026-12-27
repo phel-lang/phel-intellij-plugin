@@ -1,27 +1,36 @@
 package org.phellang.editor.paredit
 
+import com.intellij.openapi.actionSystem.ActionPromoter
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.editor.actionSystem.EditorAction
+import com.intellij.psi.PsiFile
 
-class PhelSlurpForwardAction : EditorAction(PhelPareditActionHandler(PhelParedit::slurpForward))
+abstract class PhelPareditAction(operation: (PsiFile, Int) -> List<PhelTextEdit>?) :
+    EditorAction(PhelPareditActionHandler(operation)), ActionPromoter {
 
-class PhelBarfForwardAction : EditorAction(PhelPareditActionHandler(PhelParedit::barfForward))
+    /**
+     * "Reformat with Prettier" has the first keys of the shortcuts, and is on in every file of a project with Prettier.
+     * The IDE runs the first action that is on, and waits for a second key only when that one has it.
+     */
+    override fun promote(actions: List<AnAction>, context: DataContext): List<AnAction> =
+        actions.filterIsInstance<PhelPareditAction>()
+}
 
-class PhelSlurpBackwardAction : EditorAction(PhelPareditActionHandler(PhelParedit::slurpBackward))
+class PhelSlurpForwardAction : PhelPareditAction(PhelParedit::slurpForward)
 
-class PhelBarfBackwardAction : EditorAction(PhelPareditActionHandler(PhelParedit::barfBackward))
+class PhelBarfForwardAction : PhelPareditAction(PhelParedit::barfForward)
 
-class PhelWrapParenAction : EditorAction(PhelPareditActionHandler({ file, offset ->
-    PhelParedit.wrap(file, offset, '(', ')')
-}))
+class PhelSlurpBackwardAction : PhelPareditAction(PhelParedit::slurpBackward)
 
-class PhelWrapBracketAction : EditorAction(PhelPareditActionHandler({ file, offset ->
-    PhelParedit.wrap(file, offset, '[', ']')
-}))
+class PhelBarfBackwardAction : PhelPareditAction(PhelParedit::barfBackward)
 
-class PhelWrapBraceAction : EditorAction(PhelPareditActionHandler({ file, offset ->
-    PhelParedit.wrap(file, offset, '{', '}')
-}))
+class PhelWrapParenAction : PhelPareditAction({ file, offset -> PhelParedit.wrap(file, offset, '(', ')') })
 
-class PhelSpliceAction : EditorAction(PhelPareditActionHandler(PhelParedit::splice))
+class PhelWrapBracketAction : PhelPareditAction({ file, offset -> PhelParedit.wrap(file, offset, '[', ']') })
 
-class PhelRaiseAction : EditorAction(PhelPareditActionHandler(PhelParedit::raise))
+class PhelWrapBraceAction : PhelPareditAction({ file, offset -> PhelParedit.wrap(file, offset, '{', '}') })
+
+class PhelSpliceAction : PhelPareditAction(PhelParedit::splice)
+
+class PhelRaiseAction : PhelPareditAction(PhelParedit::raise)

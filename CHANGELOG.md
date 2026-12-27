@@ -53,6 +53,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   marked there as an unknown name, and `int` as a call with a wrong number of arguments.
 - The names that a macro of the project binds are no longer marked as unknown when the macro is called with its
   namespace, as in `(db/with-conn [conn 1] (inc conn))`. The same goes for the names in a `t/are`.
+- The shortcuts for slurp, barf, wrap, splice and raise work in a project with Prettier too. In PhpStorm their first keys,
+  `Ctrl+Alt+Shift+P` (`Cmd+Alt+Shift+P` on a Mac), ran **Reformat with Prettier** at once.
 
 ## [1.9.0] - 2026-12-27
 
