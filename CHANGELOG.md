@@ -17,6 +17,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **Parameter Info** makes the next parameter bold as soon as a space is typed. It stayed on the one before, and in
   `(greet )` none was bold.
 - **New > Phel File** gives a name with a dot its whole namespace: `user.service` got `(ns app.user)`.
+- The severity that you set for **Unresolved symbol**, **Shadowed let binding** and **Import of an unknown PHP class** in
+  **Settings > Editor > Inspections** is used. The marks had a fixed one.
 - **New > Phel File** makes the folder of a name with a slash, such as `admin/user`. It refused such a name.
 - **New > Phel File** in the folder `app-lib` beside the project `app` no longer starts the namespace with `-lib`.
 - Renaming or moving a file changes the `(load ...)`, `(load-file ...)` and `(:require-file ...)` that name it. Renaming
@@ -25,8 +27,6 @@ refreshed, since completion, hover and arity checking are all driven by it.
   and bad characters. Changing one of these colors showed nothing.
 - A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
   them only.
-- The severity that you set for **Unresolved symbol**, **Shadowed let binding** and **Import of an unknown PHP class** in
-  **Settings > Editor > Inspections** is used. The marks had a fixed one.
 
 ## [1.9.0] - 2026-12-27
 
