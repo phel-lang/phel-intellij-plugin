@@ -19,6 +19,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **New > Phel File** in the folder `app-lib` beside the project `app` no longer starts the namespace with `-lib`.
 - The preview in **Settings > Editor > Color Scheme > Phel Lang** has a sample for characters, tagged literals, a dot
   and bad characters. Changing one of these colors showed nothing.
+- A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
+  them only.
 
 ## [1.9.0] - 2026-12-27
 
