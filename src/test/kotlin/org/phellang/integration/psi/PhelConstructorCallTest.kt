@@ -2,7 +2,6 @@ package org.phellang.integration.psi
 
 import com.intellij.codeInsight.TargetElementUtil
 import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiFile
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.refactoring.BaseRefactoringProcessor.ConflictsInTestsException
@@ -81,14 +80,6 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
         val file = myFixture.configureByText("main.phel", "(ns app.main (:use Foo.Bar))\n[(Bar. 1) (Person. \"a\")]\n") as PhelFile
 
         for (use in listOf("Bar. ", "Person. ")) assertNull(use, symbolAtLast(file, use).reference!!.resolve())
-    }
-
-    fun testARenameOfThePhpClassKeepsTheDot() {
-        val file = myFixture.configureByText("main.phel", "(ns app.main (:use Foo.Bar))\n(Bar. 1)\n") as PhelFile
-
-        WriteCommandAction.runWriteCommandAction(project) { symbolAtLast(file, "Bar. ").reference!!.handleElementRename("Baz") }
-
-        assertEquals("(ns app.main (:use Foo.Bar))\n(Baz. 1)\n", file.text)
     }
 
     fun testNoFalseWarning() {

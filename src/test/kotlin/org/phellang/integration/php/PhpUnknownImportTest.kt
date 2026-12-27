@@ -27,6 +27,10 @@ class PhpUnknownImportTest : PhpClassTestCase() {
         )
     }
 
+    fun testTheInspectionIsOnFromTheStart() {
+        assertTrue(registeredInspections.single { it.shortName == "PhelUnknownPhpImport" }.enabledByDefault)
+    }
+
     fun testAClassThatExists() {
         myFixture.addFileToProject(
             "src/kinds.php",

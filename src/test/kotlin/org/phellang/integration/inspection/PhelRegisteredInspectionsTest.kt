@@ -29,7 +29,8 @@ class PhelRegisteredInspectionsTest : PhelIntegrationTestCase() {
     )
 
     fun testEveryInspectionIsRegisteredAndOn() {
-        assertSameElements(registeredInspections.filter { it.enabledByDefault }.map { it.shortName }, marks.keys)
+        assertSameElements(registeredInspections.map { it.shortName }, marks.keys)
+        assertEmpty(registeredInspections.filterNot { it.enabledByDefault }.map { it.shortName })
     }
 
     fun testEveryInspectionMarksItsSampleInTheEditor() {

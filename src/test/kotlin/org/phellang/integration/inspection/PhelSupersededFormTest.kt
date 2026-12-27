@@ -170,7 +170,7 @@ class PhelSupersededFormTest : PhelIntegrationTestCase() {
     }
 
     fun testFixAllRewritesEveryForm() {
-        configure("(php/-> (php/new \\DateTime) (format (php/:: \\DateTimeInterface ATOM)))\n(set-var x 1)")
+        configureAtForm("(php/-> (php/new \\DateTime) (format (php/:: \\DateTimeInterface ATOM)))\n(set-var x 1)")
         val fixAll = myFixture.availableIntentions.single { it.text.startsWith("Fix all") }
 
         myFixture.launchAction(fixAll)
@@ -179,7 +179,7 @@ class PhelSupersededFormTest : PhelIntegrationTestCase() {
     }
 
     fun testFixAllRewritesNestedCalls() {
-        configure("(php/-> (php/-> d (setTime 1 (php/-> o hour))) (format \"Y\"))\n(php/-> o name)")
+        configureAtForm("(php/-> (php/-> d (setTime 1 (php/-> o hour))) (format \"Y\"))\n(php/-> o name)")
         val fixAll = myFixture.availableIntentions.single { it.text.startsWith("Fix all") }
 
         myFixture.launchAction(fixAll)
@@ -188,7 +188,7 @@ class PhelSupersededFormTest : PhelIntegrationTestCase() {
     }
 
     fun testTheBulbShowsTheReplacementAndItsPreview() {
-        configure("(php/-> d (format \"Y\"))")
+        configureAtForm("(php/-> d (format \"Y\"))")
         val fix = replacement()!!
 
         assertEquals("Replace with '(.format d \"Y\")'", fix.text)
@@ -273,21 +273,26 @@ class PhelSupersededFormTest : PhelIntegrationTestCase() {
 
     private fun configure(source: String) {
         myFixture.configureByText("superseded.phel", "(ns app.main)\n$source")
-        REMOVED_FORM.find(myFixture.file.text)?.let { myFixture.editor.caretModel.moveToOffset(it.range.first + 1) }
+    }
+
+    /** With the caret in the removed form. */
+    private fun configureAtForm(source: String) {
+        configure(source)
+        myFixture.editor.caretModel.moveToOffset(REMOVED_FORM.find(myFixture.file.text)!!.range.first + 1)
     }
 
     private fun replacement(): IntentionAction? =
         myFixture.availableIntentions.singleOrNull { it.text.startsWith("Replace with '") }
 
     private fun assertRewritten(source: String, expected: String) {
-        configure(source)
+        configureAtForm(source)
         val fix = replacement() ?: error("no replacement offered for $source")
         myFixture.launchAction(fix)
         assertEquals("(ns app.main)\n$expected", myFixture.file.text)
     }
 
     private fun assertNotOffered(source: String) {
-        configure(source)
+        configureAtForm(source)
         assertNull("offered for $source: ${replacement()?.text}", replacement())
     }
 
