@@ -36,6 +36,12 @@ class PhelSurroundWithTest : PhelIntegrationTestCase() {
         assertSurrounded("(f 1 <selection>2</selection> 3)", "[ ] vector", "(f 1 [<caret>2] 3)")
     }
 
+    fun testAFormWithBracketsOfItsOwn() {
+        assertSurrounded("(let <selection>(f 1)</selection> 2)", "[ ] vector", "(let [<caret>(f 1)] 2)")
+        assertSurrounded("(f [<selection>#{1 2}</selection>])", "( ) list", "(f [(<caret>#{1 2})])")
+        assertSurrounded("<selection>[1 2]</selection>\n", "( ) list", "(<caret>[1 2])\n")
+    }
+
     fun testFormsOfTheFileItself() {
         assertSurrounded("<selection>(f 1)\n(g 2)</selection>\n", "[ ] vector", "[<caret>(f 1)\n(g 2)]\n")
     }
