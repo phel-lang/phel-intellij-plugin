@@ -19,23 +19,6 @@ object PhelVendorUtils {
 
     private val PHEL_LIBRARY_FOLDER_KEY: Key<CachedValue<VirtualFile?>> = Key.create("phel.vendor.libraryFolder")
 
-    fun findVendorFolder(project: Project): VirtualFile? {
-        val composerFiles =
-            FilenameIndex.getVirtualFilesByName("composer.json", GlobalSearchScope.projectScope(project))
-
-        for (composerFile in composerFiles) {
-            val projectRoot = composerFile.parent ?: continue
-            val vendorFolder = projectRoot.findChild("vendor")
-            if (vendorFolder != null && vendorFolder.isDirectory) {
-                return vendorFolder
-            }
-        }
-
-        val basePath = project.basePath ?: return null
-        val projectRoot = LocalFileSystem.getInstance().findFileByPath(basePath)
-        return projectRoot?.findChild("vendor")
-    }
-
     /**
      * The standard library's folder under the project's `vendor/`, or null.
      *
@@ -53,10 +36,14 @@ object PhelVendorUtils {
             )
         }, false)?.takeIf { it.isValid }
 
+    /** Each `composer.json` can have a `vendor/` beside it, and not all of them hold Phel. The project's own is first. */
     private fun computePhelLibraryFolder(project: Project): VirtualFile? {
-        val vendorFolder = findVendorFolder(project) ?: return null
-        val phelFolder = vendorFolder.findFileByRelativePath(PHEL_VENDOR_PATH)
-        return if (phelFolder != null && phelFolder.isDirectory) phelFolder else null
+        val projectFolder = project.basePath?.let(LocalFileSystem.getInstance()::findFileByPath)
+        val composerFiles = FilenameIndex.getVirtualFilesByName("composer.json", GlobalSearchScope.projectScope(project))
+
+        return (listOf(projectFolder) + composerFiles.map { it.parent }).firstNotNullOfOrNull { folder ->
+            folder?.findChild("vendor")?.findFileByRelativePath(PHEL_VENDOR_PATH)?.takeIf { it.isDirectory }
+        }
     }
 
     /**

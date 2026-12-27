@@ -73,6 +73,19 @@ class PhelRequireNavigationTest : PhelIntegrationTestCase() {
         assertEquals("newer.phel", resolveAtMarker(clojureCaller, "clojure.newer)")?.containingFile?.name)
     }
 
+    /** As in a repository of several packages, where one of them uses Phel. */
+    fun testRequireResolvesIntoTheVendorFolderThatHoldsPhel() {
+        for (packageFolder in listOf("api", "docs", "shop", "web")) {
+            myFixture.addFileToProject("$packageFolder/composer.json", "{}")
+            myFixture.addFileToProject("$packageFolder/vendor/autoload.php", "<?php\n")
+        }
+        val caller = myFixture.addFileToProject("lib/src/main.phel", "(ns app.main\n  (:require phel.string))\n")
+
+        withExcludedPhelFile("string.phel", "(ns phel.string)\n", root = "lib/") {
+            assertEquals("string.phel", resolveAtMarker(caller, "phel.string)")?.containingFile?.name)
+        }
+    }
+
     fun testRequireOfAClojureNamespaceOfTheProjectResolves() {
         myFixture.addFileToProject("src/clojure/data/csv.phel", "(ns clojure.data.csv)\n")
         val caller = myFixture.addFileToProject("src/main.phel", "(ns app.main\n  (:require clojure.data.csv))\n")
