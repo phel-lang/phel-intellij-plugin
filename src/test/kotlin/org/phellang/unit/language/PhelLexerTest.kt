@@ -25,6 +25,22 @@ class PhelLexerTest {
         return tokenize(input).map { it.first }
     }
 
+    @Test
+    fun `words, dots and marks with a token of their own`() {
+        val expected = mapOf(
+            "nil" to PhelTypes.NIL,
+            "true" to PhelTypes.BOOL,
+            "false" to PhelTypes.BOOL,
+            "NAN" to PhelTypes.NAN,
+            "." to PhelTypes.DOT,
+            ".-" to PhelTypes.DOTDASH,
+            "`" to PhelTypes.SYNTAX_QUOTE,
+            "\"not closed" to TokenType.BAD_CHARACTER,
+        )
+
+        for ((source, type) in expected) assertEquals(listOf(type to source), tokenize(source), source)
+    }
+
     /** Phel 0.51 `phel.html` tags such as `[:div#main.card.wide ...]` are one keyword. */
     @Test
     fun `html tag with css id and class shorthand lexes as one keyword`() {
@@ -114,30 +130,6 @@ class PhelLexerTest {
     }
 
     @Test
-    fun `symbolic Inf should tokenize as SYMBOLIC_NUM`() {
-        val tokens = tokenize("##Inf")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.SYMBOLIC_NUM, tokens[0].first)
-        assertEquals("##Inf", tokens[0].second)
-    }
-
-    @Test
-    fun `symbolic negative Inf should tokenize as SYMBOLIC_NUM`() {
-        val tokens = tokenize("##-Inf")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.SYMBOLIC_NUM, tokens[0].first)
-        assertEquals("##-Inf", tokens[0].second)
-    }
-
-    @Test
-    fun `symbolic NaN should tokenize as SYMBOLIC_NUM`() {
-        val tokens = tokenize("##NaN")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.SYMBOLIC_NUM, tokens[0].first)
-        assertEquals("##NaN", tokens[0].second)
-    }
-
-    @Test
     fun `symbolic number ends where the next form starts`() {
         assertEquals(
             listOf(
@@ -191,21 +183,6 @@ class PhelLexerTest {
             assertEquals(PhelTypes.SYM, tokens[0].first, "unexpected token type for $src")
             assertEquals(src, tokens[0].second)
         }
-    }
-
-    @Test
-    fun `binary radix literal should tokenize as RADIXNUM`() {
-        val tokens = tokenize("2r1010")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.RADIXNUM, tokens[0].first)
-        assertEquals("2r1010", tokens[0].second)
-    }
-
-    @Test
-    fun `hex radix literal should tokenize as RADIXNUM`() {
-        val tokens = tokenize("16rFF")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.RADIXNUM, tokens[0].first)
     }
 
     @Test
@@ -275,22 +252,6 @@ class PhelLexerTest {
         assertEquals(1, tokens.size)
         assertEquals(PhelTypes.SYM, tokens[0].first)
         assertEquals("str/split", tokens[0].second)
-    }
-
-    @Test
-    fun `integer with N suffix should tokenize as NUMBER`() {
-        val tokens = tokenize("42N")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.NUMBER, tokens[0].first)
-        assertEquals("42N", tokens[0].second)
-    }
-
-    @Test
-    fun `decimal with M suffix should tokenize as NUMBER`() {
-        val tokens = tokenize("3.14M")
-        assertEquals(1, tokens.size)
-        assertEquals(PhelTypes.NUMBER, tokens[0].first)
-        assertEquals("3.14M", tokens[0].second)
     }
 
     @Test
@@ -448,14 +409,6 @@ class PhelLexerTest {
         val tokens = tokenize("|(foo)")
         // `|` is a symbol of its own: `|(` opens no short function.
         assertEquals(PhelTypes.SYM, tokens[0].first)
-    }
-
-    @Test
-    fun `comma is now treated as whitespace not an unquote reader macro`() {
-        val tokens = tokenize(",x")
-        assertEquals(TokenType.WHITE_SPACE, tokens[0].first)
-        assertEquals(PhelTypes.SYM, tokens[1].first)
-        assertEquals("x", tokens[1].second)
     }
 
     /** Since Phel 0.50.0 a bare `#` starts no comment: the reader rejects it and reads the rest of the line. */

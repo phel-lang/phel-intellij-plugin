@@ -1,11 +1,25 @@
 package org.phellang.integration.php
 
+import com.intellij.codeInsight.lookup.LookupElementPresentation
+
 /** What completion offers for a class of PHP. */
 class PhpClassCompletionTest : PhpClassTestCase() {
 
     /** The `size` of an object is only there with the object: `(.-size foo)`. */
     fun testTheMembers() {
         assertSameElements(offeredFor("Foo/<caret>"), "Foo/", "Foo/\$count", "Foo/.area", "Foo/LIMIT", "Foo/create")
+    }
+
+    fun testWhatTheListSaysOfAMember() {
+        myFixture.configureByText("main.phel", "(ns a.b (:use App.Foo))\n(str Foo/<caret>)\n")
+        val shown = myFixture.completeBasic().associate { member ->
+            member.lookupString to LookupElementPresentation.renderElement(member).run { typeText + tailText.orEmpty() }
+        }
+
+        assertEquals("static method — create(\$size, \$unit)", shown["Foo/create"])
+        assertEquals("method — area()", shown["Foo/.area"])
+        assertEquals("constant", shown["Foo/LIMIT"])
+        assertEquals("static field", shown["Foo/\$count"])
     }
 
     fun testAMemberByTheStartOfItsName() {

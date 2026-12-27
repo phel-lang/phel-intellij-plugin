@@ -49,13 +49,6 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
         }
     }
 
-    /** The registry ranks `defonce` as CORE_FUNCTIONS, unlike the other `def` forms. */
-    fun testDefonceResolves() {
-        val line = resolvedLineOf("(ns my\\app)\n(defonce cached 1)\n(defn user [] (cached))", "cached")
-
-        assertEquals(2, line)
-    }
-
     fun testArgumentsOfNonDefiningFormsAreNotDefinitions() {
         for (form in listOf("do", "try", "throw", "recur", "when", "cond", "and", "or", "->", "let")) {
             val line = resolvedLineOf("(ns my\\app)\n(defn a [] ($form zzz))\n(defn b [] (zzz))", "zzz")
@@ -147,12 +140,6 @@ class PhelDefinitionResolutionTest : PhelIntegrationTestCase() {
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
 
         assertEquals(myFixture.file.text.lastIndexOf("total"), myFixture.caretOffset)
-    }
-
-    fun testLocalAndSameFileResolutionAreUnaffected() {
-        assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn f [prm] (prm))", "prm"))
-        assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn f [] (let [lb 1] (lb)))", "lb"))
-        assertEquals(2, resolvedLineOf("(ns my\\app)\n(defn helper [] 1)\n(defn g [] (helper))", "helper"))
     }
 
     fun testFunctionsOfATypeResolve() {

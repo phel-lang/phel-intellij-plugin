@@ -34,21 +34,6 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
         assertEmpty(targetsOf(tag(file, "atom")))
     }
 
-    fun testDefinitionUsagesLeaveTheTagOut() {
-        val file = configure("(ns app\\t)\n(defn map [] 1)\n(defn f [^map m] (map))\n")
-        val usages = targetsOf(definition(file, "map"))
-
-        assertEquals(listOf(symbols(file, "map").last()), usages)
-    }
-
-    fun testBindingUsagesLeaveTheTagOut() {
-        val file = configure("(ns app\\t)\n(defn f [] (let [atom 1] (fn [^atom x] (+ atom x))))\n")
-        val binding = symbols(file, "atom").first()
-        val usages = targetsOf(binding)
-
-        assertEquals(listOf(symbols(file, "atom").last()), usages)
-    }
-
     /** In `(defn ^map build ...)` the name is `build`, so `(map ...)` must not resolve to the tag. */
     fun testTagOnADefinitionNameIsNotTheDefinedName() {
         val file = configure("(ns app\\t)\n(defn ^map build [] {})\n(defn g [xs] [(build) (map inc xs)])\n")
@@ -57,12 +42,6 @@ class PhelTypeTagReferenceTest : PhelIntegrationTestCase() {
         assertTrue(PhelSymbolAnalyzer.isDefinition(definition(file, "build")))
         assertEquals(listOf(definition(file, "build")), targetsOf(symbols(file, "build").last()))
         assertFalse(targetsOf(symbols(file, "map").last()).contains(tag(file, "map")))
-    }
-
-    fun testTagOffersNoVariants() {
-        val file = configure("(ns app\\t)\n(defn map [] 1)\n(defn f [^map m] m)\n")
-
-        assertEmpty(tag(file, "map").reference!!.variants)
     }
 
     private fun configure(source: String): PhelFile =

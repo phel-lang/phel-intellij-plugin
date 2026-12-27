@@ -63,6 +63,6 @@ object PhelStandardLibraryNamespaces {
     fun fullNameOf(shortName: String): String? {
         if ('.' in shortName) return null
 
-        return (STANDARD_LIBRARY_PREFIX + shortName.lowercase()).takeIf { it in ALL }
+        return (STANDARD_LIBRARY_PREFIX + shortName).takeIf { it in ALL }
     }
 }

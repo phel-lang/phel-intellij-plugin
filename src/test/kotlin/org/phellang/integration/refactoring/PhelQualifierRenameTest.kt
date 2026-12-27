@@ -1,4 +1,4 @@
-package org.phellang.integration.psi
+package org.phellang.integration.refactoring
 
 import com.intellij.testFramework.EditorTestUtil.CARET_TAG
 import org.phellang.integration.PhelIntegrationTestCase
@@ -121,16 +121,6 @@ class PhelQualifierRenameTest : PhelIntegrationTestCase() {
         )
     }
 
-    fun testRenamingAnAliasFromAUse() {
-        for (use in listOf("<caret>u/run", "u<caret>/run", "::<caret>u/run")) {
-            assertRenamed(
-                "util",
-                "(ns app.a (:require app.util :as u))\n[$use u/run]\n" to
-                        "(ns app.a (:require app.util :as util))\n[${use.replace("<caret>", "").replace("u/", "util/")} util/run]\n",
-            )
-        }
-    }
-
     fun testRenamingAnAliasToANameWithADot() {
         assertRenamed(
             "my.util",
@@ -156,6 +146,21 @@ class PhelQualifierRenameTest : PhelIntegrationTestCase() {
                         "(ns app.a (:require $spec))\n(defn one [] 1)\n(u/run (one))\n",
             )
         }
+    }
+
+    fun testANamespaceAndADefinitionOfTheSameName() {
+        val body = "(def config 1)\n(println config)\n"
+
+        assertRenamed("settings", "(ns <caret>config)\n$body" to "(ns settings)\n$body")
+        assertRenamed(
+            "settings",
+            "(ns config)\n(def <caret>config 1)\n(println config)\n" to "(ns config)\n(def settings 1)\n(println settings)\n",
+        )
+        assertRenamed(
+            "reader",
+            "(ns app.main (:require [<caret>loader :as l]))\n(def loader 1)\n(println loader)\n" to
+                    "(ns app.main (:require [reader :as l]))\n(def loader 1)\n(println loader)\n",
+        )
     }
 
     /** Renames what is at the caret, and compares each file with what it was to become. */

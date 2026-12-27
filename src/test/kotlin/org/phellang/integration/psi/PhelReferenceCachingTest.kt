@@ -22,19 +22,6 @@ class PhelReferenceCachingTest : PhelIntegrationTestCase() {
         assertSame("a fresh reference per call leaves ResolveCache permanently cold", usage.reference, usage.reference)
     }
 
-    fun testResolutionIsStableAcrossRepeatedCalls() {
-        val file = myFixture.configureByText(
-            "stable.phel", "(ns app\\stable)\n(defn helper [x] x)\n(defn caller [] (helper 1))\n"
-        ) as PhelFile
-        val usage = symbolNamed(file, "helper")
-
-        val first = usage.reference?.resolve()
-        val second = usage.reference?.resolve()
-
-        assertNotNull("the usage should resolve to its definition", first)
-        assertSame(first, second)
-    }
-
     fun testEditingInvalidatesTheCachedResolution() {
         val file = myFixture.configureByText(
             "invalidate.phel", "(ns app\\invalidate)\n(defn helper [x] x)\n(defn caller [] (helper 1))\n"

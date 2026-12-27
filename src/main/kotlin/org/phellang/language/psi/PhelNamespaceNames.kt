@@ -21,9 +21,7 @@ object PhelNamespaceNames {
     /** `phel.string` for `string`. */
     fun toPhelNamespace(shortNamespace: String): String = "phel.$shortNamespace"
 
-    fun isCoreNamespace(namespace: String?): Boolean = namespace == null || namespace == "core"
-
     /** Whether [qualifier] never needs a `(:require ...)`: core is referred everywhere, and `php` is no namespace. */
     fun isNeverRequired(qualifier: String?): Boolean =
-        isCoreNamespace(qualifier) || qualifier == PHP_INTEROP_QUALIFIER
+        qualifier == null || qualifier == "core" || qualifier == PHP_INTEROP_QUALIFIER
 }

@@ -25,7 +25,7 @@ class PhelTypeTagCompletionTest : PhelIntegrationTestCase() {
         val completions = completionsAt("(ns app\\t)\n(defn f [^<caret> m] m)\n")
 
         assertContainsElements(completions, "map", "vector", "set", "list", "keyword", "symbol", "atom")
-        assertContainsElements(completions, "int", "string", "float", "bool", "array", "null")
+        assertContainsElements(completions, "int", "string", "float", "bool", "array", "callable", "mixed", "null")
     }
 
     fun testOffersNoFunctionsOrLocals() {

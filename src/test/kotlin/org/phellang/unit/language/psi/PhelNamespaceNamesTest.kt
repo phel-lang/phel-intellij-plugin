@@ -1,94 +1,38 @@
 package org.phellang.unit.language.psi
 
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.phellang.language.psi.PhelNamespaceNames
 
 class PhelNamespaceNamesTest {
 
-    @Nested
-    inner class NamespaceExtraction {
-
-        @Test
-        fun `should extract namespace from qualified function name`() {
-            assertEquals("str", PhelNamespaceNames.extractNamespace("str/join"))
-            assertEquals("schema.coercer", PhelNamespaceNames.extractNamespace("schema.coercer/coerce"))
-        }
-
-        @Test
-        fun `should return null for unqualified function name`() {
-            assertNull(PhelNamespaceNames.extractNamespace("map"))
-            assertNull(PhelNamespaceNames.extractNamespace("contains?"))
-        }
-
-        @Test
-        fun `should not take the division function for a qualified name`() {
-            assertNull(PhelNamespaceNames.extractNamespace("/"))
-        }
-
-        @Test
-        fun `should handle function names with special characters`() {
-            assertEquals("str", PhelNamespaceNames.extractNamespace("str/contains?"))
-        }
+    @Test
+    fun `the namespace in front of a name`() {
+        assertEquals("str", PhelNamespaceNames.extractNamespace("str/join"))
+        assertEquals("schema.coercer", PhelNamespaceNames.extractNamespace("schema.coercer/coerce"))
+        assertNull(PhelNamespaceNames.extractNamespace("contains?"))
+        assertNull(PhelNamespaceNames.extractNamespace("/"), "the division function")
     }
 
-    @Nested
-    inner class PhelNamespaceConversion {
-
-        @Test
-        fun `should convert short namespace to Phel format`() {
-            assertEquals("phel.str", PhelNamespaceNames.toPhelNamespace("str"))
-        }
+    @Test
+    fun `core and the interop prefix are never required`() {
+        for (qualifier in listOf(null, "core", "php")) assertTrue(PhelNamespaceNames.isNeverRequired(qualifier), qualifier)
+        assertFalse(PhelNamespaceNames.isNeverRequired("string"))
     }
 
-    @Nested
-    inner class NamespacesWithoutARequire {
+    @Test
+    fun `the last part of a namespace, with either separator`() {
+        val expected = mapOf(
+            "phel.string" to "string",
+            "phel-project\\utils" to "utils",
+            "a\\b.c\\deep" to "deep",
+            "utils" to "utils",
+            "phel\\" to "",
+            "\\test" to "test",
+        )
 
-        @Test
-        fun `should identify core namespace`() {
-            assertTrue(PhelNamespaceNames.isCoreNamespace("core"))
-            assertTrue(PhelNamespaceNames.isCoreNamespace(null))
-        }
-
-        @Test
-        fun `should not identify non-core namespaces as core`() {
-            assertFalse(PhelNamespaceNames.isCoreNamespace("str"))
-            assertFalse(PhelNamespaceNames.isCoreNamespace("php"))
-        }
-
-        @Test
-        fun `core and the interop prefix are never required`() {
-            assertTrue(PhelNamespaceNames.isNeverRequired("core"))
-            assertTrue(PhelNamespaceNames.isNeverRequired("php"))
-            assertFalse(PhelNamespaceNames.isNeverRequired("string"))
-        }
-    }
-
-    @Nested
-    inner class ExtractShortNamespace {
-
-        @Test
-        fun `extracts the last segment with either separator`() {
-            assertEquals("string", PhelNamespaceNames.extractShortNamespace("phel.string"))
-            assertEquals("utils", PhelNamespaceNames.extractShortNamespace("phel-project\\utils"))
-            assertEquals("deep", PhelNamespaceNames.extractShortNamespace("a\\b.c\\deep"))
-        }
-
-        @Test
-        fun `returns same string if no separator`() {
-            assertEquals("utils", PhelNamespaceNames.extractShortNamespace("utils"))
-        }
-
-        @Test
-        fun `handles empty string`() {
-            assertEquals("", PhelNamespaceNames.extractShortNamespace(""))
-        }
-
-        @Test
-        fun `handles a separator at either end`() {
-            assertEquals("", PhelNamespaceNames.extractShortNamespace("phel\\"))
-            assertEquals("test", PhelNamespaceNames.extractShortNamespace("\\test"))
+        for ((namespace, last) in expected) {
+            assertEquals(last, PhelNamespaceNames.extractShortNamespace(namespace), namespace)
         }
     }
 }

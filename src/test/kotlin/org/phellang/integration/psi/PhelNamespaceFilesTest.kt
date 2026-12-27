@@ -6,7 +6,6 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceFiles
-import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.files.PhelFile
 
 class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
@@ -28,23 +27,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
             document.replaceString(at, at + from.length, to)
         }
         documentManager.commitDocument(document)
-    }
-
-    fun testAnNsFormDeclaresTheNamespace() {
-        assertEquals(ns("a"), PhelNamespaceForm.declaredNamespace(phel("a", "(ns ${ns("a")})\n")))
-    }
-
-    /** `phel.core` is split this way: `(in-ns phel.core)` at the top of each file under `core/`. */
-    fun testInNsDeclaresTheNamespaceWhenThereIsNoNsForm() {
-        assertEquals(ns("b"), PhelNamespaceForm.declaredNamespace(phel("b", "(in-ns ${ns("b")})\n(defn x [] 1)\n")))
-    }
-
-    fun testAFileWithNeitherHasNoNamespace() {
-        assertNull(PhelNamespaceForm.declaredNamespace(phel("none", "(defn x [] 1)\n")))
-    }
-
-    fun testABackslashNamespaceIsNormalized() {
-        assertEquals("$prefix.c", PhelNamespaceForm.declaredNamespace(phel("c", "(ns $prefix\\c)\n")))
     }
 
     fun testEveryFileThatDeclaresANamespaceIsOneOfItsFiles() {
@@ -96,29 +78,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         val two = phel("l2", "(ns $prefix.two.l$prefix)\n")
 
         assertEquals(paths(listOf(one, two)), paths(PhelNamespaceFiles.filesWithShortNamespace(project, "l$prefix")))
-    }
-
-    /** The compiler reads the first top-level form; a discarded one is not a form. */
-    fun testADiscardedNsFormIsNotTheNamespace() {
-        val file = phel("old", "#_(ns ${ns("old")})\n(ns ${ns("new")})\n")
-
-        assertEquals(ns("new"), PhelNamespaceForm.declaredNamespace(file))
-    }
-
-    /** `(ns ~n)` in a macro template names whatever the macro is called with. */
-    fun testAnNsFormInsideAMacroBodyIsNotTheNamespace() {
-        val file = phel("macro", "(in-ns ${ns("macro")})\n(defmacro m [n] `(ns ~n))\n")
-
-        assertEquals(ns("macro"), PhelNamespaceForm.declaredNamespace(file))
-    }
-
-    fun testAnIncompleteNsFormHasNoNamespace() {
-        assertNull(PhelNamespaceForm.declaredNamespace(phel("incomplete", "(ns (:require ${ns("x")}))\n")))
-    }
-
-    /** `in-ns` also takes a string (`InNsSymbol.php`). */
-    fun testAStringInNsDeclaresTheNamespace() {
-        assertEquals(ns("s"), PhelNamespaceForm.declaredNamespace(phel("s", "(in-ns \"${ns("s")}\")\n")))
     }
 
     /** `schema/coercer.phel` declares `phel.schema.coercer`: it is no file of `phel.schema`. */

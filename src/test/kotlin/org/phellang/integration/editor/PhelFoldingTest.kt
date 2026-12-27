@@ -1,20 +1,23 @@
 package org.phellang.integration.editor
 
 import com.intellij.lang.folding.LanguageFolding
+import com.intellij.openapi.editor.FoldRegion
 import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.EditorTestUtil
-import org.phellang.editor.folding.PhelFoldingBuilder
 import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.infrastructure.PhelLanguage
 
 class PhelFoldingTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    private fun foldsIn(source: String): List<String?> {
+    private fun foldsIn(source: String): List<String> = regionsIn(source).map { it.placeholderText }
+
+    private fun regionsIn(source: String): List<FoldRegion> {
         myFixture.configureByText("folding${fileIndex++}.phel", source)
-        return PhelFoldingBuilder()
-            .buildFoldRegions(myFixture.file.node, myFixture.editor.document)
-            .map { it.placeholderText }
+        EditorTestUtil.buildInitialFoldingsInBackground(myFixture.editor)
+
+        return myFixture.editor.foldingModel.allFoldRegions.toList()
     }
 
     fun testAnNsFormIsFoldedToItsNamespace() {
@@ -55,6 +58,7 @@ class PhelFoldingTest : PhelIntegrationTestCase() {
     fun testAVectorOrMapFoldsOnItsOwnOnlyOutsideAList() {
         assertEquals(listOf("[...]"), foldsIn("[:first-item\n :second-item]\n"))
         assertEquals(listOf("{...}"), foldsIn("{:first-key 1\n :second-key 2}\n"))
+        assertEquals(listOf("#:app{...}"), foldsIn("#:app{:first-key 1\n      :second-key 2}\n"))
         assertEquals(
             listOf("(let..."),
             foldsIn("(let [first-value 1\n      second-value 2]\n  {:first first-value\n   :second second-value})\n"),
@@ -89,10 +93,9 @@ class PhelFoldingTest : PhelIntegrationTestCase() {
     }
 
     fun testAFoldCoversTheWholeForm() {
-        myFixture.configureByText("range.phel", "(def a 1)\n\n(def limits\n  [1 2 3])\n")
-        val folds = PhelFoldingBuilder().buildFoldRegions(myFixture.file.node, myFixture.editor.document)
+        val folds = regionsIn("(def a 1)\n\n(def limits\n  [1 2 3])\n")
 
-        assertEquals(listOf("(def limits\n  [1 2 3])"), folds.map { it.range.substring(myFixture.file.text) })
+        assertEquals(listOf("(def limits\n  [1 2 3])"), folds.map { it.textRange.substring(myFixture.file.text) })
     }
 
     fun testAShortOrSingleLineFormIsNotFolded() {
@@ -106,19 +109,15 @@ class PhelFoldingTest : PhelIntegrationTestCase() {
     }
 
     fun testAnOpenedFileIsNotFolded() {
-        myFixture.configureByText("opened.phel", "(def limits\n  [1 2 3])\n")
-        EditorTestUtil.buildInitialFoldingsInBackground(myFixture.editor)
-
-        val folds = myFixture.editor.foldingModel.allFoldRegions
-        assertEquals(listOf("(def limits..."), folds.map { it.placeholderText })
-        assertTrue(folds.single().isExpanded)
+        assertTrue(regionsIn("(def limits\n  [1 2 3])\n").single().isExpanded)
     }
 
     fun testFoldsWhileTheIdeIndexes() {
         myFixture.configureByText("indexing.phel", "(def limits\n  [1 2 3])\n")
 
+        val builder = LanguageFolding.INSTANCE.forLanguage(PhelLanguage)
         val folds = DumbModeTestUtils.computeInDumbModeSynchronously(project) {
-            LanguageFolding.buildFoldingDescriptors(PhelFoldingBuilder(), myFixture.file, myFixture.editor.document, false)
+            LanguageFolding.buildFoldingDescriptors(builder, myFixture.file, myFixture.editor.document, false)
         }
         assertEquals(listOf("(def limits..."), folds.map { it.placeholderText })
     }

@@ -40,10 +40,31 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
         assertMeans(Kind.LET_BINDING, "(let [<at>x 1] <caret>x)")
         assertMeans(Kind.LET_BINDING, "(let [x 1 <at>x 2] <caret>x)")
         assertMeans(Kind.LET_BINDING, "(let [<at>x 1 x (inc <caret>x)] x)")
+        assertMeans(Kind.LET_BINDING, "(when-let [<at>x 1] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(loop [<at>x 1] <caret>x)")
         assertMeans(Kind.LET_BINDING, "(let [[<at>x y] z] #{<caret>x})")
         assertMeans(Kind.LET_BINDING, "(def f #(let [<at>x 1] (g <caret>x)))")
         assertMeansNoLocal("(let [x (inc <caret>x)] x)")
         assertMeansNoLocal("(do (let [x 1] x) <caret>x)")
+    }
+
+    fun testANameOfAPattern() {
+        assertMeans(Kind.LET_BINDING, "(let [[y <at>x & z] xs] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [[y & <at>x] xs] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [[y <at><caret>x] xs] y)")
+        assertMeans(Kind.LET_BINDING, "(let [{<at>x :x} m] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [{y :y :as <at>x} m] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [{:keys [<at>x] :or {x 80}} m] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [{{:keys [<at>x]} :y} m] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [{[y <at>x] :z} m] <caret>x)")
+        assertMeans(Kind.PARAMETER, "(fn [{<at>x :x}] <caret>x)")
+        assertMeans(Kind.PARAMETER, "(defn f [{:strs [<at>x]}] <caret>x)")
+    }
+
+    /** Phel still takes the key in front of the name, and reads `{y x}`, where each side could be the name, that way. */
+    fun testANameBehindItsKey() {
+        assertMeans(Kind.LET_BINDING, "(let [{:y <at>x} m] <caret>x)")
+        assertMeans(Kind.LET_BINDING, "(let [{y <at>x} m] <caret>x)")
     }
 
     fun testAValueThatIsAKeyword() {
@@ -77,13 +98,19 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
 
     fun testAParameter() {
         assertMeans(Kind.PARAMETER, "(defn f \"doc\" {:a 1} [<at>x & more] <caret>x)")
+        assertMeans(Kind.PARAMETER, "(defn f \"doc\" {:see-also [\"a\"]} [<at>x] <caret>x)")
+        assertMeans(Kind.PARAMETER, "(defn f #_[y] [<at>x] <caret>x)")
         assertMeans(Kind.PARAMETER, "(defn f [x & <at>more] <caret>more)")
+        assertMeans(Kind.PARAMETER, "(defmacro- m [<at>x] <caret>x)")
+        assertMeans(Kind.PARAMETER, "(reify Countable (count [<at>this] (size <caret>this)))")
         assertMeans(Kind.PARAMETER, "(defn f [<at>x {:keys [y] :or {y <caret>x}}] y)")
         assertMeans(Kind.PARAMETER, "(defmethod area :square [<at>s] <caret>s)")
         assertMeans(Kind.PARAMETER, "(are [<at>x y] (= <caret>x y) 1 1)")
         assertMeans(Kind.PARAMETER, "#?(:phel (defn f [<at>x] <caret>x))")
         assertMeansNoLocal("(defn f [x] x)\n(defn g [] <caret>x)")
         assertMeansNoLocal("(defn <caret>f [f] f)")
+        assertMeansNoLocal("(defn f [] (g [<caret>x]))")
+        assertMeansNoLocal("(defn f [y] [<caret>x])")
     }
 
     fun testAParameterIsKnownToItsOwnArityOnly() {
@@ -96,6 +123,7 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
         assertMeans(Kind.FUNCTION, "(fn <at>self [x] (<caret>self x))")
         assertMeans(Kind.FUNCTION, "(letfn [(even [n] (<caret>odd n)) (<at>odd [n] (even n))] (even 1))")
         assertMeans(Kind.FUNCTION, "(letfn [(<at>even [n] n)] (<caret>even 1))")
+        assertMeans(Kind.PARAMETER, "(letfn [(even [n] n) (odd [<at>m] (even <caret>m))] (odd 1))")
         assertMeans(Kind.PARAMETER, "(fn x [<at>x] <caret>x)")
     }
 
@@ -106,7 +134,10 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
 
     fun testANameWithoutAVector() {
         assertMeans(Kind.NAME, "(as-> 1 <at>x (inc <caret>x))")
+        assertMeans(Kind.NAME, "(-> 1 (as-> <at>x (inc <caret>x)))")
+        assertMeans(Kind.NAME, "(->> (dec 5) (as-> 1 <at>x (inc <caret>x)))")
         assertMeans(Kind.NAME, "(try 1 (catch Exception <at>e (throw <caret>e)))")
+        assertMeans(Kind.NAME, "(do (try 1 (catch Exception e e)) (try 2 (catch Exception <at>e <caret>e)))")
         assertMeansNoLocal("(as-> <caret>x x (inc x))")
     }
 

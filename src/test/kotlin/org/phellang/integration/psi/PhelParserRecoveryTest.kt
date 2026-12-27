@@ -113,6 +113,26 @@ class PhelParserRecoveryTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testAMessageNamesTheBracketThatIsMissing() {
+        assertEquals(listOf("')' expected"), messagesIn("(inc 1"))
+        assertEquals(listOf("']' expected"), messagesIn("[1 2"))
+        assertEquals(listOf("'}' expected"), messagesIn("{:a 1"))
+        assertEquals(listOf("'}' expected"), messagesIn("#{1 2"))
+        assertEquals(listOf("'}' expected, got ')'"), messagesIn("(def s #{:a :b)"))
+    }
+
+    fun testAMessageNamesWhatStandsInTheWrongPlace() {
+        assertEquals(listOf("<form> expected, got ']'"), messagesIn("(inc 1])"))
+        assertEquals(listOf("sym expected, got '('"), messagesIn("(. (a))"))
+        assertEquals(listOf("<form> expected, got ')'"), messagesIn("(inc 1))\n(dec 1)"))
+    }
+
+    private fun messagesIn(code: String): List<String> {
+        myFixture.configureByText("message.phel", code)
+
+        return PsiTreeUtil.findChildrenOfType(myFixture.file, PsiErrorElement::class.java).map { it.errorDescription }
+    }
+
     private fun topLevelForms(): List<String> =
         PsiTreeUtil.getChildrenOfTypeAsList(myFixture.file, PhelForm::class.java).map { it.text }
 

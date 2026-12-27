@@ -137,7 +137,7 @@ internal object PhpIndexBridge {
      * Reflection wraps what the callee throws, so a [ProcessCanceledException] from the PHP index arrives inside an
      * [InvocationTargetException]. Swallowing it would break the cancellation of read actions.
      */
-    fun rethrowIfPlatformControlFlow(t: Throwable) {
+    private fun rethrowIfPlatformControlFlow(t: Throwable) {
         val cause = (t as? InvocationTargetException)?.targetException ?: t
         if (cause is ProcessCanceledException || cause is IndexNotReadyException || cause is Error) {
             throw cause

@@ -247,33 +247,22 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         assertEquals(string.virtualFile.path, fileOf(use(main, "join").reference?.resolve()))
     }
 
-    fun testACurrentFileDefinitionResolvesFirst() {
-        file("other", "(ns ${ns("other")})\n(defn helper [] 2)\n")
-        val main = file("main", "(ns ${ns("main")})\n(defn helper [] 1)\n(defn f [] (helper))\n")
-
-        assertEquals(main.virtualFile.path, fileOf(use(main, "helper").reference?.resolve()))
-    }
-
     /** A qualifier that is no alias names the namespace literally (`SymbolResolver::resolveWithAlias`). */
-    fun testAFullyQualifiedNameResolvesWithoutARequire() {
+    fun testAFullyQualifiedNameResolvesWhateverIsRequired() {
         val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
-        val main = file("main", "(ns ${ns("main")})\n(defn f [] (${ns("util")}/helper))\n")
+        val name = "${ns("util")}/helper"
 
-        assertEquals(util.virtualFile.path, fileOf(use(main, "${ns("util")}/helper").reference?.resolve()))
+        for ((i, clause) in listOf("", "(:require ${ns("util")})", "(:require ${ns("util")} :as u)").withIndex()) {
+            val main = file("main$i", "(ns ${ns("main$i")} $clause)\n(defn f [] ($name))\n")
+
+            assertEquals(clause, util.virtualFile.path, fileOf(use(main, name).reference?.resolve()))
+        }
     }
 
-    fun testAFullyQualifiedNameResolvesAlongsideItsRequire() {
-        val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
-        val main = file("main", "(ns ${ns("main")}\n  (:require ${ns("util")}))\n(defn f [] (${ns("util")}/helper))\n")
+    fun testAnUnknownQualifierLeadsNowhere() {
+        val main = file("main", "(ns ${ns("main")})\n(defn helper [] 1)\n(nope/helper)\n")
 
-        assertEquals(util.virtualFile.path, fileOf(use(main, "${ns("util")}/helper").reference?.resolve()))
-    }
-
-    fun testAFullyQualifiedNameResolvesAlongsideAnAlias() {
-        val util = file("util", "(ns ${ns("util")})\n(defn helper [] 1)\n")
-        val main = file("main", "(ns ${ns("main")}\n  (:require ${ns("util")} :as u))\n(defn f [] (${ns("util")}/helper))\n")
-
-        assertEquals(util.virtualFile.path, fileOf(use(main, "${ns("util")}/helper").reference?.resolve()))
+        assertEmpty(targets(use(main, "nope/helper")))
     }
 
     fun testAnAliasOfAProjectNamespaceNeverReachesTheStandardLibrary() {
