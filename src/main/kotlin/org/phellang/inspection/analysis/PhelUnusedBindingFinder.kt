@@ -1,12 +1,16 @@
 package org.phellang.inspection.analysis
 
+import com.intellij.psi.util.PsiTreeUtil
+import org.phellang.language.psi.PhelForm
 import org.phellang.language.psi.PhelList
+import org.phellang.language.psi.PhelReaderMacro
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelBindingVector
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
 import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Finds the names a let-like form binds and then never reads. */
@@ -24,20 +28,22 @@ internal object PhelUnusedBindingFinder {
         val body = forms.drop(2)
         if (body.isEmpty()) return emptyList()
 
-        return findUnused(PhelBindingVector.entriesOf(bindingVector), PhelSymbolTexts.of(body))
+        return findUnused(PhelBindingVector.entriesOf(bindingVector), body)
     }
 
     /**
-     * Phel binds in order, so a value can only read names bound before it. Going back to front, [laterValues] holds
-     * every name read after the current entry, by an `:or` in a pattern too.
+     * Phel binds in order, so a value can only read names bound before it. Going back to front, [laterForms] holds
+     * everything that can read the current entry, and [laterNames] every name in it, by an `:or` in a pattern too.
      */
-    fun findUnused(entries: List<PhelBindingVector.Entry>, bodySymbols: Set<String>): List<PhelSymbol> {
-        val laterValues = HashSet<String>()
+    fun findUnused(entries: List<PhelBindingVector.Entry>, body: List<PhelForm>): List<PhelSymbol> {
+        val laterForms = body.toMutableList()
+        val laterNames = HashSet(PhelSymbolTexts.of(body))
         val unused = ArrayList<PhelSymbol>()
 
         for (entry in entries.asReversed()) {
             if (!entry.isPattern) {
-                laterValues += PhelSymbolTexts.of(listOf(entry.form))
+                laterForms += entry.form
+                laterNames += PhelSymbolTexts.of(listOf(entry.form))
                 continue
             }
 
@@ -47,12 +53,26 @@ internal object PhelUnusedBindingFinder {
                 val name = PhelDestructuringAnalyzer.localNameOf(target)
                 if (isIntentionallyUnused(name)) continue
 
-                if (name !in bodySymbols && name !in laterValues) unused.add(target)
+                if (name !in laterNames && !isKnownToInsertedCode(target, laterForms)) unused.add(target)
             }
-            laterValues += PhelSymbolTexts.of(listOf(entry.form), except = targets)
+            laterForms += entry.form
+            laterNames += PhelSymbolTexts.of(listOf(entry.form), except = targets)
         }
 
         return unused.asReversed()
+    }
+
+    /**
+     * In a macro's template a `~form` puts in code that is not here, and that can read every name but an `x#`, which
+     * Phel renames.
+     */
+    private fun isKnownToInsertedCode(target: PhelSymbol, laterForms: List<PhelForm>): Boolean {
+        if (target.text.endsWith("#")) return false
+        val depth = PhelReadForms.quasiquoteDepth(target)
+        if (depth == 0) return false
+
+        return laterForms.asSequence().flatMap { PsiTreeUtil.findChildrenOfType(it, PhelReaderMacro::class.java) }
+            .any { it.text in PhelFormWalker.UNQUOTES && PhelReadForms.quasiquoteDepth(it) <= depth }
     }
 
     /** A leading `_` marks a name as unused on purpose, and `&` introduces a rest parameter. */

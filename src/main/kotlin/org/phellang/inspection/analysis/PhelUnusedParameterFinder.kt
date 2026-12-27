@@ -30,6 +30,6 @@ internal object PhelUnusedParameterFinder {
         val patterns = PhelDestructuringAnalyzer.parameterPatterns(parameters)
             .map { PhelBindingVector.Entry(it, isPattern = true) }
 
-        return PhelUnusedBindingFinder.findUnused(patterns, PhelSymbolTexts.of(body))
+        return PhelUnusedBindingFinder.findUnused(patterns, body)
     }
 }

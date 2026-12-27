@@ -79,6 +79,24 @@ class PhelUnusedLetBindingInspectionIntegrationTest : PhelIntegrationTestCase() 
         assertEquals(listOf("Binding 'atom' is never used."), warnings)
     }
 
+    /** The code that comes in with `~@body` can read `it`, but not `it#`, which Phel renames. */
+    fun testABindingOfATemplateThatPutsInCode() {
+        fun warningsFor(template: String) = inspect("(ns app.m)\n(defmacro with-it [& body] `$template)\n")
+
+        assertEmpty(warningsFor("(let [it 1] ~@body)"))
+        assertEmpty(warningsFor("(let [it 1] (println (do ~@body)))"))
+        assertEmpty(warningsFor("(let [it 1 result# (do ~@body)] result#)"))
+        assertEquals(listOf("Binding 'it#' is never used."), warningsFor("(let [it# 1] ~@body)"))
+        assertEquals(listOf("Binding 'it' is never used."), warningsFor("(let [other ~(first body) it 1] other)"))
+    }
+
+    fun testABindingOfTheMacroItselfIsNotReadByItsTemplate() {
+        assertEquals(
+            listOf("Binding 'unused' is never used."),
+            inspect("(ns app.m)\n(defmacro m [x] (let [unused 1 used x] `(println ~used)))\n"),
+        )
+    }
+
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
         return problemsIn(file, PhelUnusedLetBindingInspection::class.java).map { it.descriptionTemplate }

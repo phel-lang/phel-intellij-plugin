@@ -126,6 +126,12 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Parameter 'title' is never used."), problems)
     }
 
+    fun testAParameterInATemplateThatPutsInCode() {
+        assertEmpty(parameters("(defmacro with-it [& body] `(fn [it] ~@body))\n"))
+        assertEquals(listOf("Parameter 'it#' is never used."), parameters("(defmacro with-it [& body] `(fn [it#] ~@body))\n"))
+        assertEquals(listOf("Parameter 'y' is never used."), parameters("(defmacro m [x y] `(println ~x))\n"))
+    }
+
     fun testReportsAnUnusedParameterOfADeftrace() {
         assertEquals(listOf("Parameter 'y' is never used."), parameters("(deftrace f [x y] x)\n"))
         assertEmpty(parameters("(deftrace f [x y] (+ x y))\n"))

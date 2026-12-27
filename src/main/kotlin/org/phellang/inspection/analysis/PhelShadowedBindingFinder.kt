@@ -1,71 +1,41 @@
 package org.phellang.inspection.analysis
 
-import com.intellij.psi.PsiElement
-import org.phellang.language.psi.PhelForm
+import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSpecialForms
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
-import org.phellang.language.psi.analysis.PhelParameterAnalyzer
+import org.phellang.language.psi.analysis.PhelFormWalker
+import org.phellang.language.psi.analysis.PhelLocal
+import org.phellang.language.psi.analysis.PhelLocals
+import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.utils.PhelPsiUtils
 
 /** Finds bindings that reuse a name already bound by an enclosing form. */
 internal object PhelShadowedBindingFinder {
 
+    private val COUNTED = setOf(PhelLocal.Kind.LET_BINDING, PhelLocal.Kind.PARAMETER)
+
     /** In source order. */
     fun shadowedBindings(list: PhelList): List<PhelSymbol> {
-        val forms = PhelPsiUtils.activeForms(list)
-        if (forms.size < 2) return emptyList()
+        if (PhelFormWalker.headText(list) !in PhelSpecialForms.LET_LIKE) return emptyList()
+        val bindingVector = PhelPsiUtils.activeForms(list).getOrNull(1) as? PhelVec ?: return emptyList()
 
-        val head = PhelPsiUtils.asSymbol(forms[0])?.text ?: return emptyList()
-        if (head !in PhelSpecialForms.LET_LIKE) return emptyList()
-
-        val bindingVector = forms[1] as? PhelVec ?: return emptyList()
-
-        return declaredNames(bindingVector)
-            .filter { findOuterBinding(list, PhelDestructuringAnalyzer.localNameOf(it)) != null }
+        return PhelDestructuringAnalyzer.letBoundSymbols(bindingVector)
+            .filter { isReportable(it.text) && hidesOneFromOutside(it, bindingVector) }
     }
-
-    private fun declaredNames(bindingVector: PhelVec): List<PhelSymbol> =
-        PhelDestructuringAnalyzer.letBoundSymbols(bindingVector).filter { isReportable(it.text) }
 
     /** `_` discards a value, and `&` introduces a rest parameter. */
     private fun isReportable(name: String): Boolean = name != "_" && !name.startsWith("&")
 
-    private fun findOuterBinding(innerForm: PhelList, name: String): PsiElement? {
-        var current: PsiElement? = innerForm.parent
-
-        while (current != null) {
-            val match = (current as? PhelList)?.let { bindingIn(it, innerForm, name) }
-            if (match != null) return match
-
-            current = current.parent
+    /**
+     * `[x 1 x (inc x)]` binds a name again step by step, on purpose. The code that a macro's template writes does not
+     * know the locals of the macro.
+     */
+    private fun hidesOneFromOutside(binding: PhelSymbol, bindingVector: PhelVec): Boolean =
+        generateSequence(PhelLocals.of(binding)?.hidden) { it.hidden }.any {
+            it.kind in COUNTED && !PsiTreeUtil.isAncestor(bindingVector, it.binder, true) &&
+                PhelReadForms.quasiquoteDepth(it.binder) == PhelReadForms.quasiquoteDepth(binding)
         }
-
-        return null
-    }
-
-    private fun bindingIn(form: PhelList, innerForm: PhelList, name: String): PsiElement? {
-        val forms = PhelPsiUtils.activeForms(form)
-        val head = PhelPsiUtils.asSymbol(forms.firstOrNull())?.text ?: return null
-
-        return when (head) {
-            in PhelSpecialForms.LET_LIKE -> findInBindingVector(forms, name)
-            in PhelSpecialForms.FUNCTION_DEFINING -> findInParameters(form, innerForm, name)
-            else -> null
-        }
-    }
-
-    private fun findInBindingVector(forms: List<PhelForm>, name: String): PsiElement? {
-        val vector = forms.getOrNull(1) as? PhelVec ?: return null
-
-        return declaredNames(vector).firstOrNull { PhelDestructuringAnalyzer.localNameOf(it) == name }
-    }
-
-    /** Of a function with several arities, only the parameters of the one [innerForm] is in count. */
-    private fun findInParameters(function: PhelList, innerForm: PhelList, name: String): PsiElement? =
-        PhelParameterAnalyzer.parameterVectorsAround(innerForm, function)
-            .flatMap(PhelDestructuringAnalyzer::parameterSymbols)
-            .firstOrNull { PhelDestructuringAnalyzer.localNameOf(it) == name }
 }
