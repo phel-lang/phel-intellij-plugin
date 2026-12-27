@@ -1,6 +1,7 @@
 package org.phellang.parameterinfo
 
 import com.intellij.lang.parameterInfo.CreateParameterInfoContext
+import com.intellij.lang.parameterInfo.ParameterInfoContext
 import com.intellij.lang.parameterInfo.ParameterInfoHandler
 import com.intellij.lang.parameterInfo.ParameterInfoUIContext
 import com.intellij.lang.parameterInfo.UpdateParameterInfoContext
@@ -28,6 +29,9 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
     override fun showParameterInfo(element: PhelList, context: CreateParameterInfoContext) {
         context.showHint(element, element.textRange.startOffset, this)
     }
+
+    /** Else the IDE gives the place in front of a space, though a space ends an argument here. */
+    override fun isWhitespaceSensitive(): Boolean = true
 
     override fun findElementForUpdatingParameterInfo(context: UpdateParameterInfoContext): PhelList? = callAt(context)
 
@@ -76,10 +80,11 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         return if (arity.variadic) true else argumentIndex < arity.params.size
     }
 
-    private fun callAt(context: com.intellij.lang.parameterInfo.ParameterInfoContext): PhelList? {
+    /** The call around the caret. One that starts at the caret is the next argument of the call around it. */
+    private fun callAt(context: ParameterInfoContext): PhelList? {
         val at = context.file.findElementAt(context.offset) ?: return null
 
-        return PhelFormWalker.enclosingLists(at).firstOrNull { aritiesOf(it) != null }
+        return PhelFormWalker.enclosingLists(at).firstOrNull { it.textRange.startOffset < context.offset && aritiesOf(it) != null }
     }
 
     /** Null when [list] is no plain positional call, as in a special form. */
@@ -89,12 +94,17 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         return PhelFormWalker.headSymbol(list)?.let(PhelArityResolver::positionalArities)
     }
 
-    /** The parameter that the argument at [offset] goes to, 0 for the first one. -1 when the caret is still on the head. */
+    /**
+     * The parameter for the argument at [offset], or for the one that is typed there: 0 for the first one. -1 when the
+     * caret is still on the head.
+     */
     private fun parameterIndexAt(call: PhelList, offset: Int): Int {
         val forms = PhelPipeShortFn.withoutMarkers(PhelPsiUtils.activeForms(call))
-        val argument = forms.drop(1).indexOfLast { it.textRange.startOffset <= offset }
+        if (forms.isEmpty() || offset <= forms.first().textRange.endOffset) return -1
+
+        val argumentsBefore = forms.drop(1).count { it.textRange.endOffset < offset }
 
         // `(-> x (f 1))` calls `(f x 1)`.
-        return if (argument >= 0 && PhelThreadedSteps.isCompletedInFront(call)) argument + 1 else argument
+        return if (PhelThreadedSteps.isCompletedInFront(call)) argumentsBefore + 1 else argumentsBefore
     }
 }
