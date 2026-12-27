@@ -67,8 +67,14 @@ internal class PhelLocalsWalker private constructor(private val newNames: Map<Ph
         else -> find(name, scope.outer)
     }
 
-    private fun introduce(kind: Kind, name: String, binder: PsiElement, scope: Scope?): Scope =
-        Scope(locals.getOrPut(binder) { PhelLocal(kind, newNames[binder] ?: name, binder) }, scope)
+    private fun introduce(kind: Kind, name: String, binder: PsiElement, scope: Scope?): Scope {
+        val local = locals.getOrPut(binder) {
+            val currentName = newNames[binder] ?: name
+            PhelLocal(kind, currentName, binder, hidden = find(currentName, scope))
+        }
+
+        return Scope(local, scope)
+    }
 
     private fun introduce(kind: Kind, name: PhelSymbol, scope: Scope?): Scope = introduce(kind, name.text, name, scope)
 

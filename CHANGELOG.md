@@ -27,6 +27,9 @@ refreshed, since completion, hover and arity checking are all driven by it.
   them only.
 - A name that a macro's template binds for the code it puts in, such as the `it` of `` `(let [it 1] ~@body) ``, is no
   longer marked as never used.
+- A binding is marked as shadowing an outer one only where that one is known: not in the value of the outer one, in the
+  `else` of an `if-let` or in the template of a macro. One that hides a parameter of a method or of a `letfn` function is
+  marked now.
 
 ## [1.9.0] - 2026-12-27
 
