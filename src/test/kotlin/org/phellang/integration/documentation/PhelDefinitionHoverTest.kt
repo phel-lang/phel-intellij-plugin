@@ -105,6 +105,9 @@ class PhelDefinitionHoverTest : PhelIntegrationTestCase() {
         for ((source, description) in descriptions) {
             assertEquals(source, "zebra $description", hoverIn(source, source.lastIndexOf("zebra")))
         }
+
+        val hidingACoreFunction = "(defn f [map] map)"
+        assertEquals("map Function Argument", hoverIn(hidingACoreFunction, hidingACoreFunction.lastIndexOf("map")))
     }
 
     fun testADocstringIsShownFromEveryPlaceItCanBeIn() {
