@@ -28,6 +28,12 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
         assertEquals("fmt in ${base.canonicalPath}\n", reformatted("(ns app)\n"))
     }
 
+    fun testAFileOfAnotherLanguageIsNotGivenToPhel() {
+        installPhel("""echo changed > "$2"""")
+
+        assertEquals("<a>\n    <b/>\n</a>", reformatted("<a><b/></a>", extension = "xml"))
+    }
+
     fun testAFailureKeepsTheTextAndSaysWhy() {
         installPhel("""echo changed > "$2"; echo "unbalanced (" >&2; exit 3""")
 
@@ -68,8 +74,8 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
         return output.toString()
     }
 
-    private fun reformatted(text: String): String {
-        myFixture.configureByText("${getTestName(true)}.phel", text)
+    private fun reformatted(text: String, extension: String = "phel"): String {
+        myFixture.configureByText("${getTestName(true)}.$extension", text)
         reformat()
 
         return myFixture.file.text

@@ -31,7 +31,8 @@ class PhelGotoSymbolTest : PhelIntegrationTestCase() {
         myFixture.addFileToProject("src/dup-a.phel", "(ns app.dupa)\n(defn dup-fn [] 1)\n")
         myFixture.addFileToProject("src/dup-b.phel", "(ns app.dupb)\n(defn dup-fn [] 2)\n")
 
-        assertEquals(listOf("app.dupa", "app.dupb"), found("dup-fn").mapNotNull { it.presentation?.locationString }.sorted())
+        val rows = found("dup-fn").mapNotNull { it.presentation }.map { "${it.presentableText} ${it.locationString}" }
+        assertEquals(listOf("dup-fn app.dupa", "dup-fn app.dupb"), rows.sorted())
     }
 
     fun testLeadsToTheDefinitionAndNotToTheTopOfTheFile() {

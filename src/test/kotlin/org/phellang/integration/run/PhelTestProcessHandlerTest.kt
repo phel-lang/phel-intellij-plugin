@@ -39,11 +39,14 @@ class PhelTestProcessHandlerTest : BasePlatformTestCase() {
         assertFalse("the report was left behind", report.exists())
     }
 
-    fun testAnEmptyReportIsNoError() {
-        val run = runWith(reportOf(""))
+    /** Phel writes none when it stops early, such as at an option that it does not know. */
+    fun testAnEmptyOrMissingReportIsNoError() {
+        for (report in listOf(reportOf(""), reportOf("").apply { delete() })) {
+            val run = runWith(report)
 
-        assertFalse(run.errors, run.errors.contains("Could not read"))
-        assertNotNull("the end of the process was not announced", run.outputAtTermination)
+            assertFalse(run.errors, run.errors.contains("Could not read"))
+            assertNotNull("the end of the process was not announced", run.outputAtTermination)
+        }
     }
 
     private fun reportOf(xml: String): File =

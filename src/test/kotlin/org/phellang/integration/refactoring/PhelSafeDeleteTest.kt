@@ -35,7 +35,8 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
     fun testNotOfferedForWhatIsNoDefinition() {
         for (code in listOf(
             "(defn f [] (let [<caret>x 1] x))", "(defn f [] (let [x 1] <caret>x))", "(defn f [<caret>param] param)",
-            "(defn helper [] 1)\n(defn f [] (<caret>helper))",
+            "(defn helper [] 1)\n(defn f [] (<caret>helper))", "(defn helper [] 1)\n(println <caret>helper)",
+            "(let [x 1] (defn <caret>nested [] x))",
         )) {
             val file = configure("(ns app.m)\n$code\n")
             val name = PsiTreeUtil.getParentOfType(file.findElementAt(myFixture.caretOffset), PhelSymbol::class.java)!!
@@ -144,8 +145,19 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         assertTrue("nothing should have been deleted: ${util.text}", util.text.contains("(defn helper [] 1)"))
     }
 
-    /** An `in-ns` file calling a name the `ns` file refers: unresolved, and it still stops the deletion. */
-    fun testAnUnresolvedSameNamedSymbolIsReportedAsAPossibleUse() {
+    /** The file with the `ns` form lacks the `:refer`, so the plugin cannot tell what `helper` means there. */
+    fun testANameThatMeansNothingIsReportedAsAPossibleUse() {
+        val util = projectFile("util", "(ns $prefix.util)\n(defn helper [] 1)\n")
+        val main = projectFile("main", "(ns $prefix.main)\n(defn f [] (helper))\n")
+
+        val usage = usagesOf(definitionNamed(util, "helper")).single() as SafeDeleteReferenceSimpleDeleteUsageInfo
+
+        assertEquals(main, usage.element!!.containingFile)
+        assertFalse("it must stop the deletion", usage.isSafeDelete)
+    }
+
+    /** The `:refer` stands in the file with the `ns` form. */
+    fun testACallInAnInNsFileStopsTheDeletion() {
         val util = projectFile("util", "(ns $prefix.util)\n(defn helper [] 1)\n")
         projectFile("main", "(ns $prefix.main\n  (:require $prefix.util :refer [helper]))\n")
         val extra = projectFile("main_extra", "(in-ns $prefix.main)\n(defn g [] (helper))\n")

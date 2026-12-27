@@ -16,6 +16,12 @@ class PhelReferHoverTest : PhelIntegrationTestCase() {
         assertTrue("expected string/join's summary, got: $doc", doc.contains("Joins the elements of coll"))
     }
 
+    fun testTheNameInTheReferShowsTheDocumentationToo() {
+        val doc = hoverAtLast("(ns my.app\n  (:require phel.string :refer [join]))\n", "join")
+
+        assertTrue(doc, doc.contains("Joins the elements of coll"))
+    }
+
     /** `xhover.string` shares a short name with `phel.string`, and is another namespace. */
     fun testAReferredProjectFunctionShowsItsOwnDocumentation() {
         myFixture.addFileToProject(
