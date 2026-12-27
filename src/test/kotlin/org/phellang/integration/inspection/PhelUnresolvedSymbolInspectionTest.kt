@@ -66,6 +66,24 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
         assertSilent("(declare later)\n(defn f [] (later))\n(defn later [] 1)")
     }
 
+    /** Phel: "deftest is in phel.test: add (:require phel.test :refer [deftest])". */
+    fun testAMacroOutsideOfCoreHasToBeReferred() {
+        val calls = mapOf(
+            "deftest" to "(deftest adds 1)",
+            "is" to "(is true)",
+            "are" to "(are [x] (= x 1) 1)",
+            "testing" to "(testing \"adding\" 1)",
+            "deftrace" to "(deftrace f [x] x)",
+            "defbench" to "(defbench adding 1)",
+            "defspec" to "(defspec adds 1)",
+            "import" to "(import 'DateTime)",
+        )
+
+        for ((name, call) in calls) assertEquals(call, listOf("Cannot resolve symbol '$name'"), inspect(call))
+        // The REPL knows it.
+        assertSilent("(require 'phel.string)")
+    }
+
     fun testForwardAndBackwardFileReferencesAreSilent() {
         assertSilent("(defn f [] (helper))\n(defn helper [] 1)")
         assertSilent("(defn helper [] 1)\n(defn f [] (helper))")
