@@ -39,6 +39,7 @@ refreshed, since completion, hover and arity checking are all driven by it.
   name, a missing namespace, a wrong number of arguments and the like. A broken number, keyword, string, character or
   regex is marked there now, as Phel rejects it even in skipped code.
 - In quoted data, an unused parameter, a deprecated function, an old `|(...)` and an old map pattern are not marked.
+- A `#_` with no form behind it, as in `(f #_)`, is marked: Phel cannot read the file.
 
 ## [1.9.0] - 2026-12-27
 

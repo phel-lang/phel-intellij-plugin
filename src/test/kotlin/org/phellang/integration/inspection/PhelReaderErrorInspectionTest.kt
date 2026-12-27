@@ -186,6 +186,18 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
         assertEquals(1, errors("(def a #?(:phel {:a} :default 1))").size)
     }
 
+    fun testADiscardWithoutAFormIsReported() {
+        for (source in listOf(
+            "(f #_)", "[1 #_]", "{:a 1 #_}", "#{1 #_}", "#(f #_)", "#?(:phel 1 #_)", "(f 1) #_", "(f #_ ; not there yet\n)",
+            "#_(f #_) 1", "#?(:clj (f #_) :phel 1)",
+        )) {
+            assertEquals(source, listOf("#_: [PHEL110] Expected a form after #_"), errors(source))
+        }
+        assertEquals(1, errors("(f #_#_ 1)").size)
+
+        assertAccepted("(f #_ 1)", "(f #_#_ 1 2)", "(f #_ #_ 1 2)", "(f #_ ; one\n 1)", "#_(f) 1", "(f '#_ a b)")
+    }
+
     /** Phel checks a literal before it skips the form around it. */
     fun testABrokenLiteralIsReportedWhereTheReaderSkips() {
         for (literal in listOf("08", "1/0", ":a/", "\"\\400\"", "\\o400", "#\"(\"")) {
