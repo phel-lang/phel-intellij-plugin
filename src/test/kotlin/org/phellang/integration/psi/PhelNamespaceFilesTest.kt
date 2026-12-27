@@ -80,30 +80,31 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(paths(listOf(one, two)), paths(PhelNamespaceFiles.filesWithShortNamespace(project, "l$prefix")))
     }
 
-    /** `schema/coercer.phel` declares `phel.schema.coercer`: it is no file of `phel.schema`. */
-    fun testAStandardLibraryNamespaceLeavesOutItsSubNamespaces() {
-        myFixture.addFileToProject("composer.json", "{}")
-        val schema = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/schema.phel", "(ns phel.schema)\n")
-        myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/schema/coercer.phel", "(ns phel.schema.coercer)\n")
+    /** Found by path, so a project that excludes `vendor/` has them too. A file counts for the namespace it declares. */
+    fun testTheFilesOfTheStandardLibrary() {
+        val filesByNamespace = mapOf(
+            "phel.schema" to listOf("schema.phel"),
+            "phel.schema.coercer" to listOf("schema/coercer.phel"),
+            "phel.core" to listOf("core.phel", "core/defs.phel"),
+            "phel.defs" to emptyList(),
+        )
+        fun found() = filesByNamespace.mapValues { (namespace, _) ->
+            PhelNamespaceFiles.filesOf(project, namespace).map { it.virtualFile.path.substringAfter("/src/phel/") }.sorted()
+        }
 
-        assertEquals(listOf(schema.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.schema").map { it.virtualFile.path })
-    }
+        withExcludedPhelFile("schema.phel", "(ns phel.schema)\n") {
+            for ((path, text) in listOf(
+                "schema/coercer.phel" to "(ns phel.schema.coercer)\n",
+                "core.phel" to "(ns phel.core)\n",
+                "core/defs.phel" to "(in-ns phel.core)\n",
+            )) {
+                myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$path", text)
+            }
 
-    fun testPhelCoreIncludesItsInNsBuckets() {
-        myFixture.addFileToProject("composer.json", "{}")
-        val core = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core.phel", "(ns phel.core)\n")
-        val bucket = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core/defs.phel", "(in-ns phel.core)\n")
+            assertEquals(filesByNamespace, found())
+        }
 
-        val found = paths(PhelNamespaceFiles.filesOf(project, "phel.core"))
-        assertTrue("both the root file and the in-ns bucket: $found", found.containsAll(paths(listOf(core, bucket))))
-    }
-
-    /** Vendor files are found by path, so an excluded `vendor/` still has them; listed once either way. */
-    fun testAStandardLibraryNamespaceIncludesItsVendorFilesOnce() {
-        myFixture.addFileToProject("composer.json", "{}")
-        val string = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/string.phel", "(ns phel.string)\n")
-
-        assertEquals(listOf(string.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.string").map { it.virtualFile.path })
+        assertEquals("once when the project does not exclude them", filesByNamespace, found())
     }
 
     fun testAClojureNameStandsForThePhelNamespaceOfTheProject() {
