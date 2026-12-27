@@ -6,7 +6,7 @@ import org.phellang.language.psi.references.PhpIndexBridge
 
 class PhpIndexingTest : PhpClassTestCase() {
 
-    /** The IDE asks again after the exception. "No such class" would stay as the answer. */
+    /** The caller has to see the exception, or it would take "no such class" for the answer. */
     fun testAClassDuringIndexing() {
         DumbModeTestUtils.computeInDumbModeSynchronously(project) {
             assertThrows(IndexNotReadyException::class.java) { PhpIndexBridge.findClassesByFqn(project, "\\App\\Foo") }

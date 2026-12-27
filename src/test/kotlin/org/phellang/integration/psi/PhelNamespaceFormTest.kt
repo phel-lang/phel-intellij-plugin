@@ -12,12 +12,12 @@ class PhelNamespaceFormTest : PhelIntegrationTestCase() {
 
     private fun phel(text: String): PhelFile = myFixture.configureByText("${getTestName(true)}.phel", text) as PhelFile
 
-    /** `in-ns` also takes a string (`InNsSymbol.php`). */
     fun testTheNamespaceOfAFile() {
         val namespaces = mapOf(
             "(ns app.main)" to "app.main",
             "(ns app\\main)" to "app.main",
             "(in-ns app.main)\n(defn x [] 1)" to "app.main",
+            // As `InNsSymbol.php` takes it.
             "(in-ns \"app.main\")" to "app.main",
             "(ns (:require phel.string))" to null,
             "(defn x [] 1)" to null,

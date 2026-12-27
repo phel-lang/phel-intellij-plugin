@@ -35,10 +35,14 @@ class PhelLexerTest {
             "." to PhelTypes.DOT,
             ".-" to PhelTypes.DOTDASH,
             "`" to PhelTypes.SYNTAX_QUOTE,
-            "\"not closed" to TokenType.BAD_CHARACTER,
         )
 
         for ((source, type) in expected) assertEquals(listOf(type to source), tokenize(source), source)
+    }
+
+    @Test
+    fun `a string that is not closed is one bad token`() {
+        assertEquals(listOf(TokenType.BAD_CHARACTER to "\"not closed"), tokenize("\"not closed"))
     }
 
     /** Phel 0.51 `phel.html` tags such as `[:div#main.card.wide ...]` are one keyword. */

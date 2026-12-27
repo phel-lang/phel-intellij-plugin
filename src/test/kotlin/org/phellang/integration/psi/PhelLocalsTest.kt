@@ -77,6 +77,7 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
             assertMeans(Kind.LET_BINDING, "($form [<at>x 1] <caret>x x)")
             assertMeansNoLocal("($form [x 1] x <caret>x)")
             assertMeansNoLocal("($form [x 1] x #_y <caret>x)")
+            assertMeans(Kind.PARAMETER, "(fn [<at>x] ($form [x 1] x <caret>x))")
         }
     }
 
@@ -89,6 +90,7 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
         assertMeansNoLocal("(for [x :in <caret>x] x)")
         assertMeansNoLocal("(foreach [k v <caret>k] v)")
         assertMeansNoLocal("(for [x :in xs :reduce [acc <caret>x]] acc)")
+        assertMeans(Kind.PARAMETER, "(fn [<at>x xs] (for [x :in xs :reduce [acc <caret>x]] acc))")
     }
 
     fun testANameThatABindingFormOnlyRebindsIsNoLocal() {

@@ -67,6 +67,13 @@ class PhpClassNavigationTest : PhpClassTestCase() {
         }
     }
 
+    /** The PHP plugin counts the constants among the fields. */
+    fun testAConstantIsNoField() {
+        open("Foo/\$LIM<caret>IT")
+
+        assertNull(GotoDeclarationAction.findTargetElement(project, myFixture.editor, myFixture.caretOffset))
+    }
+
     fun testUsages() {
         val file = myFixture.addFileToProject(
             "src/main.phel",
