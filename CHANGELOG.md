@@ -35,6 +35,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **New > Phel File** in the folder `app-lib` beside the project `app` no longer starts the namespace with `-lib`.
 - Renaming or moving a file changes the `(load ...)`, `(load-file ...)` and `(:require-file ...)` that name it. Renaming
   a file that a `load` names failed with an error.
+- A namespace in the wrong case, as in `jSON/encode`, is reported as one that does not exist. The offered import of
+  `phel.json` did not help.
 - The preview in **Settings > Editor > Color Scheme > Phel Lang** has a sample for characters, tagged literals, a dot
   and bad characters. Changing one of these colors showed nothing.
 - A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
