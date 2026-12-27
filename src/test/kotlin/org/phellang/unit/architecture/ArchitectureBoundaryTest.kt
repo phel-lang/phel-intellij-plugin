@@ -1,9 +1,11 @@
 package org.phellang.unit.architecture
 
+import junit.framework.TestCase
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.lang.reflect.Modifier
 
 /** Kotlin's `internal` spans the whole plugin, so only these source scans keep the packages apart. */
 class ArchitectureBoundaryTest {
@@ -101,6 +103,66 @@ class ArchitectureBoundaryTest {
         assertEquals(listOf("PhpIndexBridge.kt"), files.map { it.name }.toList())
     }
 
+    /** Plain values go in and a result comes out, so every combination of a rule is cheap to test. */
+    @Test
+    fun `unit tests need no PSI and no IDE`() {
+        val psi = File("src/main/gen/org/phellang/language/psi").list()!!.map { it.removeSuffix(".java") } - "PhelTypes"
+        val needsAnIde = Regex(
+            """\bcom\.intellij\.(testFramework|mock|lang|openapi\.(application|project|vfs)|""" +
+                    """psi\.(?!TokenType\b|tree\.))|$ROOT\.integration\.|""" +
+                    """$ROOT\.language\.psi\.(\*|files\.|impl\.|(${psi.joinToString("|")})\b)""",
+        )
+
+        assertOnlyIn(
+            setOf("unit/language/psi/references/PhpIndexBridgeCallTest.kt"), // a plain object stands for a PHP element
+            linesOfTests("unit", needsAnIde),
+            "A test that needs a parsed file or the IDE belongs in `integration/`. Or move the rule out of the PSI code.",
+        )
+    }
+
+    /** With an object of its own, a test stays green when the feature is missing in `plugin.xml`. */
+    @Test
+    fun `tests do not build the classes that the plugin registers`() {
+        val registered = File("src/main/resources/META-INF").walk().filter { it.extension == "xml" }
+            .flatMap { Regex(""""$ROOT\.[\w.]*?(\w+)"""").findAll(it.readText()) }.map { it.groupValues[1] }.toSet()
+        assertTrue(registered.size > 50, "found only ${registered.size} classes in the descriptors of the plugin")
+
+        assertOnlyIn(
+            setOf(
+                "unit/refactoring/PhelNamesValidatorTest.kt", // a rule on plain text
+                "integration/registry/PhelFileIndexTest.kt", // writes values in the format of an index and reads them back
+                "integration/annotator/PhelChangeLocalityDetectorTest.kt", // the visitor of an inspection that only counts
+            ),
+            linesOfTests("", Regex("""\b(${registered.joinToString("|")})\(""")),
+            "Use the feature the way the IDE does: perform its action, or ask the platform for what is registered.",
+        )
+    }
+
+    /**
+     * JUnit 3 skips a method without a word when its name does not start with `test`, or when it takes or returns a
+     * value, as in `fun testX() = open("a")`.
+     */
+    @Test
+    fun `every public method of an integration test runs`() {
+        val thisClass = File(javaClass.getResource("${javaClass.simpleName}.class")!!.toURI())
+        val classes = generateSequence(thisClass) { it.parentFile }.first { it.name == "phellang" }
+        val methods = File(classes, "integration").walk().filter { it.extension == "class" }
+            .map { "$ROOT." + it.toRelativeString(classes).removeSuffix(".class").replace(File.separatorChar, '.') }
+            .map { Class.forName(it, false, javaClass.classLoader) }
+            .filter { TestCase::class.java.isAssignableFrom(it) }
+            .flatMap { it.declaredMethods.asSequence() }
+            .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
+            .toList()
+        assertTrue(methods.size > 1000, "found only ${methods.size} methods of integration tests")
+
+        val skipped = methods.filterNot { it.name.startsWith("test") && it.returnType == Void.TYPE && it.parameterCount == 0 }
+        assertEquals(
+            emptyList<String>(),
+            skipped.map { "${it.declaringClass.simpleName}.${it.name}" },
+            "Start the name with `test`, take and return nothing, or make the method private.",
+        )
+    }
+
     @Test
     fun `source files do not depend on each other in a circle`() {
         assertOnlyCycles(ACCEPTED_FILE_CYCLES, DEPENDENCIES.betweenFiles)
@@ -168,6 +230,19 @@ class ArchitectureBoundaryTest {
         assertTrue(false, "$rule\n\nOffending imports:\n$detail")
     }
 
+    /** The lines that match, by file. */
+    private fun linesOfTests(folder: String, line: Regex): Map<String, List<String>> =
+        File(TEST_ROOT, folder).walk().filter { it.extension == "kt" }
+            .associate { it.relativeTo(TEST_ROOT).invariantSeparatorsPath to it.readLines().filter(line::containsMatchIn) }
+            .filterValues { it.isNotEmpty() }
+
+    private fun assertOnlyIn(accepted: Set<String>, offenders: Map<String, List<String>>, rule: String) {
+        val unexpected = (offenders - accepted).entries.joinToString("\n") { (file, lines) -> "  $file\n" + lines.joinToString("\n") }
+
+        assertTrue(unexpected.isEmpty(), "$rule\n\n$unexpected")
+        assertEquals(accepted, offenders.keys, "An exception is not needed any more. Take it off the list.")
+    }
+
     private data class Import(val fqName: String, val line: Int)
 
     private class KtSource(val relativePath: String, val packageName: String, private val imports: List<Import>) {
@@ -187,6 +262,7 @@ class ArchitectureBoundaryTest {
         ).map { "$ROOT.$it" }
 
         private val MAIN_ROOT = File("src/main/kotlin")
+        private val TEST_ROOT = File("src/test/kotlin/org/phellang")
 
         private val DEPENDENCIES by lazy { SourceDependencies(File(MAIN_ROOT, "org/phellang")) }
 

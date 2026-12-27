@@ -19,7 +19,7 @@ Grep the old name in all case variants and confirm the list first. `PhelSymbol` 
 rg -i 'old[-_ ]?name|oldname' --hidden -g '!build' -g '!.gradle' -g '!.idea'
 ```
 
-Also sweep tests (fixtures, token assertions, mocks) and resources (icons, message bundles).
+Also sweep tests (fixtures, stored output in `src/test/testData/`) and resources (icons, message bundles).
 
 ## 2. Regenerate, never hand-edit (commit the output)
 

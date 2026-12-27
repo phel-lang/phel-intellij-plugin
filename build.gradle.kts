@@ -73,8 +73,6 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter-params:6.1.3")
     testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.3")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.mockito:mockito-core:5.25.0")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     // Only the generator and its tests use gson, so the plugin does not ship it. ArchitectureBoundaryTest keeps the
     // plugin from importing the generator.
     "generatorImplementation"("com.google.code.gson:gson:2.15.0")

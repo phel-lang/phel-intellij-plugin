@@ -3,8 +3,10 @@ package org.phellang.integration.inspection
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.psi.PsiErrorElement
+import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
 import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.language.infrastructure.PhelLanguage
 
 class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
 
@@ -164,6 +166,13 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
             "(println (let [#:foo{:keys [a]} {:foo/a 1}] a) #:app.user{:a 1 :_/b 2 :other/c 3})",
             "(println (let [{:syms [a] :strs [b]} {'a 1 \"b\" 2}] [a b]) (let [{:foo/syms [a]} {'foo/a 1}] a))",
         )
+    }
+
+    /** **Settings > Editor > Code Style > Phel**. */
+    fun testThePreviewOfTheCodeStyle() {
+        val page = LanguageCodeStyleSettingsProvider.forLanguage(PhelLanguage)!!
+
+        assertClean(page.getCodeSample(LanguageCodeStyleSettingsProvider.SettingsType.BLANK_LINES_SETTINGS)!!, ns = "")
     }
 
     fun testCommentsRightAfterAForm() {
