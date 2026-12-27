@@ -1,0 +1,16 @@
+; A comment
+(ns app.main)
+[nil true NAN 42 0xFF 0b1010 017 16rFF 1/2 ##Inf \a "text" #"[a-z]+"]
+{:key 1 ::key 2}
+#:app{:key 1}
+#{1}
+'(a `(b ~c ~@d))
+#(+ % 1)
+^int n
+#_(ignored) @state #'square
+#?(:phel 1)
+[#?@(:phel 1)]
+#inst "2026-01-01"
+(. a b)
+(.- a)
+: :: ##
