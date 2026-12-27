@@ -12,6 +12,11 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ### Fixed
 
+- Code that Phel skips (a form after `#_`, a branch of a `#?(...)` for another platform) is no longer marked for an unused
+  name, a missing namespace, a wrong number of arguments and the like. A broken number, keyword, string, character or
+  regex is marked there now, as Phel rejects it even in skipped code.
+- In quoted data, an unused parameter, a deprecated function, an old `|(...)` and an old map pattern are not marked.
+- A `#_` with no form behind it, as in `(f #_)`, is marked: Phel cannot read the file.
 - **Surround With** puts the brackets around a form that is selected as a whole, such as a `(...)`. They went inside it.
 - A name that a macro's template binds for the code it puts in, such as the `it` of `` `(let [it 1] ~@body) ``, is no
   longer marked as never used.

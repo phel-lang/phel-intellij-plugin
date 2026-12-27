@@ -17,6 +17,7 @@ import org.phellang.language.psi.PhelVec
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer
 import org.phellang.language.psi.analysis.PhelDestructuringAnalyzer.PairOrder
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelParameterAnalyzer
 import org.phellang.language.psi.utils.PhelPsiUtils
 
@@ -37,11 +38,10 @@ class PhelKeyFirstDestructuringInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitList(list: PhelList) {
-                for (pattern in patternsDeclaredBy(list)) {
-                    for (map in PhelDestructuringAnalyzer.mapPatterns(pattern)) {
-                        reportKeyFirstPairs(map, holder)
-                    }
-                }
+                val maps = patternsDeclaredBy(list).flatMap(PhelDestructuringAnalyzer::mapPatterns)
+                if (maps.isEmpty() || PhelFormWalker.isQuotedData(list)) return
+
+                for (map in maps) reportKeyFirstPairs(map, holder)
             }
         }
     }

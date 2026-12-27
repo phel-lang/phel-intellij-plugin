@@ -235,6 +235,9 @@
                 enabledByDefault="true"
                 level="WEAK WARNING"
                 implementationClass="org.phellang.inspection.PhelShadowedLetBindingInspection"/>
+        <lang.inspectionSuppressor
+                language="Phel"
+                implementationClass="org.phellang.inspection.PhelUnreadCodeSuppressor"/>
         <formattingService implementation="org.phellang.editor.format.PhelExternalFormatter"/>
         <lang.formatter
                 language="Phel"

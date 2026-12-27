@@ -156,6 +156,7 @@ class PhelSupersededFormTest : PhelIntegrationTestCase() {
         assertNotOffered("(-> x (php/:: Foo (make 1)))")
         assertNotOffered("(php/:: Foo (make 1)")
         assertNotOffered("'(php/:: Foo BAR)")
+        assertNotOffered("(#_ (php/:: Foo BAR))")
     }
 
     /** `((php/:: Foo BAR) 1)` calls what the constant holds, `(Foo/BAR 1)` a static method. */
@@ -166,7 +167,6 @@ class PhelSupersededFormTest : PhelIntegrationTestCase() {
         assertNotOffered("(php/:: Foo ; the class\n  BAR)")
         assertNotOffered("(#?(:phel (php/:: Foo BAR)) 1)")
         assertRewritten("((php/:: Foo (make)) 1)", "((Foo/make) 1)")
-        assertRewritten("(#_ (php/:: Foo BAR))", "(#_ Foo/BAR)")
     }
 
     fun testFixAllRewritesEveryForm() {

@@ -31,3 +31,17 @@ internal fun readActiveForms(container: PsiElement): List<PhelForm> {
     forms.trimToSize()
     return forms
 }
+
+/** False for a `#_` with no form behind it. In `(f #_#_ a)` that is the first one. */
+internal fun discardsAForm(formComment: PsiElement): Boolean {
+    var formsNeeded = 1
+
+    for (sibling in generateSequence(formComment.nextSibling) { it.nextSibling }) {
+        when {
+            sibling is PhelForm -> if (--formsNeeded == 0) return true
+            sibling.node?.elementType == PhelTypes.FORM_COMMENT -> formsNeeded++
+        }
+    }
+
+    return false
+}

@@ -88,7 +88,7 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
         )) {
             assertEquals(regex, listOf("$regex: [PHEL120] Invalid regex: $problem"), errors("(println $regex)"))
         }
-        assertAccepted("#\"a(b|c)+[\\]\\w\\-]{2,3}\\1$\"", "#\"say \\\"hi\\\"\"", "#?(:clj #\"(\" :phel 1)")
+        assertAccepted("#\"a(b|c)+[\\]\\w\\-]{2,3}\\1$\"", "#\"say \\\"hi\\\"\"")
     }
 
     fun testATagWithAWrongValueIsReported() {
@@ -177,13 +177,37 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
 
     fun testWhatTheReaderSkipsIsNotReported() {
         assertAccepted(
-            "(def a [#_ 08 #_ {:a 1 :a 2} 1])",
+            "(def a [#_ {:a 1 :a 2} 1])",
             "(def a #?(:clj ^:b :k :phel 1))",
             "(def a #?(:default ^:b :k :phel 1))",
-            "(def a [#?@(:clj [08])])",
+            "(def a [#?@(:clj [{:a}])])",
         )
-        assertEquals(1, errors("(def a #?(:clj 1 :default 08))").size)
-        assertEquals(1, errors("(def a #?(:phel 08 :default 1))").size)
+        assertEquals(1, errors("(def a #?(:clj 1 :default {:a}))").size)
+        assertEquals(1, errors("(def a #?(:phel {:a} :default 1))").size)
+    }
+
+    fun testADiscardWithoutAFormIsReported() {
+        for (source in listOf(
+            "(f #_)", "[1 #_]", "{:a 1 #_}", "#{1 #_}", "#(f #_)", "#?(:phel 1 #_)", "(f 1) #_", "(f #_ ; not there yet\n)",
+            "#_(f #_) 1", "#?(:clj (f #_) :phel 1)",
+        )) {
+            assertEquals(source, listOf("#_: [PHEL110] Expected a form after #_"), errors(source))
+        }
+        assertEquals(1, errors("(f #_#_ 1)").size)
+
+        assertAccepted("(f #_ 1)", "(f #_#_ 1 2)", "(f #_ #_ 1 2)", "(f #_ ; one\n 1)", "#_(f) 1", "(f '#_ a b)")
+    }
+
+    /** Phel checks a literal before it skips the form around it. */
+    fun testABrokenLiteralIsReportedWhereTheReaderSkips() {
+        for (literal in listOf("08", "1/0", ":a/", "\"\\400\"", "\\o400", "#\"(\"")) {
+            for (form in listOf("#_ $literal 1", "#_(f [$literal]) 1", "#?(:clj $literal :phel 1)", "[#?@(:clj [$literal])]")) {
+                val found = errors("(println $form)")
+
+                assertEquals("$form: $found", 1, found.size)
+                assertTrue("$form: $found", found.single().startsWith("$literal: [PHEL120]"))
+            }
+        }
     }
 
     fun testAPlaceholderBeyondTheLimitIsReported() {

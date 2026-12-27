@@ -5,6 +5,8 @@
 
 <table>
     <tr><th>Code</th><th>Rejected</th><th>Example</th></tr>
+    <tr><td><code>PHEL110</code></td><td><code>#_</code> without a form behind it</td>
+        <td><code>(f #_)</code></td></tr>
     <tr><td><code>PHEL120</code></td><td>A malformed number</td>
         <td><code>08</code>, <code>1_</code>, <code>1abc</code>, <code>0o17</code>, <code>1/0</code></td></tr>
     <tr><td><code>PHEL120</code></td><td>A keyword without a name</td>
@@ -35,7 +37,8 @@
         <td><code>#money "5 EUR"</code></td></tr>
 </table>
 
-<p>Code the reader skips is not reported: a form after <code>#_</code>, and the branches of a reader conditional
-    for other languages.</p>
+<p>In code the reader skips (a form after <code>#_</code>, and the branches of a reader conditional for other
+    languages) only what has the code <code>PHEL110</code> or <code>PHEL120</code> is reported: Phel rejects it there
+    too.</p>
 </body>
 </html>

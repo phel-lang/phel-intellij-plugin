@@ -95,6 +95,15 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
             "(comment (foo bar))\n#_(undefined x)",
             "(println __DIR__ __FILE__ *ns* *file*)",
         )
+
+        for (form in listOf(
+            "(inc 1 2)", "(let [y 1] 2)", "(let [x 1] (let [x 2] x))", "(defn g [x] 1)", "(php/-> d (format \"Y\"))", "(map |(inc \$) [1])",
+            "(defn f [{:name n}] n)", "(to-php-array [1])", "(println app\\other)", "(recur 1)", "(nope/f)",
+        )) {
+            assertClean("#_$form", "(println #?(:clj $form :phel 1))", "(println '$form)")
+        }
+
+        assertClean("(println (s/blank? \"\"))", ns = "(ns app.main\n  (:require #?(:clj [no.such :as s]) [phel.string :as s]))")
     }
 
     fun testConditionsAndTags() {

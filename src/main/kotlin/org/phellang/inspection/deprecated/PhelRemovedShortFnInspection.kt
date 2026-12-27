@@ -12,6 +12,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.language.psi.PhelHashFn
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelPipeShortFn
 
 /**
@@ -24,6 +25,7 @@ class PhelRemovedShortFnInspection : LocalInspectionTool() {
         return object : PhelVisitor() {
             override fun visitSymbol(symbol: PhelSymbol) {
                 val body = PhelPipeShortFn.bodyOf(symbol) ?: return
+                if (PhelFormWalker.isQuotedData(symbol)) return
 
                 // No fix for a body with a `#(...)`: Phel rejects one in another.
                 val fixes = if (PsiTreeUtil.findChildOfType(body, PhelHashFn::class.java) == null) {

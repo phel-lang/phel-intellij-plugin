@@ -15,7 +15,7 @@ import org.phellang.language.psi.utils.PhelPsiUtils
 internal object PhelUnusedParameterFinder {
 
     fun unusedParameters(list: PhelList): List<PhelSymbol> {
-        if (PhelFormWalker.headText(list) !in PhelSpecialForms.FUNCTION_DEFINING) return emptyList()
+        if (PhelFormWalker.headText(list) !in PhelSpecialForms.FUNCTION_DEFINING || PhelFormWalker.isQuotedData(list)) return emptyList()
 
         return PhelParameterAnalyzer.parameterVectorsOf(list).flatMap(::unusedIn)
     }

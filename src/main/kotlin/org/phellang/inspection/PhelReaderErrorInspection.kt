@@ -3,6 +3,7 @@ package org.phellang.inspection
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.util.PsiTreeUtil
@@ -22,25 +23,32 @@ import org.phellang.language.psi.PhelTypes
 import org.phellang.language.psi.PhelVisitor
 import org.phellang.language.psi.analysis.PhelReadForms
 import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.utils.discardsAForm
 
 /**
  * Reports source Phel's reader rejects although its brackets match, so nothing in the file compiles. Phel 1.0 made
  * most of these errors (phel-lang #3524, #3607, #3709, #3802, #3998).
  *
- * What the reader never reads is not reported: a form after `#_`, or the branch of a reader conditional for
- * another language.
+ * In what the reader skips (a form after `#_`, or the branch of a reader conditional for another language) only a
+ * broken literal and a `#_` without a form are such errors: Phel checks them before.
  */
 class PhelReaderErrorInspection : LocalInspectionTool() {
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
+            override fun visitComment(comment: PsiComment) {
+                if (comment.node.elementType == PhelTypes.FORM_COMMENT && !discardsAForm(comment)) {
+                    report(comment, MISSING_FORM, "Expected a form after #_")
+                }
+            }
+
             override fun visitKeyword(keyword: PhelKeyword) {
-                report(keyword.lastChild, "PHEL120", PhelLiteralSyntax.keywordProblem(keyword.lastChild.text))
+                report(keyword.lastChild, BROKEN_LITERAL, PhelLiteralSyntax.keywordProblem(keyword.lastChild.text))
                 reportMetadataOn(keyword)
             }
 
             override fun visitLiteral(literal: PhelLiteral) {
-                report(literal.lastChild, "PHEL120", problemWith(literal.lastChild))
+                report(literal.lastChild, BROKEN_LITERAL, problemWith(literal.lastChild))
                 reportMetadataOn(literal)
             }
 
@@ -99,7 +107,7 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
                 problem: String?,
                 severity: ProblemHighlightType = ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
             ) {
-                if (problem == null || !PhelReadForms.isRead(element)) return
+                if (problem == null || code !in CHECKED_IN_SKIPPED_CODE && !PhelReadForms.isRead(element)) return
                 holder.registerProblem(element, "[$code] $problem", severity)
             }
         }
@@ -119,6 +127,9 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
         (marker.parent as? PhelForm)?.readerMacros?.lastOrNull { it.textOffset < marker.textOffset }
 
     private companion object {
+        const val MISSING_FORM = "PHEL110"
+        const val BROKEN_LITERAL = "PHEL120"
+        val CHECKED_IN_SKIPPED_CODE = setOf(MISSING_FORM, BROKEN_LITERAL)
         const val QUASIQUOTE = "`"
         const val UNQUOTE = "~"
         const val UNQUOTE_SPLICING = "~@"

@@ -8,6 +8,7 @@ import org.phellang.registry.DeprecationInfo
 import org.phellang.language.psi.PhelStandardLibraryFunctions
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.PhelVisitor
+import org.phellang.language.psi.analysis.PhelFormWalker
 import org.phellang.language.psi.analysis.PhelSymbolAnalyzer
 
 class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
@@ -21,6 +22,7 @@ class PhelDeprecatedFunctionInspection : LocalInspectionTool() {
                 // A parameter or a let binding may have the name of a core function.
                 if (PhelSymbolAnalyzer.isLocalBindingOrReference(symbol)) return
                 if (PhelSymbolAnalyzer.isDefinition(symbol)) return
+                if (PhelFormWalker.isQuotedData(symbol)) return
 
                 registerProblem(holder, symbol, symbol.text, deprecation)
             }
