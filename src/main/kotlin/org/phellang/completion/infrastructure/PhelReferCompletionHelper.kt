@@ -36,7 +36,7 @@ object PhelReferCompletionHelper {
         val functions = PhelFunctionRegistry.getFunctionsIn(registryNamespace)
 
         for (function in functions) {
-            val functionName = function.name.substringAfter("/")
+            val functionName = function.bareName
 
             if (functionName in alreadyReferred) {
                 continue

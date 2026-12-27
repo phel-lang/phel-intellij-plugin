@@ -24,7 +24,7 @@ object PhelRegistryCompletionHelper {
             val namespace = PhelNamespaceNames.toPhelNamespace(registryNamespace)
             val qualifier = PhelQualifiers.qualifierOf(namespace, file) ?: continue
             for (function in functions) {
-                addFunction(result, function, "$qualifier/${function.name.substringAfter('/')}", position, namespace)
+                addFunction(result, function, "$qualifier/${function.bareName}", position, namespace)
             }
         }
     }
@@ -52,7 +52,7 @@ object PhelRegistryCompletionHelper {
     /** A definition form is legal in a body but rare there, so it ranks below the functions one would call. */
     private fun priorityFor(function: PhelFunction, position: PhelCallPosition): PhelCompletionPriority {
         if (position != PhelCallPosition.HEAD) return function.priority
-        if (function.name.substringAfter("/") !in PhelSpecialForms.NAME_DECLARING) return function.priority
+        if (function.bareName !in PhelSpecialForms.NAME_DECLARING) return function.priority
 
         return PhelCompletionPriority.PROJECT_SYMBOLS
     }

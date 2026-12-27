@@ -17,7 +17,7 @@ object PhelFunctionRegistry {
 
     private val functionsByNamespace: Map<String, List<PhelFunction>> = functions.groupBy { it.namespace }
 
-    private val unqualifiedNames: Set<String> = functions.mapTo(HashSet()) { it.name.substringAfter("/") }
+    private val unqualifiedNames: Set<String> = functions.mapTo(HashSet()) { it.bareName }
 
     /** As `api.json` names them: `string`, `schema.coercer`. */
     val namespaces: Set<String> get() = functionsByNamespace.keys
@@ -28,7 +28,7 @@ object PhelFunctionRegistry {
 
     /** [name] is given without its namespace. */
     fun hasFunctionCalled(name: String): Boolean =
-        name in unqualifiedNames || testFunctionsByName.keys.any { it.substringAfter("/") == name }
+        name in unqualifiedNames || testFunctionsByName.values.any { it.bareName == name }
 
     /** Reads the file again: hover asks for one function at a time, and the texts take more room than all the rest. */
     fun docOf(function: PhelFunction): PhelFunctionDoc {

@@ -6,12 +6,24 @@ import org.phellang.language.psi.PhelNamespaceNames
 
 class PhelNamespaceNamesTest {
 
+    /** `u/` is a name that is still being typed. */
     @Test
-    fun `the namespace in front of a name`() {
-        assertEquals("str", PhelNamespaceNames.extractNamespace("str/join"))
-        assertEquals("schema.coercer", PhelNamespaceNames.extractNamespace("schema.coercer/coerce"))
-        assertNull(PhelNamespaceNames.extractNamespace("contains?"))
-        assertNull(PhelNamespaceNames.extractNamespace("/"), "the division function")
+    fun `a name and the namespace in front of it`() {
+        val expected = mapOf(
+            "contains?" to (null to "contains?"),
+            "str/join" to ("str" to "join"),
+            "core\\str/upper-case" to ("core\\str" to "upper-case"),
+            "schema.coercer/coerce" to ("schema.coercer" to "coerce"),
+            "/" to (null to "/"),
+            "c//" to ("c" to "/"),
+            "a/b/c" to ("a" to "b/c"),
+            "/symbol" to (null to "/symbol"),
+            "u/" to ("u" to "u/"),
+        )
+
+        assertEquals(expected, expected.keys.associateWith {
+            PhelNamespaceNames.extractNamespace(it) to it.substring(PhelNamespaceNames.nameStart(it))
+        })
     }
 
     @Test

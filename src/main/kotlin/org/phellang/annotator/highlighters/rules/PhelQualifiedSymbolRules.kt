@@ -4,11 +4,12 @@ import org.phellang.annotator.analyzers.PhelSymbolPositionAnalyzer
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelNamespaceValidator
 import org.phellang.core.highlighting.PhelAnnotationConstants.NAMESPACE_SYMBOL
+import org.phellang.language.psi.PhelNamespaceNames
 
 /** `ns/name` symbols: reported when the namespace or the name does not resolve, else coloured. */
 object QualifiedSymbolRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
-        if (!isQualified(context.text)) return null
+        if (PhelNamespaceNames.nameStart(context.text) == 0) return null
 
         val namespaceProblems = PhelNamespaceValidator.validateNamespace(context.symbol)
         if (namespaceProblems.isNotEmpty()) return PhelHighlightDecision.Report(namespaceProblems)
@@ -18,10 +19,6 @@ object QualifiedSymbolRule : PhelHighlightRule {
 
         return PhelHighlightDecision.Paint(NAMESPACE_SYMBOL)
     }
-
-    /** `/` alone is the division function. */
-    private fun isQualified(text: String): Boolean =
-        text.contains("/") && !text.startsWith("/") && !text.endsWith("/")
 }
 
 /** `my-ns\func`. Its namespace is not checked. */

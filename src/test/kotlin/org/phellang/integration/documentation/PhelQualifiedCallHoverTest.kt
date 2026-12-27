@@ -39,6 +39,12 @@ class PhelQualifiedCallHoverTest : PhelIntegrationTestCase() {
         assertTrue(doc, doc.contains("(map f coll)"))
     }
 
+    fun testTheDivisionFunctionByAnAlias() {
+        val doc = hoverAtLast("(ns app.main\n  (:require phel.core :as c))\n(c// 6 3)\n", "c//").orEmpty()
+
+        assertTrue(doc, doc.contains("Returns the nominator divided by all the denominators."))
+    }
+
     fun testAWhitespaceHasNoDocumentation() {
         assertNull(hoverAtLast("(ns app.main)\n\n\n(map inc [1])\n", "\n\n"))
     }
