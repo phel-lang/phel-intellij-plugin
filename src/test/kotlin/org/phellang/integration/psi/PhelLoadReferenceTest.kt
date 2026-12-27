@@ -49,6 +49,23 @@ class PhelLoadReferenceTest : PhelIntegrationTestCase() {
         assertEquals(code("data"), caller.text)
     }
 
+    fun testARenameToAnotherTypeOfFileLeavesTheLoad() {
+        val meta = myFixture.addFileToProject("phel/core/meta.phel", "(ns phel.core.meta)\n")
+        val caller = myFixture.addFileToProject("phel/core.phel", "(ns phel.core)\n(load \"core/meta\")\n")
+
+        myFixture.renameElement(meta, "meta.txt")
+
+        assertEquals("(ns phel.core)\n(load \"core/meta\")\n", caller.text)
+    }
+
+    fun testAPathWithALeadingSlashStartsAtASourceRoot() {
+        val meta = myFixture.addFileToProject("lib/meta.phel", "(ns lib.meta)\n")
+        myFixture.addFileToProject("phel/lib/meta.phel", "(ns phel.lib.meta)\n")
+        val caller = myFixture.addFileToProject("phel/core.phel", "(ns phel.core)\n(load \"/lib/meta\")\n")
+
+        assertEquals(meta, resolveAtMarker(caller, "\"/lib/meta\""))
+    }
+
     fun testThePathOfARenamedPhpFile() {
         val legacy = myFixture.addFileToProject("legacy.php", "<?php\n")
         val caller = myFixture.addFileToProject("app/main.phel", "(ns app.main (:require-file \"../legacy.php\"))\n")

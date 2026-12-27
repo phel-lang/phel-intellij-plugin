@@ -93,8 +93,9 @@ private class PhelLoadReference(
         return PsiManager.getInstance(element.project).findFile(targetFile)
     }
 
+    /** Any other extension makes it a file that Phel cannot load. */
     override fun handleElementRename(newElementName: String): PsiElement =
-        write(path.substring(0, path.lastIndexOf('/') + 1) + newElementName)
+        if (newElementName.endsWith(EXTENSION)) write(path.take(path.lastIndexOf('/') + 1) + newElementName) else myElement
 
     /** For a file that moved. Phel takes no `../`, but a `/` in front of a path from a source root. */
     override fun bindToElement(element: PsiElement): PsiElement {
@@ -113,18 +114,12 @@ private class PhelLoadReference(
     private fun resolveTargetFile(): VirtualFile? {
         val relativePath = if (path.endsWith(EXTENSION)) path else "$path$EXTENSION"
 
-        element.containingFile.virtualFile?.parent
-            ?.findFileByRelativePath(relativePath)
-            ?.takeIf { !it.isDirectory }
-            ?.let { return it }
+        // A path with a leading `/` starts at a source root. `findFileByRelativePath` ignores the slash.
+        val callerFolder = element.containingFile.virtualFile?.parent?.takeUnless { path.startsWith('/') }
 
-        for (sourceRoot in sourceRoots()) {
-            sourceRoot.findFileByRelativePath(relativePath)
-                ?.takeIf { !it.isDirectory }
-                ?.let { return it }
+        return (listOfNotNull(callerFolder) + sourceRoots()).firstNotNullOfOrNull { folder ->
+            folder.findFileByRelativePath(relativePath)?.takeIf { !it.isDirectory }
         }
-
-        return null
     }
 
     private companion object {
