@@ -156,6 +156,32 @@ class PhelTypingTest : PhelIntegrationTestCase() {
         assertTyping("(foo #\"<caret>\")", '\b', "(foo #<caret>)")
     }
 
+    private fun tokens(): List<String> = buildList {
+        val token = myFixture.editor.highlighter.createIterator(0)
+        val code = myFixture.editor.document.charsSequence
+
+        while (!token.atEnd()) {
+            add("${token.tokenType} ${code.substring(token.start, token.end)}")
+            token.advance()
+        }
+    }
+
+    /** After a key the editor reads only the last few tokens again, so a half-typed one must not fall into many. */
+    fun testTypedCodeHasTheColoursOfOpenedCode() {
+        for (code in listOf(
+            "#?@(a b)", "#?(a b)", "#(a b)", "#{a b}", "#\"a b\"", "#:app{:a 1}", "#'a", "#_a", "#inst \"a\"", "#my.app/Person a",
+            "##Inf", "##-Inf", "~@a", "^:a b", "::a/b", "\"a \\\" b\"", "\\newline", "\\u0041", "\\DateTime", "-1.5e10", "0x1F", "1/2",
+            "php/===", "php/@", ".-field", "a#", "true", "; a b",
+        )) {
+            myFixture.configureByText("typed${fileIndex++}.phel", "(f <caret>\n)")
+            myFixture.type(code)
+            val typed = tokens()
+            myFixture.configureByText("opened${fileIndex++}.phel", myFixture.editor.document.text)
+
+            assertEquals(code, tokens(), typed)
+        }
+    }
+
     fun testTheSettingsOfTheEditorAreFollowed() {
         val settings = CodeInsightSettings.getInstance()
         settings.AUTOINSERT_PAIR_BRACKET = false

@@ -10,6 +10,10 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+### Fixed
+
+- A `#?@(...)` gets its colors while you type it. The `#` could stay red.
+
 ## [1.9.0] - 2026-12-27
 
 ### Added
