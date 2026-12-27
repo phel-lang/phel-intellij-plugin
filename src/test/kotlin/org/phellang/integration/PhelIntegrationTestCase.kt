@@ -9,6 +9,8 @@ import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
+import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.platform.backend.documentation.DocumentationTarget
@@ -85,6 +87,13 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
     protected fun quickFixes(): List<IntentionAction> =
         // A mark without a fix has an empty one, to which the IDE attaches the options of the inspection.
         myFixture.getAllQuickFixes().filterNot { it is EmptyIntentionAction }
+
+    /** The IDs of the actions and groups in the [menu]. */
+    protected fun actionsIn(menu: String): List<String> {
+        val actions = ActionManager.getInstance()
+
+        return (actions.getAction(menu) as DefaultActionGroup).getChildren(actions).mapNotNull(actions::getId)
+    }
 
     protected fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
         PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!

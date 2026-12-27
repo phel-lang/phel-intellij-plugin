@@ -4,7 +4,6 @@ import com.intellij.ide.IdeView
 import com.intellij.ide.ui.newItemPopup.NewItemSimplePopupPanel
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -92,9 +91,7 @@ class PhelNewFileActionTest : PhelIntegrationTestCase() {
     }
 
     fun testTheNewMenuOffersIt() {
-        val menu = ActionManager.getInstance().getAction("NewGroup") as DefaultActionGroup
-
-        assertTrue(menu.getChildren(ActionManager.getInstance()).any { ActionManager.getInstance().getId(it) == ACTION })
+        assertContainsElements(actionsIn("NewGroup"), ACTION)
     }
 
     private fun newFile(folder: String, name: String): PsiFile = createFile(folder, name) as PsiFile

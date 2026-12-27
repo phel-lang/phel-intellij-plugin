@@ -1,6 +1,10 @@
 package org.phellang.integration.editor
 
 import com.intellij.codeInsight.CodeInsightSettings
+import com.intellij.codeInsight.editorActions.TypedHandlerDelegate
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiFile
 import org.phellang.integration.PhelIntegrationTestCase
 
 class PhelTypingTest : PhelIntegrationTestCase() {
@@ -21,6 +25,22 @@ class PhelTypingTest : PhelIntegrationTestCase() {
         assertTyping("(foo <caret> bar)", '(', "(foo (<caret>) bar)")
         assertTyping("(foo <caret>\n  bar)", '(', "(foo (<caret>)\n  bar)")
         assertTyping("(foo <caret>; note\n  bar)", '(', "(foo (<caret>); note\n  bar)")
+    }
+
+    /** The plugin's own handler ends the round, so it has to be the last one. */
+    fun testTheHandlersOfOtherPluginsSeeATypedBracket() {
+        val seen = mutableListOf<Char>()
+        val other = object : TypedHandlerDelegate() {
+            override fun charTyped(c: Char, project: Project, editor: Editor, file: PsiFile): Result {
+                seen += c
+                return Result.CONTINUE
+            }
+        }
+        TypedHandlerDelegate.EP_NAME.point.registerExtension(other, testRootDisposable)
+
+        assertTyping("<caret>", '(', "(<caret>)")
+
+        assertEquals(listOf('('), seen)
     }
 
     fun testTheBracketOfAPrefixedFormIsClosed() {
