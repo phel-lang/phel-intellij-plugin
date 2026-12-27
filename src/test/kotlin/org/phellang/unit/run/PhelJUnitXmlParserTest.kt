@@ -77,9 +77,14 @@ class PhelJUnitXmlParserTest {
     /** An entity can name any file of the machine, and its text would end up in the tree. */
     @Test
     fun `a report with a doctype is refused`() {
-        val report = """<!DOCTYPE t [<!ENTITY file SYSTEM "file:///etc/hosts">]><testsuite name="&file;"/>"""
+        for (entity in listOf("SYSTEM \"file:///etc/hosts\"", "\"plain text\"")) {
+            val report = """
+                <!DOCTYPE t [<!ENTITY e $entity>]>
+                <testsuite name="s"><testcase name="t"><failure>&e;</failure></testcase></testsuite>
+            """.trimIndent()
 
-        assertThrows(SAXException::class.java) { parse(report) }
+            assertThrows(SAXException::class.java, { parse(report) }, entity)
+        }
     }
 
     @Test
@@ -91,13 +96,20 @@ class PhelJUnitXmlParserTest {
     }
 
     @Test
-    fun `a failure without a message attribute still reports its details`() {
+    fun `a failure or an error without a message shows its details instead`() {
         val report = parse(
-            """<testsuite name="s"><testcase name="t"><failure>bare detail</failure></testcase></testsuite>"""
+            """
+            <testsuite name="s">
+              <testcase name="fails"><failure>(= 1 2)</failure></testcase>
+              <testcase name="breaks"><error>(/ 1 0)</error></testcase>
+            </testsuite>
+            """.trimIndent()
         )
 
-        val outcome = report.suites[0].cases[0].outcome as PhelTestCase.Outcome.Failed
-        assertEquals("bare detail", outcome.details)
+        assertEquals(
+            listOf(PhelTestCase.Outcome.Failed("(= 1 2)", "(= 1 2)"), PhelTestCase.Outcome.Errored("(/ 1 0)", "(/ 1 0)")),
+            report.suites[0].cases.map { it.outcome },
+        )
     }
 
     // `phel` writes one <testcase> per `is` form, each named after its test. These are verbatim from
