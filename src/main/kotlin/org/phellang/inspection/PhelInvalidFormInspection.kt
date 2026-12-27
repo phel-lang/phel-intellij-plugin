@@ -165,7 +165,7 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
             private fun checkDefinedNames(head: String, forms: List<PhelForm>) {
                 for (form in if (head == DECLARE) forms.drop(1) else listOfNotNull(forms.getOrNull(1))) {
                     val symbol = PhelPsiUtils.asSymbol(form) ?: continue
-                    val namespace = PhelPsiUtils.getQualifier(symbol)?.takeUnless { symbol.text.endsWith("/") } ?: continue
+                    val namespace = PhelPsiUtils.getQualifier(symbol)?.takeIf { PhelPsiUtils.nameStart(symbol) > 0 } ?: continue
                     if (namespace == PhelNamespaceForm.fileNamespace(symbol.containingFile as PhelFile)) continue
 
                     report(symbol, "PHEL007", "Cannot define '${symbol.text}' outside the current namespace")

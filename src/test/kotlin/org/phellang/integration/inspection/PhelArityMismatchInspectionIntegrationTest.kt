@@ -42,6 +42,11 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("wrong-arity qualified userland call should be flagged: $warnings", warnings.any { it.contains("'m/ff'") })
     }
 
+    fun testTheDivisionFunctionOfANamespaceIsCounted() {
+        val warnings = inspect("(ns app.m)\n(defn / [a b] a)\n(m// 1)\n(m// 1 2)\n")
+        assertEquals(warnings.toString(), 1, warnings.count { it.contains("'m//'") })
+    }
+
     fun testVariadicStdlibUpdateBelowMinArityIsFlagged() {
         val warnings = inspect("(ns app\\m)\n(update {:count 5} :count)\n")
         assertTrue("update with too few args should be flagged: $warnings", warnings.any { it.contains("'update'") })

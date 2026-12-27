@@ -28,6 +28,13 @@ class PhelReferCompletionTest : PhelIntegrationTestCase() {
         assertDoesntContain(offered, ":as")
     }
 
+    fun testOffersTheDivisionFunction() {
+        val offered = offeredIn("(ns app.main\n  (:require phel.core :refer [<caret>]))")
+
+        assertContainsElements(offered, "/", "map")
+        assertDoesntContain(offered, "")
+    }
+
     fun testLeavesOutANameTheListHas() {
         val offered = offeredIn("(ns app.main\n  (:require [phel.string :refer [join <caret>]]))")
 

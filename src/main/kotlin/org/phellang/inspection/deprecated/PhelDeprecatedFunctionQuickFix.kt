@@ -4,10 +4,10 @@ import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.openapi.project.Project
 import org.phellang.language.psi.PhelNamespaceImporter
-import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
 import org.phellang.language.psi.utils.PhelPsiUtils
+import org.phellang.language.psi.utils.PhelQualifiedNames
 
 class PhelDeprecatedFunctionQuickFix(private val replacement: String) : LocalQuickFix {
 
@@ -21,7 +21,7 @@ class PhelDeprecatedFunctionQuickFix(private val replacement: String) : LocalQui
         PhelPsiUtils.changeToken(symbol, replacement)
 
         val file = symbol.containingFile as? PhelFile
-        val namespace = PhelNamespaceNames.extractNamespace(replacement)
+        val namespace = PhelQualifiedNames.qualifierOf(replacement)
         if (file != null && namespace != null) {
             PhelNamespaceImporter.ensureNamespaceImported(file, namespace)
         }

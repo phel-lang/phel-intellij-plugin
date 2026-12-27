@@ -75,6 +75,7 @@ class PhelNameHighlightingTest : PhelIntegrationTestCase() {
 
     fun testANameOfAnotherNamespace() {
         assertColour(NAMESPACE_SYMBOL, "(ns app (:require phel.string :as s))\n(<caret>s/join [])")
+        assertColour(NAMESPACE_SYMBOL, "(ns app (:require phel.core :as c))\n(<caret>c// 6 3)")
         assertColour(NAMESPACE_SYMBOL, "(<caret>my-ns\\func 1)")
     }
 

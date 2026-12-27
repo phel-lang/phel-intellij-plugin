@@ -59,6 +59,10 @@ class PhelParameterInfoTest : PhelIntegrationTestCase() {
         assertPopup("(ns app.m)\n(map inc<caret>)", "<b>f</b>", "<b>f</b>, coll", "<b>f</b>, coll, & more")
     }
 
+    fun testTheDivisionFunctionOfANamespace() {
+        assertPopup("(ns app.m)\n(defn / [a b] a)\n(m// 1<caret>)", "<b>a</b>, b")
+    }
+
     fun testTheFieldsOfARecord() {
         for (call in listOf("(Person \"a\"<caret>)", "(Person. \"a\"<caret>)")) {
             assertPopup("(ns app.m)\n(defrecord Person [name age])\n$call", "<b>name</b>, age")

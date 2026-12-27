@@ -8,6 +8,7 @@ import org.phellang.language.psi.PhelNamespaceImporter
 import org.phellang.language.psi.PhelNamespaceNames
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
+import org.phellang.language.psi.utils.PhelQualifiedNames
 
 /**
  * Writes a name with its qualifier over the whole symbol at the caret, and requires its [namespace] when the file does
@@ -42,7 +43,7 @@ class NamespacedInsertHandler(private val namespace: String?) : InsertHandler<Lo
 
     private fun requireNamespace(file: PhelFile, namespace: String, name: String) {
         // None for a name of the file's own namespace.
-        val qualifier = PhelNamespaceNames.extractNamespace(name) ?: return
+        val qualifier = PhelQualifiedNames.qualifierOf(name) ?: return
 
         // An alias names a namespace the file requires already.
         if (PhelNamespaceUtils.extractImports(file).any { it.alias == qualifier }) return

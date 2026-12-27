@@ -15,9 +15,6 @@ object PhelNamespaceNames {
     fun extractShortNamespace(fullNamespace: String): String =
         fullNamespace.substring(maxOf(fullNamespace.lastIndexOf('.'), fullNamespace.lastIndexOf('\\')) + 1)
 
-    /** `string` for `string/join`, null for a name without a qualifier. */
-    fun extractNamespace(functionName: String): String? = functionName.substringBefore('/', "").ifEmpty { null }
-
     /** `phel.string` for `string`. */
     fun toPhelNamespace(shortNamespace: String): String = "phel.$shortNamespace"
 

@@ -26,6 +26,10 @@ data class PhelFunction(
     val tailText: String,
     val deprecation: DeprecationInfo? = null,
 ) {
+    /** `join` for `string/join`, and `/` for the `/` of core. */
+    val bareName: String
+        get() = name.removePrefix("$namespace/")
+
     val isDeprecated: Boolean
         get() = deprecation != null
 

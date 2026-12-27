@@ -7,14 +7,6 @@ import org.phellang.language.psi.PhelNamespaceNames
 class PhelNamespaceNamesTest {
 
     @Test
-    fun `the namespace in front of a name`() {
-        assertEquals("str", PhelNamespaceNames.extractNamespace("str/join"))
-        assertEquals("schema.coercer", PhelNamespaceNames.extractNamespace("schema.coercer/coerce"))
-        assertNull(PhelNamespaceNames.extractNamespace("contains?"))
-        assertNull(PhelNamespaceNames.extractNamespace("/"), "the division function")
-    }
-
-    @Test
     fun `core and the interop prefix are never required`() {
         for (qualifier in listOf(null, "core", "php")) assertTrue(PhelNamespaceNames.isNeverRequired(qualifier), qualifier)
         assertFalse(PhelNamespaceNames.isNeverRequired("string"))

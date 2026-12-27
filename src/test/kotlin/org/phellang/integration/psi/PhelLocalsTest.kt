@@ -161,6 +161,7 @@ class PhelLocalsTest : PhelIntegrationTestCase() {
         assertMeans(Kind.LET_BINDING, "(let [id 1 {:keys [<at>:id]} m] <caret>id)")
         assertMeans(Kind.LET_BINDING, "(let [{:keys [<at>:user/id]} m] <caret>id)")
         assertMeans(Kind.LET_BINDING, "(let [{:keys [<at>user/id]} m] <caret>id)")
+        assertMeansNoLocal("(let [{:keys [:user/id/x]} m] <caret>x)")
     }
 
     fun testANameThatIsDefinedReadsNothing() {

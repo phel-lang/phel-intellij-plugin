@@ -259,6 +259,16 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         }
     }
 
+    fun testTheDivisionFunctionOfAnotherNamespace() {
+        val core = vendorFile("core.phel", "(ns phel.core)\n(defn / [x] x)\n")
+        val util = file("util", "(ns ${ns("util")})\n(defn / [x] x)\n")
+        val main = file("main", "(ns ${ns("main")} (:require phel.core :as c ${ns("util")} :as u))\n[(c// 1) (u// 1)]\n")
+
+        for ((name, target) in listOf("c//" to core, "u//" to util)) {
+            assertEquals(name, target.virtualFile.path, fileOf(use(main, name).reference?.resolve()))
+        }
+    }
+
     fun testAnUnknownQualifierLeadsNowhere() {
         val main = file("main", "(ns ${ns("main")})\n(defn helper [] 1)\n(nope/helper)\n")
 
