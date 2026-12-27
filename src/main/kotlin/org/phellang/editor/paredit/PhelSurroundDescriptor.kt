@@ -30,12 +30,19 @@ class PhelSurroundDescriptor : SurroundDescriptor {
         // Brackets that are selected too belong to one of the forms. The file itself holds the top-level forms.
         val container = generateSequence(PhelPareditContainers.enclosingContainerOf(common)) {
             PhelPareditContainers.enclosingContainerOf(it.parent)
-        }.firstOrNull { it.textRange !in selection } ?: file
+        }.firstOrNull { !hasBracketsIn(selection, it) } ?: file
 
         val covered = PsiTreeUtil.getChildrenOfType(container, PhelForm::class.java)?.filter { it.textRange in selection }
             ?: return PsiElement.EMPTY_ARRAY
 
         return covered.toTypedArray()
+    }
+
+    /** The quote or metadata in front of the brackets belongs to [container] too, and may be left out of [selection]. */
+    private fun hasBracketsIn(selection: TextRange, container: PsiElement): Boolean {
+        val opener = PhelPareditContainers.openerOf(container) ?: return false
+
+        return TextRange(opener.endOffset - 1, container.textRange.endOffset) in selection
     }
 
     /** Other descriptors (live templates) stay available alongside these. */
