@@ -1,6 +1,7 @@
 package org.phellang.integration.editor
 
 import com.intellij.icons.AllIcons
+import com.intellij.testFramework.PlatformTestUtil
 import org.phellang.editor.structure.PhelStructureViewElement
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSpecialForms
@@ -21,8 +22,12 @@ class PhelStructureViewTest : PhelIntegrationTestCase() {
 
     fun testListsTheDefinitionsOfTheFileInOrder() {
         val source = "(ns app.main)\n(def limit 10)\n(defn area [r] (* r (inc limit)))\n(defrecord Point [x y])\n"
+        myFixture.configureByText("shapes.phel", source)
 
-        assertEquals(listOf("app.main", "limit", "area", "Point"), namesOf(source))
+        myFixture.testStructureView { view ->
+            PlatformTestUtil.expandAll(view.tree)
+            PlatformTestUtil.assertTreeEqual(view.tree, "-shapes.phel\n app.main\n limit\n area\n Point\n")
+        }
     }
 
     fun testListsEveryFormThatDefinesAName() {
