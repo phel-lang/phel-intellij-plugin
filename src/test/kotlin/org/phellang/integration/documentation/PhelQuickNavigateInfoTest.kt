@@ -1,10 +1,6 @@
 package org.phellang.integration.documentation
 
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.documentation.PhelDocumentationProvider
-import org.phellang.documentation.providers.PhelQuickNavigateInfoProvider
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
 
 class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
 
@@ -12,10 +8,9 @@ class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
 
     /** The text for the name at `<caret>`. */
     private fun infoIn(source: String): String? {
-        val file = myFixture.configureByText("quick_info${fileIndex++}.phel", source)
-        val symbol = PsiTreeUtil.findElementOfClassAtOffset(file, myFixture.caretOffset, PhelSymbol::class.java, false)
+        myFixture.configureByText("quick_info${fileIndex++}.phel", source)
 
-        return PhelQuickNavigateInfoProvider().getQuickNavigateInfo(symbol!!)
+        return hintAt(myFixture.caretOffset)
     }
 
     fun testAFunctionOfTheStandardLibraryShowsItsSignature() {
@@ -34,12 +29,7 @@ class PhelQuickNavigateInfoTest : PhelIntegrationTestCase() {
         }
     }
 
-    fun testWhatIsNoNameShowsNothing() {
-        val number = myFixture.configureByText("quick_info_number.phel", "(+ 1 2)").findElementAt("(+ ".length)
-
-        assertNull(PhelDocumentationProvider().getQuickNavigateInfo(number, number))
-        assertNull(PhelDocumentationProvider().getQuickNavigateInfo(null, null))
-    }
+    fun testWhatIsNoNameShowsNothing() = assertNull(infoIn("(+ <caret>1 2)"))
 
     /** The popup reads HTML, where a plain `<` starts a tag. */
     fun testASignatureIsShownAsItIsWritten() {

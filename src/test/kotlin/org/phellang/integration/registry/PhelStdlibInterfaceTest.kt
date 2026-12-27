@@ -1,7 +1,6 @@
 package org.phellang.integration.registry
 
 import com.intellij.lang.annotation.HighlightSeverity
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
@@ -44,10 +43,9 @@ class PhelStdlibInterfaceTest : PhelIntegrationTestCase() {
 
     fun testHoverDocumentsIt() {
         val file = configured("(ns app.main\n  (:require phel.router))\n(defstruct my-router [table]\n  router/Router)\n")
-        val symbol = symbolAtLast(file, "router/Router")
+        val doc = hoverAt(file.text.lastIndexOf("router/Router")).orEmpty()
 
-        val doc = PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
-        assertTrue(doc, doc.contains("<code>match-by-path</code>"))
+        assertTrue(doc, doc.contains("match-by-path"))
     }
 
     private fun configured(source: String): PhelFile = myFixture.configureByText("implements.phel", source) as PhelFile

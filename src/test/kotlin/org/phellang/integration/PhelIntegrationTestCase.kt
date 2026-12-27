@@ -4,6 +4,10 @@ import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
+import com.intellij.openapi.util.text.StringUtil
+import com.intellij.platform.backend.documentation.DocumentationTarget
+import com.intellij.platform.backend.documentation.impl.computeDocumentationBlocking
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiRecursiveElementVisitor
@@ -41,6 +45,20 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
 
         return holder.results
     }
+
+    /** The text of the popup that the IDE shows on hover at [offset] of the open file, or null without one. */
+    protected fun hoverAt(offset: Int): String? =
+        hoverHtmlAt(offset)?.let { StringUtil.removeHtmlTags(it).replace(Regex("\\s+"), " ").trim() }
+
+    protected fun hoverHtmlAt(offset: Int): String? =
+        hoverTargetAt(offset)?.let { computeDocumentationBlocking(it.createPointer()) }?.html
+
+    /** The HTML of the short text on Ctrl and hover. */
+    protected fun hintAt(offset: Int): String? = hoverTargetAt(offset)?.computeDocumentationHint()
+
+    private fun hoverTargetAt(offset: Int): DocumentationTarget? =
+        IdeDocumentationTargetProvider.getInstance(project)
+            .documentationTargets(myFixture.editor, myFixture.file, offset).firstOrNull()
 
     protected fun symbolAtLast(file: PhelFile, needle: String): PhelSymbol =
         PsiTreeUtil.findElementOfClassAtOffset(file, file.text.lastIndexOf(needle), PhelSymbol::class.java, false)!!

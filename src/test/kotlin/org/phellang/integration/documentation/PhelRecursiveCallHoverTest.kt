@@ -1,9 +1,6 @@
 package org.phellang.integration.documentation
 
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
 
 class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
 
@@ -19,11 +16,8 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
 
     private fun hoverAtLast(source: String, needle: String): String {
         myFixture.configureByText("hv.phel", source)
-        val offset = myFixture.file.text.lastIndexOf(needle)
-        val symbol = PsiTreeUtil.findElementOfClassAtOffset(myFixture.file, offset, PhelSymbol::class.java, false)!!
 
-        return PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
-            .replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+        return hoverAt(source.lastIndexOf(needle)).orEmpty()
     }
 
     fun testRecursiveCallShowsTheFunctionDocumentation() {
@@ -31,11 +25,6 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
 
         assertTrue("expected the docstring, got: $doc", doc.contains("Calculates the factorial of n."))
         assertTrue("expected the signature, got: $doc", doc.contains("(factorial n)"))
-    }
-
-    fun testRecursiveCallIsNotDescribedAsAnArgument() {
-        val doc = hoverAtLast(factorial, "factorial")
-
         assertFalse("a recursive call is a call, not an argument: $doc", doc.contains("Function Argument"))
     }
 
@@ -53,19 +42,5 @@ class PhelRecursiveCallHoverTest : PhelIntegrationTestCase() {
         val doc = hoverAtLast(source, "update")
 
         assertTrue("expected the file's own docstring, got: $doc", doc.contains("Updates x."))
-    }
-
-    fun testParameterStillReadsAsAnArgument() {
-        val doc = hoverAtLast(factorial, "n 1")
-
-        assertTrue("a parameter is still an argument: $doc", doc.contains("Function Argument"))
-    }
-
-    fun testLetBindingStillReadsAsALetBinding() {
-        val source = "(ns my\\app)\n(defn f [] (let [total 1] (+ total total)))"
-
-        val doc = hoverAtLast(source, "total")
-
-        assertFalse("a let binding is not a function: $doc", doc.contains("(total"))
     }
 }

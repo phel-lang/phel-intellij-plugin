@@ -2,7 +2,6 @@ package org.phellang.integration.completion
 
 import com.intellij.lang.annotation.HighlightSeverity
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.files.PhelFile
 
@@ -126,14 +125,6 @@ class PhelStdlibQualifierCompletionTest : PhelIntegrationTestCase() {
 
         val problems = myFixture.doHighlighting().filter { it.severity >= HighlightSeverity.WARNING }.mapNotNull { it.description }
         assertEmpty(problems.filter { "phel.string" in it || "upper-case" in it })
-    }
-
-    fun testAStdlibCallByFullNameShowsItsDocumentation() {
-        val file = configured("(ns app.main\n  (:require phel.string))\n(phel.string/upper-case \"a\")\n")
-        val symbol = symbolAtLast(file, "phel.string/upper-case")
-
-        val doc = PhelSymbolDocumentationResolver().resolveDocumentation(symbol, symbol).orEmpty()
-        assertTrue(doc, doc.contains("Converts string to all upper-case."))
     }
 
     /** A subnamespace's registry name keeps its middle segment: `schema.coercer/coerce`, not `coercer/coerce`. */

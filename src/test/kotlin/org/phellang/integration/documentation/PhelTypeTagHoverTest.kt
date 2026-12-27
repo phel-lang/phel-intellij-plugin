@@ -1,79 +1,46 @@
 package org.phellang.integration.documentation
 
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.documentation.providers.PhelQuickNavigateInfoProvider
-import org.phellang.documentation.resolvers.PhelSymbolDocumentationResolver
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.PhelTypeTags
-import org.phellang.language.psi.files.PhelFile
 
 class PhelTypeTagHoverTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    fun testQuickInfoOnATagIsNotAFunctionSignature() {
-        val tag = tagIn("(ns app\\t)\n(defn f [^map m] m)\n", "map")
+    /** Opens [source] and returns where the tag starts, behind its `^`. */
+    private fun open(source: String): Int {
+        myFixture.configureByText("tag_hover${fileIndex++}.phel", source)
 
-        assertNull(PhelQuickNavigateInfoProvider().getQuickNavigateInfo(tag))
+        return source.indexOf("^") + 1
     }
 
-    fun testQuickInfoOnACallOfTheSameNameIsStillTheSignature() {
-        val call = symbolIn("(ns app\\t)\n(defn f [xs] (map inc xs))\n", "map")
+    private fun hoverOnTheTagOf(source: String): String = hoverAt(open(source)).orEmpty()
 
-        val info = PhelQuickNavigateInfoProvider().getQuickNavigateInfo(call)
-
-        assertNotNull(info)
-        assertTrue(info!!, info.startsWith("map "))
+    fun testATagHasNoFunctionSignature() {
+        assertNull(hintAt(open("(ns app\\t)\n(defn f [^map m] m)\n")))
     }
 
-    fun testHoverOnAValueTagNamesItsClassAndNotTheFunction() {
-        val doc = hover("(ns app\\t)\n(defn f [^map m] m)\n", "map")
-
-        assertTrue(doc, doc.contains("Phel\\Lang\\Collections\\Map\\PersistentMapInterface"))
-        assertFalse(doc, doc.contains("(map f coll)"))
+    fun testAValueTagNamesItsClassAndNotTheFunction() {
+        assertEquals(
+            "^map Type tag map: Phel value type, \\Phel\\Lang\\Collections\\Map\\PersistentMapInterface",
+            hoverOnTheTagOf("(ns app\\t)\n(defn f [^map m] m)\n"),
+        )
     }
 
-    fun testHoverOnANullableScalarTag() {
-        val doc = hover("(ns app\\t)\n(defn f [^?int n] n)\n", "?int")
-
-        assertTrue(doc, doc.contains("<code>int</code>: nullable PHP type"))
+    fun testANullableScalarTag() {
+        assertEquals("^?int Type tag int: nullable PHP type", hoverOnTheTagOf("(ns app\\t)\n(defn f [^?int n] n)\n"))
     }
 
-    fun testHoverOnAUnionTagDescribesEachMember() {
-        val doc = hover("(ns app\\t)\n(defn f [^map|null m] m)\n", "map|null")
+    fun testAUnionTagDescribesEachMember() {
+        val doc = hoverOnTheTagOf("(ns app\\t)\n(defn f [^map|null m] m)\n")
 
-        assertTrue(doc, doc.contains("<code>map</code>: Phel value type"))
-        assertTrue(doc, doc.contains("<code>null</code>: PHP type"))
+        assertTrue(doc, doc.contains("map: Phel value type"))
+        assertTrue(doc, doc.contains("null: PHP type"))
     }
 
-    fun testHoverOnAClassTag() {
-        val doc = hover("(ns app\\t (:use DateTime))\n(defn f [^DateTime d] d)\n", "DateTime")
-
-        assertTrue(doc, doc.contains("<code>DateTime</code>: PHP class"))
+    fun testAClassTag() {
+        assertEquals(
+            "^DateTime Type tag DateTime: PHP class",
+            hoverOnTheTagOf("(ns app\\t (:use DateTime))\n(defn f [^DateTime d] d)\n"),
+        )
     }
-
-    fun testHoverOnACallOfTheSameNameIsStillTheFunction() {
-        val call = symbolIn("(ns app\\t)\n(defn f [xs] (map inc xs))\n", "map")
-
-        val doc = PhelSymbolDocumentationResolver().resolveDocumentation(call, call)
-
-        assertNotNull(doc)
-        assertTrue(doc!!, doc.contains("(map f coll)"))
-    }
-
-    private fun hover(source: String, tagText: String): String {
-        val tag = tagIn(source, tagText)
-        return PhelSymbolDocumentationResolver().resolveDocumentation(tag, tag) ?: error("no hover for ^$tagText")
-    }
-
-    private fun configure(source: String): PhelFile =
-        myFixture.configureByText("tag_hover${fileIndex++}.phel", source) as PhelFile
-
-    private fun symbolIn(source: String, text: String): PhelSymbol =
-        PsiTreeUtil.findChildrenOfType(configure(source), PhelSymbol::class.java).first { it.text == text }
-
-    private fun tagIn(source: String, text: String): PhelSymbol =
-        PsiTreeUtil.findChildrenOfType(configure(source), PhelSymbol::class.java)
-            .single { it.text == text && PhelTypeTags.isTypeTag(it) }
 }

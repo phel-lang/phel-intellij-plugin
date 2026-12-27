@@ -1,36 +1,22 @@
 package org.phellang.integration.inlay
 
-import com.intellij.codeInsight.hints.declarative.CollapseState
-import com.intellij.codeInsight.hints.declarative.CollapsiblePresentationTreeBuilder
-import com.intellij.codeInsight.hints.declarative.HintFormat
-import com.intellij.codeInsight.hints.declarative.InlayActionData
-import com.intellij.codeInsight.hints.declarative.InlayPayload
-import com.intellij.codeInsight.hints.declarative.InlayPosition
-import com.intellij.codeInsight.hints.declarative.InlayTreeSink
-import com.intellij.codeInsight.hints.declarative.InlineInlayPosition
-import com.intellij.codeInsight.hints.declarative.PresentationTreeBuilder
-import com.intellij.codeInsight.hints.declarative.SharedBypassCollector
-import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.inlay.PhelParameterHintsProvider
+import com.intellij.codeInsight.hints.declarative.impl.util.DeclarativeHintsDumpUtil
+import com.intellij.codeInsight.hints.declarative.impl.views.TextInlayPresentationEntry
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelList
-import org.phellang.language.psi.files.PhelFile
 
-class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
+class PhelParameterHintsTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
+    /** [call] with the hints that the editor shows in it. */
     private fun shown(call: String, definitions: String = ""): String {
-        val file = myFixture.configureByText("hints${fileIndex++}.phel", "(ns app.hints\n  (:require phel.string :as s))\n$definitions\n$call") as PhelFile
+        val before = "(ns app.hints\n  (:require phel.string :as s))\n$definitions\n"
+        myFixture.configureByText("hints${fileIndex++}.phel", before + call)
+        myFixture.doHighlighting()
 
-        val collector = PhelParameterHintsProvider().createCollector(file, myFixture.editor) as SharedBypassCollector
-        val sink = RecordingSink()
-        PsiTreeUtil.findChildrenOfType(file, PhelList::class.java).forEach { collector.collectFromElement(it, sink) }
-
-        val start = file.text.length - call.length
-        return sink.hints.filterKeys { it >= start }.entries.sortedByDescending { it.key }
-            .fold(StringBuilder(call)) { text, (offset, hint) -> text.insert(offset - start, hint) }
-            .toString()
+        return DeclarativeHintsDumpUtil.dumpHints(before + call, myFixture.editor) { hint ->
+            hint.getEntries().joinToString("") { (it as TextInlayPresentationEntry).text }
+        }.removePrefix(before).replace(Regex("/\\*<# (.*?) #>\\*/"), "$1")
     }
 
     fun testTheArgumentsOfAProjectFunctionAreNamed() {
@@ -150,39 +136,5 @@ class PhelParameterHintsProviderTest : PhelIntegrationTestCase() {
             "[(count coll:1) (defn count [mine] (count mine:2)) (count mine:3)]",
             shown("[(count 1) (defn count [mine] (count 2)) (count 3)]"),
         )
-    }
-
-    private class RecordingSink : InlayTreeSink {
-        val hints = mutableMapOf<Int, String>()
-
-        override fun addPresentation(
-            position: InlayPosition,
-            payloads: List<InlayPayload>?,
-            tooltip: String?,
-            hintFormat: HintFormat,
-            builder: PresentationTreeBuilder.() -> Unit,
-        ) {
-            val text = StringBuilder()
-            RecordingBuilder(text).builder()
-            hints[(position as InlineInlayPosition).offset] = text.toString()
-        }
-
-        override fun whenOptionEnabled(optionId: String, block: () -> Unit) = block()
-    }
-
-    private class RecordingBuilder(private val written: StringBuilder) : PresentationTreeBuilder {
-        override fun list(builder: PresentationTreeBuilder.() -> Unit) = builder()
-
-        override fun collapsibleList(
-            state: CollapseState,
-            expandedState: CollapsiblePresentationTreeBuilder.() -> Unit,
-            collapsedState: CollapsiblePresentationTreeBuilder.() -> Unit,
-        ): Unit = error("a parameter hint is plain text")
-
-        override fun text(text: String, actionData: InlayActionData?) {
-            written.append(text)
-        }
-
-        override fun clickHandlerScope(actionData: InlayActionData, builder: PresentationTreeBuilder.() -> Unit) = builder()
     }
 }
