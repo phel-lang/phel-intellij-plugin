@@ -10,49 +10,11 @@ import org.phellang.language.psi.files.PhelFile
 /** The PHP plugin is not on the test classpath: these check the PSI shape and what counts as a class. */
 class PhelUseClassNavigationTest : PhelIntegrationTestCase() {
 
-    fun testDotFormUseEntryIsSingleSymbol() {
-        val symbol = symbolFor(
-            "(ns app\\main\n  (:use Phel.Compiler.CompilerFacade))\n",
-            "Phel.Compiler.CompilerFacade"
-        )
-        assertEquals("Phel.Compiler.CompilerFacade", symbol.text)
-        assertTrue("dot-form :use entry should be a use-class symbol", PhelNamespaceUtils.isUseClassSymbol(symbol))
-    }
+    fun testEveryEntryOfAUseClauseIsAClass() {
+        val entries = listOf("Phel.Compiler.CompilerFacade", "Phel\\Compiler\\CompilerConfig", "Countable", "Traversable")
+        val phelFile = phelFileFor("(ns app\\main\n  (:use ${entries.joinToString(" ")}))\n")
 
-    fun testBackslashFormUseEntryIsSingleSymbol() {
-        val symbol = symbolFor(
-            "(ns app\\main\n  (:use Phel\\Compiler\\CompilerFacade))\n",
-            "Phel\\Compiler\\CompilerFacade"
-        )
-        assertEquals("Phel\\Compiler\\CompilerFacade", symbol.text)
-        assertTrue(PhelNamespaceUtils.isUseClassSymbol(symbol))
-    }
-
-    fun testBareClassUseEntryIsRecognised() {
-        val symbol = symbolFor(
-            "(ns app\\main\n  (:use Countable Traversable))\n",
-            "Countable"
-        )
-        assertEquals("Countable", symbol.text)
-        assertTrue(PhelNamespaceUtils.isUseClassSymbol(symbol))
-    }
-
-    fun testMultipleEntriesInOneUseClauseAllRecognised() {
-        val phelFile = phelFileFor("(ns app\\main\n  (:use Countable Traversable InvalidArgumentException))\n")
-        for (entry in listOf("Countable", "Traversable", "InvalidArgumentException")) {
-            assertTrue(
-                "$entry should be a use-class symbol",
-                PhelNamespaceUtils.isUseClassSymbol(symbolIn(phelFile, entry))
-            )
-        }
-    }
-
-    fun testRequireNamespaceIsNotAUseClassSymbol() {
-        val symbol = symbolFor(
-            "(ns app\\main\n  (:require app\\util))\n",
-            "app\\util"
-        )
-        assertFalse(":require namespace must not be treated as a :use class", PhelNamespaceUtils.isUseClassSymbol(symbol))
+        for (entry in entries) assertTrue(entry, PhelNamespaceUtils.isUseClassSymbol(symbolIn(phelFile, entry)))
     }
 
     fun testBareUseEntryDoesNotResolveToSameNamedInFileUsage() {
@@ -66,8 +28,6 @@ class PhelUseClassNavigationTest : PhelIntegrationTestCase() {
         val resolved = phelFile.findReferenceAt(useOffset + 1)?.resolve()
         assertNull("(:use Foo) must not resolve to an in-file usage of Foo", resolved)
     }
-
-    private fun symbolFor(source: String, entry: String): PhelSymbol = symbolIn(phelFileFor(source), entry)
 
     private fun phelFileFor(source: String): PhelFile {
         val file = myFixture.addFileToProject(

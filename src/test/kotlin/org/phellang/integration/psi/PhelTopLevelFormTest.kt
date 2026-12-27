@@ -21,30 +21,6 @@ class PhelTopLevelFormTest : PhelIntegrationTestCase() {
         PsiDocumentManager.getInstance(project).commitDocument(document)
     }
 
-    fun testWhatStandsInAForm() {
-        val form = PhelTopLevelForm.allIn(load("(defn area [side] (* side #{side ::u/unit}))")).single()
-
-        assertEquals(listOf("defn", "area", "side", "*", "side", "side"), form.symbols.map { it.text })
-        assertEquals(listOf("::u/unit"), form.keywords.map { it.text })
-        assertEquals(listOf("(defn area [side] (* side #{side ::u/unit}))"), form.definitions.map { it.text })
-    }
-
-    fun testDefinitionsInsideAForm() {
-        val form = PhelTopLevelForm.allIn(load("#?(:phel (do (def x 1) '(defn y []) #_(def z 2) (f x)))")).single()
-
-        assertEquals(listOf("(def x 1)", "'(defn y [])", "(def z 2)"), form.definitions.map { it.text })
-    }
-
-    fun testAFormWithoutBrackets() {
-        val forms = PhelTopLevelForm.allIn(load("^:private answer\n:key\n42"))
-
-        assertEquals(listOf("answer"), forms[0].symbols.map { it.text })
-        assertEquals(listOf(":private"), forms[0].keywords.map { it.text })
-        assertEquals(listOf(":key"), forms[1].keywords.map { it.text })
-        assertSize(3, forms)
-        assertEmpty(forms[2].symbols + forms[2].keywords + forms[2].definitions)
-    }
-
     fun testAnEditConcernsOneForm() {
         val file = load("(def a 1)\n(defn f [x]\n  (inc x))\n(def b 2)")
         val before = PhelTopLevelForm.allIn(file)

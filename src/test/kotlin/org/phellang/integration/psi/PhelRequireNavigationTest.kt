@@ -41,18 +41,6 @@ class PhelRequireNavigationTest : PhelIntegrationTestCase() {
         assertEquals("string.phel", (target as PhelSymbol).containingFile.name)
     }
 
-    fun testRequireVendorNamespaceBackslashForm() {
-        myFixture.addFileToProject("composer.json", "{}")
-        myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/string.phel", "(ns phel\\string)\n")
-        val caller = myFixture.addFileToProject(
-            "src/main.phel", "(ns app\\main\n  (:require phel\\string))\n"
-        )
-
-        val target = resolveAtMarker(caller, "phel\\string)")
-        assertTrue(target is PhelSymbol)
-        assertEquals("string.phel", (target as PhelSymbol).containingFile.name)
-    }
-
     fun testRequireOfAClojureNameResolvesToThePhelNamespace() {
         myFixture.addFileToProject("composer.json", "{}")
         myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/string.phel", "(ns phel.string)\n")

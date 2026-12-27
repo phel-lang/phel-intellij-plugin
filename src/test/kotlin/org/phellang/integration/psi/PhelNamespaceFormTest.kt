@@ -12,6 +12,20 @@ class PhelNamespaceFormTest : PhelIntegrationTestCase() {
 
     private fun phel(text: String): PhelFile = myFixture.configureByText("${getTestName(true)}.phel", text) as PhelFile
 
+    fun testTheNamespaceOfAFile() {
+        val namespaces = mapOf(
+            "(ns app.main)" to "app.main",
+            "(ns app\\main)" to "app.main",
+            "(in-ns app.main)\n(defn x [] 1)" to "app.main",
+            // As `InNsSymbol.php` takes it.
+            "(in-ns \"app.main\")" to "app.main",
+            "(ns (:require phel.string))" to null,
+            "(defn x [] 1)" to null,
+        )
+
+        for ((text, namespace) in namespaces) assertEquals(text, namespace, PhelNamespaceForm.declaredNamespace(phel(text)))
+    }
+
     private fun assertOwnNsIsBelow(otherForm: String) {
         val file = phel("$otherForm\n(ns app.main (:require phel.string :as s))\n(s/join \",\" [])\n")
         val call = PsiTreeUtil.findElementOfClassAtOffset(file, file.text.indexOf("s/join"), PhelSymbol::class.java, false)!!
@@ -43,6 +57,7 @@ class PhelNamespaceFormTest : PhelIntegrationTestCase() {
 
         assertNull(PhelNamespaceForm.findNamespaceDeclaration(file))
         assertEquals("app.main", PhelNamespaceForm.fileNamespace(file))
+        assertEquals("app.main", PhelNamespaceForm.declaredNamespace(file))
     }
 
     fun testANsInAReaderConditionalIsFound() {

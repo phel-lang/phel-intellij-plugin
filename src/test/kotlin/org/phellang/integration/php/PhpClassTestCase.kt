@@ -18,9 +18,11 @@ abstract class PhpClassTestCase : PhelEditorRenameTestCase() {
                     const LIMIT = 1;
                     public static ${'$'}count = 0;
                     public ${'$'}size;
+                    private static ${'$'}cache = [];
                     public function __construct(${'$'}size = 1) {}
-                    public static function create() {}
+                    public static function create(int ${'$'}size, ${'$'}unit = 'cm') {}
                     public function area() {}
+                    private static function hidden() {}
                 }
             """.trimIndent(),
         )

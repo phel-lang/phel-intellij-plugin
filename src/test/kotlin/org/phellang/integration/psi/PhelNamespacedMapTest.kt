@@ -2,7 +2,6 @@ package org.phellang.integration.psi
 
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
-import org.phellang.editor.folding.PhelFoldingBuilder
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelMap
 import org.phellang.language.psi.analysis.PhelNamespacedMap
@@ -27,21 +26,5 @@ class PhelNamespacedMapTest : PhelIntegrationTestCase() {
     fun testItHoldsTheSameEntriesAsAPlainMap() {
         assertEquals(listOf(":a", "1", ":b", "[2]"), mapIn("#:foo{:a 1 :b [2]}\n").forms.map { it.text })
         assertEmpty(mapIn("#:foo{}\n").forms)
-    }
-
-    fun testAKeyWithoutANamespaceTakesTheOneOfTheMap() {
-        val expected = mapOf(
-            ":a" to ":foo/a", ":bar/a" to ":bar/a", ":_/a" to ":a", "::a" to "::a", "a" to "foo/a", "bar/a" to "bar/a", "/" to "foo//",
-        )
-
-        assertEquals(expected, expected.keys.associateWith { PhelNamespacedMap.qualified(it, "foo") })
-        assertEquals(":a", PhelNamespacedMap.qualified(":a", null))
-    }
-
-    fun testAFoldedMapKeepsItsNamespace() {
-        myFixture.configureByText("folded.phel", "(ns app.main)\n#:app{:a 1\n  :b 2}\n")
-        val folds = PhelFoldingBuilder().buildFoldRegions(myFixture.file.node, myFixture.editor.document)
-
-        assertEquals(listOf("#:app{...}"), folds.map { it.placeholderText })
     }
 }

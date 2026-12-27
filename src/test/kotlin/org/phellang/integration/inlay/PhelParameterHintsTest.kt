@@ -64,7 +64,9 @@ class PhelParameterHintsTest : PhelIntegrationTestCase() {
 
     fun testWhatHasNoPositionalParametersHasNoHints() {
         val calls = listOf(
-            "(if 1 2 3)", "(-> 1 inc)", "(php/strlen \"a\")", "(no-such-function-anywhere 1)",
+            "(if 1 2 3)", "(when 1 2)", "(cond 1 2)", "(and 1 2)", "(or 1 2)", "(throw 1)", "(var inc)", "(set! x 1)",
+            "(fn [x] x)", "(-> 1 inc)", "(as-> 1 x x)", "(use \\DateTimeImmutable :as Date)",
+            "(php/strlen \"a\")", "(no-such-function-anywhere 1)",
             "(let [greet identity] (greet 1 2))",
         )
 

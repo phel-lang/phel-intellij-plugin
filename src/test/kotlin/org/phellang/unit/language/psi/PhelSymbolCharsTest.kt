@@ -1,62 +1,36 @@
 package org.phellang.unit.language.psi
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
+import org.phellang.language.PhelLexer
 import org.phellang.language.psi.PhelSymbolChars
+import org.phellang.language.psi.PhelTypes
 
+/** Rename and completion judge a name by these characters, so they have to be those of the lexer. */
 class PhelSymbolCharsTest {
 
-    @ParameterizedTest
-    @ValueSource(chars = ['a', 'z', 'A', 'Z', '0', '9'])
-    fun `alphanumerics are symbol characters`(c: Char) {
-        assertTrue(PhelSymbolChars.isSymbolStart(c), "'$c' should be able to open a symbol")
-        assertTrue(PhelSymbolChars.isSymbolPart(c), "'$c' should be able to continue a symbol")
-    }
+    private val ascii = (' '..'~') + listOf('\n', '\r', '\t')
 
-    @ParameterizedTest
-    @ValueSource(chars = ['-', '_', '?', '!', '*', '+', '<', '>', '=', '&', '/', ':', '%', '$', '.', '\\'])
-    fun `the punctuation Phel symbols actually use is accepted`(c: Char) {
-        assertTrue(PhelSymbolChars.isSymbolStart(c), "'$c' should be able to open a symbol")
-        assertTrue(PhelSymbolChars.isSymbolPart(c), "'$c' should be able to continue a symbol")
-    }
-
-    @ParameterizedTest
-    @ValueSource(chars = ['(', ')', '[', ']', '{', '}', ' ', '\n', '\r', '\t', ',', '`', '@', ';', '"'])
-    fun `brackets, whitespace and sigils are never symbol characters`(c: Char) {
-        assertFalse(PhelSymbolChars.isSymbolStart(c), "'$c' should not open a symbol")
-        assertFalse(PhelSymbolChars.isSymbolPart(c), "'$c' should not continue a symbol")
-    }
-
+    /** A digit or a `:` starts a token of another kind. Who asks for the start of a name rules them out. */
     @Test
-    fun `comma is whitespace`() {
-        assertFalse(PhelSymbolChars.isSymbolPart(','))
-    }
-
-    /** `ATOM_START` excludes the reader sigils, `ATOM_CONT` does not. */
-    @Test
-    fun `a reader sigil may continue a symbol but not open one`() {
-        listOf('\'', '#', '~', '^').forEach { c ->
-            assertFalse(PhelSymbolChars.isSymbolStart(c), "'$c' is a reader sigil at the start of a symbol")
-            assertTrue(PhelSymbolChars.isSymbolPart(c), "'$c' is ordinary inside a symbol")
+    fun `the first character of a name`() {
+        for (char in ascii - ('0'..'9') - ':') {
+            assertEquals(isName("${char}name"), PhelSymbolChars.isSymbolStart(char), "'$char'")
         }
     }
 
+    /** `a"b` is one name for the lexer, but the completion popup must not take the quote of a string for a name. */
     @Test
-    fun `every character of the names Phel really uses is accepted`() {
-        val names = listOf(
-            "str/split", "json/encode", "php/->", "php/::", "mock/with-mock",
-            "nil?", "set!", "<=", "*out*", "%", "%1",
-            ".method", ".-field", "DateTime.", "\\DateTimeImmutable", "\\Foo\\Bar",
-        )
+    fun `the other characters of a name`() {
+        for (char in ascii - '"') assertEquals(isName("na${char}me"), PhelSymbolChars.isSymbolPart(char), "'$char'")
+        assertFalse(PhelSymbolChars.isSymbolPart('"'))
+    }
 
-        names.forEach { name ->
-            assertTrue(
-                PhelSymbolChars.isSymbolStart(name.first()) && name.all(PhelSymbolChars::isSymbolPart),
-                "every character of '$name' should be a symbol character",
-            )
-        }
+    private fun isName(text: String): Boolean {
+        val lexer = PhelLexer(null)
+        lexer.reset(text, 0, text.length, PhelLexer.YYINITIAL)
+
+        return lexer.advance() == PhelTypes.SYM && lexer.tokenEnd == text.length
     }
 }

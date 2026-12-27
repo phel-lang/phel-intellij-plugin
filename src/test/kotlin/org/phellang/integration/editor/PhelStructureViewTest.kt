@@ -65,7 +65,8 @@ class PhelStructureViewTest : PhelIntegrationTestCase() {
         for (source in sources) assertEquals(source, emptyList<String>(), namesOf(source))
     }
 
-    fun testADiscardedNameIsNotTheNameOfTheDefinition() {
+    fun testADiscardedNameOrATagIsNotTheNameOfTheDefinition() {
         assertEquals(listOf("fresh"), namesOf("(defn #_stale fresh [x] x)"))
+        assertEquals(listOf("build"), namesOf("(defn ^map build [] {})"))
     }
 }

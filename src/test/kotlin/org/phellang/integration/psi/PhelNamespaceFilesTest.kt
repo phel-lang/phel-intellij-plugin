@@ -6,7 +6,6 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceFiles
-import org.phellang.language.psi.PhelNamespaceForm
 import org.phellang.language.psi.files.PhelFile
 
 class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
@@ -28,23 +27,6 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
             document.replaceString(at, at + from.length, to)
         }
         documentManager.commitDocument(document)
-    }
-
-    fun testAnNsFormDeclaresTheNamespace() {
-        assertEquals(ns("a"), PhelNamespaceForm.declaredNamespace(phel("a", "(ns ${ns("a")})\n")))
-    }
-
-    /** `phel.core` is split this way: `(in-ns phel.core)` at the top of each file under `core/`. */
-    fun testInNsDeclaresTheNamespaceWhenThereIsNoNsForm() {
-        assertEquals(ns("b"), PhelNamespaceForm.declaredNamespace(phel("b", "(in-ns ${ns("b")})\n(defn x [] 1)\n")))
-    }
-
-    fun testAFileWithNeitherHasNoNamespace() {
-        assertNull(PhelNamespaceForm.declaredNamespace(phel("none", "(defn x [] 1)\n")))
-    }
-
-    fun testABackslashNamespaceIsNormalized() {
-        assertEquals("$prefix.c", PhelNamespaceForm.declaredNamespace(phel("c", "(ns $prefix\\c)\n")))
     }
 
     fun testEveryFileThatDeclaresANamespaceIsOneOfItsFiles() {
@@ -98,53 +80,31 @@ class PhelNamespaceFilesTest : PhelIntegrationTestCase() {
         assertEquals(paths(listOf(one, two)), paths(PhelNamespaceFiles.filesWithShortNamespace(project, "l$prefix")))
     }
 
-    /** The compiler reads the first top-level form; a discarded one is not a form. */
-    fun testADiscardedNsFormIsNotTheNamespace() {
-        val file = phel("old", "#_(ns ${ns("old")})\n(ns ${ns("new")})\n")
+    /** Found by path, so a project that excludes `vendor/` has them too. A file counts for the namespace it declares. */
+    fun testTheFilesOfTheStandardLibrary() {
+        val filesByNamespace = mapOf(
+            "phel.schema" to listOf("schema.phel"),
+            "phel.schema.coercer" to listOf("schema/coercer.phel"),
+            "phel.core" to listOf("core.phel", "core/defs.phel"),
+            "phel.defs" to emptyList(),
+        )
+        fun found() = filesByNamespace.mapValues { (namespace, _) ->
+            PhelNamespaceFiles.filesOf(project, namespace).map { it.virtualFile.path.substringAfter("/src/phel/") }.sorted()
+        }
 
-        assertEquals(ns("new"), PhelNamespaceForm.declaredNamespace(file))
-    }
+        withExcludedPhelFile("schema.phel", "(ns phel.schema)\n") {
+            for ((path, text) in listOf(
+                "schema/coercer.phel" to "(ns phel.schema.coercer)\n",
+                "core.phel" to "(ns phel.core)\n",
+                "core/defs.phel" to "(in-ns phel.core)\n",
+            )) {
+                myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/$path", text)
+            }
 
-    /** `(ns ~n)` in a macro template names whatever the macro is called with. */
-    fun testAnNsFormInsideAMacroBodyIsNotTheNamespace() {
-        val file = phel("macro", "(in-ns ${ns("macro")})\n(defmacro m [n] `(ns ~n))\n")
+            assertEquals(filesByNamespace, found())
+        }
 
-        assertEquals(ns("macro"), PhelNamespaceForm.declaredNamespace(file))
-    }
-
-    fun testAnIncompleteNsFormHasNoNamespace() {
-        assertNull(PhelNamespaceForm.declaredNamespace(phel("incomplete", "(ns (:require ${ns("x")}))\n")))
-    }
-
-    /** `in-ns` also takes a string (`InNsSymbol.php`). */
-    fun testAStringInNsDeclaresTheNamespace() {
-        assertEquals(ns("s"), PhelNamespaceForm.declaredNamespace(phel("s", "(in-ns \"${ns("s")}\")\n")))
-    }
-
-    /** `schema/coercer.phel` declares `phel.schema.coercer`: it is no file of `phel.schema`. */
-    fun testAStandardLibraryNamespaceLeavesOutItsSubNamespaces() {
-        myFixture.addFileToProject("composer.json", "{}")
-        val schema = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/schema.phel", "(ns phel.schema)\n")
-        myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/schema/coercer.phel", "(ns phel.schema.coercer)\n")
-
-        assertEquals(listOf(schema.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.schema").map { it.virtualFile.path })
-    }
-
-    fun testPhelCoreIncludesItsInNsBuckets() {
-        myFixture.addFileToProject("composer.json", "{}")
-        val core = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core.phel", "(ns phel.core)\n")
-        val bucket = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/core/defs.phel", "(in-ns phel.core)\n")
-
-        val found = paths(PhelNamespaceFiles.filesOf(project, "phel.core"))
-        assertTrue("both the root file and the in-ns bucket: $found", found.containsAll(paths(listOf(core, bucket))))
-    }
-
-    /** Vendor files are found by path, so an excluded `vendor/` still has them; listed once either way. */
-    fun testAStandardLibraryNamespaceIncludesItsVendorFilesOnce() {
-        myFixture.addFileToProject("composer.json", "{}")
-        val string = myFixture.addFileToProject("vendor/phel-lang/phel-lang/src/phel/string.phel", "(ns phel.string)\n")
-
-        assertEquals(listOf(string.virtualFile.path), PhelNamespaceFiles.filesOf(project, "phel.string").map { it.virtualFile.path })
+        assertEquals("once when the project does not exclude them", filesByNamespace, found())
     }
 
     fun testAClojureNameStandsForThePhelNamespaceOfTheProject() {

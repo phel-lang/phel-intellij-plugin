@@ -1,59 +1,42 @@
 package org.phellang.integration.annotator
 
 import com.intellij.openapi.editor.colors.TextAttributesKey
-import com.intellij.psi.util.PsiTreeUtil
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_CALL
 import org.phellang.core.highlighting.PhelAnnotationConstants.FUNCTION_PARAMETER
 import org.phellang.core.highlighting.PhelTextAttributesRegistry.METADATA
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.language.psi.PhelSymbol
-import org.phellang.language.psi.PhelTypeTags
 
 class PhelTypeTagHighlightingTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    fun testShortValueTagIsPaintedAsMetadata() {
-        assertEquals(METADATA, colourOfTag("(defn f [^map m] m)", "map"))
+    private fun assertColourOfSelection(expected: TextAttributesKey, source: String) {
+        myFixture.configureByText("tag_colour${fileIndex++}.phel", source)
+        val selected = myFixture.editor.selectionModel
+
+        assertEquals(source, expected, myFixture.doHighlighting().firstOrNull {
+            it.startOffset == selected.selectionStart && it.endOffset == selected.selectionEnd && it.forcedTextAttributesKey != null
+        }?.forcedTextAttributesKey)
     }
 
-    fun testNullableAndUnionTagsArePaintedAsMetadata() {
-        assertEquals(METADATA, colourOfTag("(defn f [^?vector v] v)", "?vector"))
-        assertEquals(METADATA, colourOfTag("(defn f [^map|null m] m)", "map|null"))
-    }
-
-    fun testClassTagIsPaintedAsMetadata() {
-        assertEquals(METADATA, colourOfTag("(ns app\\t (:use DateTime))\n(defn f [^DateTime d] d)", "DateTime"))
-    }
-
-    fun testTagOnADefinitionNameIsPaintedAsMetadata() {
-        assertEquals(METADATA, colourOfTag("(defn ^map f [] {})", "map"))
-    }
-
-    fun testCallOfTheSameNameIsStillAFunctionCall() {
-        val colours = coloursIn("(defn f [^map m] (map inc m))")
-
-        assertEquals(FUNCTION_CALL, colours.single { (symbol, _) -> symbol.text == "map" && !PhelTypeTags.isTypeTag(symbol) }.second)
-    }
-
-    fun testTheTaggedParameterKeepsTheParameterColour() {
-        val colours = coloursIn("(defn f [^map m] m)")
-
-        assertEquals(FUNCTION_PARAMETER, colours.first { (symbol, _) -> symbol.text == "m" }.second)
-    }
-
-    private fun colourOfTag(source: String, tagText: String): TextAttributesKey? =
-        coloursIn(source).single { (symbol, _) -> symbol.text == tagText && PhelTypeTags.isTypeTag(symbol) }.second
-
-    private fun coloursIn(source: String): List<Pair<PhelSymbol, TextAttributesKey?>> {
-        val file = myFixture.configureByText("tag_colour${fileIndex++}.phel", source)
-        val highlights = myFixture.doHighlighting().filter { it.forcedTextAttributesKey != null }
-
-        return PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).map { symbol ->
-            val range = symbol.textRange
-            symbol to highlights
-                .firstOrNull { it.startOffset == range.startOffset && it.endOffset == range.endOffset }
-                ?.forcedTextAttributesKey
+    fun testATagHasTheColourOfMetadata() {
+        for (source in listOf(
+            "(defn f [^<selection>map</selection> m] m)",
+            "(defn f [^<selection>?vector</selection> v] v)",
+            "(defn f [^<selection>map|null</selection> m] m)",
+            "(ns app (:use DateTime))\n(defn f [^<selection>DateTime</selection> d] d)",
+            "(defn ^<selection>map</selection> f [] {})",
+            "(def ^{:tag <selection>map</selection>} x {})",
+            "(defn f [^<selection>map</selection>])",
+        )) {
+            assertColourOfSelection(METADATA, source)
         }
+    }
+
+    fun testWhatIsNoTagKeepsItsColour() {
+        assertColourOfSelection(FUNCTION_CALL, "(defn f [^map m] (<selection>map</selection> inc m))")
+        assertColourOfSelection(FUNCTION_CALL, "(def ^{:doc <selection>map</selection>} x {})")
+        assertColourOfSelection(FUNCTION_CALL, "(def x {:tag <selection>map</selection>})")
+        assertColourOfSelection(FUNCTION_PARAMETER, "(defn f [^map <selection>m</selection>] m)")
     }
 }

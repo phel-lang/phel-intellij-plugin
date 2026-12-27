@@ -1,39 +1,24 @@
-package org.phellang.unit.language.psi
+package org.phellang.unit.language.psi.references
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.phellang.language.psi.references.PhpClassResolver
 
-class PhpClassResolverFqnTest {
+class PhpClassResolverTest {
 
     @Test
-    fun `dot-separated entry folds to backslash absolute FQN`() {
-        assertEquals(
-            "\\Phel\\Compiler\\CompilerFacade",
-            PhpClassResolver.phpFqnFromUseEntry("Phel.Compiler.CompilerFacade")
+    fun `each spelling of a class in a use entry leads to that class`() {
+        val classes = mapOf(
+            "Phel.Compiler.CompilerFacade" to "\\Phel\\Compiler\\CompilerFacade",
+            "Phel\\Compiler\\CompilerFacade" to "\\Phel\\Compiler\\CompilerFacade",
+            "\\Phel\\Compiler\\CompilerFacade" to "\\Phel\\Compiler\\CompilerFacade",
+            "Countable" to "\\Countable",
+            "" to null,
+            "   " to null,
+            "\\" to null,
         )
-    }
 
-    @Test
-    fun `legacy backslash entry becomes absolute FQN`() {
-        assertEquals(
-            "\\Phel\\Compiler\\CompilerFacade",
-            PhpClassResolver.phpFqnFromUseEntry("Phel\\Compiler\\CompilerFacade")
-        )
-    }
-
-    @Test
-    fun `already-absolute entry is left intact`() {
-        assertEquals(
-            "\\Phel\\Compiler\\CompilerFacade",
-            PhpClassResolver.phpFqnFromUseEntry("\\Phel\\Compiler\\CompilerFacade")
-        )
-    }
-
-    @Test
-    fun `bare class name gets a leading backslash`() {
-        assertEquals("\\Countable", PhpClassResolver.phpFqnFromUseEntry("Countable"))
-        assertEquals("\\InvalidArgumentException", PhpClassResolver.phpFqnFromUseEntry("InvalidArgumentException"))
+        for ((entry, expected) in classes) assertEquals(expected, PhpClassResolver.phpFqnFromUseEntry(entry), entry)
     }
 
     private val useIndex = mapOf("DateTime" to "\\DateTime", "CompilerFacade" to "\\Phel\\Compiler\\CompilerFacade")
@@ -64,9 +49,20 @@ class PhpClassResolverFqnTest {
         }
     }
 
+    /** As in `TagResolver::TYPE_ALIASES` of Phel 1.0.0. */
     @Test
     fun `a short value tag names the class Phel backs it with`() {
-        assertEquals("\\Phel\\Lang\\Collections\\Map\\PersistentMapInterface", PhpClassResolver.typeTagFqn("map", useIndex))
+        val classes = mapOf(
+            "map" to "\\Phel\\Lang\\Collections\\Map\\PersistentMapInterface",
+            "vector" to "\\Phel\\Lang\\Collections\\Vector\\PersistentVectorInterface",
+            "set" to "\\Phel\\Lang\\Collections\\HashSet\\PersistentHashSetInterface",
+            "list" to "\\Phel\\Lang\\Collections\\LinkedList\\PersistentListInterface",
+            "keyword" to "\\Phel\\Lang\\Keyword",
+            "symbol" to "\\Phel\\Lang\\Symbol",
+            "atom" to "\\Phel\\Lang\\Atom",
+        )
+
+        for ((tag, expected) in classes) assertEquals(expected, PhpClassResolver.typeTagFqn(tag, useIndex), tag)
     }
 
     @Test
@@ -87,12 +83,5 @@ class PhpClassResolverFqnTest {
     fun `a PHP type names no class`() {
         assertNull(PhpClassResolver.typeTagFqn("int", useIndex))
         assertNull(PhpClassResolver.typeTagFqn("null", useIndex))
-    }
-
-    @Test
-    fun `blank input yields null`() {
-        assertNull(PhpClassResolver.phpFqnFromUseEntry(""))
-        assertNull(PhpClassResolver.phpFqnFromUseEntry("   "))
-        assertNull(PhpClassResolver.phpFqnFromUseEntry("\\"))
     }
 }

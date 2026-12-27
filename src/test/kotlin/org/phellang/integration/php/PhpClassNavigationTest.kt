@@ -67,6 +67,15 @@ class PhpClassNavigationTest : PhpClassTestCase() {
         }
     }
 
+    /** `$LIMIT` names a field, and `LIMIT` is a constant, which the PHP plugin lists among the fields. */
+    fun testAMemberThatTheClassDoesNotHaveLeadsToTheClass() {
+        for (use in listOf("Foo/\$LIM<caret>IT", "(Foo/miss<caret>ing)")) {
+            open(use)
+
+            assertEquals(use, phpClass("\\App\\Foo"), GotoDeclarationAction.findTargetElement(project, myFixture.editor, myFixture.caretOffset))
+        }
+    }
+
     fun testUsages() {
         val file = myFixture.addFileToProject(
             "src/main.phel",
