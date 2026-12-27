@@ -27,20 +27,20 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  * Reports source Phel's reader rejects although its brackets match, so nothing in the file compiles. Phel 1.0 made
  * most of these errors (phel-lang #3524, #3607, #3709, #3802, #3998).
  *
- * What the reader never reads is not reported: a form after `#_`, or the branch of a reader conditional for
- * another language.
+ * In what the reader skips (a form after `#_`, or the branch of a reader conditional for another language) only a
+ * broken literal is one: Phel checks it before.
  */
 class PhelReaderErrorInspection : LocalInspectionTool() {
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         return object : PhelVisitor() {
             override fun visitKeyword(keyword: PhelKeyword) {
-                report(keyword.lastChild, "PHEL120", PhelLiteralSyntax.keywordProblem(keyword.lastChild.text))
+                report(keyword.lastChild, BROKEN_LITERAL, PhelLiteralSyntax.keywordProblem(keyword.lastChild.text))
                 reportMetadataOn(keyword)
             }
 
             override fun visitLiteral(literal: PhelLiteral) {
-                report(literal.lastChild, "PHEL120", problemWith(literal.lastChild))
+                report(literal.lastChild, BROKEN_LITERAL, problemWith(literal.lastChild))
                 reportMetadataOn(literal)
             }
 
@@ -99,7 +99,7 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
                 problem: String?,
                 severity: ProblemHighlightType = ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
             ) {
-                if (problem == null || !PhelReadForms.isRead(element)) return
+                if (problem == null || code != BROKEN_LITERAL && !PhelReadForms.isRead(element)) return
                 holder.registerProblem(element, "[$code] $problem", severity)
             }
         }
@@ -119,6 +119,7 @@ class PhelReaderErrorInspection : LocalInspectionTool() {
         (marker.parent as? PhelForm)?.readerMacros?.lastOrNull { it.textOffset < marker.textOffset }
 
     private companion object {
+        const val BROKEN_LITERAL = "PHEL120"
         const val QUASIQUOTE = "`"
         const val UNQUOTE = "~"
         const val UNQUOTE_SPLICING = "~@"

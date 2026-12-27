@@ -8,6 +8,7 @@ import org.phellang.annotator.validators.PhelReferSymbolValidator
 import org.phellang.language.psi.PhelKeyword
 import org.phellang.language.psi.PhelList
 import org.phellang.language.psi.PhelSymbol
+import org.phellang.language.psi.analysis.PhelReadForms
 
 object PhelRequireHighlighter {
     /** Reports what is wrong with a name in a `(:require ...)`. False when [symbol] is no such name. */
@@ -20,8 +21,11 @@ object PhelRequireHighlighter {
             return false
         }
 
-        PhelImportValidator.validateImport(symbol).forEach { problem ->
-            PhelAnnotationUtils.report(holder, symbol, problem)
+        // Another platform has namespaces of its own.
+        if (PhelReadForms.isRead(symbol)) {
+            PhelImportValidator.validateImport(symbol).forEach { problem ->
+                PhelAnnotationUtils.report(holder, symbol, problem)
+            }
         }
 
         return true

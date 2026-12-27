@@ -211,7 +211,6 @@ class PhelInvalidFormInspection : LocalInspectionTool() {
             }
 
             private fun report(element: PsiElement, code: String, problem: String) {
-                if (!PhelReadForms.isRead(element)) return
                 holder.registerProblem(element, "[$code] $problem", ProblemHighlightType.GENERIC_ERROR_OR_WARNING)
             }
         }
