@@ -128,7 +128,7 @@ class PhelQualifierNavigationTest : PhelIntegrationTestCase() {
         val editor = FileEditorManager.getInstance(project).selectedTextEditor!!
         val rest = editor.document.text.substring(editor.caretModel.offset).substringBefore('\n')
 
-        return "${editor.virtualFile.name}: $rest"
+        return "${editor.virtualFile!!.name}: $rest"
     }
 
     private fun elementAtCaretOf(code: String): PsiElement {
