@@ -38,6 +38,11 @@ class PhelDemoTextProvider {
         append("\n; Character literals and strings")
         append("\n(def greeting \"Phel-lo world!\")")
         append("\n(def pattern #\"[a-z]+\")")
+        append("\n(def letters [\\a \\newline \\u03BB])")
+        append("\n")
+        append("\n; Tagged literals and quoted data")
+        append("\n(def released #inst \"2026-01-01\")")
+        append("\n(def pair '(key . value))")
         append("\n")
     }
 
@@ -136,5 +141,8 @@ class PhelDemoTextProvider {
         append("\n")
         append("\n; Form comments")
         append("\n[#_:one :two :three]")
+        append("\n")
+        append("\n; A number that Phel does not know")
+        append("\n(def wrong ##Infinity)")
     }
 }

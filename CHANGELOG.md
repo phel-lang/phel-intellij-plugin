@@ -16,6 +16,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 - **New > Phel File** gives a name with a dot its whole namespace: `user.service` got `(ns app.user)`.
 - **New > Phel File** makes the folder of a name with a slash, such as `admin/user`. It refused such a name.
 - **New > Phel File** in the folder `app-lib` beside the project `app` no longer starts the namespace with `-lib`.
+- The preview in **Settings > Editor > Color Scheme > Phel Lang** has a sample for characters, tagged literals, a dot
+  and bad characters. Changing one of these colors showed nothing.
 
 ## [1.9.0] - 2026-12-27
 
