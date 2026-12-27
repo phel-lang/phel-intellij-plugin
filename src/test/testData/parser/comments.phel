@@ -1,0 +1,10 @@
+;; Comments and discarded forms stay in the tree, between the forms that Phel reads.
+(a ; to the end of the line
+  b)
+(a #_b c)
+(a #_(b (c)) d)
+(a #_ b #_ c d)
+(a #_#_ b c d)
+#_(whole form)
+(a #_^:b c #_'d #_#?(:phel e) f)
+{:a #_1 2}

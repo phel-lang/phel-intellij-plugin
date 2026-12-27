@@ -1,0 +1,13 @@
+;; Code as it looks while somebody types. What is around a mistake keeps its form.
+(wrong ] bracket)
+(defn f [x] (g [x))
+(prefix ')
+(prefix ^)
+(tag #inst)
+(tag ^1 x)
+(number ##foo 1)
+(keyword : ::)
+(access .)
+] outside
+(defn f [x]
+  (unclosed "text

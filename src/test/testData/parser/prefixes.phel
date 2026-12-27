@@ -1,0 +1,6 @@
+;; What stands in front of a form belongs to it.
+['a ':k '1 '(b c) '[d] '{:e 1} '#{2} '#(+ 1 %) '#?(:phel 3) ''f]
+[`(d ~e ~@f ~(g) ~@(h)) @i @(j) #'k]
+[#inst "2026-01-01" #php [1 2] #my.app/person {:name "Ada"} #my.app/id x]
+(defn ^{:doc "Adds."} ^:private add ^int [^int x ^"string" y & more] (+ x y))
+[^:a [1] ^:a {:b 2} ^:a #{3} ^:a #(inc %) ^#?(:phel :a) c ^:a ^:b '(d) '^:a e]

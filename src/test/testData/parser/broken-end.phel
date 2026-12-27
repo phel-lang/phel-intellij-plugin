@@ -1,0 +1,3 @@
+;; The file ends before its forms do.
+(defn f [x]
+  {:a (g x
