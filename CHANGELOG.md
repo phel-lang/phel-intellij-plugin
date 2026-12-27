@@ -10,6 +10,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-27
+
 ### Added
 
 - Completion and hover documentation for PHP's random functions, such as `php/random_int`, `php/random_bytes`,
