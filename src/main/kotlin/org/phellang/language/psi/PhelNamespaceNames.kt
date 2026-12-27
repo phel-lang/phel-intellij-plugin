@@ -15,19 +15,6 @@ object PhelNamespaceNames {
     fun extractShortNamespace(fullNamespace: String): String =
         fullNamespace.substring(maxOf(fullNamespace.lastIndexOf('.'), fullNamespace.lastIndexOf('\\')) + 1)
 
-    /** `string` for `string/join`, null for a name without a qualifier. */
-    fun extractNamespace(functionName: String): String? = functionName.substringBefore('/', "").ifEmpty { null }
-
-    /**
-     * Where the name starts in [text]: behind the first `/`, where Phel splits it (`Symbol::create`), so that `c//` is
-     * the `/` of `c`. A `/` in front or at the end splits nothing.
-     */
-    fun nameStart(text: String): Int {
-        val slash = text.indexOf('/')
-
-        return if (slash > 0 && slash < text.length - 1) slash + 1 else 0
-    }
-
     /** `phel.string` for `string`. */
     fun toPhelNamespace(shortNamespace: String): String = "phel.$shortNamespace"
 

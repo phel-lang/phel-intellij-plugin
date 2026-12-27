@@ -85,12 +85,12 @@ object PhelPsiUtils {
     }
 
     /** The name without a qualifier and without the dot of a constructor call: `Person` for `t/Person.`. */
-    fun getName(symbol: PhelSymbol): String = textWithoutDot(symbol).let { it.substring(PhelNamespaceNames.nameStart(it)) }
+    fun getName(symbol: PhelSymbol): String = textWithoutDot(symbol).let { it.substring(PhelQualifiedNames.nameStart(it)) }
 
     /** Where the name starts in the text of [symbol]: behind the `/` of a qualifier. */
-    fun nameStart(symbol: PhelSymbol): Int = PhelNamespaceNames.nameStart(symbol.text)
+    fun nameStart(symbol: PhelSymbol): Int = PhelQualifiedNames.nameStart(symbol.text)
 
-    fun getQualifier(symbol: PhelSymbol): String? = PhelNamespaceNames.extractNamespace(symbol.text)
+    fun getQualifier(symbol: PhelSymbol): String? = PhelQualifiedNames.qualifierOf(symbol.text)
 
     fun getNameTextOffset(symbol: PhelSymbol): Int = symbol.textRange.startOffset + nameStart(symbol)
 

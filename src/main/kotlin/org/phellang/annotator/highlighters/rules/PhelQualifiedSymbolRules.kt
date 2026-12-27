@@ -4,12 +4,12 @@ import org.phellang.annotator.analyzers.PhelSymbolPositionAnalyzer
 import org.phellang.annotator.validators.PhelFunctionReferenceValidator
 import org.phellang.annotator.validators.PhelNamespaceValidator
 import org.phellang.core.highlighting.PhelAnnotationConstants.NAMESPACE_SYMBOL
-import org.phellang.language.psi.PhelNamespaceNames
+import org.phellang.language.psi.utils.PhelQualifiedNames
 
 /** `ns/name` symbols: reported when the namespace or the name does not resolve, else coloured. */
 object QualifiedSymbolRule : PhelHighlightRule {
     override fun decide(context: PhelSymbolContext): PhelHighlightDecision? {
-        if (PhelNamespaceNames.nameStart(context.text) == 0) return null
+        if (PhelQualifiedNames.nameStart(context.text) == 0) return null
 
         val namespaceProblems = PhelNamespaceValidator.validateNamespace(context.symbol)
         if (namespaceProblems.isNotEmpty()) return PhelHighlightDecision.Report(namespaceProblems)
