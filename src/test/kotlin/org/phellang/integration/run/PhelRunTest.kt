@@ -12,6 +12,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.PlatformTestUtil
 import org.phellang.integration.PhelIntegrationTestCase
+import org.phellang.run.PhelReplConfiguration
 import org.phellang.run.PhelRunConfiguration
 import org.phellang.run.PhelRunConfigurationType
 import java.io.File
@@ -81,7 +82,10 @@ class PhelRunTest : PhelIntegrationTestCase() {
     }
 
     fun testARepl() {
-        assertEquals(listOf("repl"), argumentsOf(created("Phel REPL")))
+        val settings = created("Phel REPL")
+
+        assertEquals(listOf("repl"), argumentsOf(settings))
+        assertEquals("Phel REPL", (settings.configuration as PhelReplConfiguration).suggestedName())
     }
 
     private fun created(kind: String): RunnerAndConfigurationSettings {

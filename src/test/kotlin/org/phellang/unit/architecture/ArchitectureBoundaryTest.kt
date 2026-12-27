@@ -95,7 +95,7 @@ class ArchitectureBoundaryTest {
     /** Behind such a catch a broken feature looks like one that has nothing to offer, and the IDE reports no error. */
     @Test
     fun `only the bridge to the PHP plugin catches every error`() {
-        val broad = Regex("""catch \(\w+: (Throwable|Exception|RuntimeException)\)|runCatching""")
+        val broad = Regex("""catch *\(\w+ *: *([\w.]+\.)?(Throwable|Exception|RuntimeException|Error) *\)|runCatching""")
         val files = MAIN_ROOT.walkTopDown().filter { it.extension == "kt" && broad.containsMatchIn(it.readText()) }
 
         assertEquals(listOf("PhpIndexBridge.kt"), files.map { it.name }.toList())

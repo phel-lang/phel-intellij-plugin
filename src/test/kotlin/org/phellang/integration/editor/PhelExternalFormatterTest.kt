@@ -1,17 +1,15 @@
 package org.phellang.integration.editor
 
-import com.intellij.formatting.FormattingContext
-import com.intellij.formatting.service.FormattingNotificationService
-import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.codeStyle.CodeStyleManager
-import com.intellij.testFramework.replaceService
 import org.phellang.integration.PhelIntegrationTestCase
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.PrintStream
 
 /** Reformat Code with the project's `phel`, a shell script here. */
 class PhelExternalFormatterTest : PhelIntegrationTestCase() {
@@ -31,12 +29,11 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
     }
 
     fun testAFailureKeepsTheTextAndSaysWhy() {
-        val messages = Messages()
-        project.replaceService(FormattingNotificationService::class.java, messages, testRootDisposable)
         installPhel("""echo changed > "$2"; echo "unbalanced (" >&2; exit 3""")
 
-        assertEquals("( ns   app )\n", reformatted("( ns   app )\n"))
-        assertEquals(listOf("Phel formatter: unbalanced ("), messages.shown)
+        val message = errorOutputOf { assertEquals("( ns   app )\n", reformatted("( ns   app )\n")) }
+
+        assertTrue(message, "Phel formatter: unbalanced (" in message)
     }
 
     fun testCancellingStopsPhelAndKeepsTheText() {
@@ -57,17 +54,18 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
         assertFalse("phel is still running", isRunning(pid.readText().trim().toLong()))
     }
 
-    /** What the IDE would show in a balloon. In a test it only prints it. */
-    private class Messages : FormattingNotificationService {
-        val shown = ArrayList<String>()
-
-        override fun reportError(groupId: String, displayId: String?, title: String, message: String, vararg actions: AnAction) {
-            shown += "$title: $message"
+    /** In a test the IDE prints there what it would show in a balloon. */
+    private fun errorOutputOf(action: () -> Unit): String {
+        val original = System.err
+        val output = ByteArrayOutputStream()
+        System.setErr(PrintStream(output, true))
+        try {
+            action()
+        } finally {
+            System.setErr(original)
         }
 
-        override fun reportErrorAndNavigate(
-            groupId: String, displayId: String?, title: String, message: String, context: FormattingContext, offset: Int,
-        ) = reportError(groupId, displayId, title, message)
+        return output.toString()
     }
 
     private fun reformatted(text: String): String {
