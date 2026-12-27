@@ -25,6 +25,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   and bad characters. Changing one of these colors showed nothing.
 - A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
   them only.
+- A name that a macro's template binds for the code it puts in, such as the `it` of `` `(let [it 1] ~@body) ``, is no
+  longer marked as never used.
 
 ## [1.9.0] - 2026-12-27
 
