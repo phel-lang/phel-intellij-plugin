@@ -1,8 +1,10 @@
-package org.phellang.unit.completion.data
+package org.phellang.unit.registry
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.phellang.registry.PhelArity
+import org.phellang.registry.PhelCompletionPriority
+import org.phellang.registry.PhelFunction
 import org.phellang.registry.accepts
 import org.phellang.registry.describe
 import org.phellang.registry.selectFor
@@ -127,5 +129,18 @@ class PhelArityTest {
     fun `accepts is permissive on empty arities`() {
         assertTrue(emptyList<PhelArity>().accepts(0))
         assertTrue(emptyList<PhelArity>().accepts(99))
+    }
+
+    @Test
+    fun `a signature with no call shape has no arities`() {
+        assertTrue(PhelArity.parseAll("").isEmpty())
+    }
+
+    @Test
+    fun `the arities of a function are parsed once and kept`() {
+        val get = PhelFunction("core", "get", "(get ds k)\n(get ds k opt)", PhelCompletionPriority.CORE_FUNCTIONS, "")
+
+        assertEquals(2, get.arities.size)
+        assertSame(get.arities, get.arities)
     }
 }

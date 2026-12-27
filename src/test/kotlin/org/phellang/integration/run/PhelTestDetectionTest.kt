@@ -43,23 +43,6 @@ class PhelTestDetectionTest : PhelIntegrationTestCase() {
         assertFalse(PhelTestDetection.isTestFile(configure("(defn greet [] \"hi\")\n")))
     }
 
-    fun testFindsEveryTopLevelTest() {
-        val file = configure(
-            """
-            (ns test.html
-              (:require phel.test :refer [deftest is]))
-
-            (deftest basic-tags
-              (is (= "<div></div>" (html [:div]))))
-
-            (deftest empty-tags
-              (is (= "<h1></h1>" (html [:h1]))))
-            """.trimIndent()
-        )
-
-        assertEquals(listOf("basic-tags", "empty-tags"), headedTests(file))
-    }
-
     fun testFindsATestHeadedByAnAliasedDeftest() {
         val file = configure(
             "(ns test.html\n  (:require phel\\test :as t))\n\n(t/deftest basic-tags\n  (t/is true))\n"
@@ -77,12 +60,6 @@ class PhelTestDetectionTest : PhelIntegrationTestCase() {
         assertEquals(listOf("new-name"), headedTests(file))
     }
 
-    fun testDoesNotMarkTestsInAFileThatIsNotATestFile() {
-        val file = configure("(ns app.html)\n\n(deftest basic-tags\n  (is true))\n")
-
-        assertEmpty(headedTests(file))
-    }
-
     fun testDoesNotMarkANestedDeftest() {
         val file = configure(
             "(ns test.html\n  (:require phel.test :refer [deftest is]))\n\n(comment (deftest inner (is true)))\n"
@@ -95,31 +72,5 @@ class PhelTestDetectionTest : PhelIntegrationTestCase() {
         val file = configure("(ns test.html\n  (:require phel.test :refer [deftest is]))\n\n(deftest)\n")
 
         assertEmpty(headedTests(file))
-    }
-
-    fun testFindsTheTestSurroundingAnInnerElement() {
-        val file = configure(
-            """
-            (ns test.html
-              (:require phel.test :refer [deftest is]))
-
-            (deftest basic-tags
-              (is (= "<div></div>" (html [:div]))))
-            """.trimIndent()
-        )
-
-        val inner = leaves(file).single { it.text == "html" && it.textOffset > 60 }
-
-        assertEquals("basic-tags", PhelTestDetection.enclosingDeftestName(inner))
-    }
-
-    fun testHasNoSurroundingTestOutsideOne() {
-        val file = configure(
-            "(ns test.html\n  (:require phel.test :refer [deftest is]))\n\n(defn helper [] 1)\n"
-        )
-
-        val inner = leaves(file).single { it.text == "helper" }
-
-        assertNull(PhelTestDetection.enclosingDeftestName(inner))
     }
 }

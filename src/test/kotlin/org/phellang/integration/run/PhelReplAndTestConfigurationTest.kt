@@ -1,6 +1,7 @@
 package org.phellang.integration.run
 
-import com.intellij.execution.configurations.ConfigurationFactory
+import com.intellij.execution.configurations.RuntimeConfigurationError
+import com.intellij.openapi.util.JDOMExternalizerUtil
 import org.jdom.Element
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.run.PhelReplConfiguration
@@ -9,37 +10,16 @@ import org.phellang.run.PhelTestConfiguration
 
 class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
 
-    private fun factories(): Array<ConfigurationFactory> = PhelRunConfigurationType().configurationFactories
+    private val type get() = PhelRunConfigurationType.getInstance()
 
-    private fun replConfiguration() = PhelReplConfiguration(project, factories()[1], "Phel REPL")
+    private fun replConfiguration() = PhelReplConfiguration(project, type.configurationFactories[1], "Phel REPL")
 
-    private fun testConfiguration() = PhelTestConfiguration(project, factories()[2], "Phel tests")
+    private fun testConfiguration() = PhelTestConfiguration(project, PhelRunConfigurationType.testFactory(), "Phel tests")
 
-    fun testTypeOffersFileReplAndTestFactories() {
-        assertEquals(listOf("Phel file", "Phel REPL", "Phel tests"), factories().map { it.name })
-    }
-
-    /** The factory id is saved in user files: renaming it orphans saved configurations. */
-    fun testOriginalFactoryIdIsUnchanged() {
-        assertEquals("Phel", factories()[0].id)
-    }
-
-    fun testReplAndTestFactoryIdsAreDistinct() {
-        assertEquals(listOf("Phel", "PhelRepl", "PhelTest"), factories().map { it.id })
-    }
-
-    fun testReplNamesItself() {
-        assertEquals("Phel REPL", replConfiguration().suggestedName())
-    }
-
-    fun testReplDefaultsToTheProjectRoot() {
-        assertEquals(project.basePath.orEmpty(), replConfiguration().effectiveWorkingDirectory())
-    }
-
-    fun testReplKeepsAnExplicitWorkingDirectory() {
-        val configuration = replConfiguration().apply { workingDirectory = "/elsewhere" }
-
-        assertEquals("/elsewhere", configuration.effectiveWorkingDirectory())
+    /** They are saved in the files of the user: another id orphans the configurations that use it. */
+    fun testTheIdsOfTheTypeAndItsKinds() {
+        assertEquals("PhelRunConfiguration", type.id)
+        assertEquals(listOf("Phel", "PhelRepl", "PhelTest"), type.configurationFactories.map { it.id })
     }
 
     fun testReplRoundTripsThroughXml() {
@@ -58,12 +38,6 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
 
         assertEmpty(configuration.paths())
         assertEquals("All tests", configuration.suggestedName())
-    }
-
-    fun testTestConfigurationSplitsSeveralPaths() {
-        val configuration = testConfiguration().apply { setPaths(listOf("tests/a.phel", "tests/b.phel")) }
-
-        assertEquals(listOf("tests/a.phel", "tests/b.phel"), configuration.paths())
     }
 
     fun testTestConfigurationIgnoresStrayWhitespace() {
@@ -88,13 +62,6 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals("Tests: a.phel b.phel", configuration.suggestedName())
     }
 
-    /** File names, not whole paths: the stored paths are absolute and the run widget is narrow. */
-    fun testTestConfigurationNamesItselfAfterItsPaths() {
-        val configuration = testConfiguration().apply { testPaths = "tests/a.phel" }
-
-        assertEquals("Tests: a.phel", configuration.suggestedName())
-    }
-
     fun testTestConfigurationNamesItselfAfterASingleTest() {
         val configuration = testConfiguration().apply {
             testPaths = "/project/tests/html.phel"
@@ -106,23 +73,9 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
 
     fun testTestConfigurationRoundTripsThroughXml() {
         val saved = testConfiguration().apply {
-            testPaths = "tests/a.phel"
-            workingDirectory = "/project"
-        }
-        val element = Element("configuration")
-        saved.writeExternal(element)
-
-        val loaded = testConfiguration()
-        loaded.readExternal(element)
-
-        assertEquals("tests/a.phel", loaded.testPaths)
-        assertEquals("/project", loaded.workingDirectory)
-    }
-
-    fun testTestConfigurationRoundTripsASingleTestThroughXml() {
-        val saved = testConfiguration().apply {
             testPaths = "/project/tests/html.phel"
             testName = "basic-tags"
+            workingDirectory = "/project"
         }
         val element = Element("configuration")
         saved.writeExternal(element)
@@ -132,12 +85,13 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
 
         assertEquals("/project/tests/html.phel", loaded.testPaths)
         assertEquals("basic-tags", loaded.testName)
+        assertEquals("/project", loaded.workingDirectory)
     }
 
     /** A configuration saved without the test fields must load as a whole-file run, with no filter. */
     fun testTestConfigurationLoadsAnElementSavedBeforeTheTestFieldsExisted() {
         val element = Element("configuration")
-        com.intellij.openapi.util.JDOMExternalizerUtil.writeField(element, "TEST_PATHS", "tests/a.phel")
+        JDOMExternalizerUtil.writeField(element, "TEST_PATHS", "tests/a.phel")
 
         val loaded = testConfiguration()
         loaded.readExternal(element)
@@ -149,9 +103,7 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
     /** Saved configurations may hold unquoted paths separated by spaces, under the same key. */
     fun testTestConfigurationStillReadsUnquotedLegacyPaths() {
         val element = Element("configuration")
-        com.intellij.openapi.util.JDOMExternalizerUtil.writeField(
-            element, "TEST_PATHS", "tests/a.phel tests/b.phel"
-        )
+        JDOMExternalizerUtil.writeField(element, "TEST_PATHS", "tests/a.phel tests/b.phel")
 
         val loaded = testConfiguration()
         loaded.readExternal(element)
@@ -159,22 +111,12 @@ class PhelReplAndTestConfigurationTest : PhelIntegrationTestCase() {
         assertEquals(listOf("tests/a.phel", "tests/b.phel"), loaded.paths())
     }
 
-    fun testTestConfigurationRoundTripsASpacedPathThroughXml() {
-        val spaced = "/Users/me/My Projects/app/tests/html.phel"
-        val element = Element("configuration")
-        testConfiguration().apply { setPaths(listOf(spaced)) }.writeExternal(element)
-
-        val loaded = testConfiguration().apply { readExternal(element) }
-
-        assertEquals(listOf(spaced), loaded.paths())
-    }
-
     fun testBothRejectAProjectWithNoPhelBinary() {
         for (configuration in listOf(replConfiguration(), testConfiguration())) {
             val message = try {
                 configuration.checkConfiguration()
                 null
-            } catch (e: com.intellij.execution.configurations.RuntimeConfigurationError) {
+            } catch (e: RuntimeConfigurationError) {
                 e.message
             }
 

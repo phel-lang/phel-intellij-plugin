@@ -9,6 +9,7 @@ import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.platform.backend.documentation.DocumentationTarget
 import com.intellij.platform.backend.documentation.impl.computeDocumentationBlocking
@@ -19,6 +20,7 @@ import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
+import java.io.File
 
 abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
 
@@ -37,6 +39,21 @@ abstract class PhelIntegrationTestCase : BasePlatformTestCase() {
         } finally {
             PsiTestUtil.removeExcludedRoot(module, vendor)
         }
+    }
+
+    /** Puts a shell script in the place of the project's `phel` until the test ends. */
+    protected fun installPhel(script: String): File {
+        val base = File(project.basePath!!)
+        val phel = File(base, "bin/phel")
+        phel.parentFile.mkdirs()
+        phel.writeText("#!/bin/sh\n$script\n")
+        phel.setExecutable(true)
+        Disposer.register(testRootDisposable) {
+            phel.parentFile.deleteRecursively()
+            base.delete()
+        }
+
+        return phel
     }
 
     protected val registeredInspections: List<LocalInspectionEP>

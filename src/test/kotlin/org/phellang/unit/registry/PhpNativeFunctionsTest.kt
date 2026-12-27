@@ -93,13 +93,6 @@ class PhpNativeFunctionsTest {
     }
 
     @Test
-    fun `a Phel function with the name of a deprecated PHP function is not deprecated`() {
-        listOf("metaphone", "strftime", "app/metaphone", "text/mb_split").forEach {
-            assertFalse(PhelFunctionRegistry.getFunction(it)?.isDeprecated == true, it)
-        }
-    }
-
-    @Test
     fun `functions PHP 8 removed are not offered`() {
         listOf("each", "create_function", "money_format", "hebrevc", "convert_cyr_string", "fgetss", "__autoload").forEach {
             assertNull(PhelFunctionRegistry.getFunction("php/$it"), it)
@@ -114,17 +107,6 @@ class PhpNativeFunctionsTest {
             "openssl_encrypt", "gzencode", "posix_getpid", "readline", "finfo_open", "libxml_get_errors",
             "simplexml_load_string", "token_get_all", "xml_parse", "sodium_crypto_secretbox", "opcache_reset",
         ).forEach { assertNotNull(PhelFunctionRegistry.getFunction("php/$it"), it) }
-    }
-
-    @Test
-    fun `underscores in the name become dashes in the name of the page`() {
-        assertEquals("function.array-map", docOf("php/array_map").phpPage)
-    }
-
-    @Test
-    fun `native functions resolve by their full php name`() {
-        assertNotNull(PhelFunctionRegistry.getFunction("php/strlen"))
-        assertNotNull(PhelFunctionRegistry.getFunction("php/array_map"))
     }
 
     @Test

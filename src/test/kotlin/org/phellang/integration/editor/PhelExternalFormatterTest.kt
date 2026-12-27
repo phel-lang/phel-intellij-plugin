@@ -7,22 +7,14 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.codeStyle.CodeStyleManager
 import org.phellang.integration.PhelIntegrationTestCase
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.PrintStream
 
 /** Reformat Code with the project's `phel`, a shell script here. */
 class PhelExternalFormatterTest : PhelIntegrationTestCase() {
 
     private val base get() = File(project.basePath!!)
-    private val phel get() = File(base, "bin/phel")
-
-    override fun tearDown() {
-        try {
-            phel.parentFile.deleteRecursively()
-            base.delete()
-        } finally {
-            super.tearDown()
-        }
-    }
 
     fun testTakesTheTextThatPhelWrites() {
         installPhel("""printf '(ns app)\n' > "$2"""")
@@ -36,10 +28,12 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
         assertEquals("fmt in ${base.canonicalPath}\n", reformatted("(ns app)\n"))
     }
 
-    fun testAFailureKeepsTheText() {
-        installPhel("""echo changed > "$2"; exit 3""")
+    fun testAFailureKeepsTheTextAndSaysWhy() {
+        installPhel("""echo changed > "$2"; echo "unbalanced (" >&2; exit 3""")
 
-        assertEquals("( ns   app )\n", reformatted("( ns   app )\n"))
+        val message = errorOutputOf { assertEquals("( ns   app )\n", reformatted("( ns   app )\n")) }
+
+        assertTrue(message, "Phel formatter: unbalanced (" in message)
     }
 
     fun testCancellingStopsPhelAndKeepsTheText() {
@@ -60,10 +54,18 @@ class PhelExternalFormatterTest : PhelIntegrationTestCase() {
         assertFalse("phel is still running", isRunning(pid.readText().trim().toLong()))
     }
 
-    private fun installPhel(script: String) {
-        phel.parentFile.mkdirs()
-        phel.writeText("#!/bin/sh\n$script\n")
-        phel.setExecutable(true)
+    /** In a test the IDE prints there what it would show in a balloon. */
+    private fun errorOutputOf(action: () -> Unit): String {
+        val original = System.err
+        val output = ByteArrayOutputStream()
+        System.setErr(PrintStream(output, true))
+        try {
+            action()
+        } finally {
+            System.setErr(original)
+        }
+
+        return output.toString()
     }
 
     private fun reformatted(text: String): String {

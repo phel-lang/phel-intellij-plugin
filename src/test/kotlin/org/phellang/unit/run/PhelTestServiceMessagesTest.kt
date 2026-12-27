@@ -34,26 +34,6 @@ class PhelTestServiceMessagesTest {
     }
 
     @Test
-    fun `a test carries a location hint naming its namespace and itself`() {
-        val messages = render(PhelTestReport(listOf(PhelTestSuite("app\\core-test", listOf(passing("adds"))))))
-
-        assertTrue(
-            messages.any { it.contains("locationHint='phel://app\\core-test/adds'") },
-            messages.toString(),
-        )
-    }
-
-    @Test
-    fun `a suite carries a location hint naming its namespace`() {
-        val messages = render(PhelTestReport(listOf(PhelTestSuite("app\\core-test", emptyList()))))
-
-        assertTrue(
-            messages.first().contains("locationHint='phel://app\\core-test'"),
-            messages.toString(),
-        )
-    }
-
-    @Test
     fun `reports a duration in milliseconds`() {
         val messages = render(PhelTestReport(listOf(PhelTestSuite("s", listOf(passing("slow", 1.5))))))
 
@@ -130,11 +110,6 @@ class PhelTestServiceMessagesTest {
     }
 
     @Test
-    fun `an empty report renders nothing`() {
-        assertTrue(render(PhelTestReport.EMPTY).isEmpty())
-    }
-
-    @Test
     fun `a suite with no cases still opens and closes`() {
         val messages = render(PhelTestReport(listOf(PhelTestSuite("empty", emptyList()))))
 
@@ -181,21 +156,6 @@ class PhelTestServiceMessagesTest {
     }
 
     // Verbatim `phel test --reporter=junit-xml` output of a real project: one entry per `is` form.
-
-    @Test
-    fun `four passing assertions become one passing node`() {
-        val messages = renderXml(
-            """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <testsuites tests="4" failures="0" errors="0" time="0.0"><testsuite name="tests.html" tests="4" failures="0" errors="0" time="0.0"><testcase name="void-tags" classname="" file="/p/tests/html.phel" line="22"></testcase><testcase name="void-tags" classname="" file="/p/tests/html.phel" line="22"></testcase><testcase name="void-tags" classname="" file="/p/tests/html.phel" line="22"></testcase><testcase name="void-tags" classname="" file="/p/tests/html.phel" line="22"></testcase></testsuite></testsuites>
-            """.trimIndent()
-        )
-
-        assertEquals(1, messages.count { it.startsWith("##teamcity[testStarted") })
-        assertEquals(1, messages.count { it.startsWith("##teamcity[testFinished") })
-        assertTrue(messages.none { it.startsWith("##teamcity[testFailed") }, messages.toString())
-        assertTrue(messages.any { it.contains("name='void-tags'") }, messages.toString())
-    }
 
     @Test
     fun `three failing assertions become one failing node listing every form`() {

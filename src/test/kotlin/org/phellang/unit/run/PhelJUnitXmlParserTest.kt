@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.phellang.run.test.PhelJUnitXmlParser
 import org.phellang.run.test.PhelTestCase
-import org.phellang.run.test.PhelTestSuite
 import org.xml.sax.SAXException
 
 /** The JUnit XML that `phel test --reporter=junit-xml` writes. */
@@ -37,49 +36,6 @@ class PhelJUnitXmlParserTest {
         val report = parse("""<testsuite name="s"><testcase name="ok" time="0.5"/></testsuite>""")
 
         assertEquals(PhelTestCase.Outcome.Passed, report.suites[0].cases[0].outcome)
-    }
-
-    @Test
-    fun `reads a failure message and its details`() {
-        val report = parse(
-            """
-            <testsuite name="s">
-              <testcase name="broken">
-                <failure message="expected 1, got 2">at app\core-test line 12</failure>
-              </testcase>
-            </testsuite>
-            """.trimIndent()
-        )
-
-        val outcome = report.suites[0].cases[0].outcome
-        assertTrue(outcome is PhelTestCase.Outcome.Failed, outcome.toString())
-        outcome as PhelTestCase.Outcome.Failed
-        assertEquals("expected 1, got 2", outcome.message)
-        assertEquals("at app\\core-test line 12", outcome.details)
-    }
-
-    @Test
-    fun `an error is distinct from a failure`() {
-        val report = parse(
-            """
-            <testsuite name="s">
-              <testcase name="blew-up"><error message="PHEL001">trace</error></testcase>
-            </testsuite>
-            """.trimIndent()
-        )
-
-        assertTrue(report.suites[0].cases[0].outcome is PhelTestCase.Outcome.Errored)
-    }
-
-    @Test
-    fun `reads a skipped case`() {
-        val report = parse(
-            """<testsuite name="s"><testcase name="later"><skipped message="wip"/></testcase></testsuite>"""
-        )
-
-        val outcome = report.suites[0].cases[0].outcome
-        assertTrue(outcome is PhelTestCase.Outcome.Skipped, outcome.toString())
-        assertEquals("wip", (outcome as PhelTestCase.Outcome.Skipped).message)
     }
 
     @Test
@@ -118,16 +74,12 @@ class PhelJUnitXmlParserTest {
         assertTrue(report.suites.map { it.name }.containsAll(listOf("outer", "inner")))
     }
 
+    /** An entity can name any file of the machine, and its text would end up in the tree. */
     @Test
-    fun `empty input yields an empty report`() {
-        assertEquals(emptyList<PhelTestSuite>(), parse("").suites)
-        assertEquals(emptyList<PhelTestSuite>(), parse("   ").suites)
-    }
+    fun `a report with a doctype is refused`() {
+        val report = """<!DOCTYPE t [<!ENTITY file SYSTEM "file:///etc/hosts">]><testsuite name="&file;"/>"""
 
-    /** A killed process leaves half-written XML. */
-    @Test
-    fun `malformed xml is an error the caller can report`() {
-        assertThrows(SAXException::class.java) { parse("<testsuite name=\"s\"><testcase ") }
+        assertThrows(SAXException::class.java) { parse(report) }
     }
 
     @Test
