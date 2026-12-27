@@ -28,12 +28,12 @@ class PhelAnnotator : Annotator {
         // for every whitespace, literal or list.
         when (element) {
             is PhelSymbol -> {
-                if (PhelCommentAnalyzer.isInsideAnonFunction(element)) return
-                val text = element.text
+                // The short function has one colour for all of it, but the names in it are checked.
+                if (PhelCommentAnalyzer.isInsideAnonFunction(element)) return PhelSymbolHighlighter.reportProblems(element, holder)
                 if (PhelRequireHighlighter.annotateRequireNamespace(element, holder)) {
                     return
                 }
-                PhelSymbolHighlighter.annotateSymbol(element, text, holder)
+                PhelSymbolHighlighter.annotateSymbol(element, holder)
             }
 
             is PhelHashFn -> {

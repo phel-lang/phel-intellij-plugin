@@ -44,20 +44,25 @@ object PhelSymbolHighlighter {
         RegularSymbolRule,
     )
 
-    fun annotateSymbol(symbol: PhelSymbol, text: String, holder: AnnotationHolder) {
-        val context = PhelSymbolContext(symbol, text)
-        val decision = RULES.firstNotNullOfOrNull { it.decide(context) } ?: return
-
-        apply(decision, symbol, holder)
-    }
-
-    private fun apply(decision: PhelHighlightDecision, symbol: PhelSymbol, holder: AnnotationHolder) {
-        when (decision) {
-            is PhelHighlightDecision.Paint ->
-                PhelAnnotationUtils.createAnnotation(holder, symbol, decision.attributes)
-
-            is PhelHighlightDecision.Report ->
-                decision.problems.forEach { PhelAnnotationUtils.report(holder, symbol, it) }
+    fun annotateSymbol(symbol: PhelSymbol, holder: AnnotationHolder) {
+        when (val decision = decisionFor(symbol)) {
+            is PhelHighlightDecision.Paint -> PhelAnnotationUtils.createAnnotation(holder, symbol, decision.attributes)
+            is PhelHighlightDecision.Report -> report(decision, symbol, holder)
+            null -> Unit
         }
     }
+
+    /** What [annotateSymbol] does, but without a colour. */
+    fun reportProblems(symbol: PhelSymbol, holder: AnnotationHolder) {
+        (decisionFor(symbol) as? PhelHighlightDecision.Report)?.let { report(it, symbol, holder) }
+    }
+
+    private fun decisionFor(symbol: PhelSymbol): PhelHighlightDecision? {
+        val context = PhelSymbolContext(symbol, symbol.text)
+
+        return RULES.firstNotNullOfOrNull { it.decide(context) }
+    }
+
+    private fun report(decision: PhelHighlightDecision.Report, symbol: PhelSymbol, holder: AnnotationHolder) =
+        decision.problems.forEach { PhelAnnotationUtils.report(holder, symbol, it) }
 }
