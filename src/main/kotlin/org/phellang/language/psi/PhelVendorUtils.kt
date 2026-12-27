@@ -36,12 +36,12 @@ object PhelVendorUtils {
             )
         }, false)?.takeIf { it.isValid }
 
-    /** Each `composer.json` can have a `vendor/` beside it, and not all of them hold Phel. */
+    /** Each `composer.json` can have a `vendor/` beside it, and not all of them hold Phel. The project's own is first. */
     private fun computePhelLibraryFolder(project: Project): VirtualFile? {
+        val projectFolder = project.basePath?.let(LocalFileSystem.getInstance()::findFileByPath)
         val composerFiles = FilenameIndex.getVirtualFilesByName("composer.json", GlobalSearchScope.projectScope(project))
-        val folders = composerFiles.map { it.parent } + project.basePath?.let(LocalFileSystem.getInstance()::findFileByPath)
 
-        return folders.firstNotNullOfOrNull { folder ->
+        return (listOf(projectFolder) + composerFiles.map { it.parent }).firstNotNullOfOrNull { folder ->
             folder?.findChild("vendor")?.findFileByRelativePath(PHEL_VENDOR_PATH)?.takeIf { it.isDirectory }
         }
     }
