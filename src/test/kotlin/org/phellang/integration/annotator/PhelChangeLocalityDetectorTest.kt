@@ -25,13 +25,13 @@ class PhelChangeLocalityDetectorTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
+        myFixture.enableInspections(probe)
         myFixture.enableInspections(
-            probe,
-            PhelArityMismatchInspection(),
-            PhelInvalidFormInspection(),
-            PhelUnresolvedSymbolInspection(),
-            PhelUnusedImportInspection(),
-            PhelUnusedPrivateDefinitionInspection(),
+            PhelArityMismatchInspection::class.java,
+            PhelInvalidFormInspection::class.java,
+            PhelUnresolvedSymbolInspection::class.java,
+            PhelUnusedImportInspection::class.java,
+            PhelUnusedPrivateDefinitionInspection::class.java,
         )
     }
 

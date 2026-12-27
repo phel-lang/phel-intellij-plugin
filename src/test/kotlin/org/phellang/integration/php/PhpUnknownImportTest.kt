@@ -1,29 +1,19 @@
 package org.phellang.integration.php
 
-import com.intellij.codeInspection.InspectionEngine
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.codeInspection.ex.InspectionToolRegistrar
-import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.backend.workspace.WorkspaceModel
 import com.intellij.platform.backend.workspace.toVirtualFileUrl
 import com.intellij.platform.workspace.storage.MutableEntityStorage
-import com.intellij.psi.PsiFile
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.VfsTestUtil
 import com.intellij.workspaceModel.ide.ProjectRootEntity
 import com.intellij.workspaceModel.ide.ProjectRootEntitySource
+import org.phellang.inspection.PhelUnknownPhpImportInspection
 
 /** A `(:use ...)` of a class that PHP does not have. Phel stops there: `Cannot import unknown PHP symbol`. */
 class PhpUnknownImportTest : PhpClassTestCase() {
-
-    private val inspection by lazy {
-        InspectionToolRegistrar.getInstance().createTools().first { it.shortName == "PhelUnknownPhpImport" }.tool as LocalInspectionTool
-    }
 
     fun testAClassThatDoesNotExist() {
         for (name in listOf("App.Nope", "\\App\\Nope", "App\\Nope", "Nope", "nope", "App.Foo.Nope")) {
@@ -122,7 +112,7 @@ class PhpUnknownImportTest : PhpClassTestCase() {
     /** PhpStorm opens a folder before it indexes it. The editor waits for that, "Inspect Code" does not. */
     fun testAFolderThatIsNotIndexed() {
         val code = "(ns a.b (:use App.Nope))"
-        assertSize(1, inspectCode(myFixture.configureByText("main.phel", code)))
+        assertSize(1, problemsIn(myFixture.configureByText("main.phel", code), PhelUnknownPhpImportInspection::class.java))
 
         withFileOutsideTheProject("main.phel", code) { file ->
             val model = WorkspaceModel.getInstance(project)
@@ -132,17 +122,12 @@ class PhpUnknownImportTest : PhpClassTestCase() {
             change { it.addEntity(folder) }
             try {
                 assertTrue(GlobalSearchScope.projectScope(project).contains(file))
-                assertEmpty(inspectCode(psiManager.findFile(file)!!))
+                assertEmpty(problemsIn(psiManager.findFile(file)!!, PhelUnknownPhpImportInspection::class.java))
             } finally {
                 change { it.removeEntity(it.entities(ProjectRootEntity::class.java).single { added -> added.root == folder.root }) }
             }
         }
     }
-
-    private fun inspectCode(file: PsiFile): List<ProblemDescriptor> =
-        InspectionEngine.runInspectionOnFile(
-            file, LocalInspectionToolWrapper(inspection), InspectionManager.getInstance(project).createNewGlobalContext(),
-        )
 
     private fun withLibrary(code: String, check: () -> Unit) {
         withFileOutsideTheProject("classes.php", code) { file ->
@@ -166,14 +151,14 @@ class PhpUnknownImportTest : PhpClassTestCase() {
 
     private fun assertProblems(code: String, vararg expected: String) {
         val file = myFixture.configureByText("main.phel", code)
-        val found = problemsIn(file, inspection)
+        val found = problemsIn(file, PhelUnknownPhpImportInspection::class.java)
 
         assertEquals(code, expected.toList(), found.map { "${it.psiElement.text}: ${it.descriptionTemplate}" })
     }
 
     private fun assertFixes(code: String, expected: String) {
         myFixture.configureByText("main.phel", code)
-        myFixture.enableInspections(inspection)
+        myFixture.enableInspections(PhelUnknownPhpImportInspection::class.java)
         val fix = myFixture.getAllQuickFixes().single { it.text == "Change to 'App.Foo'" }
 
         assertEquals(expected, myFixture.getIntentionPreviewText(fix))

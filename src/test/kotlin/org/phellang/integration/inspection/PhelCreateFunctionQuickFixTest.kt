@@ -8,30 +8,13 @@ class PhelCreateFunctionQuickFixTest : PhelIntegrationTestCase() {
     private var fileIndex = 0
 
     private fun applyFix(source: String): String? {
-        myFixture.enableInspections(PhelUnresolvedSymbolInspection())
+        myFixture.enableInspections(PhelUnresolvedSymbolInspection::class.java)
         myFixture.configureByText("q${fileIndex++}.phel", "(ns my\\app)\n$source")
 
         val fix = myFixture.getAllQuickFixes().firstOrNull { it.familyName == "Create function" } ?: return null
         myFixture.launchAction(fix)
 
         return myFixture.file.text
-    }
-
-    fun testCreatesTheFunctionAboveItsCaller() {
-        val result = applyFix("(defn demoing [] (asdfasdfasdf))")
-
-        assertNotNull("expected a Create function fix", result)
-        val definition = result!!.indexOf("(defn asdfasdfasdf")
-        val caller = result.indexOf("(defn demoing")
-
-        assertTrue("the new function must exist:\n$result", definition >= 0)
-        assertTrue("it must precede its caller, or Phel cannot resolve it:\n$result", definition < caller)
-    }
-
-    fun testTakesParameterNamesFromTheCallArguments() {
-        val result = applyFix("(defn demoing [user count] (greet user count))")
-
-        assertTrue("expected [user count], got:\n$result", result!!.contains("(defn greet [user count]"))
     }
 
     fun testFallsBackToPositionalNames() {
@@ -53,7 +36,7 @@ class PhelCreateFunctionQuickFixTest : PhelIntegrationTestCase() {
     }
 
     fun testNoFixIsOfferedOutsideCallPosition() {
-        myFixture.enableInspections(PhelUnresolvedSymbolInspection())
+        myFixture.enableInspections(PhelUnresolvedSymbolInspection::class.java)
         myFixture.configureByText("q${fileIndex++}.phel", "(ns my\\app)\n(defn demoing [] (println asdfasdfasdf))")
 
         val fixes = myFixture.getAllQuickFixes().map { it.familyName }

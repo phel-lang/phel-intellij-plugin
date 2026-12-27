@@ -60,6 +60,11 @@ class PhelUnusedImportAttributionTest : PhelIntegrationTestCase() {
         assertFalse(unused("(ns app.main\n  (:require [app.util :refer [x]]))\n(x)\n", "app.util"))
     }
 
+    fun testAKeywordOfTheNamespaceIsAUseAndOneWithItsNameIsNot() {
+        assertFalse(unused("(ns app.main\n  (:require phel.string :as s))\n(println ::s/key)\n", "phel.string"))
+        assertTrue(unused("(ns app.main\n  (:require phel.string :as s))\n(println :s/key)\n", "phel.string"))
+    }
+
     fun testABackslashNamespaceIsUsedByItsShortName() {
         assertFalse(unused("(ns app\\main\n  (:require app\\util))\n(util/x)\n", "app\\util"))
     }

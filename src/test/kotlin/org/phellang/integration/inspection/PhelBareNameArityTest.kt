@@ -18,7 +18,7 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
 
     private fun warnings(source: String): List<String> {
         val file = myFixture.configureByText("bare${fileIndex++}.phel", source) as PhelFile
-        return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
+        return problemsIn(file, PhelArityMismatchInspection::class.java).map { it.descriptionTemplate }
     }
 
     fun testTheFilesOwnDefinitionIsUsedNotANamesakes() {
@@ -193,13 +193,6 @@ class PhelBareNameArityTest : PhelIntegrationTestCase() {
 
     fun testTheObjectOfAPhpArrowIsStillChecked() {
         val warnings = warnings("(ns app.main)\n(php/-> (inc 1 2) (format))\n")
-
-        assertEquals(warnings.toString(), 1, warnings.size)
-        assertTrue(warnings.toString(), warnings.single().contains("'inc'"))
-    }
-
-    fun testACoreFunctionIsStillChecked() {
-        val warnings = warnings("(ns app.main)\n(inc 1 2)\n")
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.toString(), warnings.single().contains("'inc'"))

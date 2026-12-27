@@ -46,13 +46,13 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
 
         assertRenames("(def <caret>x. 1)\n[x. (inc x.) (-> x. inc)]", "x.", "y")
         assertRenames("(let [<caret>x. 1] (inc x.))", "x.", "y")
-        assertEmpty(problems("(def- x. 1)\n(println x.)", PhelUnusedPrivateDefinitionInspection()))
-        assertEmpty(problems("(def x. 1)\n(println x.)", PhelUnresolvedSymbolInspection()))
+        assertEmpty(problems("(def- x. 1)\n(println x.)", PhelUnusedPrivateDefinitionInspection::class.java))
+        assertEmpty(problems("(def x. 1)\n(println x.)", PhelUnresolvedSymbolInspection::class.java))
         for (call in listOf("(map point. [1])", "(-> point. str)", "(@point. 1)")) {
             assertEquals(
                 call,
                 listOf("Cannot resolve symbol 'point.'"),
-                problems("(defstruct point [x])\n$call", PhelUnresolvedSymbolInspection()),
+                problems("(defstruct point [x])\n$call", PhelUnresolvedSymbolInspection::class.java),
             )
         }
     }
@@ -102,10 +102,10 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
             "[(stdClass.) (new stdClass)]",
         )) {
             for (inspection in listOf(
-                PhelUnresolvedSymbolInspection(),
-                PhelUnusedLetBindingInspection(),
-                PhelUnusedParameterInspection(),
-                PhelUnusedPrivateDefinitionInspection(),
+                PhelUnresolvedSymbolInspection::class.java,
+                PhelUnusedLetBindingInspection::class.java,
+                PhelUnusedParameterInspection::class.java,
+                PhelUnusedPrivateDefinitionInspection::class.java,
             )) {
                 assertEquals("$inspection for $source", emptyList<String>(), problems(source, inspection))
             }
@@ -113,8 +113,8 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
     }
 
     fun testANameThatIsNoClassIsReported() {
-        assertEquals(listOf("Cannot resolve symbol 'my-error'"), problems("(my-error. 1)", PhelUnresolvedSymbolInspection()))
-        assertEquals(listOf("Cannot resolve symbol 'missing'"), problems("(new Foo missing)", PhelUnresolvedSymbolInspection()))
+        assertEquals(listOf("Cannot resolve symbol 'my-error'"), problems("(my-error. 1)", PhelUnresolvedSymbolInspection::class.java))
+        assertEquals(listOf("Cannot resolve symbol 'missing'"), problems("(new Foo missing)", PhelUnresolvedSymbolInspection::class.java))
     }
 
     fun testATypeOfAnotherNamespaceIsKnown() {
@@ -145,14 +145,14 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
     }
 
     fun testTheArgumentsAreCounted() {
-        assertEquals(1, problems("(defstruct point [x y])\n[(point. 1) (point. 1 2)]", PhelArityMismatchInspection()).size)
-        assertEquals(1, problems("(inc. 1 2 3)", PhelArityMismatchInspection()).size)
-        assertEquals(0, problems("(let [inc \"DateTime\"] (inc. 1 2 3))", PhelArityMismatchInspection()).size)
+        assertEquals(1, problems("(defstruct point [x y])\n[(point. 1) (point. 1 2)]", PhelArityMismatchInspection::class.java).size)
+        assertEquals(1, problems("(inc. 1 2 3)", PhelArityMismatchInspection::class.java).size)
+        assertEquals(0, problems("(let [inc \"DateTime\"] (inc. 1 2 3))", PhelArityMismatchInspection::class.java).size)
     }
 
     fun testAFunctionOfTheFileIsNotTheDeprecatedOne() {
-        assertEquals(1, problems("(to-php-array. 1)", PhelDeprecatedFunctionInspection()).size)
-        assertEmpty(problems("(defn to-php-array [x] x)\n(to-php-array. 1)", PhelDeprecatedFunctionInspection()))
+        assertEquals(1, problems("(to-php-array. 1)", PhelDeprecatedFunctionInspection::class.java).size)
+        assertEmpty(problems("(defn to-php-array [x] x)\n(to-php-array. 1)", PhelDeprecatedFunctionInspection::class.java))
     }
 
     fun testSafeDeleteSeesTheUse() {
@@ -192,6 +192,6 @@ class PhelConstructorCallTest : PhelIntegrationTestCase() {
     private fun elementAtCaret() =
         TargetElementUtil.findTargetElement(myFixture.editor, TargetElementUtil.getInstance().allAccepted)!!
 
-    private fun problems(source: String, inspection: LocalInspectionTool): List<String> =
+    private fun problems(source: String, inspection: Class<out LocalInspectionTool>): List<String> =
         problemsIn(myFixture.configureByText("main.phel", "(ns app.main)\n$source\n"), inspection).map { it.descriptionTemplate }
 }

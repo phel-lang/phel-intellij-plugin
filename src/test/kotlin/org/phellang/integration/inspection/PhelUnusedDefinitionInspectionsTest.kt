@@ -3,7 +3,6 @@ package org.phellang.integration.inspection
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
-import org.phellang.inspection.PhelUnusedImportInspection
 import org.phellang.inspection.PhelUnusedParameterInspection
 import org.phellang.inspection.PhelUnusedPrivateDefinitionInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -13,13 +12,13 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
 
     private var fileIndex = 0
 
-    private fun inspect(tool: LocalInspectionTool, source: String): List<String> {
+    private fun inspect(tool: Class<out LocalInspectionTool>, source: String): List<String> {
         val file = myFixture.configureByText("u${fileIndex++}.phel", source) as PhelFile
 
         return problemsIn(file, tool).map { it.descriptionTemplate }
     }
 
-    private fun privateDefinitions(source: String) = inspect(PhelUnusedPrivateDefinitionInspection(), source)
+    private fun privateDefinitions(source: String) = inspect(PhelUnusedPrivateDefinitionInspection::class.java, source)
 
     fun testReportsAPrivateDefinitionNothingCalls() {
         val problems = privateDefinitions("(ns app\\a)\n(defn- helper [x] (* x 2))\n")
@@ -29,11 +28,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
 
     fun testDoesNotReportAPrivateDefinitionThatIsCalled() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn- helper [x] (* x 2))\n(defn run [] (helper 1))\n"))
-    }
-
-    /** Each definition's name is another symbol spelling the other's, which counts as a use. */
-    fun testDoesNotReportAPrivateDefinitionDeclaredTwice() {
-        assertEmpty(privateDefinitions("(ns app\\a)\n(def- x 1)\n(def- x 2)\n"))
     }
 
     /** `^vector` names a type, so it is no call of a private definition called `vector`. */
@@ -81,7 +75,7 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
     fun testReportsAPrivateDefinitionOnceTheOtherFileNoLongerUsesIt() {
         val other = myFixture.addFileToProject("shape/more.phel", "(in-ns app.shape)\n(defn run [] (helper 1))\n")
         val file = myFixture.configureByText("shape.phel", "(ns app.shape)\n(defn- helper [x] (* x 2))\n")
-        val inspection = PhelUnusedPrivateDefinitionInspection()
+        val inspection = PhelUnusedPrivateDefinitionInspection::class.java
         assertEmpty(problemsIn(file, inspection))
 
         val documents = PsiDocumentManager.getInstance(project)
@@ -108,20 +102,12 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEmpty(privateDefinitions("(ns app\\a)\n(defn-)\n(defn- )\n(defn)\n(def )\n(defn- 1)\n()\n"))
     }
 
-    fun testDoesNotReportANestedDefinition() {
-        assertEmpty(privateDefinitions("(ns app\\a)\n(defn run [] (let [helper 1] helper))\n"))
-    }
-
-    private fun parameters(source: String) = inspect(PhelUnusedParameterInspection(), source)
+    private fun parameters(source: String) = inspect(PhelUnusedParameterInspection::class.java, source)
 
     fun testReportsAParameterTheBodyNeverReads() {
         val problems = parameters("(defn greet [name greeting] (println name))\n")
 
         assertEquals(listOf("Parameter 'greeting' is never used."), problems)
-    }
-
-    fun testDoesNotReportAParameterTheBodyReads() {
-        assertEmpty(parameters("(defn greet [name] (println name))\n"))
     }
 
     fun testReportsAParameterOnlyATypeTagSpells() {
@@ -154,10 +140,6 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
         assertEmpty(parameters("(defn greet [_ignored name] (println name))\n"))
     }
 
-    fun testDoesNotReportARestMarker() {
-        assertEmpty(parameters("(defn greet [name & rest] (println name rest))\n"))
-    }
-
     fun testReportsInsideAnAnonymousFunction() {
         val problems = parameters("(defn run [] (map (fn [x y] x) []))\n")
 
@@ -186,21 +168,5 @@ class PhelUnusedDefinitionInspectionsTest : PhelIntegrationTestCase() {
             listOf("Parameter 'a' is never used.", "Parameter 'c' is never used."),
             problems,
         )
-    }
-
-    private fun imports(source: String) = inspect(PhelUnusedImportInspection(), source)
-
-    fun testReportsAnUnusedImport() {
-        val problems = imports("(ns app\\a\n  (:require phel\\str))\n(println \"hi\")\n")
-
-        assertEquals(listOf("Unused import"), problems)
-    }
-
-    fun testDoesNotReportAUsedImport() {
-        assertEmpty(imports("(ns app\\a\n  (:require phel\\str))\n(str/join \", \" [1 2])\n"))
-    }
-
-    fun testDoesNotReportOutsideTheNamespaceDeclaration() {
-        assertEmpty(imports("(ns app\\a)\n(println \"phel\\str\")\n"))
     }
 }

@@ -7,7 +7,7 @@ class PhelBackslashNamespaceInspectionTest : PhelIntegrationTestCase() {
 
     override fun setUp() {
         super.setUp()
-        myFixture.enableInspections(PhelBackslashNamespaceInspection())
+        myFixture.enableInspections(PhelBackslashNamespaceInspection::class.java)
     }
 
     private fun assertConverted(source: String, expected: String) {

@@ -287,7 +287,7 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
 
     private fun arityWarnings(source: String): List<String> {
         val file = main(source)
-        return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
+        return problemsIn(file, PhelArityMismatchInspection::class.java).map { it.descriptionTemplate }
     }
 
     /** `count` takes one argument in core; `l/count` is lib.util's, which takes two. */

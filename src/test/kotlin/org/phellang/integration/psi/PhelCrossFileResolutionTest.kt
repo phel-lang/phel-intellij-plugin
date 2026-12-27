@@ -197,7 +197,7 @@ class PhelCrossFileResolutionTest : PhelIntegrationTestCase() {
         val extra = file("util_extra", "(in-ns ${ns("util")})\n(defn extra [] 2)\n")
 
         assertEquals(listOf(use(util, ns("util"))), targets(use(extra, ns("util"))))
-        assertEmpty(problemsIn(extra, PhelUnresolvedSymbolInspection()))
+        assertEmpty(problemsIn(extra, PhelUnresolvedSymbolInspection::class.java))
     }
 
     fun testTheNameThatAMacroGivesANamespaceIsALocal() {

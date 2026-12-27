@@ -14,63 +14,63 @@ import org.phellang.integration.PhelIntegrationTestCase
 class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
 
     fun testCreateFunction() = assertPreview(
-        PhelUnresolvedSymbolInspection(),
+        PhelUnresolvedSymbolInspection::class.java,
         "Create function 'greet'",
         "(ns app.main)\n\n(defn main [user] (gr<caret>eet user))\n",
         "(ns app.main)\n\n(defn greet [user]\n  )\n\n(defn main [user] (greet user))\n",
     )
 
     fun testConvertToHashFn() = assertPreview(
-        PhelRemovedShortFnInspection(),
+        PhelRemovedShortFnInspection::class.java,
         "Convert to #(...)",
         "(ns app.main)\n(map <caret>|(+ $1 $2) [1] [2])\n",
         "(ns app.main)\n(map #(+ %1 %2) [1] [2])\n",
     )
 
     fun testConvertToDotSeparatedNamespace() = assertPreview(
-        PhelBackslashNamespaceInspection(),
+        PhelBackslashNamespaceInspection::class.java,
         "Convert to dot-separated name",
         "(ns app<caret>\\main)\n(def x 1)\n",
         "(ns app.main)\n(def x 1)\n",
     )
 
     fun testSwapToBindingFirst() = assertPreview(
-        PhelKeyFirstDestructuringInspection(),
+        PhelKeyFirstDestructuringInspection::class.java,
         "Swap to binding-first destructuring",
-        "(ns app.main)\n(defn f [{:na<caret>me  n}] n)\n",
-        "(ns app.main)\n(defn f [{n  :name}] n)\n",
+        "(ns app.main)\n(defn f [{:na<caret>me  n :age a}] [n a])\n",
+        "(ns app.main)\n(defn f [{n  :name :age a}] [n a])\n",
     )
 
     fun testRemoveUnusedImport() = assertPreview(
-        PhelUnusedImportInspection(),
+        PhelUnusedImportInspection::class.java,
         "Remove unused import",
         "(ns app.main\n  (:require phel.st<caret>ring)\n  (:require phel.walk))\n(walk/walk inc inc [1])\n",
         "(ns app.main\n  (:require phel.walk))\n(walk/walk inc inc [1])\n",
     )
 
     fun testRemoveUnusedImportKeepsTheOthersOfItsClause() = assertPreview(
-        PhelUnusedImportInspection(),
+        PhelUnusedImportInspection::class.java,
         "Remove unused import",
         "(ns app.main\n  (:require [phel.st<caret>ring :as s]\n            [phel.walk :as w]))\n(w/walk inc inc [1])\n",
         "(ns app.main\n  (:require [phel.walk :as w]))\n(w/walk inc inc [1])\n",
     )
 
     fun testRemoveUnusedLetBinding() = assertPreview(
-        PhelUnusedLetBindingInspection(),
+        PhelUnusedLetBindingInspection::class.java,
         "Remove unused let binding",
         "(ns app.main)\n(let [a 1 un<caret>used 2] a)\n",
         "(ns app.main)\n(let [a 1] a)\n",
     )
 
     fun testRemoveUnusedLetBindingKeepsTheNextOneApart() = assertPreview(
-        PhelUnusedLetBindingInspection(),
+        PhelUnusedLetBindingInspection::class.java,
         "Remove unused let binding",
         "(ns app.main)\n(let [a 1 un<caret>used 2 b 3] (+ a b))\n",
         "(ns app.main)\n(let [a 1 b 3] (+ a b))\n",
     )
 
     fun testRemoveUnusedLetBindingTakesTheValueAfterADiscardedForm() = assertPreview(
-        PhelUnusedLetBindingInspection(),
+        PhelUnusedLetBindingInspection::class.java,
         "Remove unused let binding",
         "(ns app.main)\n(let [a 1 un<caret>used #_1 2] a)\n",
         "(ns app.main)\n(let [a 1] a)\n",
@@ -88,7 +88,7 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
             "(let [{it<caret>em :a b :b} {:a 1 :b 2}] b)",
             "(defmacro m [] `(let [it<caret>em# 1] 2))",
         )
-        myFixture.enableInspections(PhelUnusedLetBindingInspection())
+        myFixture.enableInspections(PhelUnusedLetBindingInspection::class.java)
 
         val offered = sources.filter { source ->
             myFixture.configureByText("not_offered.phel", "(ns app.main)\n$source\n")
@@ -102,7 +102,7 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
     }
 
     fun testReplaceDeprecatedFunction() = assertPreview(
-        PhelDeprecatedFunctionInspection(),
+        PhelDeprecatedFunctionInspection::class.java,
         "Replace with 'to-array'",
         "(ns app.main)\n(to-php<caret>-array [1])\n",
         "(ns app.main)\n(to-array [1])\n",
@@ -144,7 +144,7 @@ class PhelQuickFixPreviewTest : PhelIntegrationTestCase() {
 
     private fun addUtilNamespace() = myFixture.addFileToProject("src/app/util.phel", "(ns app.util)\n(defn helper [x] x)\n")
 
-    private fun assertPreview(inspection: LocalInspectionTool?, name: String, source: String, expected: String) {
+    private fun assertPreview(inspection: Class<out LocalInspectionTool>?, name: String, source: String, expected: String) {
         inspection?.let { myFixture.enableInspections(it) }
         myFixture.configureByText("preview.phel", source)
         val fix = myFixture.availableIntentions.singleOrNull { it.text == name }

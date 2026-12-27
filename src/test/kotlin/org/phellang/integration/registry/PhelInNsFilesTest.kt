@@ -100,6 +100,6 @@ class PhelInNsFilesTest : PhelIntegrationTestCase() {
         vendoredCore("(in-ns phel.core)\n(defn count [a b c] a)\n")
         val file = main("(ns app.main)\n(core/count [1])\n")
 
-        assertEmpty(problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate })
+        assertEmpty(problemsIn(file, PhelArityMismatchInspection::class.java).map { it.descriptionTemplate })
     }
 }

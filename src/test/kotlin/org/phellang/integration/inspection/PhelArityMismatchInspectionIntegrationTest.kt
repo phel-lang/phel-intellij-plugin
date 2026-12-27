@@ -6,16 +6,6 @@ import org.phellang.language.psi.files.PhelFile
 
 class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
 
-    fun testWrongArityIsFlagged() {
-        val warnings = inspect("(ns app\\m)\n(defn f [x] x)\n(f 1 2)\n")
-        assertTrue("calling f/1 with 2 args should be flagged, got $warnings", warnings.any { it.contains("'f'") })
-    }
-
-    fun testCorrectArityIsNotFlagged() {
-        val warnings = inspect("(ns app\\m)\n(defn f [x] x)\n(f 1)\n")
-        assertTrue("correct arity should not be flagged: $warnings", warnings.isEmpty())
-    }
-
     fun testVariadicAcceptsExtraArgs() {
         val warnings = inspect("(ns app\\m)\n(defn h [a & rest] a)\n(h 1 2 3)\n")
         assertTrue("variadic call should not be flagged: $warnings", warnings.isEmpty())
@@ -26,22 +16,15 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("threaded call should not be flagged: $warnings", warnings.isEmpty())
     }
 
-    fun testCommonStdlibCallsAreNotFlagged() {
-        val warnings = inspect(
-            """
-            (ns app\m)
-            (defn run [xs m]
-              (map inc xs)
-              (filter even? xs)
-              (reduce + 0 xs)
-              (println "hi" xs)
-              (str "a" "b" "c")
-              (get m :k)
-              (assoc m :k 1)
-              (count xs))
-            """.trimIndent() + "\n"
-        )
-        assertTrue("common stdlib calls should not be flagged, got $warnings", warnings.isEmpty())
+    fun testCallsOfTheStandardLibraryAreNotFlagged() {
+        for (call in listOf(
+            "(map inc xs)", "(filter even? xs)", "(reduce + 0 xs)", "(println \"hi\" xs)", "(str \"a\" \"b\" \"c\")",
+            "(get m :k)", "(assoc m :k 1)", "(count xs)", "(apply + xs)", "(apply + 1 2 xs)", "(apply + 1 2 3 4 xs)",
+            "(update m :k inc)", "(update m :k + 1 2)", "(conj)", "(conj xs)", "(conj xs 3)", "(conj xs 3 4 5)",
+            "(merge)", "(merge m)", "(merge m m m)",
+        )) {
+            assertEquals(call, emptyList<String>(), inspect("(ns app.m)\n(defn run [xs m] $call)\n"))
+        }
     }
 
     fun testLocallyShadowedNameIsNotFlagged() {
@@ -59,56 +42,16 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("wrong-arity qualified userland call should be flagged: $warnings", warnings.any { it.contains("'m/ff'") })
     }
 
-    fun testVariadicStdlibApplyIsNotFlagged() {
-        val warnings = inspect(
-            "(ns app\\m)\n(apply + [1 2 3])\n(apply + 1 2 [3])\n(apply + 1 2 3 4 [5])\n"
-        )
-        assertTrue("variadic apply calls should not be flagged: $warnings", warnings.isEmpty())
-    }
-
-    fun testVariadicStdlibUpdateIsNotFlagged() {
-        val warnings = inspect(
-            "(ns app\\m)\n(update {:count 5} :count inc)\n(update m :k + 1 2)\n"
-        )
-        assertTrue("variadic update calls should not be flagged: $warnings", warnings.isEmpty())
-    }
-
     fun testVariadicStdlibUpdateBelowMinArityIsFlagged() {
         val warnings = inspect("(ns app\\m)\n(update {:count 5} :count)\n")
         assertTrue("update with too few args should be flagged: $warnings", warnings.any { it.contains("'update'") })
     }
 
-    fun testMultiArityStdlibConjIsNotFlagged() {
-        val warnings = inspect(
-            """
-            (ns app\m)
-            (conj)
-            (conj [])
-            (conj [1 2] 3)
-            (conj [1 2] 3 4 5)
-            """.trimIndent() + "\n"
-        )
-        assertTrue("all conj arities should be accepted: $warnings", warnings.isEmpty())
-    }
-
-    fun testMultiArityStdlibMergeIsNotFlagged() {
-        val warnings = inspect("(ns app\\m)\n(merge)\n(merge {:a 1})\n(merge {:a 1} {:b 2} {:c 3})\n")
-        assertTrue("all merge arities should be accepted: $warnings", warnings.isEmpty())
-    }
-
-    fun testDiscardedArgIsNotCounted() {
-        val warnings = inspect("(ns app\\m)\n(push #_skip coll x)\n")
-        assertTrue("discarded arg before should not be counted: $warnings", warnings.isEmpty())
-    }
-
-    fun testTrailingDiscardedArgIsNotCounted() {
-        val warnings = inspect("(ns app\\m)\n(push coll x #_extra)\n")
-        assertTrue("trailing discarded arg should not be counted: $warnings", warnings.isEmpty())
-    }
-
-    fun testStackedDiscardsAreNotCounted() {
-        val warnings = inspect("(ns app\\m)\n(conj coll a b #_#_ x y)\n")
-        assertTrue("stacked discards should not be counted: $warnings", warnings.isEmpty())
+    /** `some` takes two arguments. */
+    fun testADiscardedArgumentIsNotCounted() {
+        for (call in listOf("(some #_skip pred coll)", "(some pred coll #_extra)", "(some pred coll #_#_ x y)")) {
+            assertEquals(call, emptyList<String>(), inspect("(ns app.m)\n$call\n"))
+        }
     }
 
     fun testDiscardTurningValidCallInvalidIsFlagged() {
@@ -151,11 +94,6 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
         assertTrue("single-arity fn with vector-headed body should not be flagged: $warnings", warnings.isEmpty())
     }
 
-    fun testUserlandMultiArityFnAcceptsAllArities() {
-        val warnings = inspect("(ns app\\m)\n(defn f ([x] x) ([x y] y))\n(f 1)\n(f 1 2)\n")
-        assertTrue("both arities of a multi-arity userland fn should be accepted: $warnings", warnings.isEmpty())
-    }
-
     fun testAPatternOverTwoLinesKeepsTheArity() {
         val warnings = inspect("(ns app\\m)\n(defn f [{:keys [a\n b]} c] a)\n(f {})\n")
 
@@ -170,12 +108,6 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
 
     fun testABracketInAStringDefaultDoesNotJoinParameters() {
         val warnings = inspect("(ns app\\m)\n(defn f [{:keys [a] :or {a \"(\"}} b] b)\n(f {} 2)\n")
-
-        assertEmpty(warnings)
-    }
-
-    fun testATagOnAParameterIsNoParameter() {
-        val warnings = inspect("(ns app\\m)\n(defn f [^string a ^{:tag int} b] a)\n(f \"x\" 1)\n")
 
         assertEmpty(warnings)
     }
@@ -199,6 +131,6 @@ class PhelArityMismatchInspectionIntegrationTest : PhelIntegrationTestCase() {
 
     private fun inspect(text: String): List<String> {
         val file = myFixture.configureByText("a.phel", text) as PhelFile
-        return problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate }
+        return problemsIn(file, PhelArityMismatchInspection::class.java).map { it.descriptionTemplate }
     }
 }

@@ -7,7 +7,7 @@ import org.phellang.integration.PhelIntegrationTestCase
 class PhelReferClojureTest : PhelIntegrationTestCase() {
 
     private fun problemsIn(clause: String, body: String): List<String> {
-        myFixture.enableInspections(PhelUnresolvedSymbolInspection(), PhelArityMismatchInspection())
+        myFixture.enableInspections(PhelUnresolvedSymbolInspection::class.java, PhelArityMismatchInspection::class.java)
         myFixture.configureByText("core.phel", "(ns app.main\n  $clause)\n$body\n")
 
         return myFixture.doHighlighting().mapNotNull { it.description }

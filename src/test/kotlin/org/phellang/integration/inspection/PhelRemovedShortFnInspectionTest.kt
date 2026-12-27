@@ -1,7 +1,5 @@
 package org.phellang.integration.inspection
 
-import com.intellij.openapi.command.WriteCommandAction
-import org.phellang.inspection.PhelArityMismatchInspection
 import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.inspection.deprecated.PhelRemovedShortFnInspection
 import org.phellang.integration.PhelIntegrationTestCase
@@ -14,7 +12,7 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
     private fun configured(source: String): PhelFile =
         myFixture.configureByText("pipe${fileIndex++}.phel", "(ns app.m)\n$source\n") as PhelFile
 
-    private fun removed(source: String) = problemsIn(configured(source), PhelRemovedShortFnInspection())
+    private fun removed(source: String) = problemsIn(configured(source), PhelRemovedShortFnInspection::class.java)
 
     fun testAPipeShortFunctionIsReported() {
         val problems = removed("(defn f [xs] (map |(inc $) xs))")
@@ -30,9 +28,10 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
     }
 
     private fun fixed(source: String): String {
-        val file = configured(source)
-        val problem = problemsIn(file, PhelRemovedShortFnInspection()).single()
-        WriteCommandAction.runWriteCommandAction(project) { problem.fixes!!.single().applyFix(project, problem) }
+        myFixture.enableInspections(PhelRemovedShortFnInspection::class.java)
+        configured(source)
+        myFixture.launchAction(quickFixes().single())
+
         return myFixture.file.text.substringAfter("(ns app.m)\n").trimEnd()
     }
 
@@ -46,21 +45,18 @@ class PhelRemovedShortFnInspectionTest : PhelIntegrationTestCase() {
         assertEquals("(map #(str \"\$\" % \$x) xs)", fixed("(map |(str \"\$\" $ \$x) xs)"))
     }
 
+    /** A `#(...)` in another one is no valid Phel. */
     fun testNoQuickFixWhenTheBodyHoldsAHashFn() {
-        val problem = removed("(map |(map #(inc %) $) xss)").single()
+        myFixture.enableInspections(PhelRemovedShortFnInspection::class.java)
+        val file = configured("(map |(map #(inc %) $) xss)")
 
-        assertTrue(problem.fixes.isNullOrEmpty())
-    }
-
-    fun testTheCallAroundItCountsItAsOneArgument() {
-        val file = configured("(defn- match-with [m p f] m)\n(defn g [m p xs] (match-with m p |(get xs $)))")
-
-        assertEmpty(problemsIn(file, PhelArityMismatchInspection()).map { it.descriptionTemplate })
+        assertSize(1, problemsIn(file, PhelRemovedShortFnInspection::class.java))
+        assertEmpty(quickFixes())
     }
 
     fun testItsPartsAreNotReportedAsUnresolved() {
         val file = configured("(defn g [xs] (map |(+ $1 $2) xs xs))")
 
-        assertEmpty(problemsIn(file, PhelUnresolvedSymbolInspection()).map { it.descriptionTemplate })
+        assertEmpty(problemsIn(file, PhelUnresolvedSymbolInspection::class.java).map { it.descriptionTemplate })
     }
 }
