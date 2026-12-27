@@ -17,6 +17,13 @@ class PhelReferClojureTest : PhelIntegrationTestCase() {
         assertEquals(listOf("Cannot resolve symbol 'map'"), problemsIn("(:refer-clojure :exclude [map])", "(println (map inc [1]))"))
     }
 
+    /** Go to Declaration still finds the function in `vendor/`. */
+    fun testAnExcludedNameIsNotInScopeWithTheSourcesOfPhelInVendor() {
+        withExcludedPhelFile("core.phel", "(ns phel.core)\n(defn map [f & xs] xs)\n") {
+            assertEquals(listOf("Cannot resolve symbol 'map'"), problemsIn("(:refer-clojure :exclude [map])", "(println (map inc [1]))"))
+        }
+    }
+
     fun testOnlyTheListedNamesAreInScope() {
         assertEquals(listOf("Cannot resolve symbol 'inc'"), problemsIn("(:refer-clojure :only [println])", "(println (inc 1))"))
     }

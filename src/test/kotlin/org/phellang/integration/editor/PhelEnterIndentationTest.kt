@@ -97,8 +97,8 @@ class PhelEnterIndentationTest : PhelIntegrationTestCase() {
         assertEquals(2, indentAfterEnter("(def a 1))\n(defn f []<caret>"))
     }
 
-    private fun afterEnter(source: String): String {
-        myFixture.configureByText("ei${fileIndex++}.phel", source)
+    private fun afterEnter(source: String, extension: String = "phel"): String {
+        myFixture.configureByText("ei${fileIndex++}.$extension", source)
         myFixture.type('\n')
 
         val caret = myFixture.editor.caretModel.offset
@@ -117,6 +117,10 @@ class PhelEnterIndentationTest : PhelIntegrationTestCase() {
 
     fun testEnterInAStringIndentsItsNextLine() {
         assertEquals("(defn f\n  \"one\n  |two\")", afterEnter("(defn f\n  \"one<caret>two\")"))
+    }
+
+    fun testAnotherLanguageIsIndentedByItsOwnRules() {
+        assertEquals("<a>\n    <b/>\n    |\n</a>", afterEnter("<a>\n    <b/><caret>\n</a>", extension = "xml"))
     }
 
     fun testTabsIndentWithTabs() {

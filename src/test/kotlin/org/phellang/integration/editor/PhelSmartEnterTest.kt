@@ -21,6 +21,10 @@ class PhelSmartEnterTest : PhelIntegrationTestCase() {
         assertEquals("(defn f [x])", completed("(defn f [x<caret>"))
     }
 
+    fun testClosesOnAnEmptyLineWhatTheLinesAboveLeftOpen() {
+        assertEquals("(defn f [x]\n  (let [y 1]\n    y\n))", completed("(defn f [x]\n  (let [y 1]\n    y\n<caret>"))
+    }
+
     fun testClosesAMapAndItsEnclosingList() {
         assertEquals("(def m {:a 1})", completed("(def m {:a 1<caret>"))
     }

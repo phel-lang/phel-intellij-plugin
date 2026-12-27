@@ -1,7 +1,11 @@
 package org.phellang.integration.editor
 
 import com.intellij.icons.AllIcons
+import com.intellij.ide.DataManager
+import com.intellij.ide.impl.HeadlessDataManager
+import com.intellij.ide.util.treeView.smartTree.Sorter
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.util.OpenSourceUtil
 import org.phellang.editor.structure.PhelStructureViewElement
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSpecialForms
@@ -28,6 +32,30 @@ class PhelStructureViewTest : PhelIntegrationTestCase() {
             PlatformTestUtil.expandAll(view.tree)
             PlatformTestUtil.assertTreeEqual(view.tree, "-shapes.phel\n app.main\n limit\n area\n Point\n")
         }
+    }
+
+    fun testSortsTheDefinitionsByName() {
+        myFixture.configureByText("shapes.phel", "(def limit 10)\n(defn area [r] r)\n(def Zero 0)\n")
+
+        myFixture.testStructureView { view ->
+            view.setActionActive(Sorter.ALPHA_SORTER.name, true)
+            PlatformTestUtil.expandAll(view.tree)
+            PlatformTestUtil.assertTreeEqual(view.tree, "-shapes.phel\n area\n limit\n Zero\n")
+        }
+    }
+
+    fun testADoubleClickLeadsToTheDefinition() {
+        // Without this a test gets no data from the tree.
+        HeadlessDataManager.fallbackToProductionDataManager(testRootDisposable)
+        myFixture.configureByText("shapes.phel", "(def limit 10)\n(defn area [r] r)\n")
+
+        myFixture.testStructureView { view ->
+            PlatformTestUtil.expandAll(view.tree)
+            view.tree.selectionPath = view.tree.getPathForRow(2)
+            OpenSourceUtil.openSourcesFrom(DataManager.getInstance().getDataContext(view.tree), true)
+        }
+
+        assertEquals(myFixture.file.text.indexOf("(defn area"), myFixture.editor.caretModel.offset)
     }
 
     fun testListsEveryFormThatDefinesAName() {

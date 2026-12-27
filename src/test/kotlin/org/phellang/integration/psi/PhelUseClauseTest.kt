@@ -1,5 +1,7 @@
 package org.phellang.integration.psi
 
+import com.intellij.lang.annotation.HighlightSeverity
+import org.phellang.inspection.PhelUnresolvedSymbolInspection
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelNamespaceUtils
 import org.phellang.language.psi.files.PhelFile
@@ -29,6 +31,14 @@ class PhelUseClauseTest : PhelIntegrationTestCase() {
             mapOf("K" to "\\Phel\\Lang\\Keyword", "Symbol" to "\\Phel\\Lang\\Symbol", "date" to "\\DateTime"),
             classesUsedBy("(:use Phel.Lang.Keyword :as K Phel.Lang.Symbol)\n  (:use DateTime :as date)"),
         )
+    }
+
+    /** Other classes are known by their uppercase letter. */
+    fun testAClassWithALowercaseNameIsKnown() {
+        myFixture.enableInspections(PhelUnresolvedSymbolInspection::class.java)
+        myFixture.configureByText("use.phel", "(ns app.main\n  (:use stdClass DateTime :as date))\n(println (instance? stdClass 1) (instance? date 1))\n")
+
+        assertEmpty(myFixture.doHighlighting(HighlightSeverity.WARNING))
     }
 
     fun testADiscardedClassIsNotImported() {

@@ -93,6 +93,9 @@ class PhelUnresolvedSymbolInspectionTest : PhelIntegrationTestCase() {
     fun testAnythingInsideAProjectMacroCallIsSilent() {
         assertSilent("(defmacro with-it [& body] `(let [it 1] ~@body))\n(defn f [] (with-it (+ it 1)))")
         assertSilent("(defmacro with-it [& body] `(let [it 1] ~@body))\n(defn f [] #(with-it (+ it %)))")
+
+        myFixture.addFileToProject("src/xns_macros/util.phel", "(ns xnsmacros.util)\n(defmacro with-that [& body] `(let [that 1] ~@body))\n")
+        assertSilent("(defn f [] (with-that (+ that 1)))")
     }
 
     fun testRestMarkerAndShortFunctionParametersAreSilent() {

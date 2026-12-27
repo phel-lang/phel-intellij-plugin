@@ -106,6 +106,16 @@ class PhelReaderErrorInspectionTest : PhelIntegrationTestCase() {
         )
     }
 
+    fun testATimeThatNoClockShowsIsReported() {
+        for (time in listOf(
+            "0000-01-01", "2020-13-01", "2020-01-01T24:00:00Z", "2020-01-01T10:60:00Z", "2020-01-01T10:00:60Z",
+            "2020-01-01T10:00:00+24:00", "2020-01-01T10:00:00+10:60",
+        )) {
+            assertEquals(time, 1, errors("(println #inst \"$time\")").size)
+        }
+        assertAccepted("#inst \"2020-01-01T23:59:59Z\"", "#inst \"2020-01-01T00:00:00+23:59\"")
+    }
+
     fun testATagNobodyRegistersIsAWarning() {
         assertEquals(listOf("#money: [PHEL210] No handler for #money is registered"), warnings("(println #money 1)"))
         assertAccepted("#money 1")
