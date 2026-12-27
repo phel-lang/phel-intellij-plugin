@@ -188,6 +188,7 @@ class PhelExtractFunctionTest : PhelIntegrationTestCase() {
             fail("expected the refactoring to decline, got: $extracted")
         } catch (expected: CommonRefactoringUtil.RefactoringErrorHintException) {
             assertEquals(reason, expected.message)
+            assertEquals("(ns app.m)\n${source.replace(Regex("</?selection>"), "")}\n", myFixture.editor.document.text)
         }
     }
 }

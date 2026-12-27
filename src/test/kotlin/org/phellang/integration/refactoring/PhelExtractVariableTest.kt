@@ -351,6 +351,7 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
             fail("expected the refactoring to decline, got: $extracted")
         } catch (expected: CommonRefactoringUtil.RefactoringErrorHintException) {
             assertEquals(reason, expected.message)
+            assertEquals(source.replace(Regex("</?selection>"), ""), myFixture.editor.document.text)
         }
     }
 

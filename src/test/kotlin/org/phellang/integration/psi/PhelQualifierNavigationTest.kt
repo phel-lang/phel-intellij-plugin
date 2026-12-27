@@ -68,16 +68,16 @@ class PhelQualifierNavigationTest : PhelIntegrationTestCase() {
     }
 
     fun testGoToDeclarationJumpsToANameOfAnotherFile() {
-        myFixture.addFileToProject("src/util.phel", "(ns app.util)\n(defn run [x] x)\n")
+        myFixture.addFileToProject("src/util.phel", "(ns app.util)\n(defn run [x] x)\n(defn walk [y] y)\n(defn stop [z] z)\n")
 
-        for (code in listOf(
-            "(ns app.main (:require app.util :as u))\n(u/r<caret>un 1)\n",
-            "(ns app.main (:require app.util :refer [run]))\n(r<caret>un 1)\n",
-            "(in-ns app.util)\n(r<caret>un 1)\n",
+        for ((code, target) in mapOf(
+            "(ns app.main (:require app.util :as u))\n(u/r<caret>un 1)\n" to "run [x] x)",
+            "(ns app.main (:require app.util :refer [walk]))\n(w<caret>alk 1)\n" to "walk [y] y)",
+            "(in-ns app.util)\n(s<caret>top 1)\n" to "stop [z] z)",
         )) {
             goToDeclarationIn(code)
 
-            assertEquals(code, "util.phel: run [x] x)", openedAtCaret())
+            assertEquals(code, "util.phel: $target", openedAtCaret())
         }
     }
 

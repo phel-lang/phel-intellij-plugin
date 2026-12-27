@@ -17,10 +17,14 @@ class PhelPhpInteropAutoImportTest : PhelIntegrationTestCase() {
 
     private fun assertCompleted(call: String, choice: String, expected: String) {
         myFixture.configureByText("php_interop.phel", "(ns app.main)\n$call\n")
+        val before = myFixture.editor.document.text
         myFixture.completeBasic()
 
         // The only candidate is inserted without a list.
-        myFixture.lookup?.let { list ->
+        val list = myFixture.lookup
+        if (list == null) {
+            assertFalse("nothing is offered in $call", before == myFixture.editor.document.text)
+        } else {
             list.currentItem = myFixture.lookupElements!!.single { it.lookupString == choice }
             myFixture.finishLookup('\n')
         }

@@ -33,17 +33,14 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
     }
 
     fun testNotOfferedForWhatIsNoDefinition() {
-        val names = mapOf(
-            "(defn f [] (let [x 1] x))" to "x",
-            "(defn f [param] param)" to "param",
-            "(defn helper [] 1)\n(defn f [] (helper))" to "helper",
-        )
-
-        for ((code, name) in names) {
+        for (code in listOf(
+            "(defn f [] (let [<caret>x 1] x))", "(defn f [] (let [x 1] <caret>x))", "(defn f [<caret>param] param)",
+            "(defn helper [] 1)\n(defn f [] (<caret>helper))",
+        )) {
             val file = configure("(ns app.m)\n$code\n")
-            val lastUse = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).last { it.text == name }
+            val name = PsiTreeUtil.getParentOfType(file.findElementAt(myFixture.caretOffset), PhelSymbol::class.java)!!
 
-            assertFalse(code, SafeDeleteProcessor.validElement(lastUse))
+            assertFalse(code, SafeDeleteProcessor.validElement(name))
         }
     }
 
