@@ -103,6 +103,23 @@ class PhelSameShortNamespaceTest : PhelIntegrationTestCase() {
             .mapNotNull { it.description }
     }
 
+    fun testACallByTheFullNameOfANamespaceIsChecked() {
+        val calls = "(phel.string/upper-case \"a\")\n(phel.string/nope \"a\")"
+
+        assertEquals(
+            listOf("Cannot resolve function 'nope' in namespace 'phel.string'"),
+            highlightingProblems("(ns app.main\n  (:require phel.string app.string))\n$calls\n"),
+        )
+    }
+
+    /** The registry calls it `schema.coercer/coerce`, not `coercer/coerce`. */
+    fun testACallIntoANamespaceOfThreePartsIsChecked() {
+        assertEquals(
+            listOf("Cannot resolve function 'nope' in namespace 'c'"),
+            highlightingProblems("(ns app.main\n  (:require phel.schema.coercer :as c))\n(c/coerce 1 2)\n(c/nope 1)\n"),
+        )
+    }
+
     /** Completion writes a full name when the short one is taken. */
     fun testAFullyQualifiedCallIntoARequiredNamespaceIsNotReported() {
         val problems = highlightingProblems("(ns app.main\n  (:require app.util lib.util))\n(app.util/helper 1)\n")

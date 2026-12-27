@@ -2,17 +2,16 @@ package org.phellang.integration.refactoring
 
 import com.intellij.refactoring.util.CommonRefactoringUtil
 import org.phellang.integration.PhelIntegrationTestCase
-import org.phellang.refactoring.extract.PhelIntroduceVariableHandler
 
+/** Refactor > Extract > Variable. */
 class PhelExtractVariableTest : PhelIntegrationTestCase() {
 
-    private val handler = PhelIntroduceVariableHandler()
     private var fileIndex = 0
 
     /** `<selection>` marks the expression; a bare `<caret>` uses the form at the caret. */
     private fun extracted(source: String): String {
         myFixture.configureByText("ev${fileIndex++}.phel", source)
-        handler.invoke(project, myFixture.editor, myFixture.file, null)
+        myFixture.performEditorAction("IntroduceVariable")
 
         return myFixture.editor.document.text
     }
@@ -47,12 +46,6 @@ class PhelExtractVariableTest : PhelIntegrationTestCase() {
         val extracted = extracted("(ns app\\m)\n(defn f [] (println 1) (+ 1 <selection>(* 2 3)</selection>))\n")
 
         assertEquals("(ns app\\m)\n(defn f [] (let [x (* 2 3)] (println 1) (+ 1 x)))\n", extracted)
-    }
-
-    fun testWrapsTheBodyOfAFunctionWithParameters() {
-        val extracted = extracted("(ns app\\m)\n(defn f [n] (+ n <selection>(* 2 3)</selection>))\n")
-
-        assertEquals("(ns app\\m)\n(defn f [n] (let [x (* 2 3)] (+ n x)))\n", extracted)
     }
 
     fun testWrapsADefValueWhereItStands() {

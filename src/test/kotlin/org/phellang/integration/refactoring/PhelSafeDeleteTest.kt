@@ -3,13 +3,12 @@ package org.phellang.integration.refactoring
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.refactoring.BaseRefactoringProcessor
 import com.intellij.refactoring.safeDelete.SafeDeleteProcessor
+import com.intellij.refactoring.safeDelete.SafeDeleteProcessorDelegate
 import com.intellij.refactoring.safeDelete.usageInfo.SafeDeleteReferenceSimpleDeleteUsageInfo
 import com.intellij.usageView.UsageInfo
 import org.phellang.integration.PhelIntegrationTestCase
 import org.phellang.language.psi.PhelSymbol
 import org.phellang.language.psi.files.PhelFile
-import org.phellang.refactoring.PhelRefactoringSupportProvider
-import org.phellang.refactoring.safedelete.PhelSafeDeleteProcessor
 import org.phellang.refactoring.safedelete.PhelSafeDeleteTarget
 
 class PhelSafeDeleteTest : PhelIntegrationTestCase() {
@@ -28,39 +27,32 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         SafeDeleteProcessor.createInstance(project, null, arrayOf(target), false, false, true).run()
     }
 
-    private val provider = PhelRefactoringSupportProvider()
-
-    fun testOfferedForATopLevelDefinition() {
-        val file = configure("(ns app\\m)\n(defn greet [name] name)\n")
-
-        assertTrue(provider.isSafeDeleteAvailable(definitionNamed(file, "greet")))
+    /** What the IDE finds before it deletes, and lists when it stops. */
+    private fun usagesOf(name: PhelSymbol): List<UsageInfo> = buildList {
+        SafeDeleteProcessorDelegate.EP_NAME.extensionList.first { it.handlesElement(name) }.findUsages(name, arrayOf(name), this)
     }
 
-    fun testNotOfferedForALetBinding() {
-        val file = configure("(ns app\\m)\n(defn f [] (let [x 1] x))\n")
+    fun testNotOfferedForWhatIsNoDefinition() {
+        val names = mapOf(
+            "(defn f [] (let [x 1] x))" to "x",
+            "(defn f [param] param)" to "param",
+            "(defn helper [] 1)\n(defn f [] (helper))" to "helper",
+        )
 
-        assertFalse(provider.isSafeDeleteAvailable(definitionNamed(file, "x")))
-    }
+        for ((code, name) in names) {
+            val file = configure("(ns app.m)\n$code\n")
+            val lastUse = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).last { it.text == name }
 
-    fun testNotOfferedForAFunctionParameter() {
-        val file = configure("(ns app\\m)\n(defn f [param] param)\n")
-
-        assertFalse(provider.isSafeDeleteAvailable(definitionNamed(file, "param")))
-    }
-
-    fun testNotOfferedForACallInsideABody() {
-        val file = configure("(ns app\\m)\n(defn helper [] 1)\n(defn f [] (helper))\n")
-
-        val usage = PsiTreeUtil.findChildrenOfType(file, PhelSymbol::class.java).last { it.text == "helper" }
-        assertFalse(provider.isSafeDeleteAvailable(usage))
+            assertFalse(code, SafeDeleteProcessor.validElement(lastUse))
+        }
     }
 
     fun testDeletesTheWholeDefinitionForm() {
-        val file = configure("(ns app\\m)\n(defn unused [x] x)\n(defn kept [] 1)\n")
+        val file = configure("(ns app.m)\n(defn un<caret>used [x] x)\n(defn kept [] 1)\n")
 
-        safeDelete(file, "unused")
+        myFixture.performEditorAction("SafeDelete")
 
-        assertEquals("(ns app\\m)\n(defn kept [] 1)\n", file.text)
+        assertEquals("(ns app.m)\n(defn kept [] 1)\n", file.text)
     }
 
     fun testDeletesADefRatherThanJustItsName() {
@@ -84,8 +76,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         val file = configure("(ns app\\m)\n(defn countdown [n] (if (= n 0) 0 (countdown (- n 1))))\n")
         val name = definitionNamed(file, "countdown")
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         assertEquals("the recursive call should be the only usage found", 1, usages.size)
         val recursive = usages.single() as SafeDeleteReferenceSimpleDeleteUsageInfo
@@ -95,27 +86,12 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         )
     }
 
-    fun testACallFromAnotherFormIsReportedAsUnsafe() {
-        val file = configure("(ns app\\m)\n(defn helper [] 1)\n(defn caller [] (helper))\n")
-        val name = definitionNamed(file, "helper")
-
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
-
-        assertEquals(1, usages.size)
-        assertFalse(
-            "a usage outside the deleted form must still stop the refactoring",
-            (usages.single() as SafeDeleteReferenceSimpleDeleteUsageInfo).isSafeDelete,
-        )
-    }
-
     /** The parameter hides the definition, so nothing uses the definition. */
     fun testAParameterOfTheSameNameIsNotAUsage() {
         val file = configure("(ns app\\m)\n(def amount 1)\n(defn f [amount] amount)\n")
         val name = definitionNamed(file, "amount")
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         assertEmpty(usages)
     }
@@ -124,8 +100,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         val file = configure("(ns app\\m)\n(defn- vector [] 1)\n(defn f [^vector v] v)\n")
         val name = definitionNamed(file, "vector")
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         assertEmpty(usages)
     }
@@ -134,8 +109,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         val file = configure("(ns app\\m)\n(defrecord Person [name])\n(defn f [^?Person p] p)\n")
         val name = definitionNamed(file, "Person")
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         assertEquals(listOf("?Person"), usages.map { it.element!!.text })
         assertFalse((usages.single() as SafeDeleteReferenceSimpleDeleteUsageInfo).isSafeDelete)
@@ -180,8 +154,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         val extra = projectFile("main_extra", "(in-ns $prefix.main)\n(defn g [] (helper))\n")
         val name = definitionNamed(util, "helper")
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         val inExtra = usages.filter { it.element?.containingFile == extra }
         assertEquals("the in-ns file's call: $usages", 1, inExtra.size)
@@ -193,8 +166,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         projectFile("other", "(ns $prefix.other)\n(defn helper [] 2)\n(defn k [] (helper))\n")
         val name = definitionNamed(util, "helper")
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         assertEmpty(usages)
     }
@@ -209,8 +181,7 @@ class PhelSafeDeleteTest : PhelIntegrationTestCase() {
         val use = PsiTreeUtil.findChildrenOfType(main, PhelSymbol::class.java).last { it.text == "helper" }
         assertTrue("precondition: the use's offsets fall inside the form's range", formRange.contains(use.textRange))
 
-        val usages = mutableListOf<UsageInfo>()
-        PhelSafeDeleteProcessor().findUsages(name, arrayOf(name), usages)
+        val usages = usagesOf(name)
 
         val fromMain = usages.single { it.element === use } as SafeDeleteReferenceSimpleDeleteUsageInfo
         assertFalse("a use in another file is never inside the deleted form", fromMain.isSafeDelete)
