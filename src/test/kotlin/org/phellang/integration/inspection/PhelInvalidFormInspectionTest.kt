@@ -268,7 +268,8 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
             "a/b: [PHEL007] Cannot define 'a/b' outside the current namespace",
             "(def a/b 1)", "(defn a/b [x] 1)", "(defmacro a/b [x] 1)", "(declare a/b)", "(declare c a/b)", "(defstruct a/b [x])",
         )
-        assertAccepted("(def app.m/b 1)", "(defn app.m/b [] 1)", "(def / 1)", "(defmethod other/area :sq [s] s)", "(def test-/ 1)")
+        assertReported("c//: [PHEL007] Cannot define 'c//' outside the current namespace", "(def c// 1)")
+        assertAccepted("(def app.m/b 1)", "(defn app.m/b [] 1)", "(def app.m// 1)", "(def / 1)", "(defmethod other/area :sq [s] s)", "(def test-/ 1)")
     }
 
     fun testALoopWithoutAVerbIsReported() {

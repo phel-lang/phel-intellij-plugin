@@ -50,7 +50,7 @@ internal object PhelDestructuringAnalyzer {
 
     /** The local that [binder], one of [binders], introduces: `id` for the keyword of `{:keys [:user/id]}`. */
     fun nameBoundBy(binder: PsiElement): String =
-        if (binder is PhelSymbol) localNameOf(binder) else binder.text.trimStart(':').substringAfterLast('/')
+        if (binder is PhelSymbol) localNameOf(binder) else binder.text.trimStart(':').substringAfter('/')
 
     /** The symbols, and in a `:keys` vector the keywords, that name what [pattern] binds. */
     fun binders(pattern: PsiElement): List<PsiElement> = ArrayList<PsiElement>().also { collect(pattern, it) }

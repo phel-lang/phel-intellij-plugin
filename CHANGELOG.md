@@ -43,7 +43,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   them only.
 - A name in a `#(...)` is checked like any other. An unknown namespace or function there had no mark, and the missing
   import was not offered.
-- The division function behind a namespace, as in `c//`, has its documentation, parameters, color and definition.
+- The division function behind a namespace, as in `(c// 6 3)` with `phel.core :as c`, has its documentation, parameters,
+  color and definition. The plugin did not know the name.
 
 ## [1.9.0] - 2026-12-27
 
