@@ -35,6 +35,7 @@ class PhelParameterInfoTest : PhelIntegrationTestCase() {
         assertPopup("$definition(greet <caret>)", "<b>name</b>, greeting")
         assertPopup("$definition(greet \"a\" <caret>)", "name, <b>greeting</b>")
         assertPopup("$definition(greet \"a\" <caret>\"b\")", "name, <b>greeting</b>")
+        assertPopup("$definition(greet \"a\" <caret>(greet \"b\" \"c\"))", "name, <b>greeting</b>")
         assertPopup("$definition(greet \"a\" \"b\" <caret>)", "grey: name, greeting")
         assertPopup("$definition(-> \"a\" (greet <caret>))", "name, <b>greeting</b>")
     }

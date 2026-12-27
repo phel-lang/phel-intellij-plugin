@@ -1,6 +1,7 @@
 package org.phellang.parameterinfo
 
 import com.intellij.lang.parameterInfo.CreateParameterInfoContext
+import com.intellij.lang.parameterInfo.ParameterInfoContext
 import com.intellij.lang.parameterInfo.ParameterInfoHandler
 import com.intellij.lang.parameterInfo.ParameterInfoUIContext
 import com.intellij.lang.parameterInfo.UpdateParameterInfoContext
@@ -79,10 +80,11 @@ class PhelParameterInfoHandler : ParameterInfoHandler<PhelList, PhelArity> {
         return if (arity.variadic) true else argumentIndex < arity.params.size
     }
 
-    private fun callAt(context: com.intellij.lang.parameterInfo.ParameterInfoContext): PhelList? {
+    /** The call around the caret. One that starts at the caret is the next argument of the call around it. */
+    private fun callAt(context: ParameterInfoContext): PhelList? {
         val at = context.file.findElementAt(context.offset) ?: return null
 
-        return PhelFormWalker.enclosingLists(at).firstOrNull { aritiesOf(it) != null }
+        return PhelFormWalker.enclosingLists(at).firstOrNull { it.textRange.startOffset < context.offset && aritiesOf(it) != null }
     }
 
     /** Null when [list] is no plain positional call, as in a special form. */
