@@ -18,6 +18,8 @@ refreshed, since completion, hover and arity checking are all driven by it.
   `(greet )` none was bold.
 - **New > Phel File** gives a name with a dot its whole namespace: `user.service` got `(ns app.user)`.
 - **New > Phel File** makes the folder of a name with a slash, such as `admin/user`. It refused such a name.
+- `deftest`, `is`, `are`, `testing`, `deftrace`, `defbench` and `defspec` are reported when the file does not refer them.
+  Phel rejects them then. So is `import`, which Phel does not have.
 - **New > Phel File** in the folder `app-lib` beside the project `app` no longer starts the namespace with `-lib`.
 - Renaming or moving a file changes the `(load ...)`, `(load-file ...)` and `(:require-file ...)` that name it. Renaming
   a file that a `load` names failed with an error.
@@ -25,8 +27,6 @@ refreshed, since completion, hover and arity checking are all driven by it.
   and bad characters. Changing one of these colors showed nothing.
 - A project with several `composer.json` finds the standard library in the `vendor/` that holds Phel. It looked in one of
   them only.
-- `deftest`, `is`, `are`, `testing`, `deftrace`, `defbench` and `defspec` are reported when the file does not refer them.
-  Phel rejects them then. So is `import`, which Phel does not have.
 
 ## [1.9.0] - 2026-12-27
 
