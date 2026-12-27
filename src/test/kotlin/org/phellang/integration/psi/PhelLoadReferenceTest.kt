@@ -62,6 +62,7 @@ class PhelLoadReferenceTest : PhelIntegrationTestCase() {
     fun testTheLoadsOfAMovedFile() {
         myFixture.addFileToProject("phel/meta.phel", "(ns phel.meta)\n")
         val caller = myFixture.addFileToProject("phel/core.phel", "(ns phel.core)\n(load \"meta\")\n")
+        listOf("phel/core", "lib").forEach(myFixture.tempDirFixture::findOrCreateDir)
 
         myFixture.moveFile("phel/meta.phel", "phel/core")
         assertEquals("(ns phel.core)\n(load \"core/meta\")\n", caller.text)
