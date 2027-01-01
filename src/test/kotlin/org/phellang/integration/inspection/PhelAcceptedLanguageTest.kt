@@ -205,4 +205,15 @@ class PhelAcceptedLanguageTest : PhelIntegrationTestCase() {
     fun testCommentsRightAfterAForm() {
         assertClean("(def a;comment\n  1)\n(println a;x\n)")
     }
+
+    fun testWhatPhel11Added() {
+        assertClean(
+            "(println (for [x [1 2] [k v] {:a x} :when v] [x k]))",
+            "(dofor [x [1 2]] (println x))",
+            "(println (map meta [[1]]))\n(println (filter (partial instance? \\DateTime) [1]))",
+            "(println (reduce php/* [1 2 3]))\n(println (map php/! [true]))\n(println (apply php/* [2 3]))",
+            "(println (doall 1 [1 2]))\n(dorun 10 [1 2])",
+            "(defrecord Point [x y] \\Stringable (__toString [this] (str x \",\" y)))\n(println (->Point 1 2))",
+        )
+    }
 }
