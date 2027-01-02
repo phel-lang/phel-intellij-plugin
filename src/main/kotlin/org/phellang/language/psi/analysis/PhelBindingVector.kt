@@ -10,8 +10,8 @@ import org.phellang.language.psi.utils.PhelPsiUtils
  *
  * | Form                     | Vector                                                                |
  * |--------------------------|-----------------------------------------------------------------------|
- * | `for`, `dofor`, `doseq`  | `[pattern :in coll]`, with `:when x`, `:let [...]`, `:reduce [acc x]` |
- * | `doseq`                  | `[pattern coll]` as well                                              |
+ * | `for`, `dofor`, `doseq`  | `[pattern coll]` or `[pattern :in coll]`, with `:when x`,             |
+ * |                          | `:let [...]`, `:reduce [acc x]`                                       |
  * | `foreach`                | `[value coll]` or `[key value coll]`                                  |
  * | `binding`, `with-redefs` | `[*var* value]`: they bind no local, the names are vars that exist    |
  * | every other              | `[pattern value ...]`                                                 |

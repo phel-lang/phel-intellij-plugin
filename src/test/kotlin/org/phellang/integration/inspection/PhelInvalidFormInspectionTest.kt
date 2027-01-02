@@ -273,25 +273,31 @@ class PhelInvalidFormInspectionTest : PhelIntegrationTestCase() {
         assertAccepted("(def app.m/b 1)", "(defn app.m/b [] 1)", "(def app.m// 1)", "(def / 1)", "(defmethod other/area :sq [s] s)", "(def test-/ 1)")
     }
 
-    fun testALoopWithoutAVerbIsReported() {
-        for (loop in listOf("for", "dofor")) {
+    fun testALoopWithoutACollectionIsReported() {
+        for (loop in listOf("for", "dofor", "doseq")) {
             assertReported(
-                "x: [PHEL005] '$loop' needs a verb after 'x', as in [x :in coll]. Expected: :in, :range, :keys, :pairs",
-                "($loop [x [1 2]] x)", "($loop [x :foo [1]] x)", "($loop [x] x)", "($loop [y :in [1] x] y)",
+                "x: [PHEL005] Nothing to loop over for 'x', write [x coll]",
+                "($loop [x] x)", "($loop [y :in [1] x] y)", "($loop [y [1] x] y)", "($loop [x :when true] 1)",
+            )
+            assertReported(
+                "x: [PHEL005] '$loop' has no verb :foo. Write [x coll], or use one of: :in, :range, :keys, :pairs", "($loop [x :foo [1]] x)",
+            )
+            assertReported(":when: [PHEL005] Nothing follows :when", "($loop [x [1] :when] x)")
+            assertReported("y: [PHEL005] Nothing follows :in", "($loop [x [1] y :in] x)")
+            assertReported(
+                ":foo: [PHEL005] '$loop' has no modifier :foo. Expected: :while, :let, :when, :reduce",
+                "($loop [x :in [1] :foo 1] x)", "($loop [x [1] :foo 1] x)",
             )
         }
-        assertReported("x: [PHEL005] Nothing to loop over for 'x'", "(doseq [x] 1)", "(doseq [x :in] 1)", "(doseq [y [1] x] y)")
-        assertReported(":when: [PHEL005] Nothing follows :when", "(doseq [x [1] :when] x)")
-        assertReported(
-            ":foo: [PHEL005] 'for' has no modifier :foo. Expected: :while, :let, :when, :reduce", "(for [x :in [1] :foo 1] x)",
-        )
+        assertReported("x: [PHEL005] Nothing follows :in", "(doseq [x :in] 1)")
     }
 
     fun testALoopPhelTakesIsNotReported() {
         assertAccepted(
             "(for [x :in [1 2] :when (odd? x) :let [y x] :while true] y)", "(for [x :in [1 2] :reduce [a 0]] (+ a x))",
             "(for [:let [y 1] x :range [1 2]] (+ y x))", "(for [k :keys {} [a b] :pairs {}] [k a b])", "(for [] 1)",
-            "(doseq [x [1 2]] x)", "(doseq [[k v] {} :when k y :in v] y)", "(defmacro m [b] `(for [~@b] 1))",
+            "(doseq [x [1 2]] x)", "(doseq [[k v] {} :when k y :in v] y)", "(for [x [1 2]] x)", "(dofor [x [1 2]] x)",
+            "(for [x [1 2] :when (odd? x) [k v] {} y :in [3] :let [z y]] [x k v z])", "(for [x :in] 1)", "(for [:when] 1)", "(defmacro m [b] `(for [~@b] 1))",
         )
     }
 
