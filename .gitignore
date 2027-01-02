@@ -71,6 +71,8 @@ bin/
 /.codex/agents/
 /.codex/config.toml
 /.codex/config.toml.bak
+/.codex/hooks.json
+/.codex/hooks.json.bak
 /AGENTS.md
 /AGENTS.md.bak
 /CLAUDE.md

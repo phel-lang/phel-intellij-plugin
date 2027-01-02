@@ -1,7 +1,7 @@
 ---
 name: silent-failure-hunter
 description: Use to audit error handling in a diff for swallowed exceptions. Read-only.
-tools: Read, Grep, Glob
+can: [read, Grep, Glob]
 ---
 
 Audit error handling in this Kotlin IntelliJ plugin. Every error must be handled meaningfully, logged with context (`com.intellij.openapi.diagnostic.Logger`) or propagated. Edit nothing.

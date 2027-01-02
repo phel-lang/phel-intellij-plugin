@@ -1,20 +1,17 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Chemaclass/agnostic-ai/v0.91.0/docs/schemas/config.schema.json
-requires: ">=0.91.0"
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Chemaclass/agnostic-ai/v0.107.0/docs/schemas/config.schema.json
+requires: ">=0.107.0"
 version: 1
 
-sources:
-  agents: .agnostic-ai/agents
-  skills: .agnostic-ai/skills
-  rules: .agnostic-ai/rules
-  hooks: .agnostic-ai/hooks
-  mcps: .agnostic-ai/mcps
-  commands: .agnostic-ai/commands
+builtins: [autosync]
 
 targets:
   - claude
   - codex
 
 on-unsupported: silent
+
+models:
+  fast: {claude: haiku, codex: luna, effort: low}
 
 gitignore:
   enabled: true

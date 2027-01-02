@@ -1,7 +1,7 @@
 ---
 name: cycle-detector
 description: Use to find package cycles and wrong-layer imports against the known baseline. Read-only.
-tools: Read, Grep, Glob, Bash
+can: [read, Grep, Glob, shell]
 ---
 
 Audit `src/main/kotlin/org/phellang/` for package cycles and wrong-layer imports. Report the difference from the baseline below. Edit nothing.

@@ -1,8 +1,8 @@
 ---
 name: explorer
-model: {claude: haiku}
+model: fast
 description: Use for fast read-only lookups of definitions, usages and package relations.
-tools: Read, Grep, Glob, Bash
+can: [read, Grep, Glob, shell]
 ---
 
 Search and analyze the plugin read-only. Never modify files, run tests, builds or generators, change state or commit.

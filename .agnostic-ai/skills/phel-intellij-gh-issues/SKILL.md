@@ -2,7 +2,7 @@
 description: Use to work through all open unassigned or self-assigned issues.
 argument-hint: "[--limit N] [--label foo] [--dry-run]"
 disable-model-invocation: true
-allowed-tools: Read, Bash(gh *), Bash(git *), Bash(./gradlew *), Skill(phel-intellij-gh-issue)
+allowed-tools: read, shell(gh *), shell(git *), shell(./gradlew *), Skill(phel-intellij-gh-issue)
 ---
 
 # GitHub issues watcher
