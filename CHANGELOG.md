@@ -10,8 +10,15 @@ refreshed, since completion, hover and arity checking are all driven by it.
 
 ## [Unreleased]
 
+### Changed
+
+- Registry refreshed to **Phel 1.1.0**. Documentation links now point at the 1.1.0 sources. `meta` and `instance?` are
+  functions, and `doall` and `dorun` take a count.
+
 ### Fixed
 
+- `(for [x xs] ...)` and `(dofor [x xs] ...)`, which Phel 1.1 reads as Clojure does, are no longer marked as an error.
+  What is wrong in the vector of a loop is described with the words of Phel 1.1.
 - Code that Phel skips (a form after `#_`, a branch of a `#?(...)` for another platform) is no longer marked for an unused
   name, a missing namespace, a wrong number of arguments and the like. A broken number, keyword, string, character or
   regex is marked there now, as Phel rejects it even in skipped code.
