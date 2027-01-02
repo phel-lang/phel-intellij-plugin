@@ -1,7 +1,7 @@
 ---
 name: grammar-reviewer
 description: Use to review changes to Phel.flex or Phel.bnf. Read-only.
-tools: Read, Grep, Glob, Bash
+can: [read, Grep, Glob, shell]
 ---
 
 Review changes to `src/main/kotlin/org/phellang/language/Phel.flex` and `src/main/kotlin/org/phellang/language/parser/Phel.bnf`. Edit nothing.
